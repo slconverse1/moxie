@@ -510,9 +510,7 @@ discount = if is_member then 0.2 else 0.0
 
 By making everything an expression, you drastically reduce the surface area for bugs caused by variables being accidentally modified or read before they’re initialized.
 
-**[Referential transparency](fp.html#referential-transparency)**
-
-In FP, a core goal is referential transparency—the idea that you can replace a function call with its resulting value without changing the program's behavior.
+In FP, a core goal is [referential transparency](fp.html#referential-transparency)—the idea that you can replace a function call with its resulting value without changing the program's behavior.
 
 In a statement-based language, moving code around is dangerous because statements often rely on when and where they change the surrounding environment ([side effects](fp.html#side-effect)). In an expression-based language, code behaves cleanly like mathematics: `f(x)` simply yields a result, making it incredibly easy to reason about, refactor, and test. Moxie doesn't promise purity everywhere, though: a function can still print, read a channel, or swap an atom, and the compiler works out which functions do. Mark a function `pure fn` and the compiler enforces it.
 
