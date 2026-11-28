@@ -98,11 +98,45 @@ println
     10
 ```
 
+
+**Output:**
+
+```output
+60
+```
+
 </details>
 
-Output: `60`. In strict style the same line is `println(scale(area(2, 3), 10))`, which needs three pairs of parentheses to match. Free style needs none.
+In strict style the same line is `println(scale(area(2, 3), 10))`, which needs three pairs of parentheses to match. Free style needs none.
 
-Free style can be used in these places:
+You can mix the two styles, even in a single expression:
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+fn add3(x Int, y Int, z Int) Int
+  x + y + z
+
+fn f(a Int, b Int) Int
+  a * 10 + b
+
+println
+  add3
+    f(1, 2)
+    4
+    5
+```
+
+**Output:**
+
+```output
+21
+```
+
+</details>
+
+Free style can be used in three places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
@@ -123,9 +157,15 @@ groups = List
 println(groups)
 ```
 
+
+**Output:**
+
+```output
+List(List(1, 2), List(3, 4), List(5))
+```
+
 </details>
 
-Output: `List(List(1, 2), List(3, 4), List(5))`.
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
@@ -143,9 +183,6 @@ The signatures later in this section keep strict style, as explained there.
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
 
 ## A moxie appetizer
-
-<details markdown="1">
-<summary>moxie</summary>
 
 ```
 tuple TrafficLight
@@ -166,8 +203,6 @@ for color in colors
   light = TrafficLight(color)
   handle_light(light)
 ```
-
-</details>
 
 Output: `Stop`, `Caution`, `Go`.
 
@@ -226,7 +261,7 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 
 ## The Moxie Runtime
 
-The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Before the details, two terms you'll see throughout:
+The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. The details below explain both.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -401,9 +436,16 @@ when check_age2(120)
   Err(AgeError.Negative) -> println("negative")
 ```
 
+
+**Output:**
+
+```output
+over 99
+```
+
 </details>
 
-Output: `over 99`. Because the error is an enum, the compiler checks that your `when` covers every case. The `?` operator works with either kind: it passes an `Err` up to your caller, and it can convert one error type into another when you've written a `From` impl that says how.
+Because the error is an enum, the compiler checks that your `when` covers every case. The `?` operator works with either kind: it passes an `Err` up to your caller, and it can convert one error type into another when you've written a `From` impl that says how.
 
 </details>
 
@@ -664,9 +706,16 @@ fn update_physics(speed Float, angle Float) Unit
   |> update_physics()
 ```
 
+
+**Output:**
+
+```output
+Physics vector updated: speed 95.2, angle 14.6
+```
+
 </details>
 
-Output: `Physics vector updated: speed 95.2, angle 14.6`. There are no intermediate variables, no `result(0)` plucking, and no zip adapters.
+There are no intermediate variables, no `result(0)` plucking, and no zip adapters.
 
 **Splatting and gathering.** Other languages use two common terms. *Splatting* spreads one bundle out into separate slots, and *gathering* collects separate values back into one bundle. Moxie does both with the same `...`, and a tuple makes most of it automatic:
 
@@ -692,9 +741,18 @@ p = (x: 1, y: 2)
 println("${(...p, y: 9)}")
 ```
 
+
+**Output:**
+
+```output
+8 106 160 100
+first 10, then 2 more
+(x: 1, y: 9)
+```
+
 </details>
 
-Output: `8 106 160 100`, then `first 10, then 2 more`, then `(x: 1, y: 9)`. Here's where each one shows up:
+Here's where each one shows up:
 
 - **Splatting:** `add(...pair)` spreads a tuple across a parameter list, and `total(100, ...values)` spreads an array into a variadic. `(...p, y: 9)` spreads a tuple's fields into a new tuple, with later fields overriding earlier ones. In many cases you don't even need the `...`, because `add(pair)` already works when the shape matches.
 - **Gathering:** `numbers ...Int` gathers any number of trailing arguments into one array, and zero is fine. A pattern gathers too: in `Array(first, ...rest)` the `rest` collects whatever the pattern didn't name.
@@ -749,9 +807,17 @@ r.area = 12.0
 println(r.width)
 ```
 
+
+**Output:**
+
+```output
+6.0
+6.0
+```
+
 </details>
 
-Output: `6.0`, then `6.0`. Here `area` is *computed*: it takes no space in the tuple, and reading it multiplies, while writing it changes `width` to fit. A property can also keep a value of its own and watch it (`did_set(old)` runs after a change, and a setter can refuse a bad value by returning a `Result`), be `lazy` (computed once, on first read), be `static` (belongs to the type), or be made read-only outside the tuple with `priv set`. There is no run-time cost, because every access is specialized and inlined, and moxie/gc and moxie treat properties the same way.
+Here `area` is *computed*: it takes no space in the tuple, and reading it multiplies, while writing it changes `width` to fit. A property can also keep a value of its own and watch it (`did_set(old)` runs after a change, and a setter can refuse a bad value by returning a `Result`), be `lazy` (computed once, on first read), be `static` (belongs to the type), or be made read-only outside the tuple with `priv set`. There is no run-time cost, because every access is specialized and inlined, and moxie/gc and moxie treat properties the same way.
 
 If you want one rule on many fields, such as "keep this between 0 and 100", write it once as a **field delegate** and attach it with `level Int delegate(Percent)`. Delegates come up with tuples in superpower 8, and the Mixer’s Guide has the details. The difference is where the rule lives: a property is written in place and can see the tuple's other fields, while a delegate is a rule shared across fields.
 
@@ -787,9 +853,16 @@ print("${area(Shape.Circle(2.0))} ${area(Shape.Rect(2.0, 3.0))} ")
 println("${area(Shape.Dot)}")
 ```
 
+
+**Output:**
+
+```output
+12.0 6.0 0.0
+```
+
 </details>
 
-Output: `12.0 6.0 0.0`. Each arm names its case and binds its fields in the same step, so there's no cast and no null check. That is also how moxie handles "absent": a missing value is just another case, such as a `Missing` case of your own enum, that you match.
+Each arm names its case and binds its fields in the same step, so there's no cast and no null check. That is also how moxie handles "absent": a missing value is just another case, such as a `Missing` case of your own enum, that you match.
 
 **The compiler checks that you covered everything.** Every `when` must cover every case, and `else` is the fallback. If an enum has three cases and the `when` handles two, the program won't compile (the message is approximate):
 
@@ -823,9 +896,18 @@ println(handle(Response.Failure(404)))
 println(handle(Response.Failure(500)))
 ```
 
+
+**Output:**
+
+```output
+log in 7 with abc
+not found
+generic error
+```
+
 </details>
 
-Output: `log in 7 with abc`, then `not found`, then `generic error`. Without patterns, getting at `user_id` would take several lines of checks and temporary variables. Here the arm hands you `user_id` and `token` directly.
+Without patterns, getting at `user_id` would take several lines of checks and temporary variables. Here the arm hands you `user_id` and `token` directly.
 
 **It reads like a definition.** A function can have several clauses whose parameters are patterns, so the code mirrors the mathematical definition:
 
@@ -865,9 +947,17 @@ println("${area(Shape.Dot)}")
 println(describe(Player(name: "Ann", score: 250)))
 ```
 
+
+**Output:**
+
+```output
+12.0 6.0 0.0
+Ann has 250
+```
+
 </details>
 
-Output: `12.0 6.0 0.0`, then `Ann has 250`. The clauses are tried from top to bottom, the first one whose patterns fit the argument runs, and only the first clause needs to say its types. Just as with `when`, the compiler wants the group to end with a `_` clause or to cover every enum case, so leaving out the `Shape.Dot` clause is a compile error.
+The clauses are tried from top to bottom, the first one whose patterns fit the argument runs, and only the first clause needs to say its types. Just as with `when`, the compiler wants the group to end with a `_` clause or to cover every enum case, so leaving out the `Shape.Dot` clause is a compile error.
 
 **Guards.** An arm can add an `if` condition. When it's false, matching falls through to the next arm, and the logic stays flat instead of drifting to the right in nested blocks:
 
@@ -890,9 +980,18 @@ println(rank(Player(name: "Bob", score: 150)))
 println(rank(Player(name: "Cy", score: 5)))
 ```
 
+
+**Output:**
+
+```output
+Ann: top tier
+Bob: elite
+Cy: standard
+```
+
 </details>
 
-Output: `Ann: top tier`, `Bob: elite`, `Cy: standard`. A guarded arm doesn't count toward coverage, so the compiler still insists on the unguarded last arm.
+A guarded arm doesn't count toward coverage, so the compiler still insists on the unguarded last arm.
 
 **Ranges and literals.** A pattern can also be a literal, a range, or a comparison like `>= 500`, so a whole family of values reads as a table:
 
@@ -928,9 +1027,19 @@ println(advice(3, false))
 println(advice(20, false))
 ```
 
+
+**Output:**
+
+```output
+Bring a coat and an umbrella
+Bring an umbrella
+Bring a coat
+Enjoy the day
+```
+
 </details>
 
-Output: `Bring a coat and an umbrella`, `Bring an umbrella`, `Bring a coat`, then `Enjoy the day`. The arms are tried from top to bottom, so the most specific test goes first.
+The arms are tried from top to bottom, so the most specific test goes first.
 
 **Looking inside an object.** `x.do` runs a block with `x` as its receiver, which puts the fields of `x` in scope as bare names. Combine that with a value-less `when` and the tests can be written in terms of the object's own fields:
 
@@ -954,9 +1063,15 @@ print("${access(User(is_admin: true, is_manager: false))} ")
 println("${access(User(is_admin: false, is_manager: false))}")
 ```
 
+
+**Output:**
+
+```output
+Limited Access Full Access No Access
+```
+
 </details>
 
-Output: `Limited Access Full Access No Access`.
 
 **A whole shape at once.** A pattern can describe a nested structure down to its literals, so one arm can recognize a particular value outright:
 
@@ -982,9 +1097,16 @@ println(message(Rectangle(origin: Point(x: 0, y: 0), w: 10, h: 10)))
 println(message(Rectangle(origin: Point(x: 1, y: 0), w: 10, h: 10)))
 ```
 
+
+**Output:**
+
+```output
+Standard square at origin
+Unknown
+```
+
 </details>
 
-Output: `Standard square at origin`, then `Unknown`.
 
 **More patterns.** A pattern can be a literal, a range (`in 90..100`), a name that binds, or `_`. Beyond that:
 - `p@Account(name, score)` binds the whole value to `p` as well as its fields.
@@ -1037,9 +1159,16 @@ fn tidy(n Int) Int
 println("${tidy(500)} ${tidy(40)} ${tidy(7)}")
 ```
 
+
+**Output:**
+
+```output
+125 41 7
+```
+
 </details>
 
-Output: `125 41 7`. Take `tidy(500)`: 500 is big, so it halves to 250. 250 is even, so it bumps to 251. 251 is still big, so it halves to 125. `tidy(40)` skips the two `is_big` gates and takes only the bump, and `tidy(7)` passes through all three untouched. A condition is a function applied to the current value, every step returns the type it receives, and there's no default arm, since a value that matches nothing simply flows through unchanged.
+Take `tidy(500)`: 500 is big, so it halves to 250. 250 is even, so it bumps to 251. 251 is still big, so it halves to 125. `tidy(40)` skips the two `is_big` gates and takes only the bump, and `tidy(7)` passes through all three untouched. A condition is a function applied to the current value, every step returns the type it receives, and there's no default arm, since a value that matches nothing simply flows through unchanged.
 
 A `_` where an argument goes turns a call into a function, with no currying machinery at all:
 
@@ -1080,9 +1209,16 @@ formatted = raw
 println(formatted)
 ```
 
+
+**Output:**
+
+```output
+<h1>[ALERT] Server connection lost.</h1>
+```
+
 </details>
 
-Output: `<h1>[ALERT] Server connection lost.</h1>`. Here `make_alert` and `make_header` are partial calls (`_` marks the open slot), and the value slides into that slot.
+Here `make_alert` and `make_header` are partial calls (`_` marks the open slot), and the value slides into that slot.
 
 The `|>` pipeline from the previous section gives the same left-to-right flow, and it's an alternative spelling of the same chain:
 
@@ -1114,9 +1250,18 @@ card2 = user.to_profile_card("Dark")
 println(card2)
 ```
 
+
+**Output:**
+
+```output
+[Developer] Alice (Theme: Dark)
+card1
+card2
+```
+
 </details>
 
-Output: `[Developer] Alice (Theme: Dark)`, and `card1` and `card2` are the same string. There are no closed classes, nothing to subclass, and nothing to patch. (Moxie also lets you write an `impl` block for a type you don't own, which is how you make it satisfy an interface. UFCS needs no `impl` at all, only a function.)
+There are no closed classes, nothing to subclass, and nothing to patch. (Moxie also lets you write an `impl` block for a type you don't own, which is how you make it satisfy an interface. UFCS needs no `impl` at all, only a function.)
 
 With UFCS:
 
@@ -1306,9 +1451,16 @@ fn fib(n Int) Int
 println("${fib(40)}")
 ```
 
+
+**Output:**
+
+```output
+102334155
+```
+
 </details>
 
-Output: `102334155`, instantly. Without the table the same recursion makes over three hundred million calls. The other recipes are a table built bottom-up with `reduce`, and one fiber or Atom that owns a shared table and answers over channels.
+Without the table the same recursion makes over three hundred million calls. The other recipes are a table built bottom-up with `reduce`, and one fiber or Atom that owns a shared table and answers over channels.
 
 </details>
 
@@ -1343,9 +1495,18 @@ println("${swap(Pair(first: 1, second: "one"))}")
 println("${first_of(Array(7, 8, 9))}")
 ```
 
+
+**Output:**
+
+```output
+9 pear
+Pair(first: "one", second: 1)
+7
+```
+
 </details>
 
-Output: `9 pear`, then `Pair(first: "one", second: 1)`, then `7`. A few things are going on here:
+A few things are going on here:
 
 - **Generics sit beside the tuple, not inside it.** Everything in parentheses is the tuple (or parameter list), and it follows all the unification rules. The square brackets are a separate, compile-time-only list. Type parameters aren't values, so they never exist at run time and you can't pass one around as an argument. But a declared tuple can itself be generic, as `Pair[A, B]` shows, and it keeps every tuple rule.
 - **Type dependencies are spelled out.** `T Ordered` says that `T` must be orderable, which is what makes `a < b` legal in the body. That is a *bound*. A type meets a bound only through a visible `impl`, and the body of the function may use only what the bound provides (plus what any type allows: bind it, pass it, return it, store it). A parameter with no bound is plain data, so you can't compare it or call methods on it unless you ask for that in a bound. Several requirements join with `+`, as in `[T Ordered + Equatable]`.
@@ -1404,9 +1565,17 @@ println(twice(Box(3)))
 println(twice(List(1, 2, 3)))
 ```
 
+
+**Output:**
+
+```output
+Box(value: 7)
+List(3, 5, 7)
+```
+
 </details>
 
-Output: `Box(value: 7)` then `List(3, 5, 7)`. One function, written once, works on every container in the `Functor` club (the set of constructors that can be mapped over). Without this you would write `twice` again for `Box`, for `List`, and for every other container. `Functor`, `Applicative`, and `Monad` are ordinary interfaces over type constructors, which is why `for` comprehensions work on any type with a `Monad` impl. A call with no receiver goes through the parameter: write `F.pure(x)`, not a bare `pure(x)`.
+One function, written once, works on every container in the `Functor` club (the set of constructors that can be mapped over). Without this you would write `twice` again for `Box`, for `List`, and for every other container. `Functor`, `Applicative`, and `Monad` are ordinary interfaces over type constructors, which is why `for` comprehensions work on any type with a `Monad` impl. A call with no receiver goes through the parameter: write `F.pure(x)`, not a bare `pure(x)`.
 
 There is no cost at run time. The compiler builds one copy of `twice` for `Box` and another for `List`, so nothing is looked up in a table and no type is stored on a value. That is why this works in moxie, which is GC-free, as well as in moxie/gc.
 
@@ -1779,9 +1948,17 @@ println(read(rx).get_or("none"))
 println(read(rx).get_or("none"))
 ```
 
+
+**Output:**
+
+```output
+strict style
+free style
+```
+
 </details>
 
-Output: `strict style`, then `free style`. A literal or any other expression needs the full form.
+A literal or any other expression needs the full form.
 
 Here's what you don't need: no `async`/`await` keywords, no IO monad to thread through your code, no executor or thread pool to configure, no locks, and no promises to chain. To wait for a fiber, just read from a channel it writes to.
 
@@ -1876,9 +2053,16 @@ finish(move tx)
 println("${read(rx).get_or(0)} ${read(rx).get_or(0)}")
 ```
 
+
+**Output:**
+
+```output
+1 1
+```
+
 </details>
 
-Output: `1 1`. A function that only *uses* a resource, like `put_one`, borrows it for the call, and you keep it. A function that closes it, passes it on, or returns it, like `finish`, *takes it over*, and then the call says so with `move`, and the name is gone afterward. The compiler works out which functions take over, so you never declare it. Forget the word and you hear about it:
+A function that only *uses* a resource, like `put_one`, borrows it for the call, and you keep it. A function that closes it, passes it on, or returns it, like `finish`, *takes it over*, and then the call says so with `move`, and the name is gone afterward. The compiler works out which functions take over, so you never declare it. Forget the word and you hear about it:
 
 ```
 finish(tx)   // error: `finish` takes ownership of `tx` (it closes it, moves it,
@@ -1940,9 +2124,18 @@ report(3)
 println(area(2, 5))
 ```
 
+
+**Output:**
+
+```output
+squaring 3
+9
+10
+```
+
 </details>
 
-Output: `squaring 3`, `9`, and then `10`. Nothing above declares an effect, and adding a `println` while you debug never means editing a caller. When you *want* the compiler to hold you to something, you say so before `fn`: `pure`, `prints`, `parks`, or `impure` for "does something". A declaration is an agreement checked in both directions:
+Nothing above declares an effect, and adding a `println` while you debug never means editing a caller. When you *want* the compiler to hold you to something, you say so before `fn`: `pure`, `prints`, `parks`, or `impure` for "does something". A declaration is an agreement checked in both directions:
 
 ```
 pure fn total(n Int) Int
@@ -1986,9 +2179,16 @@ acct = Account(owner: "ada", balance: 50)
 println(withdraw(acct, 20).balance)
 ```
 
+
+**Output:**
+
+```output
+30
+```
+
 </details>
 
-Output: `30`. Because values never change, an invariant only needs checking where a value is built (a constructor call, a rebuild, a field update, `read`), so every `Account` that exists satisfies it. Contracts are for bugs, not for expected failures; an expected failure still returns a `Result`. When one fails the program aborts, and the message says whose fault it was:
+Because values never change, an invariant only needs checking where a value is built (a constructor call, a rebuild, a field update, `read`), so every `Account` that exists satisfies it. Contracts are for bugs, not for expected failures; an expected failure still returns a `Result`. When one fails the program aborts, and the message says whose fault it was:
 
 ```
 println(withdraw(acct, 0).balance)
@@ -2060,9 +2260,16 @@ grid Pad[5] = Array(1, 2, 3, 4, 5)
 println("${first} ${row} ${sized} ${name} ${grid}")
 ```
 
+
+**Output:**
+
+```output
+ada (1, "a", true) Array(1, 2) Ada Array(1, 2, 3, 4, 5)
+```
+
 </details>
 
-Output: `ada (1, "a", true) Array(1, 2) Ada Array(1, 2, 3, 4, 5)`. Change any of those annotations to the wrong type and the compiler stops at that line. What you get:
+Change any of those annotations to the wrong type and the compiler stops at that line. What you get:
 
 - **Matching on types.** The first arm that matches wins. A bare name in a pattern, like `X` or `N`, is a variable the match fills in; `_` matches anything, and `X Show` matches any type that implements `Show` (or `X Show + Eq`, both).
 - **Recursion, with no restriction on it.** `Concat` joins two tuple types and `Length` counts the items of one, because an alias may call itself. Since a loop that never ends would hang the compiler, each use has a budget of reductions (`type_fuel` in `Moxie.toml`, 64 by default), and an alias that calls itself on something that doesn't get smaller gets a warning.
@@ -2129,6 +2336,9 @@ The price is code size (each specialization is its own copy) and a few limits, w
 
 These come with the territory, and we don't mind them.
 
+<details markdown="1">
+<summary>Read more</summary>
+
 - **Capturing closures can't be stored in uniform slots.** A Dict value, a tuple field, or a channel element must have a known size, and a closure's size depends on what it captures. Plain functions are fine.
 - **A function returns one concrete closure type.** If two branches return closures that capture different things, the types disagree.
 - **Views and streams can't be returned.** They borrow storage that ends with the function. (`inline fn` is the escape hatch for streams.)
@@ -2144,9 +2354,14 @@ These come with the territory, and we don't mind them.
 
 Many of these limits come from having no garbage collector: the fixed sizes, the closures that can't be stored, the streams that can't be returned, and the resources that can't be created in a loop. If they get in your way, try the second dialect, [moxie/gc](gc/). It keeps patterns, pipes, generics, interfaces, results, fibers, and channels exactly as they are, and it lifts the limits above that come from having no collector, in exchange for a collector with short pauses. Its page has a list of everything that changes.
 
+</details>
+
 ## Constraints we chose
 
 These aren't forced on us, and each can be argued with. Here's the reasoning behind each one.
+
+<details markdown="1">
+<summary>Read more</summary>
 
 - **No orphan impls.** An impl lives with the type or the interface, so it's never ambiguous which one applies.
 - **One hole in partial type application.** `Result[_, E]` is plenty, and it keeps type inference simple.
@@ -2164,3 +2379,5 @@ These aren't forced on us, and each can be argued with. Here's the reasoning beh
 And so it goes.
 
 Welcome to moxie!
+
+</details>
