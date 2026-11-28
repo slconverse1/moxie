@@ -111,6 +111,33 @@ println
 
 In strict style the same line is `println(scale(area(2, 3), 10))`, which needs three pairs of parentheses to match. Free style needs none.
 
+You can mix the two styles, even in a single expression:
+
+<details markdown="1">
+<summary>moxie/gc</summary>
+
+```
+fn add3(x Int, y Int, z Int) Int
+  x + y + z
+
+fn f(a Int, b Int) Int
+  a * 10 + b
+
+println
+  add3
+    f(1, 2)
+    4
+    5
+```
+
+**Output:**
+
+```output
+21
+```
+
+</details>
+
 Free style can be used in three places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
