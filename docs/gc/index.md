@@ -2353,7 +2353,7 @@ Having a garbage collector isn’t free, and these are the prices:
 
 ## Constraints that went away with the GC **[gc]**
 
-GC-free moxie has each of these because it has no heap. moxie/gc doesn't:
+With a heap, moxie/gc can do things GC-free moxie can’t:
 
 - **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element.
 - **A function can return a different closure from each branch.**
