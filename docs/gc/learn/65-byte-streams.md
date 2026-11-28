@@ -11,6 +11,8 @@ In the Spec: [19c. Files and sockets](../spec.html#s19c)
 
 Files, sockets, standard input and output, and a buffer in memory all move bytes. The `io` package gives them two interfaces, so a function written once works on any of them. `Reader` has `read(ref self, n Int)`, which returns up to `n` bytes and an empty array at the end, and `Writer` has `write(ref self, bytes Array[Byte])`, which takes all of the bytes or gives an `Err`.
 
+The reference page for this library, with every function and its description, is [Byte streams](../../libraries/io.html).
+
 ## Writing to anything
 
 `io.say` writes text to any `Writer`. The `ref` at the call is there because writing changes the stream, in the same way that `ref` marks any call that rebinds a variable (lesson 10):

@@ -2,6 +2,8 @@
 
 The `ml` package is a small set of machine-learning methods that you can read in an afternoon. It works on one number per example, so it teaches the ideas: a model learns a rule from examples, and then it predicts a label for something new. It is not a deep-learning toolkit, and it isn't meant for large data. Import it with `import ml`.
 
+The reference page for this library, with every function and its description, is [Machine learning, lite]({{FP}}libraries/ml.html).
+
 ## Learning a rule from labelled examples
 
 A *classifier* learns from examples whose label is known. Here each example is one number, and its label is 0.0 or 1.0. `fit` trains a logistic model by gradient descent: it nudges the weight and bias a little downhill on the average error, many times over.

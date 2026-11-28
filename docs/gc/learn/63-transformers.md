@@ -10,6 +10,8 @@ In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
 
 
+The reference page for this library, with every function and its description, is [fp.trans](../../libraries/fp-trans.html).
+
 A **transformer** adds one capability to any [monad](../../fp.html#monad) underneath it. `import fp.trans` gives `StateT`, `ReaderT`, `WriterT`, and `ExceptT` (each takes the inner monad as its first type argument), `Identity` for the bottom of a stack, and four classes that say what a program needs rather than which stack provides it:
 
 - `MonadState[S]`: `get`, `put`, `modify`, `gets`

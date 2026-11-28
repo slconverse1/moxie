@@ -2,6 +2,8 @@
 
 This lesson covers talking over a network, waiting with a deadline, racing two jobs against each other, and spreading work across fibers. Everything here uses `localhost`, so each example is a complete program that runs on its own.
 
+The reference page for this library, with every function and its description, is [Networking: the http package]({{FP}}libraries/http.html).
+
 ## Sockets
 
 A network connection is the same kind of value as a file, an `Io`, so code that reads lines doesn't care which it was given. `listen(port)` gives a `Listener` (port `0` picks a free one, and `port_of` says which). `accept` waits for a client, and `connect(host, port)` is the client side.

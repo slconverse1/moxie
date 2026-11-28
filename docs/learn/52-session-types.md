@@ -10,6 +10,8 @@ In the Spec: [23e. Session types (the `session` package)](../spec.html#s23e)
 
 When two fibers talk in a fixed pattern ("you send a request, I send a reply"), an ordinary channel can't tell you if someone gets the order wrong. A **session** is a pair of channel ends whose *type* is the conversation, so the compiler checks that each side follows it. You write the conversation once, as a type. This lesson builds on channels and fibers (lesson 29) and uses the standard `session` package.
 
+The reference page for this library, with every function and its description, is [Session types](../libraries/session.html).
+
 ## A request and a reply
 
 ```moxie

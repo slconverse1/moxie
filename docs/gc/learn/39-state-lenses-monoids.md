@@ -11,6 +11,8 @@ In the Spec: [23. Functional programming support](../spec.html#s23)
 
 This lesson collects four ideas that functional programmers reach for. In each case moxie offers a plain way to do the job, and sometimes also the classic abstraction.
 
+The reference page for this library, with every function and its description, is [fp.state](../../libraries/fp-state.html).
+
 ## State: pass it with `ref`
 
 The recommended way to carry state is `ref` threading, which does the job with the data flow visible at each call:

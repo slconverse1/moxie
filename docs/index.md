@@ -496,11 +496,11 @@ Moxie is a general language, but five kinds of applications come with the langua
 
 **[SQL databases](learn/35-sql.html).**
 
-**[Networking](learn/33-networking.html).** Programs that talk to each other over TCP sockets, with a small `http` package on top: a client that fetches and posts, and a server that calls your handler for each request.
+**[Networking](libraries/http.html).** Programs that talk to each other over TCP sockets, with a small `http` package on top: a client that fetches and posts, and a server that calls your handler for each request.
 
-**[Data science (lite)](learn/32-statistics.html).** A small built-in `stats` package for learning and quick answers: averages, spread, correlation, a fitted line with predictions, and smoothing. It’s not a numeric toolkit.
+**[Data science (lite)](libraries/stats.html).** A small built-in `stats` package for learning and quick answers: averages, spread, correlation, a fitted line with predictions, and smoothing. It’s not a numeric toolkit.
 
-**[AI and machine learning (lite)](learn/76-machine-learning-lite.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbour rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
+**[AI and machine learning (lite)](libraries/ml.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbour rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
 
 ## 4. Everything is an expression
 

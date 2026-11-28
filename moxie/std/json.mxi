@@ -7,10 +7,12 @@
 
 forward enum Dyn
 
+/// One entry of a `DMap`: its key and its value. A map keeps its entries in the order they were written.
 export tuple Entry deriving eq, show
   key String
   value Dyn
 
+/// A JSON value: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, or `DMap`. `parse` reads text into one, and `to_json()` writes it back.
 export enum Dyn deriving eq, show
   DNull
   DBool(b Bool)

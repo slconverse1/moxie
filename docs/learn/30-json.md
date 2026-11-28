@@ -10,6 +10,8 @@ In the Spec: [23c. JSON and data from outside (the `json` package)](../spec.html
 
 Data from outside a program, such as a configuration file or a web response, has a shape the program doesn't know until it arrives. Moxie doesn't look inside your types at run time (there is no reflection), so the standard `json` package gives you an ordinary, closed type for such data. This lesson shows how to read it, how to write it, and how to turn it into your own types and back.
 
+The reference page for this library, with every function and its description, is [JSON and data from outside](../libraries/json.html).
+
 ## `Dyn`: a value of unknown shape
 
 `Dyn` is an enum with seven cases: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, and `DMap`. Because it is plain data, there is nothing magic about it: you can `when` on it like any other enum. `json.parse(text)` reads JSON into one, and `to_json()` writes it back:
