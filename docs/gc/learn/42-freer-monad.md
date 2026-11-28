@@ -11,6 +11,8 @@ In the Spec: [23. Functional programming support](../spec.html#s23)
 
 The same idea as the last lesson covers programs that *do* things. The commands are described as data, and a program is data that holds a command and what to do with its answer. A separate function, a *handler*, decides what the commands actually do. That way the same program can talk to the real world in production and to a script in a test.
 
+The reference page for this library, with every function and its description, is [fp.freer](../../libraries/fp-freer.html).
+
 This is an advanced lesson. It builds on [GADTs](../../fp.html#gadt) (lesson 53) for typed commands and on [monads](../../fp.html#monad) (lesson 47).
 
 ## Commands and programs

@@ -4,6 +4,8 @@
 [Monad transformers]({{FP}}fp.html#monad-transformer) need [closures]({{FP}}fp.html#closure) of one type per signature, so they ship only with moxie/gc. In GC-free moxie, handle several effects at once with the tools in earlier lessons: `Result` and `?` for failure, a tuple threaded through a `reduce` for state, and a `mutable` block (lesson 19) for the places where in-place updates are the clearest code.
 @end
 
+The reference page for this library, with every function and its description, is [fp.trans]({{FP}}libraries/fp-trans.html).
+
 @gc
 A **transformer** adds one capability to any [monad]({{FP}}fp.html#monad) underneath it. `import fp.trans` gives `StateT`, `ReaderT`, `WriterT`, and `ExceptT` (each takes the inner monad as its first type argument), `Identity` for the bottom of a stack, and four classes that say what a program needs rather than which stack provides it:
 

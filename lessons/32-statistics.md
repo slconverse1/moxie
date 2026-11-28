@@ -2,6 +2,8 @@
 
 The standard `stats` package is a small library for learning how data turns into numbers, and how those numbers turn into predictions. Every function in it is short enough to read (it is `moxie/std/stats.mxi`), and it works on an `Array[Double]`. Write `import stats` and call `stats.mean(xs)`.
 
+The reference page for this library, with every function and its description, is [Statistics and prediction]({{FP}}libraries/stats.html).
+
 It is a teaching library, not a replacement for a numeric toolkit, and being written in moxie it is slow on large data.
 
 ## Describing one list of numbers

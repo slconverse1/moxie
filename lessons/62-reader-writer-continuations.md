@@ -3,6 +3,8 @@
 @nogc
 The [monads]({{FP}}fp.html#monad) in this lesson and the next are packages that need [closures]({{FP}}fp.html#closure) of one type per signature, which GC-free moxie does not have, so they ship only with moxie/gc. The idea of each, and what to use instead, is below.
 
+The reference page for this library, with every function and its description, is [fp.reader]({{FP}}libraries/fp-reader.html).
+
 - **Reader** passes a read-only setting to every step. In GC-free moxie, pass the setting as a parameter, or use a receiver block (lesson 56).
 - **Writer** collects a log alongside a result. Return a tuple `(value, log)`, or build the log with a `reduce`.
 - **[Continuations]({{FP}}fp.html#continuation)** let a computation jump out early. Use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early.
