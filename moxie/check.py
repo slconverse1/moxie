@@ -2215,7 +2215,15 @@ class Checker(RefineMixin):
             return False
         if {a, b} == {"Int", "Float"}:
             ix, it, w = (n.l, lt, wl) if a == "Int" else (n.r, rt, wr)
-            if lit(ix) or (ix.__class__ is not Name and self.const_int(ix) is not None) or (it.__class__ is tuple and it[0] == "bounded"):
+            cv = self.const_int(ix) if ix.__class__ is not Name else None
+            if lit(ix) or cv is not None:
+                # a written integer that every Double holds exactly (|v| <= 2**53) widens; a larger one must be cast
+                if cv is None or abs(cv) <= 2 ** 53:
+                    return False
+                self.err(n.line, f"cannot apply `{n.op}` to the literal {cv} and `Double`: it does not fit a `Double` exactly, "
+                                 f"so convert on purpose (`cast[Double](...)`)")
+                return True
+            if it.__class__ is tuple and it[0] == "bounded":
                 return False
             if w is not None and self.int_fits(w, "Double"):
                 return False
@@ -7608,9 +7616,37 @@ class Checker(RefineMixin):
                 if n is not None and plain(prev) and plain(t):
                     self.mixed_lits[id(n)] = (n.line, f"the elements of `{name}(...)` must share one type, but found `{tshow(prev)}` and `{tshow(t)}`")
                 return ("app", name, (None,))
+        if el in ("Double", "Float") and name in ("List", "Array", "Set") and n is not None and not any(
+                getattr(a, "mod", None) for a in args):
+            bad = self.widen_list_error(name, el, args, ats)
+            if bad is not None:
+                self.mixed_lits[id(n)] = (n.line, bad)
+                return ("app", name, (None,))
         if name == "Array":
             return ("app", name, (el,), len(ats))
         return ("app", name, (el,))
+
+    def widen_list_error(self, name, el, args, ats):
+        """Numbers widen to one decimal type in a collection literal only where every element holds its value exactly, as in
+        arithmetic: a written integer (a literal or constant expression) with an absolute value of at most 2^53, or an integer whose
+        every value fits a `Double` (32 bits or fewer). A variable of type `Int` (or a 64-bit integer) does not. Returns the message, or None."""
+        limit = 2 ** 53
+        sc = getattr(self, "_csc", None)
+        for arg, (t, _c) in zip(args, ats):
+            a = arg.expr if arg.__class__ is Arg else arg
+            tb = self.base(t)
+            if tb != "Int" and tb not in self.INTW:
+                continue
+            w = (self.int_wt(a, sc) if sc is not None else None) or tys.twt(t)
+            if w is not None and w in self.INTW and self.int_fits(w, "Double"):
+                continue
+            literal = a.__class__ is IntLit and not a.suffix or (a.__class__ is Unary and a.e.__class__ is IntLit and not a.e.suffix)
+            cv = self.const_int(a) if a.__class__ is not Name else None
+            if (literal or cv is not None) and (cv is None or abs(cv) <= limit):
+                continue
+            return (f"the elements of `{name}(...)` mix `{tb if isinstance(tb, str) else tshow(tb)}` and a decimal: an integer does not fit a `Double` exactly, "
+                    f"so convert on purpose (`cast[Double](x)`)")
+        return None
 
     def dict_ctor(self, args, ats, n=None):
         """`Dict(1: 2)` is `Dict[Int, Int]`: a number key is an Int, and a string or a bare name is a String key; `Dict((k, v), ...)`
