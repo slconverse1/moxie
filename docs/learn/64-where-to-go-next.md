@@ -46,4 +46,4 @@ That is the whole tour. Write something small, run it, and let it grow.
 
 ---
 
-[← Machine learning, lite](76-machine-learning-lite.html) · [Contents](./)
+[← Machine learning, lite](76-machine-learning-lite.html) · [Contents](./) · [Converting between number types →](77-converting-number-types.html)

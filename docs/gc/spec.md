@@ -203,7 +203,7 @@ How the heap behaves:
 ## 5. Scalars, numbers, text, ranges {#s5}
 
 <!-- guide -->
-*In the Mixer’s Guide: [5. Numbers](learn/04-numbers.html), [6. Text](learn/05-text.html), [7. Templates and locales](learn/59-fmt-and-locales.html), [9. Loops](learn/07-loops.html)*
+*In the Mixer’s Guide: [5. Numbers](learn/04-numbers.html), [77. Converting between number types](learn/77-converting-number-types.html), [6. Text](learn/05-text.html), [7. Templates and locales](learn/59-fmt-and-locales.html), [9. Loops](learn/07-loops.html)*
 <!-- /guide -->
 
 **Types**
@@ -1072,7 +1072,7 @@ A small library for learning the ideas of machine learning, in both dialects. It
 ## 24. Prelude reference {#s24}
 
 <!-- guide -->
-*In the Mixer’s Guide: [5. Numbers](learn/04-numbers.html), [6. Text](learn/05-text.html), [65. …moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
+*In the Mixer’s Guide: [5. Numbers](learn/04-numbers.html), [77. Converting between number types](learn/77-converting-number-types.html), [6. Text](learn/05-text.html), [65. …moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
 <!-- /guide -->
 
 Signatures only, grouped. Names with an asterisk are planned.

@@ -127,3 +127,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 74. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
 75. [Machine learning, lite](76-machine-learning-lite.html)
 76. [Where to go next](64-where-to-go-next.html)
+
+## Reference
+
+77. [Converting between number types](77-converting-number-types.html)
