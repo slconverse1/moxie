@@ -414,6 +414,20 @@ class RingV(Seq):
     kind = "Ring"
 
 
+_NAN_KEY = float("nan")
+
+
+def norm_key(x):
+    """A Dict key or Set element as stored: every NaN is one object (so NaN finds NaN), and -0.0 is 0.0 (so the two are one key).
+    Other values are unchanged."""
+    if x.__class__ is float:
+        if x != x:
+            return _NAN_KEY
+        if x == 0.0:
+            return 0.0
+    return x
+
+
 class SetV:
     __slots__ = ("items", "cap")
     kind = "Set"
