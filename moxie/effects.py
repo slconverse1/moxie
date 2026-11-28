@@ -11,7 +11,7 @@ are resolved by name: a call `x.f()` has the union of the effects of every
 function or method named `f` in the program.
 
 Consumers: `pure fn` (and `tailrec` is unaffected), the function given to
-`swap` (must not park), `debug_assert` conditions, and contract conditions
+`swap` (must be pure), `debug_assert` conditions, and contract conditions
 (must be pure).
 """
 import os
@@ -338,6 +338,10 @@ class Effects:
             if PARKS in sub:
                 c_, ln_, root = sub[PARKS]
                 self.diags.append((line, f"the function given to {name} may park (it calls '{root}'); {name}'s function must not park"))
+            elif sub:
+                # swap's function must be pure: it may run again if the swap is retried, so it may not print, use the system, or touch a resource
+                eff = next(iter(sub))
+                self.diags.append((line, f"the function given to {name} {eff} (calls '{sub[eff][2]}'); {name}'s function must be pure"))
         if name == "debug_assert" and name not in self.defs and args:
             sub = {}
             self.walk(args[0], fnnames, sub, None)
