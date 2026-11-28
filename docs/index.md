@@ -491,7 +491,7 @@ The values here are only examples. The `limit` is a default for each fiber funct
 
 Moxie is a general language, but five kinds of applications come with the language itself, so you start with a toolbox instead of a shopping list.
 
-**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpower 18 (interfaces and impls), superpower 19 (functional programming), and the [FP Overview](fp.html).
+**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces and impls](#18-interfaces-and-impls-aka-typeclasses) and [Functional programming](#19-functional-programming), and the [FP Overview](fp.html).
 
 **[SQL databases](learn/35-sql.html).**
 
