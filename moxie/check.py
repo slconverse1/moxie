@@ -30,7 +30,7 @@ VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "
 BUILTIN_IMPLS = {
     "Equatable": SCALAR_NAMES,
     "Ordered": NUM_NAMES | {"String", "Char"},
-    "Hashable": INT_NAMES | {"Decimal", "String", "Char", "Bool"},
+    "Hashable": INT_NAMES | {"Decimal", "Double", "Float", "String", "Char", "Bool"},
     "Show": SCALAR_NAMES,
     "Read": SCALAR_NAMES,
     "Addable": NUM_NAMES | {"String"},

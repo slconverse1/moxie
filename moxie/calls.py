@@ -802,7 +802,7 @@ class CallsMixin:
     def index_get(self, coll, args, line=0):
         k = coll.__class__
         if k is DictV:
-            key = args[0]
+            key = norm_key(args[0])
             if key in coll.d:
                 return Ok(coll.d[key])
             return err_reserved("MISSING", "no such key")
@@ -844,7 +844,7 @@ class CallsMixin:
         if k is MultiV:
             return self.multi_index(coll, args, line)
         if k is SetV:
-            return args[0] in coll.items
+            return norm_key(args[0]) in coll.items
         raise Abort(f"cannot index {type_name(coll)}", line)
 
     def new_seq_like(self, like, items):

@@ -1837,9 +1837,9 @@ def _coll_ctor(kind):
             d = {}
             for x in a:
                 if isinstance(x, TupleV):
-                    d[x.vals[0]] = x.vals[1]
+                    d[norm_key(x.vals[0])] = x.vals[1]
             for k, v in kw.items():
-                d[k] = v                                  # a spread's entries come first; a named entry replaces one in place
+                d[norm_key(k)] = v                                  # a spread's entries come first; a named entry replaces one in place
             if cap is None:
                 cap = len(d)
             if len(d) > cap:
@@ -1858,7 +1858,7 @@ def _coll_ctor(kind):
         if kind == "Set":
             d = {}
             for x in items:
-                d[x] = True
+                d[norm_key(x)] = True
             return SetV(d, cap if cap is not None else len(d))
         if kind == "List":
             if cap is None:
