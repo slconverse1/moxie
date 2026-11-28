@@ -2323,11 +2323,11 @@ The price is code size (each specialization is its own copy), the collector's ov
 
 </details>
 
-# What moxie can't do, and why
+# What moxie/gc can’t do and why
 
 ## Constraints from the "1-pass compiler"
 
-These come with the territory, and we don't mind them. **[gc]** (In GC-free moxie this section is "Constraints from 'GC-free' and '1-pass compiler'," and it has more entries. The ones that went away are listed below.)
+These come with the territory, and we don't mind them.
 
 <details markdown="1">
 <summary>Read more</summary>
@@ -2342,7 +2342,7 @@ These come with the territory, and we don't mind them. **[gc]** (In GC-free moxi
 
 ## What the collector costs **[gc]**
 
-Taking the garbage collector back isn't free, and these are the prices:
+Having a garbage collector isn’t free, and these are the prices:
 
 - **Pauses.** They are short, because the collector works in small slices, but they are not zero.
 - **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
