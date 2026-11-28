@@ -25,6 +25,8 @@ CASES = [
  ("Int32 with Double is exact", "n Int32 = 7\nx = 2.5\nprintln(n * x)\n", "17.5"),
  ("Int16 with Double is exact", "n Int16 = 7\nx = 2.5\nprintln(x + n)\n", "9.5"),
  ("a cast makes Int with Double fine", "n = 5\nx = 2.5\nprintln(cast[Double](n) * x)\n", "12.5"),
+ ("a huge literal with Double needs a cast", "println(9007199254740993 + 2.0)\n", "does not fit a `Double` exactly"),
+ ("an edge literal with Double is exact", "println(9007199254740992 + 2.0)\n", "9007199254740994.0"),
  ("a literal expression with Double", "x = 2.5\nprintln(x * (2 + 3))\n", "12.5"),
  ("a bounded Int with Double", "n Int[1..10] = 4\nx = 2.5\nprintln(n * x)\n", "10.0"),
  ("assigning Int16 to Int8 needs a cast", "d Int16 = 6\ne Int8 = d\n", "`Int16` does not convert to `Int8`"),

@@ -2215,7 +2215,15 @@ class Checker(RefineMixin):
             return False
         if {a, b} == {"Int", "Float"}:
             ix, it, w = (n.l, lt, wl) if a == "Int" else (n.r, rt, wr)
-            if lit(ix) or (ix.__class__ is not Name and self.const_int(ix) is not None) or (it.__class__ is tuple and it[0] == "bounded"):
+            cv = self.const_int(ix) if ix.__class__ is not Name else None
+            if lit(ix) or cv is not None:
+                # a written integer that every Double holds exactly (|v| <= 2**53) widens; a larger one must be cast
+                if cv is None or abs(cv) <= 2 ** 53:
+                    return False
+                self.err(n.line, f"cannot apply `{n.op}` to the literal {cv} and `Double`: it does not fit a `Double` exactly, "
+                                 f"so convert on purpose (`cast[Double](...)`)")
+                return True
+            if it.__class__ is tuple and it[0] == "bounded":
                 return False
             if w is not None and self.int_fits(w, "Double"):
                 return False
