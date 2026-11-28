@@ -1852,6 +1852,9 @@ def _coll_ctor(kind):
         et = groups[0][0] if groups and groups[0] else None
         if et is not None and not isinstance(et, THole):
             items = [I.coerce(x, et, I.module_env) for x in items]
+        elif any(isinstance(x, float) for x in items):
+            # numbers widen to one decimal type: a whole-number element of `List(1, 2.5)` becomes 1.0, so `xs(0) / 2` is 0.5
+            items = [float(x) if isinstance(x, int) and not isinstance(x, bool) else x for x in items]
         if kind == "Set":
             d = {}
             for x in items:
