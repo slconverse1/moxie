@@ -16,11 +16,11 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <div class="lib">
 <h3 id="Entry"><code>Entry</code></h3>
 <pre><code>tuple Entry deriving eq, show</code></pre>
-<p><em>No description yet.</em></p>
+<p>One entry of a `DMap`: its key and its value. A map keeps its entries in the order they were written.</p>
 
 <h3 id="Dyn"><code>Dyn</code></h3>
 <pre><code>enum Dyn deriving eq, show</code></pre>
-<p><em>No description yet.</em></p>
+<p>A JSON value: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, or `DMap`. `parse` reads text into one, and `to_json()` writes it back.</p>
 
 <h3 id="Dynable"><code>Dynable</code></h3>
 <pre><code>interface Dynable</code></pre>

@@ -15,6 +15,7 @@
 
 forward enum Node
 
+/// A range of characters from `lo` to `hi`, both included. A character class such as `[a-z_]` is a list of these.
 export tuple Rng
   lo Char
   hi Char
@@ -32,6 +33,7 @@ enum Node
   NEol
   NWordB(neg Bool)
 
+/// A capture group: its `name` (empty for an unnamed group) and its `kind`, the type a typed group reads (`String` for a plain one).
 export tuple Group
   name String
   kind String
@@ -365,6 +367,7 @@ fn parse_alt(cs List[Char], st Ps) Result[Pn, Error]
 
 // ---------------------------------------------------------------- the program
 
+/// One step of a compiled pattern, run by the matcher. `compile` makes these for you, so a program never builds one.
 export enum Inst
   IChar(c Char)
   IAny
@@ -424,6 +427,7 @@ fn emit(n Node, base Int) List[Inst]
     NEol -> List(IEol)
     NWordB(neg) -> List(IWordB(neg))
 
+/// A compiled pattern, from `compile` or `must`. Give it to `find`, `full`, `is_match`, `find_all`, `replace_all`, `split`, or a `Matches` pattern.
 export tuple Regex
   prog List[Inst]
   whole List[Inst]
@@ -557,6 +561,7 @@ export enum Cap deriving eq, show
   CBool(b Bool)
   CNone
 
+/// One match: `text` is what matched, `start` and `end` are its character positions, `groups` holds what each capture group took, and `names` gives the group names.
 export tuple Match deriving eq, show
   start Int
   end Int

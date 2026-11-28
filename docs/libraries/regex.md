@@ -16,19 +16,19 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <div class="lib">
 <h3 id="Rng"><code>Rng</code></h3>
 <pre><code>tuple Rng</code></pre>
-<p><em>No description yet.</em></p>
+<p>A range of characters from `lo` to `hi`, both included. A character class such as `[a-z_]` is a list of these.</p>
 
 <h3 id="Group"><code>Group</code></h3>
 <pre><code>tuple Group</code></pre>
-<p><em>No description yet.</em></p>
+<p>A capture group: its `name` (empty for an unnamed group) and its `kind`, the type a typed group reads (`String` for a plain one).</p>
 
 <h3 id="Inst"><code>Inst</code></h3>
 <pre><code>enum Inst</code></pre>
-<p><em>No description yet.</em></p>
+<p>One step of a compiled pattern, run by the matcher. `compile` makes these for you, so a program never builds one.</p>
 
 <h3 id="Regex"><code>Regex</code></h3>
 <pre><code>tuple Regex</code></pre>
-<p><em>No description yet.</em></p>
+<p>A compiled pattern, from `compile` or `must`. Give it to `find`, `full`, `is_match`, `find_all`, `replace_all`, `split`, or a `Matches` pattern.</p>
 
 <h3 id="compile"><code>compile</code></h3>
 <pre><code>fn compile(source String) Result[Regex, Error]</code></pre>
@@ -46,7 +46,7 @@ Ok(1)</code></pre>
 
 <h3 id="Match"><code>Match</code></h3>
 <pre><code>tuple Match deriving eq, show</code></pre>
-<p><em>No description yet.</em></p>
+<p>One match: `text` is what matched, `start` and `end` are its character positions, `groups` holds what each capture group took, and `names` gives the group names.</p>
 
 <h3 id="find_from"><code>find_from</code></h3>
 <pre><code>fn find_from(re Regex, s String, from Int) Option[Match]</code></pre>

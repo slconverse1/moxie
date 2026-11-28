@@ -1,21 +1,30 @@
 //! Session types: a channel pair whose type says what is sent and received, in order (`import session`).
+/// The end of a conversation: nothing more is sent or received. A finished endpoint is closed with `finish`.
 export tuple End()
+/// This end sends a `T`, then continues as `S`. The other end receives it.
 export tuple Send[T, S]()
+/// This end receives a `T`, then continues as `S`. The other end sends it.
 export tuple Recv[T, S]()
+/// This end chooses between two continuations, `A` or `B`, and tells the other end which with `pick_left` or `pick_right`.
 export tuple Pick[A, B]()
+/// This end waits for the other end to choose, then continues as `A` or `B`, read with `offer`.
 export tuple Offer[A, B]()
 
+/// One end of a conversation whose remaining protocol is `S`. Each step (`send`, `recv`, `pick_left`, and so on) consumes this endpoint and returns the next one, so an endpoint can't be used twice.
 export tuple Endpoint[S]
   w Wire
 
+/// Sends `x` and returns the endpoint for the rest of the conversation.
 export fn send[T, S](e Endpoint[Send[T, S]], x T) Result[Endpoint[S], Error]
   wire_send(e.w, x)?
   Ok(Endpoint(w: e.w))
 
+/// Receives a value and returns it with the endpoint for the rest of the conversation.
 export fn recv[T, S](e Endpoint[Recv[T, S]]) Result[(T, Endpoint[S]), Error]
   v = wire_recv(e.w)?
   Ok((v, Endpoint(w: e.w)))
 
+/// Closes a finished conversation. Its type must be `End`, so a conversation cannot be closed early.
 export fn finish(e Endpoint[End]) Unit
   wire_close(e.w)
 
@@ -32,14 +41,17 @@ export enum Branch[A, B]
   Left(a A)
   Right(b B)
 
+/// Tells the other end that this side takes the `A` branch, and returns the endpoint for it.
 export fn pick_left[A, B](e Endpoint[Pick[A, B]]) Result[Endpoint[A], Error]
   wire_send(e.w, 0)?
   Ok(Endpoint(w: e.w))
 
+/// Tells the other end that this side takes the `B` branch, and returns the endpoint for it.
 export fn pick_right[A, B](e Endpoint[Pick[A, B]]) Result[Endpoint[B], Error]
   wire_send(e.w, 1)?
   Ok(Endpoint(w: e.w))
 
+/// Waits for the other end to choose a branch, and returns `Left` or `Right` with the endpoint for that branch.
 export fn offer[A, B](e Endpoint[Offer[A, B]]) Result[Branch[Endpoint[A], Endpoint[B]], Error]
   which Int = wire_recv(e.w)?
   if which == 0
