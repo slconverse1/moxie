@@ -371,6 +371,15 @@ def build(gc):
             entries.append((n, 2, "fn-" + n, "function", d, full_sig(n, S), sec)); index_fn.append(n)
     entries.sort(key=lambda e: (e[0].lower(), e[1], e[0]))
     letters = sorted({e[0][0].lower() for e in entries})
+    out.append("## By topic {#by-topic}")
+    out.append("")
+    out.append("The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list below. Keywords and types are listed there only.")
+    out.append("")
+    for title, _sec, items in FUNCS:
+        out.append("### %s" % title)
+        out.append("")
+        out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n)) for n, _ in items) + "</p>")
+        out.append("")
     out.append('<div class="az" aria-label="Jump to a letter">' + "".join(
         ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>")
     out.append("")
