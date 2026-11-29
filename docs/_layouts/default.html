@@ -49,7 +49,7 @@ nav{position:sticky;top:0;z-index:30;background:var(--bg)}
 .hf-frame{position:absolute;top:0;background:var(--bg);overflow:hidden;box-shadow:0 0 22px rgba(0,0,0,.5)}
 .hf-strip>iframe{position:absolute;top:0;z-index:2;border:0;background:var(--bg);pointer-events:none;clip-path:inset(0 0 100% 0);transition:clip-path .45s ease-out}
 .hf-strip>iframe.on{clip-path:inset(0 0 0 0)}   /* a loaded page is uncovered from its top edge downward, as if it were being painted */
-.hf-cap{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.hf-cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90vw;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 a.tl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}
 a.tl:hover{color:var(--link);border-bottom-color:var(--link)}
 a.tl code{color:var(--accent)}
@@ -264,7 +264,7 @@ html,body{overscroll-behavior-x:none}
   // The flow: the history's pages, in full, glide past as one continuous strip, each shown little by little as it slides into view.
   // Every run moves at one steady speed, whatever its length; one swipe carries you through up to MAXRUN pages. Where it stops (or where you
   // click, touch or press a key) is the page you land on.
-  var CPX = 585, MAXRUN = 10;                 // pixels a second (the same on every screen, so a wide iPad glides at the pace of a phone); the most pages one swipe shows
+  var PPS = 0.7, MAXRUN = 10;                 // pages a second, the same on every screen: slow enough to read the card; the most pages one swipe shows
   var SECT = function (u) { return u.indexOf('/learn/') >= 0 ? 'Mixer’s Guide' : /reference\.html|\/ref\//.test(u) ? 'Spec' : /spec\.html/.test(u) ? 'Spec' : 'Intro'; };
   var repaint = function () {                // iOS Safari can leave pinned bars (Contents, A-Z, menu) unpainted once a full-screen layer is gone: nudge them
     var bars = document.querySelectorAll('nav, #toc-small, .az');
@@ -315,9 +315,9 @@ html,body{overscroll-behavior-x:none}
     fr.__ifr = ifr;
     try { ifr.contentWindow.location.replace(pathOf(e.u)); } catch (x) { ifr.src = pathOf(e.u); }
   };
-  var speedAt = function (f, r) { return CPX / f.W; };   // pages a second: always the same   // long: fast at first, ever slower towards the end
+  var speedAt = function (f, r) { return PPS; };   // pages a second: always the same   // long: fast at first, ever slower towards the end
   var DT = 1 / 60;
-  var GATED = true;      // switch: true makes the glide wait until each incoming page shows a quarter of itself (driven from script, so it may stutter on slow phones); false is the smooth compositor glide
+  var GATED = false;     // switch: true makes the glide wait until each incoming page shows a quarter of itself (driven from script, so it may stutter on slow phones); false is the smooth compositor glide
   var planFlow = function (f) {              // work out the whole glide from here to the target, and hand it to the compositor, so loading pages can't make it stutter
     if (f.anim) f.anim.cancel();
     if (GATED) { f.anim = null; f.samples = null; f.strip.style.transform = 'translate3d(' + (-f.pos * f.W) + 'px,0,0)'; return; }
@@ -381,6 +381,8 @@ html,body{overscroll-behavior-x:none}
       }
       var sel = Math.round(pos);
       if (sel !== f.sel) { f.sel = sel; f.cap.textContent = S.l[sel].t + '   ' + (sel + 1) + '/' + S.l.length + '   · tap to stop here'; }
+      var capOn = !f.ready[sel];                 // the card is shown in the middle only while its page is not yet available
+      if (capOn !== f.capOn) { f.capOn = capOn; f.cap.style.display = capOn ? '' : 'none'; }
       if (f.go && !f.held && (GATED ? Math.abs(f.target - f.pos) < 0.001 : (!f.anim || f.anim.currentTime >= f.dur * 1000 - 1))) {
         if (!f.done) { f.done = now; } else if (now - f.done > 700 && (f.ready[Math.round(f.target)] || now - f.done > 3500)) { f.pos = f.target; endFlow(true); return; }
       }
