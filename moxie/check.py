@@ -1129,6 +1129,9 @@ class Checker(RefineMixin):
                     lo, hi = self.const_int(x.expr.lo), self.const_int(x.expr.hi)
                     if lo is not None and hi is not None:
                         return ("bounded", lo, hi if x.expr.incl else hi - 1)
+            if n == "BigInt":
+                bk = self.big_key(t)
+                return tys.Sized(bk) if bk else "Int"
             return tys.Sized(n) if n in self.INTW and n != "Int" else "Int"
         if n in ("Double", "Float"):
             return "Float"
@@ -2143,7 +2146,26 @@ class Checker(RefineMixin):
             return v.elwt if v is not None and v.elwt else None          # `xs(i)` of a `List[Int8]`
         return None
 
+    def big_key(self, t):
+        """The width key of a written `BigInt[n]` with a constant `n` (`BigInt[128]`), registered with its range the way `Int8` is;
+        None for a `BigInt` with no width or a width that is not a constant, which the checker treats as `Int`."""
+        if t.__class__ is not TName or t.path != ["BigInt"] or not t.groups or not t.groups[0]:
+            return None
+        x = t.groups[0][0] if isinstance(t.groups[0], list) else t.groups[0]
+        if x.__class__ is not TExpr:
+            return None
+        bits = self.const_int(x.expr)
+        if bits is None or bits <= 0 or bits % 64:
+            return None
+        k = "BigInt[%d]" % bits
+        self.INTW.setdefault(k, (True, bits))
+        self.FIT.setdefault(k, (-2 ** (bits - 1), 2 ** (bits - 1) - 1))
+        return k
+
     def written_int(self, t):
+        bk = self.big_key(t)
+        if bk is not None:
+            return bk
         if t.__class__ is TName and len(t.path) == 1 and not t.groups and t.path[0] in self.INTW \
                 and t.path[0] not in self.tuples and t.path[0] not in self.aliases:
             return t.path[0]
@@ -2188,12 +2210,19 @@ class Checker(RefineMixin):
     def width_assign(self, expr, sc, tnode, line, act=None):
         """A sized integer given to a place of another written width (`e Int8 = d` with `d Int16`, a `UInt8` passed as `Int8`): the same
         fits rule as arithmetic.  True when the value is settled here (fits a `Double`, or reported), so the caller skips the general check."""
-        if tnode.__class__ is not TName or len(tnode.path) != 1 or tnode.groups or tnode.path[0] in self.tuples or tnode.path[0] in self.aliases:
+        if tnode.__class__ is not TName or len(tnode.path) != 1 or tnode.path[0] in self.tuples or tnode.path[0] in self.aliases:
             return False
         w = self.int_wt(expr, sc) or tys.twt(act)
         if w is None or w not in self.INTW:
             return False
-        want = tnode.path[0]
+        if tnode.path[0] == "BigInt":
+            want = self.big_key(tnode)
+            if want is None:
+                return False
+        elif tnode.groups:
+            return False
+        else:
+            want = tnode.path[0]
         if want in ("Double", "Float"):
             return want == "Double" and self.int_fits(w, "Double")
         if want not in self.INTW:
@@ -2233,10 +2262,9 @@ class Checker(RefineMixin):
                 return False
             if w is not None and self.int_fits(w, "Double"):
                 return False
-            if (w or "Int") in ("Int", "Int64", "UInt64") or w is None:
-                self.err(n.line, f"cannot apply `{n.op}` to `{tshow('Int' if w is None else w)}` and `Double`: an integer this wide does not fit a `Double` exactly, "
-                                 f"so convert on purpose (`cast[Double](x)`)")
-                return True
+            self.err(n.line, f"cannot apply `{n.op}` to `{tshow('Int' if w is None else w)}` and `Double`: an integer this wide does not fit a `Double` exactly, "
+                             f"so convert on purpose (`cast[Double](x)`)")
+            return True
         return False
 
     def rec_lit_check(self, q, t, line, nm):
@@ -4448,7 +4476,9 @@ class Checker(RefineMixin):
                     um = t[1].split(" | ")                           # `w = v` where `v` is a union keeps the union
                 if um and not res:
                     self.union_vars[sc.vars[tgt.name]] = um          # a local of a union type is tracked like a parameter
-                if n.ann.__class__ is TName and len(n.ann.path) == 1 and n.ann.path[0] in self.FIT and n.ann.path[0] not in self.tuples \
+                if self.big_key(n.ann):
+                    sc.vars[tgt.name].inttype = self.big_key(n.ann)
+                elif n.ann.__class__ is TName and len(n.ann.path) == 1 and n.ann.path[0] in self.FIT and n.ann.path[0] not in self.tuples \
                         and n.ann.path[0] not in self.aliases:
                     sc.vars[tgt.name].inttype = n.ann.path[0]
                     if not isinstance(n.targets, list) and self.loop_depth == 0:
@@ -9134,7 +9164,9 @@ class Checker(RefineMixin):
                     if inner.usings is None:
                         inner.usings = {}
                     inner.usings[p.name] = pty
-                if p.type.__class__ is TName and len(p.type.path) == 1 and p.type.path[0] in self.FIT and p.type.path[0] not in self.tuples \
+                if self.big_key(p.type):
+                    inner.vars[p.name].inttype = self.big_key(p.type)
+                elif p.type.__class__ is TName and len(p.type.path) == 1 and p.type.path[0] in self.FIT and p.type.path[0] not in self.tuples \
                         and p.type.path[0] not in self.aliases:
                     inner.vars[p.name].inttype = p.type.path[0]
                 inner.vars[p.name].elwt = self.elem_wt_of(p.type)
@@ -9184,6 +9216,10 @@ class Checker(RefineMixin):
                 self.rf_exit(rb, inner)
             t, c = self.ev(n.body, inner)
             self.check_tail(n.body, inner)
+            tail = n.body.stmts[-1] if n.body.__class__ is Block and n.body.stmts else n.body
+            tail = tail.e if tail.__class__ in (ExprStmt, Return) else tail
+            if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary):
+                self.width_assign(tail, inner, n.ret, n.line)      # the value a function returns narrows only by a `cast`, as elsewhere
             self.tag_tails(n)
             self.check_tailrec(n, "tailrec" in (n.flags or ()))        # any function: a self-call in tail position runs as a loop
         if SESS["on"]:

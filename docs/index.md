@@ -449,6 +449,227 @@ Because the error is an enum, the compiler checks that your `when` covers every 
 
 </details>
 
+## Data types
+
+Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges. Each group below has its details behind a button.
+
+### Numbers
+
+Moxie has `Int`, whose width is native, the fixed widths `Int8` to `Int64` and `UInt8` to `UInt64`, `Float` and `Double`, `BigInt[n]` for big integers, and `Decimal` for exact money. Numbers never mix silently: a mix that could lose a value needs a `cast`.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Division.** `7 / 2` is `3`, and `7.0 / 2` is `3.5`.
+- **Fixed widths.** `Int8` to `Int64` and `UInt8` to `UInt64` each hold a set range, and `Byte` is `UInt8`. Overflow aborts instead of wrapping.
+- **Big integers.** `BigInt[128]` is a signed integer of 128 bits, stored inline and never on the heap. An `Int` converts to it implicitly.
+- **Decimal.** `19.99d` is exact, so `19.99d * 3` is `59.97`, with no floating-point error.
+- **Bounded integers.** `Int[0..100]` is an integer that the type restricts to a range.
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+a Int8 = 100
+b UInt8 = 200
+println(7 / 2)
+println(7.0 / 2)
+big BigInt[128] = 2
+println(big * 3)
+d = 19.99d
+println(d * 3)
+println(cast[Int](2.9))
+```
+
+**Output:**
+
+```output
+3
+3.5
+6
+59.97
+2
+```
+
+</details>
+
+</details>
+
+### Units of measure
+
+A number can carry a unit. The compiler checks the units of every calculation, and the units are gone by the time the program runs.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Declaring units.** `unit m` declares a base unit, and `unit km = 1000 m` declares one that is a multiple of another.
+- **Types with units.** `Double[m/s]` is a decimal number of metres per second. Adding metres to seconds is a compile error.
+- **Converting.** `d in km` gives the number of kilometres in a quantity, as a plain number.
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+unit m
+unit s
+unit km = 1000 m
+speed Double[m/s] = 100.0 m / 2.0 s
+println(speed)
+run = 2.5 km
+println(run in km)
+```
+
+**Output:**
+
+```output
+50.0
+2.5
+```
+
+</details>
+
+</details>
+
+### Keyword literals, Booleans, characters and strings
+
+A keyword literal such as `#pending` is a name that stands for itself. It prints as written, and it is compared in one step. Signals, file-change kinds and loop labels all use keyword literals. `Bool` is `true` or `false`. `Char` is one Unicode character, written `'a'`. A `String` is text that never changes, and `${...}` puts a value inside it.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Keyword literals.** Write them with `#` and a name. A `when` can match them like any other value.
+- **Booleans.** `and`, `or` and `not` work on `Bool`, and `and` and `or` evaluate the right side only when they need it.
+- **Strings.** `upper`, `trim`, `split` and `replace_text` are some of the functions that work on `String`.
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+status = #pending
+println(status)
+when status
+  #pending -> println("waiting")
+  _ -> println("other")
+name = "moxie"
+println("hello, ${name}")
+println(upper(name))
+println('a')
+```
+
+**Output:**
+
+```output
+#pending
+waiting
+hello, moxie
+MOXIE
+a
+```
+
+</details>
+
+</details>
+
+### Durations and ranges
+
+`5s` and `250ms` are durations, and `1..5` and `0..<n` are ranges. A range is a value: you can store it, test it and count it.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Durations.** The suffixes are `ns`, `us`, `ms`, `s`, `m` and `h`. `nanos(5s)` gives the length in nanoseconds.
+- **Ranges.** `a..b` includes `b`, and `a..<b` stops before it. `len(0..<4)` counts its values.
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+println(nanos(5s))
+println(len(0..<4))
+```
+
+**Output:**
+
+```output
+5000000000
+4
+```
+
+</details>
+
+</details>
+
+### Tuples and enums
+
+A tuple groups values, which may have different types. An enum is a closed set of cases, and a case can carry values.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Tuples.** Read a part with `pair(0)`, or unpack the whole tuple with `a, b = pair`. A tuple can name its fields, as in `(name: "Alice", age: 30)`.
+- **Enums.** A `when` over an enum must cover every case, or the compiler says which one is missing.
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+pair = (3, "three")
+println(pair(1))
+enum Shape deriving show
+  Circle(radius Double)
+  Empty
+println(Shape.Circle(radius: 2.0))
+```
+
+**Output:**
+
+```output
+three
+Shape.Circle(2.0)
+```
+
+</details>
+
+</details>
+
+### Collections
+
+`List`, `Array`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Lists and arrays.** `xs(1)` reads the second item. A `List` is never changed in place, and an `Array` has a fixed size.
+- **Sets and dicts.** A `Set` holds each value once. A lookup in a `Dict` gives a `Result`, so a missing key is an `Err`, not a crash.
+- **Missing values and failures.** `Option` and `Result` are covered in [Err vs Error](#err-vs-error).
+
+<details markdown="1">
+<summary>moxie</summary>
+
+```
+xs = List(10, 20, 30)
+println(xs(1))
+arr = Array(1, 2, 3)
+println(arr(2))
+s = Set(1, 2, 2, 3)
+println(len(s))
+d = Dict("alice" -> 30, "bob" -> 25)
+println(d("bob"))
+```
+
+**Output:**
+
+```output
+20
+3
+3
+Ok(25)
+```
+
+</details>
+
+</details>
+
 ## Moxie Superpowers
 
 What follows is a list of moxie's "superpowers" which, as I see it, run roughly from least to greatest. So here goes:
