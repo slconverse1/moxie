@@ -414,8 +414,7 @@ html,body{overscroll-behavior-x:none}
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     ev.preventDefault();
     var d = ev.key === 'ArrowLeft' ? -1 : 1;
-    if (ev.repeat) { heldKey = ev.key; startFlow(d, d < 0 ? 0 : S.l.length - 1, true); }   // a held key: the pages flow by until it is let go
-    else step(d);
+    if (!ev.repeat) step(d);   // one page a press; a held key does not sweep (no long sweeps)
   }, true);
   document.addEventListener('keyup', function (ev) { if (flow && flow.held && ev.key === heldKey) { heldKey = null; endFlow(true); } }, true);
   var press = function () { if (stopFlow()) ok = false; };
@@ -441,7 +440,7 @@ html,body{overscroll-behavior-x:none}
     var t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy, ax = Math.abs(dx);
     if (Date.now() - st > 1000 || ax < 50 || ax < 1.4 * Math.abs(dy) || String(window.getSelection()) !== '') return;
     var d = dx < 0 ? 1 : -1;
-    if (ax < 150) step(d); else flowBy(d, Math.floor(ax / 40));
+    step(d);                                  // one page a swipe, however long (no long sweeps)
   }, { passive: true });
   var wx = 0, wt = null;                      // a trackpad: the same, from the total horizontal scroll of one gesture
   window.addEventListener('wheel', function (ev) {
@@ -452,7 +451,7 @@ html,body{overscroll-behavior-x:none}
     wt = setTimeout(function () {
       var tot = wx; wx = 0; if (Math.abs(tot) < 40) return;
       var d = tot > 0 ? 1 : -1, a = Math.abs(tot);
-      if (a < 500) step(d); else flowBy(d, Math.round(a / 150));
+      step(d);                                // one page a gesture, however long (no long sweeps)
     }, 140);
   }, { passive: false });
 })();
