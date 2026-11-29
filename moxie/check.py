@@ -1927,11 +1927,18 @@ class Checker(RefineMixin):
         if exp == "Float" and act == "Int" and const is None:
             self.err(line, "`Int` does not convert to `Double` without loss (above 2^53 it rounds); write `cast[Double](x)`, or use a literal")
             return
-        if exp == "Float" and act in ("Int", "Decimal"):
+        if exp == "Float" and act == "Decimal":
+            self.err(line, "mismatched types: expected `Double`, found `Decimal`: a Decimal is exact and a Double is not, so convert on purpose (`cast[Double](d)`)")
             return
-        if exp == "Decimal" and act in ("Int", "Float"):
+        if exp == "Float" and act == "Int":
+            return
+        if exp == "Decimal" and act == "Int":
+            return
+        if exp == "Decimal" and act == "Float":
+            self.err(line, "mismatched types: expected `Decimal`, found `Double`: a Double is not exact, so convert on purpose (`cast[Decimal](x)`)")
             return
         if exp == "Int" and act == "Decimal":
+            self.err(line, "mismatched types: expected `Int`, found `Decimal`: a Decimal is exact but has a scale, so convert on purpose (`cast[Int](d)`)")
             return
         if exp.__class__ is tuple and act.__class__ is tuple and exp[0] == "coll" and act[0] == "coll":
             return
@@ -8683,7 +8690,7 @@ class Checker(RefineMixin):
         """The result type of a call to a generic function when it follows from the arguments: every argument for the same `T` has one type."""
         if extra or any(getattr(a, "label", None) or getattr(a, "mod", None) not in (None, "move") for a in args):
             return None
-        bound = {}
+        bound, widths = {}, {}
         params = list(fd.params or [])
         vp = next((i for i, q in enumerate(params) if q.variadic), None)
         if vp is not None and vp == len(params) - 1 and params[vp].type.__class__ is TFn:     # `fs ...(A) -> A`: one type for all
@@ -8699,31 +8706,36 @@ class Checker(RefineMixin):
             t = self.base(t)
             if t.__class__ is tuple and t[0] != "named":
                 continue
+            aw = tys.twt(t) or (self.int_wt(a.expr, self.cur_sc) if self.cur_sc is not None and getattr(a, "expr", None) is not None else None)
             if tp.name in bound:
                 u = bound[tp.name]
                 if u != t and not ({u, t} <= {"Int", "Float", "Decimal"}):
                     self.err(n.line, f"`{fd.name}` needs one type for `{tp.name}`, but it is given `{tshow(u)}` and `{tshow(t)}`")
                     return None
+                if aw and widths.get(tp.name) and aw != widths[tp.name]:
+                    self.err(n.line, f"`{fd.name}` needs one type for `{tp.name}`, but it is given `{widths[tp.name]}` and `{aw}`: convert one on purpose (`cast[{aw}](x)`)")
+                    return None
             else:
                 bound[tp.name] = t
+                if aw:
+                    widths[tp.name] = aw
         r = self.bare_tparam(fd, fd.ret)
         if r is not None and r.name in bound and not (bound[r.name] in ("Int", "Float", "Decimal")):
-            if any(q.type.__class__ is TFn for q in params):
-                nd = len(self.diags)
-                self.structured_call(fd, n, args, ats)          # a function parameter may fix the same `T` differently
-                if len(self.diags) > nd:
-                    return None
+            nd = len(self.diags)
+            self.structured_call(fd, n, args, ats, dict(bound))   # a `List[T]` or function parameter must agree with what `T` was fixed to
+            if len(self.diags) > nd:
+                return None
             return bound[r.name]
-        return self.structured_call(fd, n, args, ats)
+        return self.structured_call(fd, n, args, ats, dict(bound))
 
-    def structured_call(self, fd, n, args, ats):
+    def structured_call(self, fd, n, args, ats, seed=None):
         """Unify parameter types that mention a type parameter inside an application (`List[T]`, `Box[T]`, `(T) -> U`) with the
         arguments; report a clash, and give the return type with the parameters filled in."""
         keep = {tp.name for tp in fd.tparams or []}
         params = list(fd.params or [])
         if len(args) > len(params) or any(p.variadic for p in params):
             return None
-        binds = {}
+        binds = dict(seed or {})          # what the bare `T` arguments fixed, so `List[T]` must agree with them
         singles = set()                 # a parameter used inside a type function keeps a literal argument's own type ("name", 3)
         for p in params:
             self.tapp_params(self.ty_of_type(p.type, 0, keep), singles, False)

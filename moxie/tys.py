@@ -354,6 +354,8 @@ def join(a, b):
     """The one type two values for the same parameter share, or the string "conflict"; unknown gives way."""
     if a is None:
         return b
+    if twt(a) and twt(b) and twt(a) != twt(b):
+        return "conflict"                         # `Int8` and `Int64` are two types, even though both compare as `Int`
     if b is None or a == b:
         return a
     if isinstance(a, str) and isinstance(b, str) and a in NUMERIC and b in NUMERIC:
