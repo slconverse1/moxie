@@ -10,11 +10,11 @@ title: "Moxie"
 
 Allow us to introduce you to moxie.
 
-First, plainly: moxie is a language **design**, a complete specification with a working reference interpreter but not yet a production compiler. Everything below describes the design.
+First off, moxie is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
 
-Moxie is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem. Where the compiler can't verify a type, it says so with a warning and shows how to write the code so the check happens at compile time instead of at run time (see the Spec, section 24a).
+in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
-Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it is GC-free.
+Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it's GC-free.
 
 <div data-noterms markdown="1">
 
@@ -74,7 +74,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 ## About us
 
-Regrettably, moxie doesn't have a real compiler yet. Sorry, guys! What it does have is a complete specification and a working reference interpreter, so it no longer lives on paper alone. It's a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
+Moxie is a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-free, 1-pass compiler constraint on moxie’s design is especially informative), and its promises should be kept in a real programming language.
 
@@ -240,7 +240,7 @@ fn box_volume(
   w * h * d
 ```
 
-Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
+Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
 
 ## Immutability
 
@@ -1508,7 +1508,7 @@ With UFCS:
 
 ## 13. DSLs, and why moxie has no macros
 
-Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros do those things, and Kotlin, which has no macros of its own, hands code generation to compiler plugins and a symbol-processing API. Moxie has neither macros nor plugins, so we had to ask how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
+Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
 
 <details markdown="1">
 <summary>Details</summary>
