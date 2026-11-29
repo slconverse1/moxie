@@ -12,7 +12,7 @@ title: "moxie/gc"
 
 Allow us to introduce you to moxie/gc.
 
-First off, moxie/gc is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
+First of all, moxie/gc is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
 
 in 25 words or less, Moxie/gc is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
