@@ -137,7 +137,8 @@ def page(slug, title, src, lesson, note):
 
 def index():
     rows = []
-    for slug, title, src, lesson, note in LIBS:
+    # the libraries in alphabetical order by title, then the fp.* packages in alphabetical order by title
+    for slug, title, src, lesson, note in sorted(LIBS, key=lambda r: (r[0].startswith("fp-"), r[1].lower())):
         _, items = entries(os.path.join(STD, src))
         rows.append(f"- [{title}]({slug}.html): {len(items)} functions and types.")
     return "\n".join([

@@ -10,6 +10,77 @@ title: "Moxie Spec · keywords, types, and functions"
 
 This is part of the [moxie Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the Mixer’s Guide and the intro links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach (Spec §19d). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
 
+## By topic {#by-topic}
+
+The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list below. Keywords and types are listed there only.
+
+### Streams and sequences
+
+<p class="topic"><a href="#fn-map"><code>map</code></a>, <a href="#fn-fmap"><code>fmap</code></a>, <a href="#fn-filter"><code>filter</code></a>, <a href="#fn-filter_map"><code>filter_map</code></a>, <a href="#fn-take"><code>take</code></a>, <a href="#fn-drop"><code>drop</code></a>, <a href="#fn-take_while"><code>take_while</code></a>, <a href="#fn-drop_while"><code>drop_while</code></a>, <a href="#fn-take_last"><code>take_last</code></a>, <a href="#fn-drop_last"><code>drop_last</code></a>, <a href="#fn-enumerate"><code>enumerate</code></a>, <a href="#fn-zip"><code>zip</code></a>, <a href="#fn-zip3"><code>zip3</code></a>, <a href="#fn-zip_with"><code>zip_with</code></a>, <a href="#fn-unzip"><code>unzip</code></a>, <a href="#fn-sort"><code>sort</code></a>, <a href="#fn-sort_by"><code>sort_by</code></a>, <a href="#fn-reverse"><code>reverse</code></a>, <a href="#fn-reduce"><code>reduce</code></a>, <a href="#fn-reduce_right"><code>reduce_right</code></a>, <a href="#fn-scan"><code>scan</code></a>, <a href="#fn-collect"><code>collect</code></a>, <a href="#fn-sum"><code>sum</code></a>, <a href="#fn-product"><code>product</code></a>, <a href="#fn-count"><code>count</code></a>, <a href="#fn-avg"><code>avg</code></a>, <a href="#fn-any"><code>any</code></a>, <a href="#fn-all"><code>all</code></a>, <a href="#fn-find"><code>find</code></a>, <a href="#fn-find_map"><code>find_map</code></a>, <a href="#fn-position"><code>position</code></a>, <a href="#fn-first"><code>first</code></a>, <a href="#fn-last"><code>last</code></a>, <a href="#fn-min_by"><code>min_by</code></a>, <a href="#fn-max_by"><code>max_by</code></a>, <a href="#fn-partition"><code>partition</code></a>, <a href="#fn-span"><code>span</code></a>, <a href="#fn-split_at"><code>split_at</code></a>, <a href="#fn-distinct"><code>distinct</code></a>, <a href="#fn-distinct_by"><code>distinct_by</code></a>, <a href="#fn-flatten"><code>flatten</code></a>, <a href="#fn-cycle"><code>cycle</code></a>, <a href="#fn-repeat"><code>repeat</code></a>, <a href="#fn-iterate"><code>iterate</code></a>, <a href="#fn-intersperse"><code>intersperse</code></a>, <a href="#fn-chunks"><code>chunks</code></a>, <a href="#fn-windows"><code>windows</code></a>, <a href="#fn-group_by"><code>group_by</code></a>, <a href="#fn-frequencies"><code>frequencies</code></a>, <a href="#fn-count_by"><code>count_by</code></a>, <a href="#fn-transpose"><code>transpose</code></a>, <a href="#fn-to_stream"><code>to_stream</code></a></p>
+
+### Collections
+
+<p class="topic"><a href="#fn-len"><code>len</code></a>, <a href="#fn-is_empty"><code>is_empty</code></a>, <a href="#fn-get"><code>get</code></a>, <a href="#fn-get_or"><code>get_or</code></a>, <a href="#fn-contains"><code>contains</code></a>, <a href="#fn-keys"><code>keys</code></a>, <a href="#fn-values"><code>values</code></a>, <a href="#fn-items"><code>items</code></a>, <a href="#fn-set"><code>set</code></a>, <a href="#fn-remove"><code>remove</code></a>, <a href="#fn-remove_at"><code>remove_at</code></a>, <a href="#fn-clear"><code>clear</code></a>, <a href="#fn-indices"><code>indices</code></a>, <a href="#fn-join"><code>join</code></a>, <a href="#fn-replace"><code>replace</code></a>, <a href="#fn-modify"><code>modify</code></a></p>
+
+### Numbers
+
+<p class="topic"><a href="#fn-abs"><code>abs</code></a>, <a href="#fn-min"><code>min</code></a>, <a href="#fn-max"><code>max</code></a>, <a href="#fn-clamp"><code>clamp</code></a>, <a href="#fn-pow"><code>pow</code></a>, <a href="#fn-sqrt"><code>sqrt</code></a>, <a href="#fn-floor"><code>floor</code></a>, <a href="#fn-ceil"><code>ceil</code></a>, <a href="#fn-round"><code>round</code></a>, <a href="#fn-finite"><code>finite</code></a>, <a href="#fn-is_nan"><code>is_nan</code></a>, <a href="#fn-is_inf"><code>is_inf</code></a>, <a href="#fn-is_finite"><code>is_finite</code></a>, <a href="#fn-checked_add"><code>checked_add</code></a>, <a href="#fn-checked_sub"><code>checked_sub</code></a>, <a href="#fn-checked_mul"><code>checked_mul</code></a>, <a href="#fn-checked_div"><code>checked_div</code></a>, <a href="#fn-wrapping_add"><code>wrapping_add</code></a>, <a href="#fn-wrapping_sub"><code>wrapping_sub</code></a>, <a href="#fn-wrapping_mul"><code>wrapping_mul</code></a>, <a href="#fn-saturating_add"><code>saturating_add</code></a>, <a href="#fn-saturating_sub"><code>saturating_sub</code></a>, <a href="#fn-saturating_mul"><code>saturating_mul</code></a>, <a href="#fn-bit_and"><code>bit_and</code></a>, <a href="#fn-bit_or"><code>bit_or</code></a>, <a href="#fn-bit_xor"><code>bit_xor</code></a>, <a href="#fn-bit_not"><code>bit_not</code></a>, <a href="#fn-shl"><code>shl</code></a>, <a href="#fn-shr"><code>shr</code></a>, <a href="#fn-parse_number"><code>parse_number</code></a>, <a href="#fn-random"><code>random</code></a>, <a href="#fn-random_int"><code>random_int</code></a>, <a href="#fn-random_bytes"><code>random_bytes</code></a>, <a href="#fn-cast"><code>cast</code></a>, <a href="#fn-try_cast"><code>try_cast</code></a>, <a href="#fn-wrap_to"><code>wrap_to</code></a>, <a href="#fn-round_to"><code>round_to</code></a>, <a href="#fn-div"><code>div</code></a></p>
+
+### Text
+
+<p class="topic"><a href="#fn-upper"><code>upper</code></a>, <a href="#fn-lower"><code>lower</code></a>, <a href="#fn-trim"><code>trim</code></a>, <a href="#fn-chars"><code>chars</code></a>, <a href="#fn-graphemes"><code>graphemes</code></a>, <a href="#fn-char_count"><code>char_count</code></a>, <a href="#fn-grapheme_count"><code>grapheme_count</code></a>, <a href="#fn-split"><code>split</code></a>, <a href="#fn-split_once"><code>split_once</code></a>, <a href="#fn-starts_with"><code>starts_with</code></a>, <a href="#fn-ends_with"><code>ends_with</code></a>, <a href="#fn-strip_prefix"><code>strip_prefix</code></a>, <a href="#fn-strip_suffix"><code>strip_suffix</code></a>, <a href="#fn-pad_left"><code>pad_left</code></a>, <a href="#fn-pad_right"><code>pad_right</code></a>, <a href="#fn-replace_text"><code>replace_text</code></a>, <a href="#fn-fmt"><code>fmt</code></a>, <a href="#fn-try_fmt"><code>try_fmt</code></a>, <a href="#fn-show"><code>show</code></a></p>
+
+### Results and options
+
+<p class="topic"><a href="#fn-is_ok"><code>is_ok</code></a>, <a href="#fn-is_err"><code>is_err</code></a>, <a href="#fn-ok"><code>ok</code></a>, <a href="#fn-ok_or"><code>ok_or</code></a>, <a href="#fn-unwrap"><code>unwrap</code></a>, <a href="#fn-map_ok"><code>map_ok</code></a>, <a href="#fn-map_err"><code>map_err</code></a>, <a href="#fn-or_else"><code>or_else</code></a>, <a href="#fn-recover"><code>recover</code></a>, <a href="#fn-ensure"><code>ensure</code></a>, <a href="#fn-guard"><code>guard</code></a>, <a href="#fn-fail"><code>fail</code></a>, <a href="#fn-traverse"><code>traverse</code></a>, <a href="#fn-sequence"><code>sequence</code></a>, <a href="#fn-validate"><code>validate</code></a>, <a href="#fn-collect_errors"><code>collect_errors</code></a>, <a href="#fn-partition_results"><code>partition_results</code></a>, <a href="#fn-map_all"><code>map_all</code></a>, <a href="#fn-par_map_all"><code>par_map_all</code></a>, <a href="#fn-non_empty"><code>non_empty</code></a></p>
+
+### Functions and combinators
+
+<p class="topic"><a href="#fn-identity"><code>identity</code></a>, <a href="#fn-const"><code>const</code></a>, <a href="#fn-flip"><code>flip</code></a>, <a href="#fn-tap"><code>tap</code></a>, <a href="#fn-fold_all"><code>fold_all</code></a>, <a href="#fn-fold_map"><code>fold_map</code></a>, <a href="#fn-hash"><code>hash</code></a>, <a href="#fn-index"><code>index</code></a>, <a href="#fn-secret_eq"><code>secret_eq</code></a></p>
+
+### Concurrency
+
+<p class="topic"><a href="#fn-swap"><code>swap</code></a>, <a href="#fn-reset"><code>reset</code></a>, <a href="#fn-swap_vals"><code>swap_vals</code></a>, <a href="#fn-reset_vals"><code>reset_vals</code></a>, <a href="#fn-try_swap"><code>try_swap</code></a>, <a href="#fn-try_reset"><code>try_reset</code></a>, <a href="#fn-read"><code>read</code></a>, <a href="#fn-write"><code>write</code></a>, <a href="#fn-close"><code>close</code></a>, <a href="#fn-resolve"><code>resolve</code></a>, <a href="#fn-reject"><code>reject</code></a>, <a href="#fn-cancel"><code>cancel</code></a>, <a href="#fn-after"><code>after</code></a>, <a href="#fn-arm"><code>arm</code></a>, <a href="#fn-arm_every"><code>arm_every</code></a>, <a href="#fn-disarm"><code>disarm</code></a>, <a href="#fn-sleep"><code>sleep</code></a>, <a href="#fn-race"><code>race</code></a>, <a href="#fn-with_timeout"><code>with_timeout</code></a>, <a href="#fn-par_map"><code>par_map</code></a>, <a href="#fn-par_traverse"><code>par_traverse</code></a>, <a href="#fn-retry"><code>retry</code></a></p>
+
+### Time
+
+<p class="topic"><a href="#fn-now"><code>now</code></a>, <a href="#fn-monotonic"><code>monotonic</code></a>, <a href="#fn-millis"><code>millis</code></a>, <a href="#fn-nanos"><code>nanos</code></a>, <a href="#fn-seconds"><code>seconds</code></a>, <a href="#fn-weekday"><code>weekday</code></a>, <a href="#fn-day_of_year"><code>day_of_year</code></a>, <a href="#fn-days_in_month"><code>days_in_month</code></a>, <a href="#fn-iso"><code>iso</code></a>, <a href="#fn-format_time"><code>format_time</code></a>, <a href="#fn-parse_iso"><code>parse_iso</code></a>, <a href="#fn-parse_time"><code>parse_time</code></a>, <a href="#fn-to_instant"><code>to_instant</code></a>, <a href="#fn-to_utc"><code>to_utc</code></a>, <a href="#fn-to_local"><code>to_local</code></a>, <a href="#fn-to_zone"><code>to_zone</code></a></p>
+
+### Files and paths
+
+<p class="topic"><a href="#fn-read_file"><code>read_file</code></a>, <a href="#fn-write_file"><code>write_file</code></a>, <a href="#fn-make_dir"><code>make_dir</code></a>, <a href="#fn-remove_file"><code>remove_file</code></a>, <a href="#fn-remove_dir"><code>remove_dir</code></a>, <a href="#fn-rename_path"><code>rename_path</code></a>, <a href="#fn-list_dir"><code>list_dir</code></a>, <a href="#fn-path_exists"><code>path_exists</code></a>, <a href="#fn-file_info"><code>file_info</code></a>, <a href="#fn-path_join"><code>path_join</code></a>, <a href="#fn-path_name"><code>path_name</code></a>, <a href="#fn-path_parent"><code>path_parent</code></a>, <a href="#fn-path_stem"><code>path_stem</code></a>, <a href="#fn-path_ext"><code>path_ext</code></a>, <a href="#fn-cwd"><code>cwd</code></a>, <a href="#fn-temp_dir"><code>temp_dir</code></a>, <a href="#fn-home_dir"><code>home_dir</code></a></p>
+
+### Input and output
+
+<p class="topic"><a href="#fn-println"><code>println</code></a>, <a href="#fn-print"><code>print</code></a>, <a href="#fn-eprintln"><code>eprintln</code></a>, <a href="#fn-eprint"><code>eprint</code></a>, <a href="#fn-flush"><code>flush</code></a>, <a href="#fn-read_line"><code>read_line</code></a>, <a href="#fn-read_all"><code>read_all</code></a>, <a href="#fn-stdin_lines"><code>stdin_lines</code></a>, <a href="#fn-lines"><code>lines</code></a>, <a href="#fn-read_bytes"><code>read_bytes</code></a>, <a href="#fn-write_bytes"><code>write_bytes</code></a>, <a href="#fn-with_stdin"><code>with_stdin</code></a>, <a href="#fn-raw_terminal"><code>raw_terminal</code></a>, <a href="#fn-read_key"><code>read_key</code></a></p>
+
+### Sockets and programs
+
+<p class="topic"><a href="#fn-listen"><code>listen</code></a>, <a href="#fn-accept"><code>accept</code></a>, <a href="#fn-connect"><code>connect</code></a>, <a href="#fn-listen_tls"><code>listen_tls</code></a>, <a href="#fn-connect_tls"><code>connect_tls</code></a>, <a href="#fn-port_of"><code>port_of</code></a>, <a href="#fn-bind_udp"><code>bind_udp</code></a>, <a href="#fn-send_to"><code>send_to</code></a>, <a href="#fn-receive"><code>receive</code></a>, <a href="#fn-spawn"><code>spawn</code></a>, <a href="#fn-wait_child"><code>wait_child</code></a>, <a href="#fn-kill_child"><code>kill_child</code></a>, <a href="#fn-run_command"><code>run_command</code></a>, <a href="#fn-hostname"><code>hostname</code></a>, <a href="#fn-os_name"><code>os_name</code></a>, <a href="#fn-wire_pair"><code>wire_pair</code></a>, <a href="#fn-wire_send"><code>wire_send</code></a>, <a href="#fn-wire_recv"><code>wire_recv</code></a>, <a href="#fn-wire_close"><code>wire_close</code></a></p>
+
+### Testing and debugging
+
+<p class="topic"><a href="#fn-assert"><code>assert</code></a>, <a href="#fn-assert_eq"><code>assert_eq</code></a>, <a href="#fn-assert_ne"><code>assert_ne</code></a>, <a href="#fn-debug_assert"><code>debug_assert</code></a>, <a href="#fn-dbg"><code>dbg</code></a>, <a href="#fn-trace"><code>trace</code></a>, <a href="#fn-gen_int"><code>gen_int</code></a>, <a href="#fn-gen_bool"><code>gen_bool</code></a>, <a href="#fn-gen_pick"><code>gen_pick</code></a></p>
+
+## Libraries {#libraries}
+
+The library packages, each imported by name, such as `import stats`. Each page lists its functions with signatures and descriptions.
+
+- [Algorithms](libraries/algo.html): 12 functions and types.
+- [Byte streams](libraries/io.html): 10 functions and types.
+- [JSON and data from outside](libraries/json.html): 4 functions and types.
+- [Machine learning, lite](libraries/ml.html): 7 functions and types.
+- [Networking: the http package](libraries/http.html): 14 functions and types.
+- [Regular expressions](libraries/regex.html): 15 functions and types.
+- [Session types](libraries/session.html): 15 functions and types.
+- [Statistics and prediction](libraries/stats.html): 19 functions and types.
+- [fp.cont: continuations](libraries/fp-cont.html): 5 functions and types (moxie/gc only).
+- [fp.freer: the freer monad](libraries/fp-freer.html): 4 functions and types (moxie/gc only).
+- [fp.reader: the reader monad](libraries/fp-reader.html): 6 functions and types (moxie/gc only).
+- [fp.state: the state monad](libraries/fp-state.html): 9 functions and types (moxie/gc only).
+- [fp.trans: monad transformers](libraries/fp-trans.html): 26 functions and types (moxie/gc only).
+- [fp.writer: the writer monad](libraries/fp-writer.html): 8 functions and types (moxie/gc only).
+
 <div class="az" aria-label="Jump to a letter"><a href="#a">a</a><a href="#b">b</a><a href="#c">c</a><a href="#d">d</a><a href="#e">e</a><a href="#f">f</a><a href="#g">g</a><a href="#h">h</a><a href="#i">i</a><a href="#j">j</a><a href="#k">k</a><a href="#l">l</a><a href="#m">m</a><a href="#n">n</a><a href="#o">o</a><a href="#p">p</a><span>q</span><a href="#r">r</a><a href="#s">s</a><a href="#t">t</a><a href="#u">u</a><a href="#v">v</a><a href="#w">w</a><span>x</span><a href="#y">y</a><a href="#z">z</a></div>
 
 ## A {#a}
