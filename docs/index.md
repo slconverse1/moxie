@@ -86,7 +86,7 @@ The interpreter runs moxie programs, including the examples in the Mixer’s Gui
 
 ## Our debts
 
-Moxie's elegance rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it:
+Moxie's elegance rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -126,10 +126,7 @@ fn handle_light(light TrafficLight) Unit
     "green" ->  println("Go")
     else println("Unknown state")
 
-colors = Array
-  "red"
-  "yellow"
-  "green"
+colors = Array("red", "yellow", "green")
 for color in colors
   light = TrafficLight(color)
   handle_light(light)
@@ -141,7 +138,7 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -172,7 +169,7 @@ println
 
 In strict style the same line is `println(scale(area(2, 3), 10))`, which needs three pairs of parentheses to match. Free style needs none.
 
-You can mix the two styles, even in a single expression:
+You can mix the two styles, even in a single expression.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -202,7 +199,7 @@ println
 Free style can be used in three places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
-- **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
+- **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists.
 
   <details markdown="1">
   <summary>moxie</summary>
@@ -245,7 +242,7 @@ Free style does not apply everywhere. A call with no arguments keeps its parenth
 
 ## Immutability
 
-Moxie's values are immutable, and the guarantee is simple: **once a value exists, it never changes.** No operation, anywhere, alters a tuple, list, string, or any other value in place that another part of the program could see. (The one place a variable is written in place is a `mutable` block, below, and nothing outside it can ever observe the writes.) "Updating" something means building a new value and rebinding a name to it. That's why `p.score += 10` is shorthand for rebuilding `p`, why a `List` grows with `list += 4`, and why old versions of your data stay valid for as long as you hold them.
+Moxie's values are immutable, and the guarantee is simple: **once a value exists, it never changes.** No operation, anywhere, alters a tuple, list, string, or any other value in place that another part of the program could see. (The one place a variable is written in place is a `mutable` block, and nothing outside it can ever observe the writes.) "Updating" something means building a new value and rebinding a name to it. That's why `p.score += 10` is shorthand for rebuilding `p`, why a `List` grows with `list += 4`, and why old versions of your data stay valid for as long as you hold them.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -307,7 +304,7 @@ fn name[generics](parameters) ReturnType
   body
 ```
 
-The name comes first, then optional generic parameters in square brackets, then the parameters in parentheses, then the return type, then the body, indented on the lines below. The last line of the body is the value, so you rarely need `return`. It exists for programmers coming from other languages, though, and is handy for an early exit: `return value` leaves the function at once, as in a guard clause. A `return` on a function's last line is redundant, so the compiler warns about it. Here are some example declarations. They use strict style, with each parameter list on one line, because strict style is the form our function descriptions use, whatever the number of parameters:
+The name comes first, then optional generic parameters in square brackets, then the parameters in parentheses, then the return type, then the body, indented on the lines below. The last line of the body is the value, so you rarely need `return`. It exists for programmers coming from other languages, though, and is handy for an early exit: `return value` leaves the function at once, as in a guard clause. A `return` on a function's last line is redundant, so the compiler warns about it. Here are some example declarations. They use strict style, with each parameter list on one line, because strict style is the form our function descriptions use, whatever the number of parameters.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -386,7 +383,7 @@ Output: `15 7`. Read `make_adder(n Int) (Int) -> Int` in three pieces: the name 
 
 ## Call by value, reference, name, and need
 
-A function has four ways to receive an argument, and moxie supports most of them:
+A function has four ways to receive an argument, and moxie supports most of them.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -420,7 +417,7 @@ when check_age(-5)
 
 Output: `error 1: negative age`. So `fail(1, "negative age")` is the same as `Err(Error(code: 1, message: "negative age"))`: `Err` is the `Result` wrapper and `Error` is what's inside it. Moxie also reserves a few `Error` codes for its own failures, such as `CLOSED`, `MISSING`, `OUT_OF_RANGE`, and `NO_SLOT` (what `go` returns when no fiber slot is free).
 
-When the caller needs to know *what* went wrong, use your own enum as the error type instead of `Error`. The `Err` wrapper is the same either way:
+When the caller needs to know *what* went wrong, use your own enum as the error type instead of `Error`. The `Err` wrapper is the same either way.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -842,7 +839,7 @@ Integer overflow aborts instead of silently wrapping, unless you ask for `wrappi
 
 ## 7. Data paths: lenses you get for free
 
-A path like `/User/firm/name` names a spot inside nested tuples, and it's an ordinary function, so you can store it, pass it, and compose it:
+A path like `/User/firm/name` names a spot inside nested tuples, and it's an ordinary function, so you can store it, pass it, and compose it.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -920,7 +917,7 @@ Here's some of what unification buys you:
   Each pass multiplies `acc` by the current `n` and counts `n` down by one. By the time `n` reaches `0`, `acc` is already 3 × 2 × 1 = 6, so returning it is the whole job. Start the accumulator at `1` (the "do nothing" value for multiplication), and `factorial(5, 1)` prints `120`. The `BigInt[128]` type just means the product can grow far past the size of an ordinary `Int`.
 - **Uniform higher-order code.** A stream of tuples feeds a lambda with two or more parameters (`zip(xs, ys) |> map()(x, y) -> x * y`), so no special adapters are needed.
 - **Compiler economy.** The compiler checks escapes and carries state forward with one set of rules. For example, the bindings a `daemon` cycle hands to its next cycle are treated as one unit, like any other tuple.
-- **Pipes just work.** When a stage returns a tuple and the next stage's parameter list matches it, the value slides straight in:
+- **Pipes just work.** When a stage returns a tuple and the next stage's parameter list matches it, the value slides straight in.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -949,7 +946,7 @@ Physics vector updated: speed 95.2, angle 14.6
 
 There are no intermediate variables, no `result(0)` plucking, and no zip adapters.
 
-**Splatting and gathering.** Other languages use two common terms. *Splatting* spreads one bundle out into separate slots, and *gathering* collects separate values back into one bundle. Moxie does both with the same `...`, and a tuple makes most of it automatic:
+**Splatting and gathering.** Other languages use two common terms. *Splatting* spreads one bundle out into separate slots, and *gathering* collects separate values back into one bundle. Moxie does both with the same `...`, and a tuple makes most of it automatic.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1064,7 +1061,7 @@ A pattern describes the shape of a value. Matching a value against patterns test
 <details markdown="1">
 <summary>Details</summary>
 
-**Sum types made safe.** Enums are moxie's [algebraic data types](fp.html#algebraic-data-types): a value is exactly one of several cases (an OR), and each case can carry fields. A `when` is how you open one up safely:
+**Sum types made safe.** Enums are moxie's [algebraic data types](fp.html#algebraic-data-types): a value is exactly one of several cases (an OR), and each case can carry fields. A `when` is how you open one up safely.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1107,7 +1104,7 @@ fn area(s Shape) Double
 
 The payoff comes later. Add a case to `Shape` six months from now, and the compiler points to every `when` that needs a new arm, so you don't have to hunt for what might break. Enums are closed on purpose for this reason. A `when` over a bounded integer such as `Int[0..100]` whose patterns cover the whole range needs no `_` arm either.
 
-**Deep destructuring.** Patterns nest to any depth, so one arm can check a case, look inside a tuple, and test a literal at the same time:
+**Deep destructuring.** Patterns nest to any depth, so one arm can check a case, look inside a tuple, and test a literal at the same time.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1152,7 +1149,7 @@ println("${fib(10)}")
 
 Output: `55`. That is the textbook definition, not the fast one; the caching recipe in the laziness section is the fast one. Either way there's no loop, no counters, and no variables being incremented.
 
-**Patterns in a parameter list.** A parameter doesn't have to be a name. It can be a pattern that takes the argument apart before the body runs, so the body starts with the pieces already bound. Here `area` is written as one clause per case, and `describe` unpacks a tuple right in its parameter list:
+**Patterns in a parameter list.** A parameter doesn't have to be a name. It can be a pattern that takes the argument apart before the body runs, so the body starts with the pieces already bound. Here `area` is written as one clause per case, and `describe` unpacks a tuple right in its parameter list.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1191,7 +1188,7 @@ Ann has 250
 
 The clauses are tried from top to bottom, the first one whose patterns fit the argument runs, and only the first clause needs to say its types. Just as with `when`, the compiler wants the group to end with a `_` clause or to cover every enum case, so leaving out the `Shape.Dot` clause is a compile error.
 
-**Guards.** An arm can add an `if` condition. When it's false, matching falls through to the next arm, and the logic stays flat instead of drifting to the right in nested blocks:
+**Guards.** An arm can add an `if` condition. When it's false, matching falls through to the next arm, and the logic stays flat instead of drifting to the right in nested blocks.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1240,7 +1237,7 @@ println("${describe(200)} ${describe(404)} ${describe(503)} ${describe(302)}")
 
 Output: `Success Client Error Server Error Unknown`. The subject is named once, on the `when` line, and each arm only says which values it takes. Use `..` for a closed band such as `400..499`, and `>=`, `>`, `<=` or `<` when one end is open. A comparison works on any ordered type, so `>= 90.0` is fine for a `Double`, and its operand is a literal or a pin like `^limit`. The compiler can't tell whether comparisons alone cover every value, so a `when` like this one keeps its `_ ->` arm.
 
-**Conditions, not just shapes.** A plain `when` is a chain of Boolean tests: the first arm that is true wins, and the chain must end with an `else` arm. It's the right tool when the tests involve different things:
+**Conditions, not just shapes.** A plain `when` is a chain of Boolean tests: the first arm that is true wins, and the chain must end with an `else` arm. It's the right tool when the tests involve different things.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1273,7 +1270,7 @@ Enjoy the day
 
 The arms are tried from top to bottom, so the most specific test goes first.
 
-**Looking inside an object.** `x.do` runs a block with `x` as its receiver, which puts the fields of `x` in scope as bare names. Combine that with a value-less `when` and the tests can be written in terms of the object's own fields:
+**Looking inside an object.** `x.do` runs a block with `x` as its receiver, which puts the fields of `x` in scope as bare names. Combine that with a value-less `when` and the tests can be written in terms of the object's own fields.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1305,7 +1302,7 @@ Limited Access Full Access No Access
 </details>
 
 
-**A whole shape at once.** A pattern can describe a nested structure down to its literals, so one arm can recognize a particular value outright:
+**A whole shape at once.** A pattern can describe a nested structure down to its literals, so one arm can recognize a particular value outright.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1358,7 +1355,7 @@ In most languages, an `if` or a `switch` checks conditions or flat values. A pat
 
 ## 11. Pipes and placeholders
 
-`|>` drops the value on its left into the call on its right. The compiler tries the first and last parameters, keeps whichever type-checks, and if both do, it asks you to say which with `&` instead of guessing:
+`|>` drops the value on its left into the call on its right. The compiler tries the first and last parameters, keeps whichever type-checks, and if both do, it asks you to say which with `&` instead of guessing.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -1369,7 +1366,7 @@ final_score = 10
   |> multiply(2, &)
 ```
 
-A `seq` stage runs every step whose condition holds, in order, each seeing the result of the one before. Each line is a condition, an arrow, and a step, and it works like a row of "if this, then do that" gates that the value passes through, with no `if`, no `else`, and no temporary variables:
+A `seq` stage runs every step whose condition holds, in order, each seeing the result of the one before. Each line is a condition, an arrow, and a step, and it works like a row of "if this, then do that" gates that the value passes through, with no `if`, no `else`, and no temporary variables.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1419,7 +1416,7 @@ That one line makes a plain, storable function out of `log`.
 <details markdown="1">
 <summary>Details</summary>
 
-**Pipelines read left to right.** Nested calls read inside out: `make_header(make_alert(raw))` runs `make_alert` first, but you meet it last. With UFCS the same chain reads in the order things happen, and a line that starts with `.name` continues the statement, so a long chain stacks neatly:
+**Pipelines read left to right.** Nested calls read inside out: `make_header(make_alert(raw))` runs `make_alert` first, but you meet it last. With UFCS the same chain reads in the order things happen, and a line that starts with `.name` continues the statement, so a long chain stacks neatly.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1463,7 +1460,7 @@ println(formatted)
 
 The output is the same. The two differ in where the value may land: the dot always puts it in the first parameter, while `|>` tries the first and last parameters and keeps whichever type-checks (and `&` picks a slot when both would). So use dots when the data comes first, and `|>` when a function takes it last or in the middle.
 
-**Open-world extensibility.** In a strict object-oriented language, adding a method to a class means editing its source or subclassing it. In moxie, write a plain function anywhere and call it as if it were a method. Suppose `User` is declared in a package you can't change:
+**Open-world extensibility.** In a strict object-oriented language, adding a method to a class means editing its source or subclassing it. In moxie, write a plain function anywhere and call it as if it were a method. Suppose `User` is declared in a package you can't change.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1533,7 +1530,7 @@ One thing moxie doesn't have is Kotlin's lambda-with-receiver, where a block see
 
 ## 14. "There is no try"
 
-Failure is a value. A function that can fail returns a `Result`, and `?` propagates it:
+Failure is a value. A function that can fail returns a `Result`, and `?` propagates it.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -1659,7 +1656,7 @@ Output: `skipped: 0`, with no "computing" line, because `x` is never read. Be aw
 - A stream feeding two terminals runs its recipe twice, and the compiler warns you.
 - A stream is a view over its source, so it can't be returned from a function (an `inline fn` is the way to hand back a stream), and a `lazy` parameter can't also be a `ref` parameter.
 
-**A caching recipe.** The simplest one threads a `Dict` through the recursion as a `ref` parameter, so every call can see what earlier calls learned, and wraps it in a plain function that starts the table empty:
+**A caching recipe.** The simplest one threads a `Dict` through the recursion as a `ref` parameter, so every call can see what earlier calls learned, and wraps it in a plain function that starts the table empty.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1698,12 +1695,12 @@ Without the table the same recursion makes over three hundred million calls. The
 
 ## 17. Generics
 
-A language can survive without generics for a while, but it pays in copy-and-paste code and `any`-typed escape hatches. Moxie has them from the start, and the interesting part is how they say what a type must be able to do.
+Generics saves on copy-and-paste code and `any`-typed escape hatches. The interesting part is how they say what a type must be able to do.
 
 <details markdown="1">
 <summary>Details</summary>
 
-A generic declaration lists its type parameters in square brackets, ahead of the ordinary parameters in parentheses. The compiler works the types out from the arguments, so you rarely write them at a call:
+A generic declaration lists its type parameters in square brackets, ahead of the ordinary parameters in parentheses. The compiler works the types out from the arguments, so you rarely write them at a call.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1740,7 +1737,8 @@ Pair(first: "one", second: 1)
 
 A few things are going on here:
 
-- **Generics sit beside the tuple, not inside it.** Everything in parentheses is the tuple (or parameter list), and it follows all the unification rules. The square brackets are a separate, compile-time-only list. Type parameters aren't values, so they never exist at run time and you can't pass one around as an argument. But a declared tuple can itself be generic, as `Pair[A, B]` shows, and it keeps every tuple rule.
+- **Generics sit beside the tuple parameter, not inside it.** Everything in parentheses is the tuple (or parameter list), and it follows all the unification rules. The square brackets are a separate, compile-time-only list. Type parameters aren't values, so they never exist at run time and you can't pass one around as an argument. But a declared tuple can itself be generic, as `Pair[A, B]` shows, and it keeps every tuple rule.
+
 - **Type dependencies are spelled out.** `T Ordered` says that `T` must be orderable, which is what makes `a < b` legal in the body. That is a *bound*. A type meets a bound only through a visible `impl`, and the body of the function may use only what the bound provides (plus what any type allows: bind it, pass it, return it, store it). A parameter with no bound is plain data, so you can't compare it or call methods on it unless you ask for that in a bound. Several requirements join with `+`, as in `[T Ordered + Equatable]`.
 - **Bounds are checked at the call.** Here's a bound with an interface of your own:
 
@@ -1777,7 +1775,7 @@ A few things are going on here:
 - **Even type constructors can be parameters.** A parameter written `F[_]` stands for something like `Box` or `List`, so one function works for any of them without being written twice. These are what Haskell and Scala call [higher-kinded types](fp.html#higher-kinded-types); see the next section.
 - **No cost at run time.** The compiler builds one specialized copy of the function for each set of types it's actually used with. There's no boxing, no run-time type information on ordinary values (see superpower 28), and no call through a table. The price is code size, and that's the trade moxie makes on purpose, in keeping with FCFX.
 
-**Higher-kinded types.** `List[Int]` is a type. `List` by itself is a *type constructor*: give it a type and it makes a type. Most languages let you write a function over any type. Moxie also lets you write one over any type constructor, by writing the constructor as a parameter, `F[_]`:
+**Higher-kinded types.** `List[Int]` is a type. `List` by itself is a *type constructor*: give it a type and it makes a type. Most languages let you write a function over any type. Moxie also lets you write one over any type constructor, by writing the constructor as a parameter, `F[_]`.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -1948,7 +1946,7 @@ That works for `Box.Full(21)` and `Ok(21)` alike.
 - Evaluation is eager, apart from `lazy` parameters and streams, and nothing is memoized for you.
 - The compiler doesn't check the monad laws.
 
-**Where you'll actually bump into them.** Here's what the compiler says (the messages are approximate):
+**Where you'll actually bump into them.** Here's what the compiler says (the messages are approximate).
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -2023,7 +2021,7 @@ Why it's a superpower:
 
 ## 21. Fibers, channels, and daemons
 
-A fiber is started for the entry file and with `go`. Here's a complete go routine:
+A fiber is started for the entry file and with `go`. Here's a complete go routine.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2066,7 +2064,7 @@ The worker doesn't start until the main fiber reaches `read` and parks. Fibers i
 
 **No race conditions.** Because only one fiber runs at any moment, moxie has no race conditions. Values are immutable and resources have one owner, so there's nothing for fibers to fight over, and the Atom is the only shared state, which changes only by swapping in a new value.
 
-**Futures.** A channel carries a stream of values. A future carries exactly one, delivered at some point. `Future[T]()` returns two handles, a read end and a write end, just as a channel does. One fiber completes the future through the write end, and anyone holding the read end can look at it:
+**Futures.** A channel carries a stream of values. A future carries exactly one, delivered at some point. `Future[T]()` returns two handles, a read end and a write end, just as a channel does. One fiber completes the future through the write end, and anyone holding the read end can look at it.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -2162,7 +2160,7 @@ println("$total")
 
 Output: `29`. The fibers may finish in any order, and the sum is 4 + 9 + 16 either way. `clone(tx)` makes another handle for the same channel, and `move tx` hands over the last one to the new fiber.
 
-A short fiber can also be written inline, right where you start it. The full form takes two lists: first the fiber's arguments, then the parameters to pass in. When an argument is just a name that matches the parameter name, you give that one list once:
+A short fiber can also be written inline, right where you start it. The full form takes two lists: first the fiber's arguments, then the parameters to pass in. When an argument is just a name that matches the parameter name, you give that one list once.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -2232,7 +2230,7 @@ fs.read = ["data/"]
 net.connect = ["example.com:443"]
 ```
 
-**C libraries are a declaration away.** A `foreign` block gives the signatures, each marked `pure`, `parks`, or `impure`, and the call looks like any other. Arrays of numbers, out-parameters, text, callbacks (even `qsort`'s comparator), handles that must be closed, and callbacks that C keeps and calls from its own thread are all covered, and `moxie bindgen` writes the declarations from a C header:
+**C libraries are a declaration away.** A `foreign` block gives the signatures, each marked `pure`, `parks`, or `impure`, and the call looks like any other. Arrays of numbers, out-parameters, text, callbacks (even `qsort`'s comparator), handles that must be closed, and callbacks that C keeps and calls from its own thread are all covered, and `moxie bindgen` writes the declarations from a C header.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -2263,7 +2261,7 @@ The output is `Array(1, 3, 5, 7, 9)`. Foreign code is outside moxie's guarantees
 
 ## 24. Resources have one owner
 
-A channel end, a timer, a future, a file, a socket, a child process, a terminal, or a handle from a C library is a resource: a value with an identity, not just a number or a piece of text. You can't copy a file the way you copy an `Int`, so moxie doesn't try. A resource has exactly one owner at a time, it moves rather than copies, and a tuple that holds one is a resource too. Where a language with a collector would tidy up later, moxie closes things at a place you can see, and the compiler checks it. There's no borrow checker to feed with lifetimes and no `&` to write. There is one rule, with two cases:
+A channel end, a timer, a future, a file, a socket, a child process, a terminal, or a handle from a C library is a resource: a value with an identity, not just a number or a piece of text. You can't copy a file the way you copy an `Int`, so moxie doesn't try. A resource has exactly one owner at a time, it moves rather than copies, and a tuple that holds one is a resource too. Where a language with a collector would tidy up later, moxie closes things at a place you can see, and the compiler checks it. There's no borrow checker to feed with lifetimes and no `&` to write. There is one rule, with two cases.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2330,7 +2328,7 @@ None of this costs anything at run time. It's all decided by the compiler, so th
 
 ## 25. Effects you never write
 
-Haskell tracks effects by putting them in the type: an `IO` function can't hide inside a pure one. Koka and Scala's effect libraries do something similar with more machinery. Moxie tracks them too, but you don't write them, and nothing threads through your types. The compiler works out what each function does: it prints, it waits (parks) on a channel or a timer, it uses a resource, or it uses the system (`cwd()`, `hostname()`). A caller inherits what its callees do, all the way up:
+Haskell tracks effects by putting them in the type: an `IO` function can't hide inside a pure one. Koka and Scala's effect libraries do something similar with more machinery. Moxie tracks them too, but you don't write them, and nothing threads through your types. The compiler works out what each function does: it prints, it waits (parks) on a channel or a timer, it uses a resource, or it uses the system (`cwd()`, `hostname()`). A caller inherits what its callees do, all the way up.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2390,7 +2388,7 @@ Effects say what code *does*. Permissions (superpower 23) say what a program is 
 
 ## 26. Contracts
 
-A contract states what a function needs and what it promises, in the code instead of a comment. a `where` after a parameter is a precondition the caller must meet, a `where` after the result type is a postcondition the function guarantees (it may name `result`), and `invariant` is a condition every value of a tuple type must satisfy:
+A contract states what a function needs and what it promises, in the code instead of a comment. a `where` after a parameter is a precondition the caller must meet, a `where` after the result type is a postcondition the function guarantees (it may name `result`), and `invariant` is a condition every value of a tuple type must satisfy.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2448,7 +2446,7 @@ Eiffel made contracts famous. In moxie they sit beside the types, and the checke
 
 ## 27. Type-level programming
 
-Most languages let you write functions on values. Moxie also lets you write functions on *types*, and run them while the compiler checks your program. A type alias whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape:
+Most languages let you write functions on values. Moxie also lets you write functions on *types*, and run them while the compiler checks your program. A type alias whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2517,7 +2515,7 @@ Scala does much of this with implicits and inline code, and C++ with templates. 
 
 ## 28. Run-time metadata, only where it matters
 
-Moxie keeps type information at run time only for values whose type is chosen at run time. An enum is a one-byte tag plus its largest case, a union type is a tag plus its largest member, and an `any Interface` value is a tag plus a payload. Everything else, such as an `Int`, a `String`, or a tuple, carries nothing, because the compiler already knows its type. The tag is what lets `when` take a value apart by type, with an action for each:
+Moxie keeps type information at run time only for values whose type is chosen at run time. An enum is a one-byte tag plus its largest case, a union type is a tag plus its largest member, and an `any Interface` value is a tag plus a payload. Everything else, such as an `Int`, a `String`, or a tuple, carries nothing, because the compiler already knows its type. The tag is what lets `when` take a value apart by type, with an action for each.
 
 <details markdown="1">
 <summary>Details</summary>
