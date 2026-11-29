@@ -78,6 +78,8 @@ The interpreter runs both moxie and moxie/gc programs, including the examples in
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But even so, moxie is still worth a look; its particular combination of features is truly all its own.
 
+In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe its “superpowers.” Alongside this page you'll find moxie/gc’s [Spec](spec.html), [Mixer’s Guide](learn/), and reference interpreter.
+
 ## Our debts
 
 The elegance of moxie rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it:
@@ -151,8 +153,6 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe its “superpowers.” Alongside this page you'll find moxie/gc’s [Spec](spec.html), [Mixer’s Guide](learn/), and reference interpreter.
-
 Long declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no brackets and no commas: each item goes on its own line, indented under the name it belongs to. Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
 
 <details markdown="1">
@@ -216,30 +216,30 @@ Free style can be used in three places:
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
 
-<details markdown="1">
-<summary>moxie/gc</summary>
+  <details markdown="1">
+  <summary>moxie/gc</summary>
 
-```
-groups = List
-  List
-    1
-    2
-  List
-    3
-    4
-  List
-    5
-println(groups)
-```
+  ```
+  groups = List
+    List
+      1
+      2
+    List
+      3
+      4
+    List
+      5
+  println(groups)
+  ```
 
 
-**Output:**
+  **Output:**
 
-```output
-List(List(1, 2), List(3, 4), List(5))
-```
+  ```output
+  List(List(1, 2), List(3, 4), List(5))
+  ```
 
-</details>
+  </details>
 
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
@@ -313,7 +313,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 ## Function declarations and signatures
 
-You'll see a lot of function declarations from here on, so here's how to read one. The shape is:
+You'll see a lot of function declarations from here on, so here's how to read one.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -473,7 +473,10 @@ Because the error is an enum, the compiler checks that your `when` covers every 
 
 ## Data types
 
-Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges. Each group below has its details behind a button.
+Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
+
+<details markdown="1">
+<summary>Details</summary>
 
 ### Numbers
 
@@ -656,7 +659,7 @@ Shape.Circle(2.0)
 
 ### Collections
 
-`List`, `Array`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
+`List`, `Array`, `MultiArray`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -687,6 +690,8 @@ println(d("bob"))
 3
 Ok(25)
 ```
+
+</details>
 
 </details>
 

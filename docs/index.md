@@ -16,7 +16,11 @@ Moxie is a (mostly) compile-time type-safe, highly expressive, practical functio
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it is GC-free.
 
+<div data-noterms markdown="1">
+
 Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), lambdas, [monads](fp.html#monad), pipes, laziness, generics, you name it. For data, it has the usual suspects: primitive types (numbers and String), structure types (tuple and enum), collection types (Array, MultiArray, List, Set, and Dict), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
+
+</div>
 
 In short, moxie is perfect for Top Gun FP programmers who feel the need for speed.
 
@@ -72,9 +76,13 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 Regrettably, moxie doesn't have a real compiler yet. Sorry, guys! What it does have is a complete specification and a working reference interpreter, so it no longer lives on paper alone. It's a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
-The interpreter runs moxie programs, including the examples in the Mixer’s Guide, and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the GC-free memory model and the speed in FCFX, are still promises, not demonstrations.
-
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-free, 1-pass compiler constraint on moxie’s design is especially informative), and its promises should be kept in a real programming language.
+
+In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. Alongside this page you'll find the Moxie Spec, the Mixer’s Guide, the reference interpreter, and a set of sample programs.
+
+## Caveat
+
+The interpreter runs moxie programs, including the examples in the Mixer’s Guide, and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the GC-free memory model and the speed in FCFX, are still promises, not demonstrations.
 
 ## Our debts
 
@@ -132,8 +140,6 @@ Output: `Stop`, `Caution`, `Go`.
 Assume this code lives in its own file. Notice the two-space moxie indentation. The indented lines under `when light.status` are a "code block," an independent sequence of code. Here, the block is a sequence of patterns, each with a code block of its own (a single line, in this case).
 
 ## Two styles to choose from
-
-In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. Alongside this page you'll find the Moxie Spec, the Mixer’s Guide, the reference interpreter, and a set of sample programs.
 
 Long declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no brackets and no commas: each item goes on its own line, indented under the name it belongs to. Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
 
@@ -198,30 +204,30 @@ Free style can be used in three places:
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
 
-<details markdown="1">
-<summary>moxie</summary>
+  <details markdown="1">
+  <summary>moxie</summary>
 
-```
-groups = List
-  List
-    1
-    2
-  List
-    3
-    4
-  List
-    5
-println(groups)
-```
+  ```
+  groups = List
+    List
+      1
+      2
+    List
+      3
+      4
+    List
+      5
+  println(groups)
+  ```
 
 
-**Output:**
+  **Output:**
 
-```output
-List(List(1, 2), List(3, 4), List(5))
-```
+  ```output
+  List(List(1, 2), List(3, 4), List(5))
+  ```
 
-</details>
+  </details>
 
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
@@ -293,7 +299,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 ## Function declarations and signatures
 
-You'll see a lot of function declarations from here on, so here's how to read one. The shape is:
+You'll see a lot of function declarations from here on, so here's how to read one.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -453,7 +459,10 @@ Because the error is an enum, the compiler checks that your `when` covers every 
 
 ## Data types
 
-Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges. Each group below has its details behind a button.
+Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
+
+<details markdown="1">
+<summary>Details</summary>
 
 ### Numbers
 
@@ -636,7 +645,7 @@ Shape.Circle(2.0)
 
 ### Collections
 
-`List`, `Array`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
+`List`, `Array`, `MultiArray`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -667,6 +676,8 @@ println(d("bob"))
 3
 Ok(25)
 ```
+
+</details>
 
 </details>
 

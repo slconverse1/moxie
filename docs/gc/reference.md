@@ -11,6 +11,46 @@ title: "Moxie/gc Spec · keywords, types, and functions"
 
 This is part of the [moxie/gc Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the Mixer’s Guide and the intro links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach (Spec §19d). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
 
+## Data types {#data-types}
+
+Every type and keyword literal, grouped by what it is for. Each name links to its entry in the alphabetical list below.
+
+### Numbers
+
+<p class="topic"><a href="#ty-Int"><code>Int</code></a>, <a href="#ty-UInt"><code>UInt</code></a>, <a href="#ty-Int8"><code>Int8</code></a>, <a href="#ty-Int16"><code>Int16</code></a>, <a href="#ty-Int32"><code>Int32</code></a>, <a href="#ty-Int64"><code>Int64</code></a>, <a href="#ty-UInt8"><code>UInt8</code></a>, <a href="#ty-UInt16"><code>UInt16</code></a>, <a href="#ty-UInt32"><code>UInt32</code></a>, <a href="#ty-UInt64"><code>UInt64</code></a>, <a href="#ty-Byte"><code>Byte</code></a>, <a href="#ty-BigInt"><code>BigInt</code></a>, <a href="#ty-Float"><code>Float</code></a>, <a href="#ty-Double"><code>Double</code></a>, <a href="#ty-LongDouble"><code>LongDouble</code></a>, <a href="#ty-Decimal"><code>Decimal</code></a></p>
+
+### Units of measure
+
+<p class="topic"><a href="#kw-unit"><code>unit</code></a></p>
+
+### Keyword literals
+
+<p class="topic"><a href="#ty-Keyword"><code>Keyword</code></a></p>
+
+### Booleans, characters and text
+
+<p class="topic"><a href="#ty-Bool"><code>Bool</code></a>, <a href="#ty-Char"><code>Char</code></a>, <a href="#ty-String"><code>String</code></a></p>
+
+### Durations and ranges
+
+<p class="topic"><a href="#ty-Duration"><code>Duration</code></a>, <a href="#ty-Range"><code>Range</code></a></p>
+
+### Tuples and enums
+
+<p class="topic"><a href="#kw-tuple"><code>tuple</code></a>, <a href="#kw-enum"><code>enum</code></a></p>
+
+### Collections
+
+<p class="topic"><a href="#ty-List"><code>List</code></a>, <a href="#ty-Array"><code>Array</code></a>, <a href="#ty-MultiArray"><code>MultiArray</code></a>, <a href="#ty-Set"><code>Set</code></a>, <a href="#ty-Dict"><code>Dict</code></a>, <a href="#ty-Ring"><code>Ring</code></a>, <a href="#ty-Seq"><code>Seq</code></a></p>
+
+### Missing values and failures
+
+<p class="topic"><a href="#ty-Option"><code>Option</code></a>, <a href="#ty-Result"><code>Result</code></a>, <a href="#ty-Error"><code>Error</code></a></p>
+
+### Other types
+
+<p class="topic"><a href="#ty-Unit"><code>Unit</code></a>, <a href="#ty-DateTime"><code>DateTime</code></a>, <a href="#ty-NonEmpty"><code>NonEmpty</code></a>, <a href="#ty-Secret"><code>Secret</code></a>, <a href="#ty-Stream"><code>Stream</code></a>, <a href="#ty-Atom"><code>Atom</code></a>, <a href="#ty-Future"><code>Future</code></a>, <a href="#ty-Chan"><code>Chan</code></a>, <a href="#ty-Timer"><code>Timer</code></a>, <a href="#ty-Cancel"><code>Cancel</code></a>, <a href="#ty-Io"><code>Io</code></a>, <a href="#ty-Listener"><code>Listener</code></a>, <a href="#ty-Gen"><code>Gen</code></a></p>
+
 ## By topic {#by-topic}
 
 The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list below. Keywords and types are listed there only.
