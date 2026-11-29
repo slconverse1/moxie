@@ -14,7 +14,7 @@ Allow us to introduce you to moxie/gc.
 
 First off, moxie/gc is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
 
-in 25 words or less, Moxie/gc is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
+in 25 words or less, Moxie/gc is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
 Moxie/gc compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie/gc-to-hardware mapping is so tight, moxie/gc runs impossibly fast. Best of all, you never have to give a thought about memory: moxie/gc has a garbage collector (GC) built for short pauses. **[gc]**
 
