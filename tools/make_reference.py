@@ -7,6 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from moxie import sigs
 from moxie import effects
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import make_libraries as ML
 
 # ---- keywords: name -> (description, spec section id)
 HARD = [
@@ -380,6 +382,15 @@ def build(gc):
         out.append("")
         out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n)) for n, _ in items) + "</p>")
         out.append("")
+    out.append("## Libraries {#libraries}")
+    out.append("")
+    out.append("The library packages, each imported by name, such as `import stats`. Each page lists its functions with signatures and descriptions.")
+    out.append("")
+    for slug, title, src, _lesson, note in sorted(ML.LIBS, key=lambda r: (r[0].startswith("fp-"), r[1].lower())):
+        count = len(ML.entries(os.path.join(ML.STD, src))[1])
+        tag = " (%s)" % note if note and not gc else ""
+        out.append("- [%s](%s%s.html): %d functions and types%s." % (title, "../libraries/" if gc else "libraries/", slug, count, tag))
+    out.append("")
     out.append('<div class="az" aria-label="Jump to a letter">' + "".join(
         ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>")
     out.append("")
