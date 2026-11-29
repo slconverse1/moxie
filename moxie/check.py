@@ -9184,6 +9184,10 @@ class Checker(RefineMixin):
                 self.rf_exit(rb, inner)
             t, c = self.ev(n.body, inner)
             self.check_tail(n.body, inner)
+            tail = n.body.stmts[-1] if n.body.__class__ is Block and n.body.stmts else n.body
+            tail = tail.e if tail.__class__ in (ExprStmt, Return) else tail
+            if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary):
+                self.width_assign(tail, inner, n.ret, n.line)      # the value a function returns narrows only by a `cast`, as elsewhere
             self.tag_tails(n)
             self.check_tailrec(n, "tailrec" in (n.flags or ()))        # any function: a self-call in tail position runs as a loop
         if SESS["on"]:
