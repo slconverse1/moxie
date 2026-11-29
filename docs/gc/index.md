@@ -78,6 +78,78 @@ The interpreter runs both moxie and moxie/gc programs, including the examples in
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But even so, moxie is still worth a look; its particular combination of features is truly all its own.
 
+## Our debts
+
+The elegance of moxie rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it:
+
+<details markdown="1">
+<summary>Details</summary>
+
+- **Go:** interfaces, goroutines, channels, and `select`, and the goal of garbage collection with short pauses **[gc]**, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
+- **Python:** clean, human-readable visual spacing, `and`/`or`/`not`, `x in s`, collection operators such as `+` to join two lists, slicing with ranges, and doctests, examples in doc comments that run as tests.
+- **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
+- **Scala:** [opaque types](../fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](../fp.html#recursion), and numbers and strings as types.
+- **Ruby:** its block argument and trailing `if`.
+- **Rust:** the `?` error-propagation operator, `Result` instead of exceptions, no null, `impl` blocks, `Self`, let-else, `todo`, and doctests and `moxie doc`, which writes documentation that includes contracts.
+- **Clojure:** `cond`, lock-free state through Atoms and `swap`, and persistent collections that share structure. **[gc]**
+- **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
+- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and anonymous records, the tuples whose named-field types are never declared, with the open form `(name String, ...)`.
+- **Standard ML and OCaml:** the unification of tuples and parameter lists.
+- **Node.js:** module-level code.
+- **Swift:** named tuples, keypaths that act as [lenses](../fp.html#lens), and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
+- **Elixir:** the pin (`^`) operator for [pattern matching](../fp.html#pattern-matching).
+- **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
+- **Liquid Haskell:** refinement types: a `where` condition on a parameter, a result or a field, as in `type Pos = Int where self > 0`, which the checker proves at compile time when it can (linear integer arithmetic and `len`) and checks at run time when it can't.
+- **C#:** multi-cast delegation, and the query pipeline: every collection is a pipeline source as it stands, so the stages chain directly and a single terminal such as `collect()` ends the pipeline, with no conversion step in between.
+
+By synthesizing these features and others into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
+
+</details>
+
+## Moxie’s two dialects
+
+As acknowledged, there are two dialects of moxie: the GC-free, moxie dialect, and moxie/gc, the GC dialect. The two are kept apart because they make different promises, so every passage of this moxie/gc edition related to garbage collection is marked with a red line in the right margin, as beside the paragraph above about the garbage collector. Unmarked text is fundamentally the same in both dialects. See also the [moxie/gc Spec](spec.html), the [moxie/gc Mixer’s Guide](learn/), the [moxie/gc Tutorial](tutorial.html), and the [GC-free moxie page](../).
+
+Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both dialects. Only the memory model changes in moxie/gc, and with it a good deal of what moxie can't do. Here’s what's different, at a glance: Programs aren't meant to move between the two unchanged: anything written for moxie that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools will need edits. The full set of differences—the ways in which moxie/gc strips away the limitations of GC-free moxie—is as follows:
+
+- **Memory.** One shared heap, reclaimed by a generational collector that works in short slices. There is no startup tally, no S-space or T-space, and no pools.
+- **Sizes.** `List`, `Dict`, and `Set` grow as needed. A declared size is only a hint. `Array` and `MultiArray` still carry their sizes in their types.
+- **Updates.** `List`, `Dict`, and `Set` are persistent, so an update shares structure with the old version.
+- **Strings.** One `String` type. There is no `String[n]`, no `static`, and no "lasts until the next reset."
+- **[Closures](../fp.html#closure).** A function type is just its signature, so a closure can go in a Dict, a tuple field, or a channel, and a function can return a different closure from each branch.
+- **Streams.** A stream can be returned from a function, unless it borrows a resource.
+- **Resources.** Atoms, channels, timers, and futures can be created anywhere, loops included. Ownership and moves work as before.
+- **Fibers.** Created on demand, with no slots reserved in advance. A cap is optional.
+- **Pauses.** Short, not zero. A full heap ends the program, and memory can leak through a structure that keeps growing.
+
+## A moxie appetizer
+
+```
+tuple TrafficLight
+  status String
+
+fn handle_light(light TrafficLight) Unit
+  when light.status
+    "red" ->    println("Stop")
+    "yellow" -> println("Caution")
+    "green" ->  println("Go")
+    else println("Unknown state")
+
+colors = Array
+  "red"
+  "yellow"
+  "green"
+for color in colors
+  light = TrafficLight(color)
+  handle_light(light)
+```
+
+Output: `Stop`, `Caution`, `Go`.
+
+Assume this code lives in its own file. Notice the two-space moxie indentation. The indented lines under `when light.status` are a "code block," an independent sequence of code. Here, the block is a sequence of patterns, each with a code block of its own (a single line, in this case).
+
+## Two styles to choose from
+
 In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe its “superpowers.” Alongside this page you'll find moxie/gc’s [Spec](spec.html), [Mixer’s Guide](learn/), and reference interpreter.
 
 Long declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no brackets and no commas: each item goes on its own line, indented under the name it belongs to. Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
@@ -183,76 +255,6 @@ fn box_volume(
 The signatures later in this section keep strict style, as explained there.
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a [placeholder](../fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
-
-## A moxie appetizer
-
-```
-tuple TrafficLight
-  status String
-
-fn handle_light(light TrafficLight) Unit
-  when light.status
-    "red" ->    println("Stop")
-    "yellow" -> println("Caution")
-    "green" ->  println("Go")
-    else println("Unknown state")
-
-colors = Array
-  "red"
-  "yellow"
-  "green"
-for color in colors
-  light = TrafficLight(color)
-  handle_light(light)
-```
-
-Output: `Stop`, `Caution`, `Go`.
-
-Assume this code lives in its own file. Notice the two-space moxie indentation. The indented lines under `when light.status` are a "code block," an independent sequence of code. Here, the block is a sequence of patterns, each with a code block of its own (a single line, in this case).
-
-## Our debts
-
-The elegance of moxie rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it:
-
-<details markdown="1">
-<summary>Details</summary>
-
-- **Go:** interfaces, goroutines, channels, and `select`, and the goal of garbage collection with short pauses **[gc]**, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
-- **Python:** clean, human-readable visual spacing, `and`/`or`/`not`, `x in s`, collection operators such as `+` to join two lists, slicing with ranges, and doctests, examples in doc comments that run as tests.
-- **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
-- **Scala:** [opaque types](../fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](../fp.html#recursion), and numbers and strings as types.
-- **Ruby:** its block argument and trailing `if`.
-- **Rust:** the `?` error-propagation operator, `Result` instead of exceptions, no null, `impl` blocks, `Self`, let-else, `todo`, and doctests and `moxie doc`, which writes documentation that includes contracts.
-- **Clojure:** `cond`, lock-free state through Atoms and `swap`, and persistent collections that share structure. **[gc]**
-- **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
-- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and anonymous records, the tuples whose named-field types are never declared, with the open form `(name String, ...)`.
-- **Standard ML and OCaml:** the unification of tuples and parameter lists.
-- **Node.js:** module-level code.
-- **Swift:** named tuples, keypaths that act as [lenses](../fp.html#lens), and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
-- **Elixir:** the pin (`^`) operator for [pattern matching](../fp.html#pattern-matching).
-- **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
-- **Liquid Haskell:** refinement types: a `where` condition on a parameter, a result or a field, as in `type Pos = Int where self > 0`, which the checker proves at compile time when it can (linear integer arithmetic and `len`) and checks at run time when it can't.
-- **C#:** multi-cast delegation, and the query pipeline: every collection is a pipeline source as it stands, so the stages chain directly and a single terminal such as `collect()` ends the pipeline, with no conversion step in between.
-
-By synthesizing these features and others into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
-
-</details>
-
-## Moxie’s two dialects
-
-As acknowledged, there are two dialects of moxie: the GC-free, moxie dialect, and moxie/gc, the GC dialect. The two are kept apart because they make different promises, so every passage of this moxie/gc edition related to garbage collection is marked with a red line in the right margin, as beside the paragraph above about the garbage collector. Unmarked text is fundamentally the same in both dialects. See also the [moxie/gc Spec](spec.html), the [moxie/gc Mixer’s Guide](learn/), the [moxie/gc Tutorial](tutorial.html), and the [GC-free moxie page](../).
-
-Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both dialects. Only the memory model changes in moxie/gc, and with it a good deal of what moxie can't do. Here’s what's different, at a glance: Programs aren't meant to move between the two unchanged: anything written for moxie that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools will need edits. The full set of differences—the ways in which moxie/gc strips away the limitations of GC-free moxie—is as follows:
-
-- **Memory.** One shared heap, reclaimed by a generational collector that works in short slices. There is no startup tally, no S-space or T-space, and no pools.
-- **Sizes.** `List`, `Dict`, and `Set` grow as needed. A declared size is only a hint. `Array` and `MultiArray` still carry their sizes in their types.
-- **Updates.** `List`, `Dict`, and `Set` are persistent, so an update shares structure with the old version.
-- **Strings.** One `String` type. There is no `String[n]`, no `static`, and no "lasts until the next reset."
-- **[Closures](../fp.html#closure).** A function type is just its signature, so a closure can go in a Dict, a tuple field, or a channel, and a function can return a different closure from each branch.
-- **Streams.** A stream can be returned from a function, unless it borrows a resource.
-- **Resources.** Atoms, channels, timers, and futures can be created anywhere, loops included. Ownership and moves work as before.
-- **Fibers.** Created on demand, with no slots reserved in advance. A cap is optional.
-- **Pauses.** Short, not zero. A full heap ends the program, and memory can leak through a structure that keeps growing.
 
 ## Immutability
 
