@@ -130,6 +130,8 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]</code></dd>
 ## B {#b}
 
 <dl class="ref">
+<dt id="ty-BigInt"><code>BigInt</code> <span class="tag">type</span></dt>
+<dd>A signed whole number of <code>n</code> bits, written <code>BigInt[128]</code>, with <code>n</code> a multiple of 64; stored inline, never on the heap.</dd>
 <dt id="fn-bind_udp"><a href="ref/bind_udp.html"><code>bind_udp</code></a> <span class="tag">function</span></dt>
 <dd>Opens a UDP socket. <a href="spec.html#s19c">Spec §19c</a> <a href="ref/bind_udp.html">Full description</a><br><code class="sig">fn bind_udp(port Int) Result[Udp, Error]</code><br><span class="eff">Effect: parks · Needs permission: net</span></dd>
 <dt id="fn-bit_and"><a href="ref/bit_and.html"><code>bit_and</code></a> <span class="tag">function</span></dt>
@@ -144,6 +146,8 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]</code></dd>
 <dd>true or false.</dd>
 <dt id="kw-break"><code>break</code> <span class="tag">hard keyword</span></dt>
 <dd>Leaves the innermost loop, or the one named by a label; <code>break(value)</code> gives the loop a value. <a href="spec.html#s18a">Spec §18a</a></dd>
+<dt id="ty-Byte"><code>Byte</code> <span class="tag">type</span></dt>
+<dd>Another name for <code>UInt8</code>.</dd>
 </dl>
 
 ## C {#c}
@@ -248,7 +252,7 @@ fn contains[K, V](d Dict[K, V], k K) Bool</code></dd>
 <dt id="kw-do"><code>do</code> <span class="tag">hard keyword</span></dt>
 <dd>Joins a one-line <code>for</code> header to its body, and opens a block that is itself an expression. <a href="spec.html#s1">Spec §1</a></dd>
 <dt id="ty-Double"><code>Double</code> <span class="tag">type</span></dt>
-<dd>A 64-bit floating-point number; <code>Float</code> is the 32-bit one.</dd>
+<dd>A 64-bit floating-point number.</dd>
 <dt id="fn-drop"><a href="ref/drop.html"><code>drop</code></a> <span class="tag">function</span></dt>
 <dd>All but the first n items. <a href="spec.html#s13">Spec §13</a> <a href="ref/drop.html">Full description</a><br><code class="sig">fn drop[T](n Int, xs Seq[T]) Stream[T]</code></dd>
 <dt id="fn-drop_last"><a href="ref/drop_last.html"><code>drop_last</code></a> <span class="tag">function</span></dt>
@@ -320,6 +324,8 @@ fn fail[T](code Int, message String) Result[T, Error]</code></dd>
 <dd>Turns a source of sources into one source. <a href="spec.html#s13">Spec §13</a> <a href="ref/flatten.html">Full description</a><br><code class="sig">fn flatten[T](xs Seq[Seq[T]]) Stream[T]</code></dd>
 <dt id="fn-flip"><a href="ref/flip.html"><code>flip</code></a> <span class="tag">function</span></dt>
 <dd>Swaps the order of a two-parameter function's arguments. <a href="spec.html#s23">Spec §23</a> <a href="ref/flip.html">Full description</a><br><code class="sig">fn flip[A, B, R](f (A, B) -&gt; R) (B, A) -&gt; R</code></dd>
+<dt id="ty-Float"><code>Float</code> <span class="tag">type</span></dt>
+<dd>A 32-bit floating-point number.</dd>
 <dt id="fn-floor"><a href="ref/floor.html"><code>floor</code></a> <span class="tag">function</span></dt>
 <dd>Rounds down to an Int. <a href="spec.html#s5">Spec §5</a> <a href="ref/floor.html">Full description</a><br><code class="sig">fn floor(x Double) Int</code></dd>
 <dt id="fn-flush"><a href="ref/flush.html"><code>flush</code></a> <span class="tag">function</span></dt>
@@ -421,7 +427,15 @@ fn indices(s String) Range</code></dd>
 <dt id="kw-inline"><code>inline</code> <span class="tag">hard keyword</span></dt>
 <dd><code>inline fn</code> marks a helper that is expanded where it is called; a helper that returns a stream must be one. <a href="spec.html#s13">Spec §13</a></dd>
 <dt id="ty-Int"><code>Int</code> <span class="tag">type</span></dt>
-<dd>A whole number; <code>Int8</code> to <code>Int64</code> and <code>UInt8</code> to <code>UInt64</code> fix the width.</dd>
+<dd>A whole number of the native width, signed; <code>Int[0..100]</code> restricts it to a range.</dd>
+<dt id="ty-Int16"><code>Int16</code> <span class="tag">type</span></dt>
+<dd>A signed whole number of 16 bits.</dd>
+<dt id="ty-Int32"><code>Int32</code> <span class="tag">type</span></dt>
+<dd>A signed whole number of 32 bits.</dd>
+<dt id="ty-Int64"><code>Int64</code> <span class="tag">type</span></dt>
+<dd>A signed whole number of 64 bits.</dd>
+<dt id="ty-Int8"><code>Int8</code> <span class="tag">type</span></dt>
+<dd>A signed whole number of 8 bits, from -128 to 127; <code>Int16</code>, <code>Int32</code> and <code>Int64</code> are the wider ones.</dd>
 <dt id="kw-interface"><code>interface</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares an interface: the methods a type must have. <a href="spec.html#s12">Spec §12</a></dd>
 <dt id="kw-internal"><code>internal</code> <span class="tag">hard keyword</span></dt>
@@ -470,6 +484,8 @@ fn join[T](xs Seq[T]) String</code></dd>
 <dl class="ref">
 <dt id="fn-keys"><a href="ref/keys.html"><code>keys</code></a> <span class="tag">function</span></dt>
 <dd>The keys of a Dict. <a href="spec.html#s7">Spec §7</a> <a href="ref/keys.html">Full description</a><br><code class="sig">fn keys[K, V](d Dict[K, V]) Stream[K]</code></dd>
+<dt id="ty-Keyword"><code>Keyword</code> <span class="tag">type</span></dt>
+<dd>A name that stands for itself, written with a <code>#</code>, as in <code>#pending</code>; interned, and it prints as written.</dd>
 <dt id="fn-kill_child"><a href="ref/kill_child.html"><code>kill_child</code></a> <span class="tag">function</span></dt>
 <dd>Stops it. <a href="spec.html#s19c">Spec §19c</a> <a href="ref/kill_child.html">Full description</a><br><code class="sig">fn kill_child(c Child) Unit</code><br><span class="eff">Effect: parks</span></dd>
 </dl>
@@ -497,6 +513,8 @@ fn len[K, V](d Dict[K, V]) Int</code></dd>
 <dd>Like <code>listen</code>, with TLS. <a href="spec.html#s19c">Spec §19c</a> <a href="ref/listen_tls.html">Full description</a><br><code class="sig">fn listen_tls(port Int, cert String, key String) Result[Listener, Error]</code><br><span class="eff">Effect: parks · Needs permission: net</span></dd>
 <dt id="ty-Listener"><code>Listener</code> <span class="tag">type</span></dt>
 <dd>A listening socket that gives connections through <code>accept</code>.</dd>
+<dt id="ty-LongDouble"><code>LongDouble</code> <span class="tag">type</span></dt>
+<dd>The platform's extended-precision floating-point number.</dd>
 <dt id="fn-lower"><a href="ref/lower.html"><code>lower</code></a> <span class="tag">function</span></dt>
 <dd>Lower case. <a href="spec.html#s5">Spec §5</a> <a href="ref/lower.html">Full description</a><br><code class="sig">fn lower(s String) String
 fn lower(c Char) Char</code></dd>
@@ -893,8 +911,20 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code></dd>
 ## U {#u}
 
 <dl class="ref">
+<dt id="ty-UInt"><code>UInt</code> <span class="tag">type</span></dt>
+<dd>A whole number of the native width, unsigned.</dd>
+<dt id="ty-UInt16"><code>UInt16</code> <span class="tag">type</span></dt>
+<dd>An unsigned whole number of 16 bits.</dd>
+<dt id="ty-UInt32"><code>UInt32</code> <span class="tag">type</span></dt>
+<dd>An unsigned whole number of 32 bits.</dd>
+<dt id="ty-UInt64"><code>UInt64</code> <span class="tag">type</span></dt>
+<dd>An unsigned whole number of 64 bits.</dd>
+<dt id="ty-UInt8"><code>UInt8</code> <span class="tag">type</span></dt>
+<dd>An unsigned whole number of 8 bits, from 0 to 255; <code>UInt16</code>, <code>UInt32</code> and <code>UInt64</code> are the wider ones.</dd>
 <dt id="kw-union"><code>union</code> <span class="tag">soft keyword</span></dt>
 <dd>Follows <code>type</code> to declare a type that is any one of several types. <a href="spec.html#s6">Spec §6</a></dd>
+<dt id="kw-unit"><code>unit</code> <span class="tag">soft keyword</span></dt>
+<dd>Declares a unit of measure: <code>unit m</code>, or a multiple of other units, <code>unit km = 1000 m</code>. <a href="spec.html#s23g">Spec §23g</a></dd>
 <dt id="ty-Unit"><code>Unit</code> <span class="tag">type</span></dt>
 <dd>The type with one value, <code>()</code>, for a function that gives nothing back.</dd>
 <dt id="fn-unwrap"><a href="ref/unwrap.html"><code>unwrap</code></a> <span class="tag">function</span></dt>
