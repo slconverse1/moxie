@@ -12,7 +12,7 @@ The earlier lessons teach the language by topic. This page gathers the small thi
 
 ## Numbers that check themselves
 
-A plain `+` on integers aborts when the result doesn't fit, so overflow is never silent. When you want a different behaviour, ask for it by name. `checked_add`, `checked_sub`, `checked_mul`, and `checked_div` return a `Result`, with an `Err` on overflow or a zero divisor:
+A plain `+` on integers aborts when the result doesn't fit, so overflow is never silent. When you want a different behavior, ask for it by name. `checked_add`, `checked_sub`, `checked_mul`, and `checked_div` return a `Result`, with an `Err` on overflow or a zero divisor:
 
 ```moxie
 println(checked_div(7, 2))

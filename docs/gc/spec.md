@@ -1064,8 +1064,8 @@ Two declared markers, written before `fn` like an effect, that say where compile
 (a built-in package written in moxie, `moxie/std/ml.mxi`; `import ml`)
 A small library for learning the ideas of machine learning, in both dialects. It works on one number per example, each function is a few readable lines, and it is not a deep-learning toolkit.
 - **Logistic model:** `tuple Model` with `weight Double` and `bias Double`. `fit(xs, labels, rate, steps) Result[Model, Error]` trains by gradient descent. The labels must be 0.0 or 1.0, the lengths must match (a compile error when the sizes are known), `steps` must not be negative, and there must be at least one example. `probability(m, x)` is the chance of class 1, `classify(m, x)` is 1.0 when that chance is at least one half and 0.0 otherwise, and `sigmoid(z)` is the squashing function.
-- **Nearest neighbour:** `nearest_label(xs, labels, query) Result[Double, Error]` copies the label of the example closest to `query`; the first example wins a tie.
-- **Two groups:** `two_means(xs, steps) Result[(Double, Double), Error]` moves two centres, starting at the smallest and the largest value, until they settle on the two groups.
+- **Nearest neighbor:** `nearest_label(xs, labels, query) Result[Double, Error]` copies the label of the example closest to `query`; the first example wins a tie.
+- **Two groups:** `two_means(xs, steps) Result[(Double, Double), Error]` moves two centers, starting at the smallest and the largest value, until they settle on the two groups.
 - **Errors:** bad input is an `Err`, and known, different array sizes are a compile error.
 - **Not included:** deep networks, several features at once, and anything that needs matrix inversion.
 

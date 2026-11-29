@@ -22,7 +22,7 @@ Moxie/gc is an offshoot of moxie, its close, GC-free cousin. Their differences a
 
 Naturally, moxie has all the features you've come to expect in an FP language: [iterators](../fp.html#iterator), [generators](../fp.html#generator), [comprehensions](../fp.html#comprehension), lambdas, [monads](../fp.html#monad), pipes, laziness, generics, you name it. For data, it has the usual suspects: primitive types (numbers and String), structure types (tuple and enum), collection types (Array, MultiArray, List, Set, and Dict), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
 
-In short, moxie is perfect for Top Gun FP programmers who feel the need for speed.
+In short, moxie is perfect for Top-Gun FP programmers who feel the need for speed.
 
 You're welcome!
 
@@ -152,7 +152,7 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-Long declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no brackets and no commas: each item goes on its own line, indented under the name it belongs to. Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
 
 <details markdown="1">
 <summary>moxie/gc</summary>
@@ -251,8 +251,6 @@ fn box_volume(
 ) Int
   w * h * d
 ```
-
-The signatures later in this section keep strict style, as explained there.
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a [placeholder](../fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
 
@@ -527,8 +525,8 @@ A number can carry a unit. The compiler checks the units of every calculation, a
 <summary>Details</summary>
 
 - **Declaring units.** `unit m` declares a base unit, and `unit km = 1000 m` declares one that is a multiple of another.
-- **Types with units.** `Double[m/s]` is a decimal number of metres per second. Adding metres to seconds is a compile error.
-- **Converting.** `d in km` gives the number of kilometres in a quantity, as a plain number.
+- **Types with units.** `Double[m/s]` is a decimal number of meters per second. Adding meters to seconds is a compile error.
+- **Converting.** `d in km` gives the number of kilometers in a quantity, as a plain number.
 
 <details markdown="1">
 <summary>moxie/gc</summary>
@@ -696,9 +694,9 @@ Ok(25)
 
 </details>
 
-## Moxie Superpowers
+## Moxie superpowers
 
-What follows is a list of moxie's "superpowers" which, as I see it, run roughly from least to greatest. So here goes:
+What follows is a list of moxie's superpowers which, as we see it, run roughly from least to greatest.
 
 ## 1. Legacy code
 
@@ -749,7 +747,7 @@ Moxie is a general language, but five kinds of applications come with the langua
 
 **[Data science (lite)](../libraries/stats.html).** A small built-in `stats` package for learning and quick answers: averages, spread, correlation, a fitted line with predictions, and smoothing. It’s not a numeric toolkit.
 
-**[AI and machine learning (lite)](../libraries/ml.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbour rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
+**[AI and machine learning (lite)](../libraries/ml.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbor rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
 
 ## 4. Everything is an expression
 
@@ -2578,7 +2576,7 @@ The price is code size (each specialization is its own copy), the collector's ov
 
 </details>
 
-# What moxie/gc can’t do and why
+## What moxie/gc can’t do and why
 
 ## Constraints from the "1-pass compiler"
 
