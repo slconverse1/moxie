@@ -8,7 +8,7 @@ sys.path.insert(0, ROOT)
 from moxie.lexer import Lexer, MoxieSyntaxError
 
 SNIPPETS = ["x = 1 + 2.5", 'fn add(a: Int, b: Int) Int', "  a + b", "println(\"hi there\")", "xs |> map(f) |> collect()",
-            "a ~= b and c <= d", "n = 0xFF_FFu8 + 0b1010 + 0o17 + 1_000", "x = 1.5e-3 + 2E4 + 3.0f + 5d + 10ms + 2h", "t = 7u32 + 8i64", "c = 'a' + '\\n' + '\\'' + '\\u{41}'", "b = b\"GET /\" + b'\\x7F'", "r = r\"C:\\t\" + r#\"a\"b\"#", "x = 1 /* a\n b */ + 2", "y /* c /* nested */ d */ = 3", "// r\"not raw", "r = r + b", "y = f(x) // a comment", "t = (1, 2, 3)", "...rest", "n >>= 2", "s = \"a\\\"b\"", "v = xs(0)"]
+            "a ~= b and c <= d", "n = 0xFF_FFu8 + 0b1010 + 0o17 + 1_000", "x = 1.5e-3 + 2E4 + 3.0f + 5d + 10ms + 2h", "t = 7u32 + 8i64", "c = 'a' + '\\n' + '\\'' + '\\u{41}'", "b = b\"GET /\" + b'\\x7F'", "p = \"a ${x + 1} b $name c\"", "q = \"${ \"in\" } ${Dict(1 -> 2)} \\$x\"", "e = \"${\"}\"}\" + \"\\\"\"","r = r\"C:\\t\" + r#\"a\"b\"#", "x = 1 /* a\n b */ + 2", "y /* c /* nested */ d */ = 3", "// r\"not raw", "r = r + b", "y = f(x) // a comment", "t = (1, 2, 3)", "...rest", "n >>= 2", "s = \"a\\\"b\"", "v = xs(0)"]
 KINDS = {"NAME", "INT", "FLOAT", "DUR", "DEC", "STR", "CHAR", "BCHAR", "BYTES", "OP"}
 STRUCT = {"NL", "INDENT", "DEDENT", "EOF"}
 
@@ -22,8 +22,6 @@ def supported(ln):
         return False
     data = [t for t in toks if t.kind not in ("NL", "INDENT", "DEDENT", "EOF", "BOL")]
     if any(t.kind not in KINDS for t in data):
-        return False
-    if any(t.kind == "STR" and ("$" in ln or "\\" in ln) for t in data):
         return False
     if any(t.kind == "NAME" and not t.val.isascii() for t in data):
         return False
