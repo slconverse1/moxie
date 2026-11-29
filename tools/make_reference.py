@@ -318,6 +318,18 @@ SIGS = {
  "par_traverse": "par_traverse[T, U, E](f (T) -> Result[U, E], xs Seq[T], limit: Int) Result[List[U], E]",
  "race": "race[T](f (Cancel) -> T, g (Cancel) -> T) T", "tap": "tap[T, U](x T, f (T) -> U) T",
 }
+# ---- the data types, grouped for the top of the reference page (every type and keyword literal appears in exactly one group)
+DATA_GROUPS = [
+ ("Numbers", ["Int", "UInt", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Byte", "BigInt", "Float", "Double", "LongDouble", "Decimal"]),
+ ("Units of measure", ["unit"]),
+ ("Keyword literals", ["Keyword"]),
+ ("Booleans, characters and text", ["Bool", "Char", "String"]),
+ ("Durations and ranges", ["Duration", "Range"]),
+ ("Tuples and enums", ["tuple", "enum"]),
+ ("Collections", ["List", "Array", "MultiArray", "Set", "Dict", "Ring", "Seq"]),
+ ("Missing values and failures", ["Option", "Result", "Error"]),
+ ("Other types", ["Unit", "DateTime", "NonEmpty", "Secret", "Stream", "Atom", "Future", "Chan", "Timer", "Cancel", "Io", "Listener", "Gen"]),
+]
 CONCEPTS = {}   # prose words -> spec section; filled in the layout script
 
 def esc(s):
@@ -388,6 +400,16 @@ def build(gc):
             entries.append((n, 2, "fn-" + n, "function", d, full_sig(n, S), sec)); index_fn.append(n)
     entries.sort(key=lambda e: (e[0].lower(), e[1], e[0]))
     letters = sorted({e[0][0].lower() for e in entries})
+    out.append("## Data types {#data-types}")
+    out.append("")
+    out.append("Every type and keyword literal, grouped by what it is for. Each name links to its entry in the alphabetical list below.")
+    out.append("")
+    kinds = {n for n, _, _ in HARD} | {n for n, _, _ in SOFT}
+    for title, names in DATA_GROUPS:
+        out.append("### %s" % title)
+        out.append("")
+        out.append('<p class="topic">' + ", ".join('<a href="#%s-%s"><code>%s</code></a>' % ("kw" if n in kinds else "ty", n, esc(n)) for n in names) + "</p>")
+        out.append("")
     out.append("## By topic {#by-topic}")
     out.append("")
     out.append("The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list below. Keywords and types are listed there only.")

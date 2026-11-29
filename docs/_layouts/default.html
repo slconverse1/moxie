@@ -597,7 +597,7 @@ html,body{overscroll-behavior-x:none}
       if (frag) { frag.appendChild(document.createTextNode(txt.slice(last))); n.parentNode.replaceChild(frag, n); }
     });
   };
-  Array.prototype.forEach.call(document.querySelectorAll('main p, main li, main td'), work);
+  Array.prototype.forEach.call(document.querySelectorAll('main p, main li, main td'), function (el) { if (!el.closest('[data-noterms]')) work(el); });
 })();
 </script>
 <span id="mxend"></span>
