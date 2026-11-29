@@ -139,14 +139,14 @@ Err(Error(code: 12, message: "read: timed out"))
 
 `timeout:` covers calls that wait on the outside world. For your own work, `race(f, g)` runs two functions at once and gives the result of whichever finishes first, and `with_timeout(d, f)` runs `f` and gives `Err` with `TIMED_OUT` if it is still going after `d`.
 
-Each function takes a `Cancel` token, because in moxie stopping is a request: when `race` has a winner it sets the other's token, and when `with_timeout` runs out of time it sets the token. The other function ends only if it looks (`is_cancelled(c)`, or `cancelled(c) ->` in a `select`, lesson 30). Both are structured: they wait for the slower function to end before they return, so none outlives its call.
+Each function takes a `Cancel` token, because in moxie stopping is a request: when `race` has a winner it sets the other's token, and when `with_timeout` runs out of time it sets the token. The other function ends only if it looks (`is_canceled(c)`, or `canceled(c) ->` in a `select`, lesson 30). Both are structured: they wait for the slower function to end before they return, so none outlives its call.
 
 ```moxie
 fn polite(c Cancel) Result[Int, Error]
   for true
     select
-      cancelled(c) ->
-        return Err(Error(CLOSED, "cancelled"))
+      canceled(c) ->
+        return Err(Error(CLOSED, "canceled"))
 
       else
         sleep(5ms)

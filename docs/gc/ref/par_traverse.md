@@ -18,7 +18,7 @@ fn par_traverse[T, U, E](f (T) -> Result[U, E], xs Seq[T], limit: Int) Result[Li
 
 ## Description {#description}
 
-Like `par_map`, but for a function that can fail. If a call fails, the others are cancelled and you get that error.
+Like `par_map`, but for a function that can fail. If a call fails, the others are canceled and you get that error.
 
 **Parameters**
 

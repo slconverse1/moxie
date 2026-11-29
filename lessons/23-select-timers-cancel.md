@@ -126,7 +126,7 @@ The `else` arm keeps the loop turning, checking again a moment later. (`msg` is 
 
 ## Stopping a fiber politely: cancel
 
-A fiber that loops forever, like a worker or a ticker, needs a way to be told to stop. A `Cancel` token is passed to the fiber like any other argument. The fiber looks at it when it is ready to, in a `select` with a `cancelled(...)` arm. Cancelling is a *request*: nothing stops a fiber in the middle of a statement, and a fiber that never looks at its token runs on.
+A fiber that loops forever, like a worker or a ticker, needs a way to be told to stop. A `Cancel` token is passed to the fiber like any other argument. The fiber looks at it when it is ready to, in a `select` with a `canceled(...)` arm. Cancelling is a *request*: nothing stops a fiber in the middle of a statement, and a fiber that never looks at its token runs on.
 
 ## Waiting for fibers: wait
 
@@ -136,7 +136,7 @@ A `wait` block waits for every fiber started inside it before the block ends. `w
 fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit
   for true
     select
-      cancelled(stop) ->
+      canceled(stop) ->
         \write(out, "worker ${id} stopping")
         return
       else
@@ -161,4 +161,4 @@ The workers spin until `cancel(s)`. Each notices on its next turn, writes a fare
 
 Leaving a `wait` block early, with `?`, `return`, `break`, or `continue`, cancels its token first and then waits, so no fiber outlives the block. Reaching the end of it normally does *not* cancel anything: call `cancel(s)` yourself when a fiber would otherwise run forever.
 
-A fiber parked in a plain `read` or `sleep` can't notice a cancel, so a fiber that has to stop promptly waits inside a `select` that has a `cancelled` arm, and uses `after(d)` for a sleep that can be cut short.
+A fiber parked in a plain `read` or `sleep` can't notice a cancel, so a fiber that has to stop promptly waits inside a `select` that has a `canceled` arm, and uses `after(d)` for a sleep that can be cut short.

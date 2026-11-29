@@ -197,7 +197,7 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]</code></dd>
 <dd>A token that tells running fibers to stop.</dd>
 <dt id="fn-cancel"><a href="ref/cancel.html"><code>cancel</code></a> <span class="tag">function</span></dt>
 <dd>Sets a cancel token. <a href="spec.html#s17">Spec §17</a> <a href="ref/cancel.html">Full description</a><br><code class="sig">fn cancel(c Cancel) Unit</code><br><span class="eff">Effect: uses a resource</span></dd>
-<dt id="kw-cancelled"><code>cancelled</code> <span class="tag">soft keyword</span></dt>
+<dt id="kw-canceled"><code>canceled</code> <span class="tag">soft keyword</span></dt>
 <dd>A <code>select</code> arm that runs when a cancel token has been set. <a href="spec.html#s17">Spec §17</a></dd>
 <dt id="fn-cast"><a href="ref/cast.html"><code>cast</code></a> <span class="tag">function</span></dt>
 <dd>Converts a number to another numeric type, <code>cast[Double](n)</code>. <a href="spec.html#s5">Spec §5</a> <a href="ref/cast.html">Full description</a><br><code class="sig">fn cast[T Numeric, N Numeric](x N) T</code></dd>
