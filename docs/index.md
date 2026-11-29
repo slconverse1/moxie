@@ -1736,7 +1736,8 @@ Pair(first: "one", second: 1)
 
 A few things are going on here:
 
-- **Generics sit beside the tuple, not inside it.** Everything in parentheses is the tuple (or parameter list), and it follows all the unification rules. The square brackets are a separate, compile-time-only list. Type parameters aren't values, so they never exist at run time and you can't pass one around as an argument. But a declared tuple can itself be generic, as `Pair[A, B]` shows, and it keeps every tuple rule.
+- **Generics sit beside the tuple parameter, not inside it.** Everything in parentheses is the tuple (or parameter list), and it follows all the unification rules. The square brackets are a separate, compile-time-only list. Type parameters aren't values, so they never exist at run time and you can't pass one around as an argument. But a declared tuple can itself be generic, as `Pair[A, B]` shows, and it keeps every tuple rule.
+
 - **Type dependencies are spelled out.** `T Ordered` says that `T` must be orderable, which is what makes `a < b` legal in the body. That is a *bound*. A type meets a bound only through a visible `impl`, and the body of the function may use only what the bound provides (plus what any type allows: bind it, pass it, return it, store it). A parameter with no bound is plain data, so you can't compare it or call methods on it unless you ask for that in a bound. Several requirements join with `+`, as in `[T Ordered + Equatable]`.
 - **Bounds are checked at the call.** Here's a bound with an interface of your own:
 
