@@ -1093,6 +1093,12 @@ class Checker(RefineMixin):
             return self.ty_of_type(TName([".".join(t.path)], t.groups, line=getattr(t, "line", 0)), depth, keep, top)
         if c is TName and len(t.path) == 2 and not t.groups:
             return self.assoc_type(t.path[0], t.path[1], keep)
+        if c is TName and len(t.path) == 2 and not t.groups:
+            dn = ".".join(t.path)                        # `pkg.Meters`: an opaque type another package exports keeps its name
+            al = self.aliases.get(dn)
+            if al is not None and al.kind == "opaque" and not al.tparams:
+                return ("named", dn)
+            return None
         if c is not TName or len(t.path) != 1:
             return None
         n = t.path[0]
@@ -3276,6 +3282,11 @@ class Checker(RefineMixin):
             self.err(n.line, f"cannot apply `{op}` to `{tshow(a)}` and `{tshow(b)}`: a shift takes integers")
             return None, None
         if op in ("+", "-", "*", "/", "%"):
+            for u in (a, b):
+                if u.__class__ is tuple and u[0] == "named" and isinstance(u[1], str) and "." in u[1] and u[1] in self.aliases \
+                        and self.aliases[u[1]].kind == "opaque":
+                    self.err(n.line, f"cannot apply `{op}` to `{tshow(u)}`: an opaque type hides its number, so arithmetic is for the package that declares it (it exports a function for the operation)")
+                    return None, None
             for u in (a, b):
                 if u.__class__ is tuple and u and u[0] == "hid":
                     self.err(n.line, f"cannot apply `{op}` to `{tshow(u)}`: its type is hidden (it belongs to an `any` value), so the interface does not say it can do arithmetic")
