@@ -1,4 +1,4 @@
-"""Structured concurrency and cancellation: Cancel, cancel, is_cancelled, `case cancelled(c)`, `wait`.
+"""Structured concurrency and cancellation: Cancel, cancel, is_canceled, `case canceled(c)`, `wait`.
 Run: python3 tests/run_concurrency.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKER = '''fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit
   for true
     select
-      cancelled(stop) ->
+      canceled(stop) ->
         \\write(out, "worker ${id} stopping")
         return
       _ ->
@@ -75,18 +75,18 @@ chk("return from a wait block cancels it", WORKER + '''fn job() Int
 println(job())
 ''', 0, '7')
 
-chk("is_cancelled", '''c = Cancel()
-println(is_cancelled(c))
+chk("is_canceled", '''c = Cancel()
+println(is_canceled(c))
 cancel(c)
-println(is_cancelled(c))
+println(is_canceled(c))
 cancel(c)
-println(is_cancelled(c))
+println(is_canceled(c))
 ''', 0, 'false\ntrue\ntrue')
 
-chk("a cancelled arm is ready at once when already cancelled", '''c = Cancel()
+chk("a canceled arm is ready at once when already canceled", '''c = Cancel()
 cancel(c)
 select
-  cancelled(c) -> println("seen")
+  canceled(c) -> println("seen")
   _ -> println("default")
 ''', 0, 'seen')
 

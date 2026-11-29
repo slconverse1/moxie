@@ -60,7 +60,7 @@ SOFT = [
  ("delegate", "After a field's type, forwards the interface methods of that field.", "s12"),
  ("proxy", "After the target of an `impl ... for`, forwards the impl to a field: `proxy(field)`.", "s12"),
  ("closed", "A `select` arm that runs when a channel has been closed.", "s17"),
- ("cancelled", "A `select` arm that runs when a cancel token has been set.", "s17"),
+ ("canceled", "A `select` arm that runs when a cancel token has been set.", "s17"),
  ("wait", "At the start of a statement, waits for the fibers started below it, or for a cancel token.", "s18"),
  ("as", "Renames a name in an import.", "s4"),
  ("type", "Declares a type alias, an opaque type or a union: `type Id = Int`.", "s6"),

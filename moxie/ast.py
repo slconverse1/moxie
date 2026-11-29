@@ -77,7 +77,7 @@ def _defs():
         "Arm": "pats guard body",
         "SeqE": "arms",                # [(pred, stage)]
         "SelectE": "arms",             # [SelArm]
-        "SelArm": "kind bind expr body",   # kind: read closed cancelled default expr
+        "SelArm": "kind bind expr body",   # kind: read closed canceled default expr
         "ForE": "pat iter body else_ label",
         "WhileE": "cond body else_ label",
         "ForAll": "binds body",          # binds: list of (name, type)

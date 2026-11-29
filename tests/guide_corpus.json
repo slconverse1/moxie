@@ -1610,7 +1610,7 @@
  ],
  [
   3194,
-  "fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit\n  for true\n    select\n      cancelled(stop) ->\n        \\write(out, \"worker ${id} stopping\")\n        return\n\n      else\n        sleep(10ms)\nrx, tx = Chan[String][4]()\nwait s\n  go worker(1, clone(tx), s)\n  go worker(2, tx, s)\n  sleep(50ms)\n  cancel(s)\nprintln(\"wait over\")\nprintln(read(rx))\nprintln(read(rx))\n",
+  "fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit\n  for true\n    select\n      canceled(stop) ->\n        \\write(out, \"worker ${id} stopping\")\n        return\n\n      else\n        sleep(10ms)\nrx, tx = Chan[String][4]()\nwait s\n  go worker(1, clone(tx), s)\n  go worker(2, tx, s)\n  sleep(50ms)\n  cancel(s)\nprintln(\"wait over\")\nprintln(read(rx))\nprintln(read(rx))\n",
   [
    "wait over",
    "Ok(\"worker 1 stopping\")",
@@ -1807,7 +1807,7 @@
  ],
  [
   3668,
-  "fn polite(c Cancel) Result[Int, Error]\n  for true\n    select\n      cancelled(c) ->\n        return Err(Error(CLOSED, \"cancelled\"))\n\n      else\n        sleep(5ms)\n  Ok(0)\nfn quick(c Cancel) Result[Int, Error]\n  sleep(10ms)\n  Ok(42)\nprintln(race(polite, quick))\nprintln(with_timeout(1s, quick))\nprintln(with_timeout(50ms, polite))\n",
+  "fn polite(c Cancel) Result[Int, Error]\n  for true\n    select\n      canceled(c) ->\n        return Err(Error(CLOSED, \"canceled\"))\n\n      else\n        sleep(5ms)\n  Ok(0)\nfn quick(c Cancel) Result[Int, Error]\n  sleep(10ms)\n  Ok(42)\nprintln(race(polite, quick))\nprintln(with_timeout(1s, quick))\nprintln(with_timeout(50ms, polite))\n",
   [
    "Ok(42)",
    "Ok(42)",

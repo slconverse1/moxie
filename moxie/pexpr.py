@@ -1883,19 +1883,19 @@ class ExprParser(PBase):
             used_else = self.at_name("else")                            # `else body` is `_ -> body`
             if self.at_name("case") and not self.at_op("=", 1):
                 self.err("`case` is gone from `select` arms, which are written like `when` arms: `v = read(ch) -> body`, "
-                         "`closed(ch) -> body`, `cancelled(c) -> body`, `_ -> body` (drop the word `case`)")
+                         "`closed(ch) -> body`, `canceled(c) -> body`, `_ -> body` (drop the word `case`)")
             kind = "read"
             bind = None
             ex = None
             if used_else or (self.at_name("_") and self.at_op("->", 1)):
                 self.next()
                 kind = "default"
-            elif self.at_name("cancelled") and self.at_op("(", 1):
+            elif self.at_name("canceled") and self.at_op("(", 1):
                 self.next()
                 self.next()
                 ex = self.parse_expr()
                 self.expect_op(")")
-                kind = "cancelled"
+                kind = "canceled"
             elif self.at_name("closed") and self.at_op("(", 1):
                 self.next()
                 self.next()

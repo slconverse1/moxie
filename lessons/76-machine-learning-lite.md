@@ -4,7 +4,7 @@ The `ml` package is a small set of machine-learning methods that you can read in
 
 The reference page for this library, with every function and its description, is [Machine learning, lite]({{FP}}libraries/ml.html).
 
-## Learning a rule from labelled examples
+## Learning a rule from labeled examples
 
 A *classifier* learns from examples whose label is known. Here each example is one number, and its label is 0.0 or 1.0. `fit` trains a logistic model by gradient descent: it nudges the weight and bias a little downhill on the average error, many times over.
 
@@ -59,16 +59,16 @@ println(ml.classify(m, 3.0))
 1.0
 ```
 
-## Learning from a neighbour
+## Learning from a neighbor
 
-The nearest-neighbour rule needs no training at all. To label a new number, take the example whose value is closest to it and copy its label. Ties go to the first example in the list.
+The nearest-neighbor rule needs no training at all. To label a new number, take the example whose value is closest to it and copy its label. Ties go to the first example in the list.
 
 ```moxie
 import ml
 xs Array[Double] = (0.0, 1.0, 2.0, 3.0)
 ys Array[Double] = (0.0, 0.0, 1.0, 1.0)
 when ml.nearest_label(xs, ys, 2.4)
-  Err(e) -> println("no neighbour")
+  Err(e) -> println("no neighbor")
   Ok(label) -> println(label)
 ```
 ```output
@@ -77,13 +77,13 @@ when ml.nearest_label(xs, ys, 2.4)
 
 ## Finding two groups
 
-Clustering finds structure without labels. `two_means` splits the numbers into two groups. Its two centres start at the smallest and the largest value, and each step gives every number to its nearer centre and then moves each centre to the average of its group. A few steps are enough for well-separated groups.
+Clustering finds structure without labels. `two_means` splits the numbers into two groups. Its two centers start at the smallest and the largest value, and each step gives every number to its nearer center and then moves each center to the average of its group. A few steps are enough for well-separated groups.
 
 ```moxie
 import ml
 when ml.two_means((1.0, 2.0, 10.0, 11.0), 5)
   Err(e) -> println(e.message)
-  Ok(centres) -> println(centres)
+  Ok(centers) -> println(centers)
 ```
 ```output
 (1.5, 10.5)

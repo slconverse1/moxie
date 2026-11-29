@@ -8017,7 +8017,7 @@ class Checker(RefineMixin):
     # (`upper` on a String or a Char, `floor` giving an Int or a Double) is left out: the checker has no overloads yet.
     BUILTIN_RET = {"is_subset": "Bool", "is_superset": "Bool", "is_disjoint": "Bool", "len": "Int", "trim": "String", "starts_with": "Bool", "ends_with": "Bool", "is_ok": "Bool", "is_err": "Bool",
                    "is_nan": "Bool", "is_inf": "Bool", "is_finite": "Bool", "show": "String", "sqrt": "Float",
-                   "is_cancelled": "Bool", "hash": "Int", "hostname": "String", "cwd": "String", "os_name": "String",
+                   "is_canceled": "Bool", "hash": "Int", "hostname": "String", "cwd": "String", "os_name": "String",
                    "temp_dir": "String", "path_join": "String", "char_count": "Int", "grapheme_count": "Int"}
 
     def warn_list_spread(self, fd, n, args, ats):

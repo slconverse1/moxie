@@ -1,5 +1,5 @@
-//! The first slices of moxie's lexer, written in moxie. `lex` reads names, numbers (decimal, hex, octal, binary, `_` separators, exponents, and suffixes), strings without
-//! interpolation (also raw strings), chars, byte strings and chars, block comments, operators, comments, and line breaks. `structure` turns those tokens into logical lines with `NL`, `INDENT`,
+//! The first slices of moxie's lexer, written in moxie. `lex` reads names, numbers (decimal, hex, octal, binary, `_` separators, exponents, and suffixes), strings and
+//! interpolated strings (scanned to their end, keeping their source text, not split into parts), chars, byte strings and chars, block comments, operators, comments, and line breaks. `structure` turns those tokens into logical lines with `NL`, `INDENT`,
 //! and `DEDENT`, and `lex_lines` does both. They give the same tokens as the Python lexer for that part.
 //! `tests/run_selfhost.py` checks it against `moxie/lexer.py`.
 
@@ -183,6 +183,48 @@ fn scan_quoted(cs List[Char], st Lx, open Int, quote Char, kind String) Lx
     j
   emit(st, kind, text_of(cs, st.i, end + 1), end + 1)
 
+// An interpolated string (`"..."` with `$name` and `${expr}`) is scanned to its closing quote. It keeps its source text; the parts are not split here.
+// The state while skipping the inside of a `${...}`: where we are, and how many `{` are still open.
+tuple Ip
+  k Int,
+  depth Int
+
+forward fn interp_end(cs List[Char], j Int) Int
+
+// The index just after the `"` that closes the string whose opening quote is at j.
+fn str_end(cs List[Char], j Int) Int
+  k = j + 1
+  end = for k < len(cs) and cs(k) ~= '"'
+    k = if cs(k) == '\\' then k + 2 elif cs(k) == '$' and k + 1 < len(cs) and cs(k + 1) == '{' then interp_end(cs, k + 2) else k + 1
+  else
+    k
+  end + 1
+
+// Skips one character (or a nested string) inside a `${...}`.
+fn interp_step(cs List[Char], p Ip) Ip
+  c = cs(p.k)
+  if c == '"'
+    Ip(k: str_end(cs, p.k), depth: p.depth)
+  elif c == '{'
+    Ip(k: p.k + 1, depth: p.depth + 1)
+  elif c == '}'
+    Ip(k: p.k + 1, depth: p.depth - 1)
+  else
+    Ip(k: p.k + 1, depth: p.depth)
+
+// The index just after the `}` that closes a `${` whose contents begin at j.
+fn interp_end(cs List[Char], j Int) Int
+  p = Ip(k: j, depth: 1)
+  fin = for p.depth > 0 and p.k < len(cs)
+    p = interp_step(cs, p)
+  else
+    p
+  fin.k
+
+fn scan_interp_string(cs List[Char], st Lx) Lx
+  end = str_end(cs, st.i)
+  emit(st, "STR", text_of(cs, st.i, end), end)
+
 // How many `#` follow the `r` at `i`, when they are followed by `"` (a raw string opens there), otherwise -1.
 fn raw_hashes(cs List[Char], i Int) Int
   h = skip_while(cs, i + 1, (c) -> c == '#') - (i + 1)
@@ -265,7 +307,7 @@ fn step(cs List[Char], st Lx) Lx
   elif is_digit(c)
     scan_number(cs, st)
   elif c == '"'
-    scan_quoted(cs, st, 1, '"', "STR")
+    scan_interp_string(cs, st)
   elif c == '\''
     scan_quoted(cs, st, 1, '\'', "CHAR")
   else

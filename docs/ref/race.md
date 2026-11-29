@@ -17,7 +17,7 @@ fn race[T](f (Cancel) -> T, g (Cancel) -> T) T
 
 ## Description {#description}
 
-Runs two functions at the same time and returns the answer of whichever finishes first. The loser is cancelled through its `Cancel`, so it should check it, and its result is thrown away.
+Runs two functions at the same time and returns the answer of whichever finishes first. The loser is canceled through its `Cancel`, so it should check it, and its result is thrown away.
 
 **Parameters**
 

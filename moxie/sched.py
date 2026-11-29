@@ -727,9 +727,9 @@ def select_op(I, n, env):
         elif arm.kind == "closed":
             ch = yield from I.ev(arm.expr, env)
             prepared.append(("closed", ch, arm))
-        elif arm.kind == "cancelled":
+        elif arm.kind == "canceled":
             ch = yield from I.ev(arm.expr, env)
-            prepared.append(("cancelled", ch, arm))
+            prepared.append(("canceled", ch, arm))
         else:
             e = arm.expr
             if e.__class__ is Call and e.args:
@@ -749,7 +749,7 @@ def select_op(I, n, env):
             elif kind == "closed":
                 if ch.is_closed():
                     return (yield from _arm_body(I, arm, UNIT, env))
-            elif kind == "cancelled":
+            elif kind == "canceled":
                 if ch.flag:
                     return (yield from _arm_body(I, arm, UNIT, env))
             else:
@@ -758,12 +758,12 @@ def select_op(I, n, env):
             return (yield from _arm_body(I, default, UNIT, env))
         f = S.cur
         for kind, ch, arm in prepared:
-            if kind in ("read", "closed", "cancelled"):
+            if kind in ("read", "closed", "canceled"):
                 tgt = ch.chan if isinstance(ch, (ChanR,)) else ch
                 tgt.sel.append(f)
         yield ("block",)
         for kind, ch, arm in prepared:
-            if kind in ("read", "closed", "cancelled"):
+            if kind in ("read", "closed", "canceled"):
                 tgt = ch.chan if isinstance(ch, (ChanR,)) else ch
                 while f in tgt.sel:
                     tgt.sel.remove(f)

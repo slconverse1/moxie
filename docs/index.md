@@ -10,19 +10,19 @@ title: "Moxie"
 
 Allow us to introduce you to moxie.
 
-First, plainly: moxie is a language **design**, a complete specification with a working reference interpreter but not yet a production compiler. Everything below describes the design.
+First off, moxie is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
 
-Moxie is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem. Where the compiler can't verify a type, it says so with a warning and shows how to write the code so the check happens at compile time instead of at run time (see the Spec, section 24a).
+in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
-Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it is GC-free.
+Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it's GC-free.
 
 <div data-noterms markdown="1">
 
-Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), lambdas, [monads](fp.html#monad), pipes, laziness, generics, you name it. For data, it has the usual suspects: primitive types (numbers and String), structure types (tuple and enum), collection types (Array, MultiArray, List, Set, and Dict), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
+Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), [lambdas](spec.html#s11), [monads](fp.html#monad), [pipes](spec.html#s13), [laziness](spec.html#s14), [generics](spec.html#s9a), you name it. For data, it has the usual suspects: primitive types ([numbers](spec.html#s5) and [String](reference.html#ty-String)), structure types ([tuple](reference.html#kw-tuple) and [enum](reference.html#kw-enum)), collection types (Array, MultiArray, List, Set, and Dict), [slices](spec.html#s7), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
 
 </div>
 
-In short, moxie is perfect for Top Gun FP programmers who feel the need for speed.
+In short, moxie is perfect for Top-Gun FP programmers who feel the need for speed.
 
 You're welcome!
 
@@ -74,7 +74,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 ## About us
 
-Regrettably, moxie doesn't have a real compiler yet. Sorry, guys! What it does have is a complete specification and a working reference interpreter, so it no longer lives on paper alone. It's a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
+Moxie is a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-free, 1-pass compiler constraint on moxie’s design is especially informative), and its promises should be kept in a real programming language.
 
@@ -141,7 +141,7 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-Long declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no brackets and no commas: each item goes on its own line, indented under the name it belongs to. Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all:
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -241,9 +241,7 @@ fn box_volume(
   w * h * d
 ```
 
-The signatures later in this section keep strict style, as explained there.
-
-Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
+Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
 
 ## Immutability
 
@@ -514,8 +512,8 @@ A number can carry a unit. The compiler checks the units of every calculation, a
 <summary>Details</summary>
 
 - **Declaring units.** `unit m` declares a base unit, and `unit km = 1000 m` declares one that is a multiple of another.
-- **Types with units.** `Double[m/s]` is a decimal number of metres per second. Adding metres to seconds is a compile error.
-- **Converting.** `d in km` gives the number of kilometres in a quantity, as a plain number.
+- **Types with units.** `Double[m/s]` is a decimal number of meters per second. Adding meters to seconds is a compile error.
+- **Converting.** `d in km` gives the number of kilometers in a quantity, as a plain number.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -683,9 +681,9 @@ Ok(25)
 
 </details>
 
-## Moxie Superpowers
+## Moxie superpowers
 
-What follows is a list of moxie's "superpowers" which, as I see it, run roughly from least to greatest. So here goes:
+What follows is a list of moxie's superpowers which, as we see it, run roughly from least to greatest.
 
 ## 1. Legacy code
 
@@ -734,7 +732,7 @@ Moxie is a general language, but five kinds of applications come with the langua
 
 **[Data science (lite)](libraries/stats.html).** A small built-in `stats` package for learning and quick answers: averages, spread, correlation, a fitted line with predictions, and smoothing. It’s not a numeric toolkit.
 
-**[AI and machine learning (lite)](libraries/ml.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbour rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
+**[AI and machine learning (lite)](libraries/ml.html).** A small `ml` package for learning the ideas: a logistic model trained by gradient descent, a nearest-neighbor rule, and two-group clustering, each in a few readable lines on one number per example. It's not a deep-learning toolkit.
 
 ## 4. Everything is an expression
 
@@ -1511,7 +1509,7 @@ With UFCS:
 
 ## 13. DSLs, and why moxie has no macros
 
-Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros do those things, and Kotlin, which has no macros of its own, hands code generation to compiler plugins and a symbol-processing API. Moxie has neither macros nor plugins, so we had to ask how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
+Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2198,7 +2196,7 @@ Here's what you don't need: no `async`/`await` keywords, no IO monad to thread t
 
 **The fine print.**
 - **Fiber slots are fixed up front.** Each fiber function has a limit on how many copies can be alive at once: `fiber[3] fn` declares its own, and an unannotated one takes the Manifest's default. That's why `go` waits for a free slot when its function's copies are all alive, and why `try_go` exists: it returns a `Result` and fails with `NO_SLOT` instead of waiting.
-- **A `wait` block keeps fibers from outliving it.** Everything started inside `wait` (and everything those start) is waited for before the block ends, and leaving early, with `?`, `return`, or `break`, cancels first and then waits. Write `wait stop` to name the block's `Cancel` token, which the fibers watch with `is_cancelled(stop)` or a `cancelled(stop) ->` arm. Cancelling is a request, not a kill, and a fiber that never looks at the token runs on.
+- **A `wait` block keeps fibers from outliving it.** Everything started inside `wait` (and everything those start) is waited for before the block ends, and leaving early, with `?`, `return`, or `break`, cancels first and then waits. Write `wait stop` to name the block's `Cancel` token, which the fibers watch with `is_canceled(stop)` or a `canceled(stop) ->` arm. Cancelling is a request, not a kill, and a fiber that never looks at the token runs on.
 - **Arguments are copied or moved.** Plain values, `readonly` strings, Atoms, channel ends, and non-capturing functions are fine. Capturing closures, `ref` arguments, Timers, and run-time strings aren't.
 - **Cancelling is a request.** A `Cancel` token is passed to the fiber, which ends itself when it sees the token in a `select` arm or a check. Nothing is killed mid-statement, and a fiber that never looks keeps running.
 - **Everything shares one thread.** A long computation in one fiber holds up the others until it parks.
@@ -2564,7 +2562,7 @@ The price is code size (each specialization is its own copy) and a few limits, w
 
 </details>
 
-# What moxie can't do, and why
+## What moxie can't do, and why
 
 ## Constraints from "GC-free" and "1-pass compiler"
 

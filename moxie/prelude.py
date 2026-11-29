@@ -2542,8 +2542,8 @@ def b_cancel(I, a, kw, ta):
     return UNIT
 
 
-@bi("is_cancelled")
-def b_is_cancelled(I, a, kw, ta):
+@bi("is_canceled")
+def b_is_canceled(I, a, kw, ta):
     return a[0].flag
 
 
@@ -3043,7 +3043,7 @@ def _library_fibers_ok(I, n):
 
 @bi("race", "first", True)
 def b_race(I, a, kw, ta):
-    """race(f, g): run f and g (each takes the scope's Cancel token) and give the first result; the other is cancelled
+    """race(f, g): run f and g (each takes the scope's Cancel token) and give the first result; the other is canceled
     and waited for before race returns."""
     S, me = I.sched, I.sched.cur
     f, g = a[0], a[1]

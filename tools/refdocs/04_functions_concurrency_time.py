@@ -205,7 +205,7 @@ d("sleep", """Pauses the current fiber for a while. Other fibers keep running.
 - `d`: how long, as a `Duration` such as `100ms`.
 
 **Returns** nothing.""", ["sleep(5ms)\nprintln(\"done\")"])
-d("race", """Runs two functions at the same time and returns the answer of whichever finishes first. The loser is cancelled through its `Cancel`, so it should check it, and its result is thrown away.
+d("race", """Runs two functions at the same time and returns the answer of whichever finishes first. The loser is canceled through its `Cancel`, so it should check it, and its result is thrown away.
 
 **Parameters**
 
@@ -229,7 +229,7 @@ d("par_map", """Applies a function to every item, running up to `limit` calls at
 - `limit:`: how many calls may run at once.
 
 **Returns** a `List` of results, in the order of `xs`.""", ["par_map((x) -> x * x, List(1, 2, 3, 4), limit: 2)"])
-d("par_traverse", """Like `par_map`, but for a function that can fail. If a call fails, the others are cancelled and you get that error.
+d("par_traverse", """Like `par_map`, but for a function that can fail. If a call fails, the others are canceled and you get that error.
 
 **Parameters**
 
