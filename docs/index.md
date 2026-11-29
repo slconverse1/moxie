@@ -12,7 +12,7 @@ Allow us to introduce you to moxie.
 
 First off, moxie is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
 
-in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, practical functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
+in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it's GC-free.
 
