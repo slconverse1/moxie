@@ -22,11 +22,33 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 - **A sequence starts the way a `|>` pipeline does.** A term is followed by a sequence operator, and a line that starts with a sequence operator continues the one above. The lexer already does this for `|>`, `|>>`, `~>`, `<$>` and `<*>` (`CONT_STARTERS` in `moxie/lexer.py`).
 - **A section can start a sequence too**, so `(+ 1) <$> parse(n)` is a sequence whose first term is the section.
 
+- **Inside a sequence, Haskell's precedence and associativity apply.** Outside it, moxie's own table applies. So `f <$> xs == ys` in a sequence is `(f <$> xs) == ys` only if `==` binds looser than `<$>`, which it does in Haskell (`infix 4 ==`, `infixl 4 <$>`, both the same level, so this needs parentheses; see the table below).
+
+### Fixities used in sequences (Haskell Prelude)
+
+| Operator | Fixity |
+|---|---|
+| `$` | infixr 0 |
+| `>>=`, `>>` | infixl 1 |
+| `=<<`, `>=>` | infixr 1 |
+| `\|\|` | infixr 2 |
+| `&&` | infixr 3 |
+| `<\|>` | infixl 3 |
+| `==`, `/=`, `<`, `<=`, `>`, `>=` | infix 4 |
+| `<$>`, `<$`, `<*>`, `*>`, `<*` | infixl 4 |
+| `<>`, `:`, `++` | infixr 5 and 6 (`:` and `++` at 5, `<>` at 6) |
+| `+`, `-` | infixl 6 |
+| `*`, `/`, `div`, `mod` | infixl 7 |
+| `.` | infixr 9 |
+
+Backtick functions with no declared fixity default to infixl 9, as in Haskell.
+
 ## Open questions
 
-1. **Precedence.** `<$>` and `<*>` are in the comparison tier today (`COMP_OPS` in `moxie/pexpr.py`), so `f <$> xs == ys` parses as a comparison. Haskell gives `<$>` and `>>=` their own levels (`infixl 4` and `infixl 1`). The precedence table for the sequence operators needs settling before the spec change.
-2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
-3. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
+1. **Mixed sequences.** A Haskell sequence containing `and`, `or`, `in` or `|>` needs a rule: either those end the sequence, or they follow moxie's table inside it. I'd end the sequence, since mixing two precedence systems in one line is the confusion this note is meant to avoid.
+2. **Backtick fixity.** Haskell lets a function declare its own fixity. Moxie has no fixity declarations, so a backtick function is infixl 9, as in Haskell's default. Confirm, or decide whether moxie needs a declaration.
+3. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
+4. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
 
 ## Spec changes once settled
 
