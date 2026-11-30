@@ -1627,7 +1627,7 @@ total = Range(1..)
 
 That's 9 + 36 + 81 + 144, or `270`, and it never builds a list. The vertical stages (`sort`, `reverse`) must see every element first, so they collect them in a temporary buffer and break the one-at-a-time flow. (`chunks` and `windows` buffer a little, too.)
 
-**One `collect`, no conversion.** Every collection is a pipeline source just as it stands: a `List`, `Array`, `Set`, `Dict`, a `String` (through `chars()`), a range, even an `Option`. A pipeline therefore starts from the collection itself, with no conversion step in front of it, and ends with a single terminal:
+**One `collect`, no conversion.** Every collection is a pipeline source just as it stands: a `List`, `Array`, `Set`, `Dict`, a `String` (using `chars()`), a range, even an `Option`. A pipeline therefore starts from the collection itself, with no conversion step in front of it, and ends with a single terminal:
 
 ```
 result = names
