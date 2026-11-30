@@ -2559,6 +2559,8 @@ In most languages, that line allocates iterators or intermediate collections and
 
 The price is code size (each specialization is its own copy) and a few limits, which the next section lays out.
 
+Rust is GC-free too, and it's the closest comparison. Rust frees a value when its owner goes out of scope, and its borrow checker proves that no reference outlives what it points to, so values can live on the heap and grow. Moxie uses the same idea for moves (a value has one owner, and a moved name is gone), but its memory is simpler: fixed sizes, stacks released in bulk, and fixed capacities for lists, Dicts, and channels. That is easy to reason about and cheap at run time, but it means views and streams can't be returned, and a collection can't grow past its declared size. Moxie also assumes one thread of work at a time: its fibers take turns, so there is no parallel processing, where Rust runs threads in parallel. That is a real disadvantage of moxie's design.
+
 </details>
 
 ## What moxie can't do, and why
