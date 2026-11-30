@@ -31,6 +31,15 @@ def layout(t, decls, depth=0):
     if depth > 20:
         return None
     c = t.__class__
+    if c is TUnion:
+        # a one-byte tag plus the largest member, aligned to the most aligned member (Spec section 3)
+        best, al = 0, 1
+        for m in t.members:
+            r = layout(m, decls, depth + 1)
+            if r is None:
+                return None
+            best, al = max(best, r[0]), max(al, r[1])
+        return _round(_round(1, al) + best, al), al
     if c is TTuple:
         if any(ft is None for _, ft in t.items):
             return None                                   # an open tuple type has no size of its own

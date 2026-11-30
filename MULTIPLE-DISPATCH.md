@@ -70,21 +70,26 @@ These settle questions 1, 3 and 4 below. Nothing changes until approved.
 2. **Which arguments dispatch (A).** Every typed parameter takes part, and nothing is marked at the call site. The signature names every type that decides the method, so a reader sees the dispatch where the method is declared.
 3. **Specificity (A).** Method A is more specific than method B when, in every argument position, A's parameter type is the same as, or narrower than, B's. The order of narrowness is: a single type; a union member against its union; a type against an interface it implements; a type against `any I`. A call with one method that is most specific in every position uses it. A call with no such method is ambiguous, and the program does not compile.
 
-## Measurement: the tag costs less than it looked
+## Measurement: the tag costs a word on small payloads
 
-The spec already gives a union a tag: "a union is a tag plus the largest member" (Spec section 3). So a dispatch tag is the union's existing tag, not an extra field. The added cost is the tag byte and the padding it causes.
+The spec gives a union a tag: "a union is a tag plus the largest member" (Spec section 3). So a dispatch tag is the union's existing tag, not an extra field. The cost is the tag byte plus the padding it causes, and `moxie/layout.py` now sizes unions by that rule (added 2026-11-29), so these figures come from the compiler's layout code.
 
-`moxie/layout.py` does not size unions yet, so these figures are calculated from the spec's rules and the scalar widths in `layout.py`, not measured by the compiler. Sample: the three shapes from the example, with `Float` fields (4 bytes, alignment 4).
+| Union | Members (size) | Union size | Largest member | Overhead |
+|---|---|---|---|---|
+| `Shape = Ball \| Wall \| Pad` (Float fields) | 12, 4, 16 | 20 | 16 | +4 (25%) |
+| `Points = Pt \| Dot` (Double fields) | 16, 8 | 24 | 16 | +8 (50%) |
+| `Small = Int8 \| Int64` | 1, 8 | 16 | 8 | +8 (100%) |
+| `Mix = Int \| Double` | 8, 8 | 16 | 8 | +8 (100%) |
+| `Flags = Bool \| Int8` | 1, 1 | 2 | 1 | +1 (100%) |
 
-| Member | Fields | Size | Alignment |
-|---|---|---|---|
-| `Ball` | 3 × Float | 12 | 4 |
-| `Wall` | 1 × Float | 4 | 4 |
-| `Pad` | 4 × Float | 16 | 4 |
+The overhead is set by alignment: the tag takes one byte, and the payload then starts at the members' alignment. For members of 8 bytes or more, the tag costs a whole word, so a union of small values roughly doubles. The earlier estimate of "a few bytes" held only for the `Float` shapes.
 
-The union `Shape` is one tag byte, padded to the member alignment of 4, plus the largest member: 4 + 16 = **20 bytes**. The tag and padding cost 4 bytes over the largest member. Each member's size without the tag is 12, 4 and 16, so the union costs 25% more than its largest member here. With `Double` fields (4 bytes wider each, alignment 8) the same shapes give `Pad` 32 bytes, and the union is 8 + 32 = 40 bytes: the tag and padding again cost 8 bytes, 25% of the largest member.
+Of the lesson code blocks that declare unions, only one parses as a complete program, so the lessons don't yet give a real-program sample. The one union there with a plain `String` member has no fixed size, since a plain `String` has none (only `String[n]` does), so the layout is unknown and the pools refuse it, as they do today.
 
-Conclusion: for ordinary shapes the cost is a few bytes per union value, and it is already part of the union layout. It is acceptable. The measurement to do before shipping is a `layout.py` case for unions, and then the same table for real programs in `examples/`.
+Conclusion for the design: the tag is acceptable for unions of larger values, and expensive for small ones. Options, to decide before proposal approval:
+- Accept the cost and document it for small unions.
+- Place the tag inside the largest member's padding where the layout allows it. This is a layout optimization, not a change to dispatch.
+- Keep dispatch on small scalars static (types known at compile time) and reserve tags for unions that already carry payloads.
 
 ## Proposal (status key as in RELAX.md)
 
@@ -100,4 +105,4 @@ Conclusion: for ordinary shapes the cost is a few bytes per union value, and it 
 
 ## Recommendation
 
-Settled and measured as above. Next: a `layout.py` case for unions, so the measurement is by the compiler, then the grammar check for question 5 and the error-message design for question 6. Then the proposal goes to review.
+Settled and measured as above. Done: a `layout.py` case for unions. Next: the grammar check for question 5, the error-message design for question 6, and a decision on the small-union tag cost. Then the proposal goes to review.
