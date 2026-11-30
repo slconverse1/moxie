@@ -938,17 +938,31 @@ class Checker(RefineMixin):
                 by_name.setdefault(st.name, []).append(st)
         chosen = set()
         for name, sts in by_name.items():
-            if len(sts) < 2 or any(st.body is None or st.alias is not None or st.tparams for st in sts):
+            def is_fwd(st):
+                return st.body is None and "forward" in (st.flags or ())    # `forward fn collide(a Ball, w Wall) Bool`: a method declared early
+            if len(sts) < 2 or any((st.body is None and not is_fwd(st)) or st.alias is not None or st.tparams for st in sts):
                 continue
             if any(p.type is None or not isinstance(p.name, str) or p.variadic for st in sts for p in st.params or []):
                 continue
             keys = [tuple((f"{p.mod} " if p.mod else "") + type_key(p.type) for p in st.params or []) for st in sts]
-            if len(set(keys)) < len(keys):
-                continue                           # the same parameter types twice: an ordinary duplicate, reported as before
+            defs = [k for st, k in zip(sts, keys) if not is_fwd(st)]
+            if defs:
+                for st, key in zip(sts, keys):
+                    if is_fwd(st) and key not in defs:           # a forward signature must have a definition with the same parameter types
+                        self.err(st.line, f"`forward fn {shown_signature(st)}` is never defined: write the function with these parameter types, "
+                                          "with its body later in the file")
+            if len(defs) < 2 or len(set(defs)) < len(defs):
+                continue                           # one definition is an ordinary function (with its forward line, if any); the same parameter types twice is an ordinary duplicate
             for st, key in zip(sts, keys):
-                st.name = f"{name}<{', '.join(key)}>"
-                self.overloads.setdefault(name, []).append(st)
+                st.name = f"{name}<{', '.join(key)}>"       # a forward signature gets the name of its definition, so the two are one method
+                if not is_fwd(st):
+                    self.overloads.setdefault(name, []).append(st)
                 chosen.add(id(st))
+            for st, key in zip(sts, keys):
+                if is_fwd(st) and key in defs:
+                    d = next(x for x, k in zip(sts, keys) if k == key and not is_fwd(x))
+                    if tshow(self.ty_of_type(st.ret)) != tshow(self.ty_of_type(d.ret)):
+                        self.err(d.line, f"`{name}({', '.join(key)})` is declared `{type_key(st.ret) if st.ret is not None else '()'}` by its `forward fn` (line {st.line}), but defined here as `{type_key(d.ret) if d.ret is not None else '()'}`")
         if self.overloads:
             out = []
             for st in prog.stmts:
@@ -9448,7 +9462,7 @@ class Checker(RefineMixin):
     def e_FnDecl(self, n, sc):
         later, self._later = self._later, False         # a later clause of a function takes the first clause's return type
         if n.body is None and "forward" in (n.flags or ()) and self.fns.get(n.name) and self.fns[n.name][0] is n:
-            self.err(n.line, f"`forward fn {n.name}` is never defined: write the function with its body later in the file")
+            self.err(n.line, f"`forward fn {shown_signature(n)}` is never defined: write the function with its body later in the file")
         if "pattern" in (n.flags or ()):
             self.check_pattern_fn(n)
         for q_ in n.params or []:
@@ -10735,9 +10749,10 @@ def toplevel_fn_order(stmts, who=""):
             for nm, ln in _free_names(st, set()).items():
                 reads.setdefault(nm, ln or getattr(st, "line", 0))
         for nm, ln in reads.items():
-            if nm in decl and decl[nm][0] > i and nm not in fwd and (nm, ln) not in seen:
+            # a `forward` line lets a function body reach a later function (mutual recursion); top-level code must follow the order
+            if nm in decl and decl[nm][0] > i and (nm not in fwd or not cl) and (nm, ln) not in seen:
                 seen.add((nm, ln))
-                if "<" in nm:            # an overload: a `forward` line does not declare one (it would be a clause), so only the move is offered
+                if "<" in nm or not cl:            # an overload, or top-level code: only the move is offered
                     out.append(Diag(ln or 0, f"{who}`{shown_name(nm)}` is used before its declaration (line {decl[nm][1]}): move it up"))
                     continue
                 out.append(Diag(ln or 0, f"{who}`{nm}` is used before its declaration (line {decl[nm][1]}): move it up, or write `forward fn {nm}(...)` first"))
@@ -10827,6 +10842,13 @@ class _Entry:
 
     def __init__(self, label, mod, t, arity=None, trail=False):
         self.label, self.mod, self.t, self.arity, self.trail = label, mod, t, arity, trail
+
+
+def shown_signature(fd):
+    """A declaration's signature as the program writes it (`collide(a Ball, w Wall) Bool`), for a message about an overload."""
+    base = fd.name.split("<")[0]
+    ps = ", ".join(f"{p.name} {type_key(p.type)}" for p in fd.params or [] if p.type is not None)
+    return f"{base}({ps})" + (f" {type_key(fd.ret)}" if fd.ret is not None else "")
 
 
 def shown_name(name):

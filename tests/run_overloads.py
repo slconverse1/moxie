@@ -115,6 +115,24 @@ CASES = [
     ("a method used before its declaration says to move it up, with its readable name",
      BALL + "println(collide(Ball(1), Wall(1)))\nfn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n",
      None, ["`collide(Ball, Wall)` is used before its declaration (line 6): move it up"]),
+    ("a forward line declares an overload, which a function body may call before its definition",
+     BALL + "forward fn collide(a Ball, w Wall) Bool\nforward fn collide(a Ball, b Ball) Bool\n"
+            "fn run() Bool = collide(Ball(1), Wall(1)) and collide(Ball(2), Ball(2))\n"
+            "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
+            "println(run())\n",
+     "true\n", None),
+    ("a forward line with no definition of its parameter types is a compile error",
+     BALL + "forward fn collide(a Ball, w Wall) Bool\nfn collide(a Ball, b Ball) Bool = a.x == b.x\n"
+            "println(collide(Ball(1), Ball(1)))\n",
+     None, ["`forward fn collide(a Ball, w Wall) Bool` is never defined"]),
+    ("a forward line and its definition must agree on the result type",
+     BALL + "forward fn collide(a Ball, w Wall) Bool\nfn collide(a Ball, b Ball) Bool = a.x == b.x\n"
+            "fn collide(a Ball, w Wall) Int = 1\nprintln(collide(Ball(1), Wall(1)))\n",
+     None, ["is declared `Bool` by its `forward fn`"]),
+    ("top-level code must declare an overload before using it, even with a forward line",
+     BALL + "forward fn collide(a Ball, w Wall) Bool\nprintln(collide(Ball(1), Wall(1)))\n"
+            "fn collide(a Ball, w Wall) Bool = a.x == w.x\nfn collide(a Ball, b Ball) Bool = a.x == b.x\n",
+     None, ["`collide(Ball, Wall)` is used before its declaration (line 6): move it up"]),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),
