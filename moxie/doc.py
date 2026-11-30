@@ -119,7 +119,16 @@ def collect(src):
     orig = src.split("\n")
     module_doc = [re.sub(r"^\s*//! ?", "", l) for l in orig if l.strip().startswith("//!")]
     items = []
+    from .check import type_key
+    stmts = []
     for st in prog.stmts:
+        cl = getattr(st, "clauses", None) if st.__class__.__name__ == "FnGroup" else None
+        if cl and len(cl) > 1 and all(p.type is not None and isinstance(p.name, str) for c in cl for p in c.params or []) \
+                and len({tuple(type_key(p.type) for p in c.params or []) for c in cl}) == len(cl):
+            stmts.extend(cl)                 # overloads (MULTIPLE-DISPATCH.md): each method is its own item, with its own comment
+        else:
+            stmts.append(st)
+    for st in stmts:
         cn = st.__class__.__name__
         if cn not in ITEM_NODES:
             continue

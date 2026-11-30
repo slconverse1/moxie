@@ -14,6 +14,7 @@ Consumers: `pure fn` (and `tailrec` is unaffected), the function given to
 `swap` (must be pure), `debug_assert` conditions, and contract conditions
 (must be pure).
 """
+import re
 import os
 
 from .ast import *   # noqa
@@ -667,10 +668,19 @@ def permission_needs(prog, search_dir=None):
     return {k: (w[1], w[2]) for k, w in acc.items() if k not in effect_kinds and not k.startswith("uses ")}
 
 
+_MANGLED = re.compile(r"([`'])([A-Za-z_]\w*)<([^'`]*)>\1")
+
+
+def shown_mangled(msg):
+    """An overload's internal name (`collide<Ball, Ball>`) as the program writes it (`collide(Ball, Ball)`), in a quoted name."""
+    return _MANGLED.sub(lambda m: f"{m.group(1)}{m.group(2)}({m.group(3)}){m.group(1)}", msg)
+
+
 def check_effects(prog, search_dir=None):
     """Return [(line, message)] for effect violations."""
     seen, out = set(), []
     for line, msg in Effects(prog, search_dir).solve():
+        msg = shown_mangled(msg)
         if (line, msg) not in seen:
             seen.add((line, msg))
             out.append((line, msg))

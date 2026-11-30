@@ -4,6 +4,7 @@ Reports, never guessing: mismatched types, undefined names, wrong argument count
 `ref` mismatches, non-exhaustive `when`, use-after-move, and bounded-integer misuse.
 Anything the checker cannot type is "unknown" and never produces an error.
 """
+import copy
 import itertools
 import os
 import re
@@ -605,6 +606,7 @@ class Checker(RefineMixin):
             self.err(e.line, e.msg)
             return self.diags
         self.overloads = {}
+        self.picked = {}                  # a call of an overloaded name whose method is chosen before its trailing function is checked
         self.piped_ty_of = {}
         self.split_overloads(prog)
         for st in prog.stmts:
@@ -937,9 +939,9 @@ class Checker(RefineMixin):
         for name, sts in by_name.items():
             if len(sts) < 2 or any(st.body is None or st.alias is not None or st.tparams for st in sts):
                 continue
-            if any(p.type is None or not isinstance(p.name, str) or p.variadic or p.mod for st in sts for p in st.params or []):
+            if any(p.type is None or not isinstance(p.name, str) or p.variadic for st in sts for p in st.params or []):
                 continue
-            keys = [tuple(type_key(p.type) for p in st.params or []) for st in sts]
+            keys = [tuple((f"{p.mod} " if p.mod else "") + type_key(p.type) for p in st.params or []) for st in sts]
             if len(set(keys)) < len(keys):
                 continue                           # the same parameter types twice: an ordinary duplicate, reported as before
             for st, key in zip(sts, keys):
@@ -976,50 +978,111 @@ class Checker(RefineMixin):
                 return t
         return None
 
-    def select_overload(self, name, full):
-        """(the overloads of `name` that fit these argument types, the most specific one or None), with no error reported.
-        `full` holds one (type, _) per argument; a None type fits any parameter."""
-        fds = self.overloads[name]
-        fits = []
-        for fd in fds:
-            if len(fd.params or []) != len(full):
-                continue
-            if all(t is None or self.param_fits(p.type, t) for p, (t, _c) in zip(fd.params, full)):
-                fits.append(fd)
-        if not fits:
-            return fits, None
-
-        def narrower(a, b):
-            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
-                       for x, y in zip(a.params, b.params))
-        best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
-        return fits, (best[0] if len(best) == 1 else None)
-
     def member_type(self, m):
         """The checker's type of a union member, given by its name."""
         return ("named", m) if (m in self.tuples or m in self.enums) else m
 
+    def is_union_t(self, t):
+        return t.__class__ is tuple and len(t) > 1 and t[0] == "unionv"
+
+    def has_union(self, ats):
+        return any(self.is_union_t(t) for t, _c in ats)
+
+    def call_entries(self, args, types, piped=None, trailing=None):
+        """The entries of one overloaded call, in argument order: a piped value first (or at a `&` placeholder), then each
+        argument with its label and mode, then the trailing function. `types` is each argument's type, None when unknown."""
+        ph = [i for i, a in enumerate(args) if a.expr.__class__ in (PH, Slot)] if piped is not None else []
+        ents = []
+        if piped is not None and not ph:
+            ents.append(_Entry(None, None, piped))
+        for i, a in enumerate(args):
+            t = piped if (ph and i == ph[0]) else types[i]
+            ents.append(_Entry(a.label, a.mod, t if t is not None else self.literal_type(a)))
+        if trailing is not None:
+            ents.append(_Entry(None, None, None, len(trailing.params or []) if trailing.__class__ is Lambda else -1, True))
+        return ents
+
+    def bind_args(self, fd, ents):
+        """The parameter index each entry fills in `fd`, or None when the entries do not fill its parameters exactly. Positional
+        entries fill the leading parameters in order, a labeled entry the parameter of its name, and the trailing function the one
+        parameter left over. A `ref` or `move` argument must meet a parameter with the same mode."""
+        ps = fd.params or []
+        if len(ps) != len(ents):
+            return None
+        idx = [None] * len(ents)
+        k = 0
+        for i, e in enumerate(ents):
+            if e.label is None and not e.trail:
+                idx[i] = k
+                k += 1
+        taken = {j for j in idx if j is not None}
+        for i, e in enumerate(ents):
+            if e.label is not None:
+                js = [j for j, p in enumerate(ps) if p.name == e.label]
+                if len(js) != 1 or js[0] in taken:
+                    return None
+                idx[i] = js[0]
+                taken.add(js[0])
+        for i, e in enumerate(ents):
+            if e.trail:
+                rest = [j for j in range(len(ps)) if j not in taken]
+                if len(rest) != 1:
+                    return None
+                idx[i] = rest[0]
+                taken.add(rest[0])
+        if len(taken) != len(ents):
+            return None
+        for e, j in zip(ents, idx):
+            if (e.mod or None) != (ps[j].mod or None):
+                return None
+        return idx
+
+    def entry_fits(self, p, e):
+        if e.trail:
+            pt = self.ty_of_type(p.type)
+            return pt.__class__ is tuple and len(pt) > 1 and pt[0] == "fn" and (e.arity == -1 or len(pt[1]) == e.arity)
+        return e.t is None or self.param_fits(p.type, e.t)
+
+    def most_specific(self, fits):
+        def narrower(a, b):
+            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
+                       for x, y in zip(a.params, b.params))
+        best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
+        return best[0] if len(best) == 1 else None
+
+    def fitting(self, name, ents):
+        """(the methods of `name` that take these entries, the most specific of them or None). No error is reported here."""
+        fits = []
+        for fd in self.overloads[name]:
+            idx = self.bind_args(fd, ents)
+            if idx is not None and all(self.entry_fits(fd.params[j], e) for e, j in zip(ents, idx)):
+                fits.append(fd)
+        return fits, (self.most_specific(fits) if fits else None)
+
+    def shown_entry(self, e):
+        if e.trail:
+            return "function"
+        s = tshow(e.t) if e.t is not None else "?"
+        return f"{e.label}: {s}" if e.label is not None else s
+
     def union_dispatch(self, n, name, args, ats, sc):
         """A call of an overloaded name with a union-typed argument: every combination of the union's members must have a method.
-        The call becomes nested `when`s, one per union argument, narrowing each to its member, and each leaf calls the method
-        for that combination. Returns the call's type, or None when no argument is a union."""
-        opts = [t[1].split(" | ") if (t.__class__ is tuple and t and t[0] == "unionv") else None for t, _c in ats]
+        The call becomes nested `when`s, one per union argument, narrowing each to its member, and each leaf calls the method for
+        that combination, with the same labels, modes and trailing function. Returns the call's type, or None when no argument is a union."""
+        opts = [t[1].split(" | ") if self.is_union_t(t) else None for t, _c in ats]
         if not any(o is not None for o in opts) or len(opts) != len(args):
             return None
-        if n.trailing is not None or getattr(n, "block", None) is not None:
-            self.err(n.line, f"a call of the overloaded `{name}` with a union argument does not take a trailing block yet")
-            return None, None
         upos = [i for i, o in enumerate(opts) if o is not None]
         missing = None
         for combo in itertools.product(*[opts[i] if opts[i] is not None else [None] for i in range(len(args))]):
-            full = [((self.member_type(m) if m is not None else ats[i][0]), None) for i, m in enumerate(combo)]
-            fits, best = self.select_overload(name, full)
+            types = [(self.member_type(m) if m is not None else ats[i][0]) for i, m in enumerate(combo)]
+            _fits, best = self.fitting(name, self.call_entries(args, types, None, n.trailing))
             if best is None:
-                missing = (combo, full)
+                missing = (combo, types)
                 break
         if missing is not None:
-            combo, full = missing
-            shown = ", ".join(tshow(t) if t is not None else "?" for t, _c in full)
+            combo, types = missing
+            shown = ", ".join(tshow(t) if t is not None else "?" for t in types)
             who = ", ".join(f"argument {i + 1} is {tshow(ats[i][0]) if ats[i][0] is not None else '?'}" for i in range(len(args)))
             self.err(n.line, f"`{name}(...)` at this line can reach ({shown}), which has no method: " + who
                      + f"\n  add a method for ({shown}), or narrow the union argument with `when` first")
@@ -1028,9 +1091,12 @@ class Checker(RefineMixin):
 
         def build(k, chosen):
             if k == len(upos):
-                fits, fd = self.select_overload(name, [((self.member_type(chosen[i]) if i in chosen else ats[i][0]), None) for i in range(len(args))])
-                leaf_args = [Arg(None, Name(bind[i], line=n.line) if i in bind else args[i].expr, None, line=n.line) for i in range(len(args))]
-                return Call(Name(fd.name, line=n.line), leaf_args, None, None, None, None, None, line=n.line)
+                types = [(self.member_type(chosen[i]) if i in chosen else ats[i][0]) for i in range(len(args))]
+                _fits, fd = self.fitting(name, self.call_entries(args, types, None, n.trailing))
+                leaf_args = [Arg(args[i].label, Name(bind[i], line=n.line) if i in bind else copy.deepcopy(args[i].expr),
+                                 args[i].mod, line=n.line) for i in range(len(args))]
+                trail = copy.deepcopy(n.trailing) if n.trailing is not None else None
+                return Call(Name(fd.name, line=n.line), leaf_args, trail, None, None, None, None, line=n.line)
             i = upos[k]
             arms = []
             for m in opts[i]:
@@ -1040,47 +1106,23 @@ class Checker(RefineMixin):
         n.dispatch = tree                       # the interpreter runs this instead of the call
         return self.ev(tree, sc)[0], None
 
-    def pick_overload(self, name, n, args, ats, piped=None):
-        """The overload of `name` that a call with these arguments runs, or None (an error is reported). A piped or
-        receiver argument comes first; `piped` is its type.  An argument fits a parameter of the same type (exactly: a literal
-        `Int` does not fit an `Int8` parameter, so `f(1, 2)` is not ambiguous between `Int` and `Int8`)."""
-        if any(getattr(a, "label", None) or getattr(a, "mod", None) for a in args):
-            self.err(n.line, f"named or `ref`/`move` arguments to the overloaded `{name}` are not supported yet: pass them by position")
-            return None
-        fds = self.overloads[name]
-        ph = [i for i, a in enumerate(args) if a.expr.__class__ in (PH, Slot)] if piped is not None else []
-        if ph and len(ats) == len(args):
-            full = [((piped, None) if i == ph[0] else ats[i]) for i in range(len(args))]     # `f(&, x)`: the piped value goes to the `&`
-        else:
-            full = ([(piped, None)] if piped is not None else []) + list(ats)
-        argx = ([None] if piped is not None and not ph else []) + list(args)
-        full = [(t if t is not None else self.literal_type(a), c) for (t, c), a in zip(full, argx)]
-        shown = ", ".join(tshow(t) if t is not None else "?" for t, _c in full)
-        fits = []
-        for fd in fds:
-            if len(fd.params or []) != len(full):
-                continue
-            ok = True
-            for p, (t, _c) in zip(fd.params, full):
-                if t is not None and not self.param_fits(p.type, t):
-                    ok = False
-                    break
-            if ok:
-                fits.append(fd)
+    def pick_overload(self, name, n, args, ats, piped=None, trailing=None):
+        """The overload of `name` that a call runs, or None (an error is reported). A piped value goes to a `&` placeholder, or in
+        front; labeled arguments go to the parameters of those names; `ref`/`move` must match the parameter's mode; a trailing
+        function is the last argument. An argument fits a parameter of the same type (exactly: a literal `Int` does not fit an
+        `Int8` parameter, so `f(1, 2)` is not ambiguous between `Int` and `Int8`)."""
+        ents = self.call_entries(args, [t for t, _c in ats], piped, trailing)
+        fits, best = self.fitting(name, ents)
+        shown = ", ".join(self.shown_entry(e) for e in ents)
         if not fits:
-            lines = "".join(f"\n    {fd.name.replace('<', '(').replace('>', ')')}   line {fd.line}" for fd in fds)
+            lines = "".join(f"\n    {shown_name(fd.name)}   line {fd.line}" for fd in self.overloads[name])
             self.err(n.line, f"no method of `{name}` takes ({shown})\n  methods of `{name}`:{lines}\n  add a method for ({shown}), or pass a different type")
             return None
-        def narrower(a, b):
-            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
-                       for x, y in zip(a.params, b.params))
-        best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
-        if len(best) != 1:
-            pair = fits[:2]
-            lines = "".join(f"\n    {fd.name.replace('<', '(').replace('>', ')')}   line {fd.line}" for fd in pair)
+        if best is None:
+            lines = "".join(f"\n    {shown_name(fd.name)}   line {fd.line}" for fd in fits[:2])
             self.err(n.line, f"`{name}` is ambiguous for ({shown}): these methods fit equally well:{lines}\n  add a method for the exact types to settle it, or narrow one of them")
             return None
-        return best[0]
+        return best
 
     def collect(self, st):
         c = st.__class__
@@ -2903,6 +2945,8 @@ class Checker(RefineMixin):
             if v in self.union_vars:
                 return ("unionv", " | ".join(self.union_vars[v])), None
             return v.ty, None
+        if n.name in self.overloads:
+            return self.overload_value(n), None
         ft = self.fn_value_type(n.name)
         if ft is not None:
             return ft + ((),), None            # a function name captures nothing: the empty layout
@@ -2927,6 +2971,29 @@ class Checker(RefineMixin):
         if not forms:
             return None
         return forms[0] if len(forms) == 1 else ("overloads", name, tuple(forms))
+
+    def overload_value(self, n):
+        """An overloaded name used as a value: the one method whose parameter and result types are those of the function type it is
+        used at (passed where a function is expected). Anything else is an error that names the methods."""
+        exp = self.lam_expect
+        self.lam_expect = None
+        decls = self.overloads[n.name]
+        lines = "".join(f"\n    {shown_name(fd.name)}   line {fd.line}" for fd in decls)
+        if exp is None or exp[0] != "fn":
+            self.err(n.line, f"`{n.name}` has {len(decls)} methods, and as a value it is picked by the function type it is used at: "
+                             f"pass it where a function is expected, or call it\n  methods of `{n.name}`:{lines}")
+            return None, None
+        want = [tshow(t) for t in exp[1]]
+        fits = [fd for fd in decls if len(fd.params or []) == len(want)
+                and all(tshow(self.ty_of_type(p.type)) == w for p, w in zip(fd.params or [], want))
+                and tshow(self.ty_of_type(fd.ret)) == tshow(exp[2])]
+        if len(fits) != 1:
+            self.err(n.line, f"no method of `{n.name}` has the function type it is used at ({', '.join(want)}) -> {tshow(exp[2])}"
+                             f"\n  methods of `{n.name}`:{lines}")
+            return None, None
+        n.name = fits[0].name
+        ft = self.fn_value_type(n.name)
+        return (ft + ((),)) if ft is not None else None
 
     def fn_value_type(self, name):
         """The function type of a declared function used as a value (`traverse(half, xs)`): only a plain one, with one declaration,
@@ -7578,8 +7645,8 @@ class Checker(RefineMixin):
                     tys.unify(pt_m, self.base(ats[-1][0]), binds)
                 continue
             pt = plan[0][i] if plan and i < len(plan[0]) else None
-            if pt is not None and hasattr(a, "expr") and a.expr.__class__ is Lambda:
-                self.lam_expect = tys.subst(pt, binds) if pt[0] == "fn" else None
+            if pt is not None and hasattr(a, "expr") and (a.expr.__class__ is Lambda or a.expr.__class__ is Name and a.expr.name in self.overloads):
+                self.lam_expect = tys.subst(pt, binds) if pt[0] == "fn" else None          # an overloaded name takes its method from it
             r = self.ev(a.expr, asc) if hasattr(a, "expr") else (None, None)
             self.lam_expect = None
             ats.append(r)
@@ -7587,6 +7654,14 @@ class Checker(RefineMixin):
                 self.arg_ty[id(a.expr)] = r[0]
             if pt is not None and r[0] is not None:
                 tys.unify(pt, self.base(r[0]), binds)           # what this argument tells the later ones (a lambda's parameters)
+        if n.trailing is not None and fn.__class__ is Name and fn.name in self.overloads and sc.find(fn.name) is None \
+                and not extra and n.trailing.__class__ is Lambda and not self.has_union(ats):
+            fd = self.pick_overload(fn.name, n, args, ats, trailing=n.trailing)
+            if fd is None:
+                return None, None
+            self.picked[id(n)] = fd
+            j = self.bind_args(fd, self.call_entries(args, [t for t, _c in ats], None, n.trailing))[-1]
+            self.lam_expect = self.ty_of_type(fd.params[j].type)          # the trailing function is checked against the chosen method
         if n.trailing is not None:
             if plan is None and n.trailing.__class__ is Lambda and ufcs != "skip" and fn.__class__ in (Name, Field) and extra == 1 \
                     and pipe_keep is not None and all(hasattr(a, "expr") for a in sargs) and len(ats) == len(sargs):
@@ -8207,7 +8282,10 @@ class Checker(RefineMixin):
             if r is not None:
                 return r
         if name in self.overloads:
-            fd = self.pick_overload(name, n, args, ats, piped=self.piped_ty_of.get(id(n)) if extra else None)
+            if id(n) in self.picked:
+                fd = self.picked.pop(id(n))
+            else:
+                fd = self.pick_overload(name, n, args, ats, piped=self.piped_ty_of.get(id(n)) if extra else None)
             if fd is None:
                 return None, None
             if n.fn.__class__ is Name:
@@ -10679,9 +10757,27 @@ def check_program(prog, prelude_names, search_dir=None, key_warn=KEY_WARN_DEFAUL
         CT[0] = None
 
 
+class _Entry:
+    """One argument of an overloaded call, for matching it against a method: its label, its `ref`/`move` mode, its type (None when
+    unknown), and for a trailing function (`trail`) the number of its parameters (-1: any number)."""
+    __slots__ = ("label", "mod", "t", "arity", "trail")
+
+    def __init__(self, label, mod, t, arity=None, trail=False):
+        self.label, self.mod, self.t, self.arity, self.trail = label, mod, t, arity, trail
+
+
+def shown_name(name):
+    """An overload's name as written: `collide<Ball, Ball>` is shown as `collide(Ball, Ball)`."""
+    i = name.find("<")
+    return name if i < 0 else name[:i] + "(" + name[i + 1:-1] + ")"
+
+
 def type_key(t):
-    """The text of a parameter's type as written, for naming an overload (`Ball`, `List[Int]`, `(Int, String)`)."""
+    """The text of a parameter's type as written, for naming an overload (`Ball`, `List[Int]`, `(Int, String)`, `(Int) -> Int`)."""
     c = t.__class__
+    if c is TFn:
+        ps = ", ".join(type_key(pt) for _l, pt in (t.params or []))
+        return f"({ps}) -> {type_key(t.ret) if t.ret is not None else '()'}"
     if c is TName:
         g = "".join(f"[{', '.join(type_key(x) for x in grp)}]" for grp in t.groups or [])
         return ".".join(t.path) + g

@@ -42,6 +42,42 @@ CASES = [
             "fn hit(w Wall, b Ball) Bool = w.x == b.x\n"
             "fn both(s Shape, t Shape) Bool = hit(s, t)\nprintln(both(Ball(1), Wall(1)))\n",
      None, ["can reach (Wall, Wall), which has no method"]),
+    ("named arguments pick by their parameter names",
+     BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
+            "println(collide(b: Ball(1), a: Ball(1)))\nprintln(collide(w: Wall(2), a: Ball(2)))\n",
+     "true\ntrue\n", None),
+    ("a labeled argument with no such parameter is a compile error",
+     BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
+            "println(collide(b: Ball(1), z: Ball(1)))\n",
+     None, ["no method of `collide` takes (b: Ball, z: Ball)"]),
+    ("a trailing function goes to the method that takes one",
+     BALL + "fn apply(a Ball, f (Int) -> Int) Int = f(a.x)\nfn apply(w Wall, f (Int) -> Int) Int = f(w.x)\n"
+            "println(apply(Ball(2))(n) -> n * 10)\nprintln(apply(Wall(3))(n) -> n + 1)\n",
+     "20\n4\n", None),
+    ("a trailing function with a union argument runs for each member",
+     BALL + "union type Shape = Ball | Wall\n"
+            "fn apply(a Ball, f (Int) -> Int) Int = f(a.x)\nfn apply(w Wall, f (Int) -> Int) Int = f(w.x)\n"
+            "fn run(s Shape) Int = apply(s)(n) -> n * 10\nprintln(run(Ball(2)))\nprintln(run(Wall(3)))\n",
+     "20\n30\n", None),
+    ("a labeled union argument reaches the method with that parameter name",
+     BALL + "union type Shape = Ball | Wall\n"
+            "fn apply(a Ball, f (Int) -> Int) Int = f(a.x)\nfn apply(w Wall, f (Int) -> Int) Int = f(w.x)\n"
+            "fn run(s Shape) Int = apply(a: s)(n) -> n * 10\nprintln(run(Ball(2)))\n",
+     None, ["can reach (Wall), which has no method"]),
+    ("ref parameters take part in overloads by mode",
+     BALL + "fn bump(ref a Ball) Int = a.x + 1\nfn bump(ref w Wall) Int = w.x + 2\n"
+            "b = Ball(5)\nv = Wall(5)\nprintln(bump(ref b))\nprintln(bump(ref v))\n",
+     "6\n7\n", None),
+    ("an overloaded name passed where a function is expected takes the matching method",
+     BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
+            "fn check_all(f (Ball, Ball) -> Bool) Bool = f(Ball(1), Ball(1))\n"
+            "fn check_wall(f (Ball, Wall) -> Bool) Bool = f(Ball(1), Wall(2))\n"
+            "println(check_all(collide))\nprintln(check_wall(collide))\n",
+     "true\nfalse\n", None),
+    ("an overloaded name with no expected function type is a compile error",
+     BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
+            "g = collide\n",
+     None, ["`collide` has 2 methods, and as a value it is picked by the function type"]),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),
