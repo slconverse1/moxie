@@ -985,8 +985,26 @@ class Checker(RefineMixin):
     def is_union_t(self, t):
         return t.__class__ is tuple and len(t) > 1 and t[0] == "unionv"
 
+    def any_members(self, t):
+        """The program's types that implement every interface of an `any A + B` type, sorted; None when t is not such a type."""
+        if not (t.__class__ is tuple and len(t) > 1 and t[0] == "any" and t[1]):
+            return None
+        return sorted(tn for tn, ifs in self.impls.items() if all(nm in ifs for nm in t[1]))
+
+    def arg_members(self, t):
+        """The types an argument of this type can hold, one per method it can reach: a union's members, an `any I`'s implementing
+        types; None when the argument has one type."""
+        if self.is_union_t(t):
+            return t[1].split(" | ")
+        return self.any_members(t)
+
+    def implements_all(self, t, names):
+        """Whether the concrete type t (a name, or ("named", name)) implements every interface in names."""
+        nm = t[1] if t.__class__ is tuple else t
+        return isinstance(nm, str) and all(i in self.impls.get(nm, ()) for i in names)
+
     def has_union(self, ats):
-        return any(self.is_union_t(t) for t, _c in ats)
+        return any(self.arg_members(t) is not None for t, _c in ats)
 
     def call_entries(self, args, types, piped=None, trailing=None):
         """The entries of one overloaded call, in argument order: a piped value first (or at a `&` placeholder), then each
@@ -1041,12 +1059,26 @@ class Checker(RefineMixin):
         if e.trail:
             pt = self.ty_of_type(p.type)
             return pt.__class__ is tuple and len(pt) > 1 and pt[0] == "fn" and (e.arity == -1 or len(pt[1]) == e.arity)
-        return e.t is None or self.param_fits(p.type, e.t)
+        if e.t is None:
+            return True
+        names = self.any_names(p.type) if p.type.__class__ is TAny else None
+        if names is not None:
+            return self.implements_all(e.t, names)          # an `any I` parameter takes every type that implements I
+        return self.param_fits(p.type, e.t)
 
     def most_specific(self, fits):
+        def pos_narrower(x, y):
+            if tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)):
+                return True
+            names = self.any_names(y.type) if y.type.__class__ is TAny else None
+            if names is not None and x.type.__class__ is not TAny:
+                return self.implements_all(type_key(x.type), names)     # a concrete type is narrower than an `any I` it implements
+            if x.type.__class__ is TAny and y.type.__class__ is not TAny:
+                return False                                            # and an `any I` is never narrower than a concrete type
+            return tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
+
         def narrower(a, b):
-            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
-                       for x, y in zip(a.params, b.params))
+            return all(pos_narrower(x, y) for x, y in zip(a.params, b.params))
         best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
         return best[0] if len(best) == 1 else None
 
@@ -1059,6 +1091,14 @@ class Checker(RefineMixin):
                 fits.append(fd)
         return fits, (self.most_specific(fits) if fits else None)
 
+    def shown_arg(self, t):
+        """An argument's type as the program writes it: a union's members, an `any I`, or the checker's own name."""
+        if self.is_union_t(t):
+            return t[1]
+        if t.__class__ is tuple and len(t) > 1 and t[0] == "any" and t[1]:
+            return "any " + " + ".join(t[1])
+        return tshow(t) if t is not None else "?"
+
     def shown_entry(self, e):
         if e.trail:
             return "function"
@@ -1069,7 +1109,7 @@ class Checker(RefineMixin):
         """A call of an overloaded name with a union-typed argument: every combination of the union's members must have a method.
         The call becomes nested `when`s, one per union argument, narrowing each to its member, and each leaf calls the method for
         that combination, with the same labels, modes and trailing function. Returns the call's type, or None when no argument is a union."""
-        opts = [t[1].split(" | ") if self.is_union_t(t) else None for t, _c in ats]
+        opts = [self.arg_members(t) for t, _c in ats]
         if not any(o is not None for o in opts) or len(opts) != len(args):
             return None
         upos = [i for i, o in enumerate(opts) if o is not None]
@@ -1083,7 +1123,7 @@ class Checker(RefineMixin):
         if missing is not None:
             combo, types = missing
             shown = ", ".join(tshow(t) if t is not None else "?" for t in types)
-            who = ", ".join(f"argument {i + 1} is {tshow(ats[i][0]) if ats[i][0] is not None else '?'}" for i in range(len(args)))
+            who = ", ".join(f"argument {i + 1} is {self.shown_arg(ats[i][0])}" for i in range(len(args)))
             self.err(n.line, f"`{name}(...)` at this line can reach ({shown}), which has no method: " + who
                      + f"\n  add a method for ({shown}), or narrow the union argument with `when` first")
             return None, None
@@ -1101,6 +1141,8 @@ class Checker(RefineMixin):
             arms = []
             for m in opts[i]:
                 arms.append(Arm([PAs(bind[i], PCon([m], []), line=n.line)], None, build(k + 1, {**chosen, i: m}), line=n.line))
+            if self.any_members(ats[i][0]) is not None:
+                arms.append(Arm([PWild(line=n.line)], None, TodoE(None, line=n.line), line=n.line))     # every type that can be held has an arm above
             return WhenE(args[i].expr, arms, line=n.line)
         tree = build(0, {})
         n.dispatch = tree                       # the interpreter runs this instead of the call
@@ -7649,6 +7691,9 @@ class Checker(RefineMixin):
                 self.lam_expect = tys.subst(pt, binds) if pt[0] == "fn" else None          # an overloaded name takes its method from it
             r = self.ev(a.expr, asc) if hasattr(a, "expr") else (None, None)
             self.lam_expect = None
+            if r[0] is None and hasattr(a, "expr") and a.expr.__class__ is Name and fn.__class__ is Name and fn.name in self.overloads \
+                    and asc.find(a.expr.name) in self.any_vars:
+                r = (self.any_vars[asc.find(a.expr.name)], r[1])      # a parameter of type `any I` passed to an overloaded name: its members decide
             ats.append(r)
             if hasattr(a, "expr"):
                 self.arg_ty[id(a.expr)] = r[0]
@@ -10785,6 +10830,8 @@ def type_key(t):
         return "(" + ", ".join(type_key(i[1]) if isinstance(i, tuple) else type_key(i) for i in t.items) + ")"
     if c is TUnion:
         return " | ".join(type_key(m) for m in t.members)
+    if c is TAny:
+        return "any " + " + ".join(type_key(x) for x in [t.iface] + list(t.also or []))
     return repr(t)
 
 

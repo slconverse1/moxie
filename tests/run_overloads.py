@@ -78,6 +78,34 @@ CASES = [
      BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
             "g = collide\n",
      None, ["`collide` has 2 methods, and as a value it is picked by the function type"]),
+    ("an any I parameter takes every type that implements it",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
+            "fn pair(a any Voice, b any Voice) String = a.say() + \"/\" + b.say()\n"
+            "println(pair(Dog(\"a\"), Cat(\"b\")))\n",
+     "woof/meow\n", None),
+    ("an any I argument runs the method for each type it can hold",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
+            "fn both(d Dog, v any Voice) String = d.name + \": \" + v.say()\n"
+            "fn both(c Cat, v any Voice) String = c.name + \" then \" + v.say()\n"
+            "fn run(v any Voice) String = both(Dog(\"x\"), v)\n"
+            "println(run(Cat(\"tom\")))\nprintln(run(Dog(\"rex\")))\n",
+     "x: meow\nx: woof\n", None),
+    ("a concrete method beats the any I method it implements",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
+            "fn g(v any Voice) String = \"any \" + v.say()\nfn g(d Dog) String = \"dog \" + d.say()\n"
+            "fn grun(v any Voice) String = g(v)\nprintln(grun(Cat(\"c\")))\nprintln(grun(Dog(\"d\")))\n",
+     "any meow\ndog woof\n", None),
+    ("two any I positions that fit equally well are ambiguous",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
+            "fn f(d Dog, v any Voice) String = \"a\"\nfn f(v any Voice, d Dog) String = \"b\"\n"
+            "println(f(Dog(\"x\"), Dog(\"y\")))\n",
+     None, ["`f` is ambiguous for (Dog, Dog)"]),
+    ("an any I member with no method is a compile error",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
+            "tuple Fish\n  name String\n\nimpl Voice for Fish\n  fn say() String = \"blub\"\n\n"
+            "fn m(d Dog) String = d.say()\nfn m(c Cat) String = c.say()\n"
+            "fn n(v any Voice) String = m(v)\nprintln(n(Dog(\"x\")))\n",
+     None, ["can reach (Fish), which has no method"]),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),
