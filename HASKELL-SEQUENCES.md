@@ -20,7 +20,7 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 1. **How a Haskell-syntax sequence starts and ends.** The parser needs to know when a sequence begins, so that `|>` and calls are not affected. Options: a marker keyword, a delimiter pair, or an operator set that makes a run of operators a sequence once it contains `<$>` or `>>=`. I'd rather not guess at this.
 2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
-3. **Whitespace rule scope.** Decision 2 applies only inside a sequence. Does `(- 1)` outside a sequence stay an error, or does it mean the same thing? I'd say an error that points to the placeholder `_ - 1`.
+3. **Whitespace rule scope.** Decision 2 applies only inside a sequence. Outside a sequence, `(- 1)` is already a syntax error that suggests the placeholder `_ - 1`, and `(-1)` is the negative literal (checked against the current compiler). That stays as it is.
 4. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
 
 ## Spec changes once settled
