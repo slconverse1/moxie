@@ -26,8 +26,7 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 1. **Precedence.** `<$>` and `<*>` are in the comparison tier today (`COMP_OPS` in `moxie/pexpr.py`), so `f <$> xs == ys` parses as a comparison. Haskell gives `<$>` and `>>=` their own levels (`infixl 4` and `infixl 1`). The precedence table for the sequence operators needs settling before the spec change.
 2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
-3. **Whitespace rule scope.** Decision 2 applies only inside a sequence. Outside a sequence, `(- 1)` is already a syntax error that suggests the placeholder `_ - 1`, and `(-1)` is the negative literal (checked against the current compiler). That stays as it is.
-4. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
+3. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
 
 ## Spec changes once settled
 
