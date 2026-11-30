@@ -2447,7 +2447,7 @@ Eiffel made contracts famous. In moxie they sit beside the types, and the checke
 
 ## 27. Type-level programming
 
-Most programming languages let you write functions on values. Moxie also lets you write functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s6) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
+Most programming languages let you write functions on values. Moxie also lets you write compile-time functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s6) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
 
 <details markdown="1">
 <summary>Details</summary>
