@@ -91,23 +91,23 @@ Moxie's elegance rests on an enormous architectural debt owed to the pioneering 
 <details markdown="1">
 <summary>Details</summary>
 
+- **C#:** multi-cast delegation, and the query pipeline: every collection is a pipeline source as it stands, so the stages chain directly and a single terminal such as `collect()` ends the pipeline, with no conversion step in between.
+- **Clojure:** `cond` and lock-free state through Atoms and `swap`.
+- **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
+- **Elixir:** the pin (`^`) operator for [pattern matching](fp.html#pattern-matching).
+- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and units of measure.
 - **Go:** interfaces, goroutines, channels, and `select`, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
-- **Python:** clean, human-readable visual spacing, `and`/`or`/`not`, `x in s`, collection operators such as `+` to join two lists, slicing with ranges, and doctests, examples in doc comments that run as tests.
+- **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
 - **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
-- **Scala:** [opaque types](fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](fp.html#recursion), and numbers and strings as types.
+- **Liquid Haskell:** refinement types: a `where` condition on a parameter, a result or a field, as in `type Pos = Int where self > 0`, which the checker proves at compile time when it can (linear integer arithmetic and `len`) and checks at run time when it can't.
+- **Node.js:** module-level code.
+- **Python:** clean, human-readable visual spacing, `and`/`or`/`not`, `x in s`, collection operators such as `+` to join two lists, slicing with ranges, and doctests, examples in doc comments that run as tests.
 - **Ruby:** its block argument and trailing `if`.
 - **Rust:** the `?` error-propagation operator, `Result` instead of exceptions, no null, `impl` blocks, `Self`, let-else, `todo`, and doctests and `moxie doc`, which writes documentation that includes contracts.
-- **Clojure:** `cond` and lock-free state through Atoms and `swap`.
-- **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
-- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and units of measure.
+- **Scala:** [opaque types](fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](fp.html#recursion), and numbers and strings as types.
 - **Standard ML and OCaml:** the unification of tuples and parameter lists.
-- **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
-- **Node.js:** module-level code.
 - **Swift:** keypaths that act as [lenses](fp.html#lens), named tuples, and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
-- **Elixir:** the pin (`^`) operator for [pattern matching](fp.html#pattern-matching).
-- **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
-- **Liquid Haskell:** refinement types: a `where` condition on a parameter, a result or a field, as in `type Pos = Int where self > 0`, which the checker proves at compile time when it can (linear integer arithmetic and `len`) and checks at run time when it can't.
-- **C#:** multi-cast delegation, and the query pipeline: every collection is a pipeline source as it stands, so the stages chain directly and a single terminal such as `collect()` ends the pipeline, with no conversion step in between.
+- **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
 
 By synthesizing these features, and untold others, into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
 
@@ -277,12 +277,12 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 **Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
 
 **What other languages call them.** If you know one of these, you already know the idea:
-- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
-- **Kotlin:** a coroutine, started with `launch`.
 - **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, which moxie fibers don't need.
-- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
+- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
 - **Haskell:** a green thread, started with `forkIO`.
 - **Java (21 and later):** a virtual thread.
+- **Kotlin:** a coroutine, started with `launch`.
+- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
 
 Beyond that, the Runtime is small, and it hates surprises:
 
