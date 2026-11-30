@@ -89,12 +89,12 @@ Conclusion: for ordinary shapes the cost is a few bytes per union value, and it 
 ## Proposal (status key as in RELAX.md)
 
 - **A. Multiple dispatch on closed unions and types.** Method declarations for one name, dispatched on every typed parameter, with the specificity rule above, and compile-time errors for a missing or ambiguous method. No syntax beyond overloading a name by parameter types; the grammar change is to be checked against `grammar.ebnf`.
-- **B. Open question: whether a method may take an `any I` parameter** alongside concrete types. Worth discussing, since `any I` values are dynamically typed.
+- **B. An `any I` parameter takes part in dispatch (A).** The spec already fixes the set of types behind an `any I` at link time (Spec, interface values), so an `any I` parameter is the union of the types in the program that implement `I`. A method with `any I` in a position is a method for each of those types, and the compiler checks every combination that a call can reach. Specificity works as in rule 3: a method for a concrete type beats one for `any I`, and two `any I` methods for the same pair are ambiguous. Nothing new is needed at run time beyond the tag the `any` value already carries.
 - **C. Keep: no run-time creation of types or methods.** This is what makes the dispatch table complete at compile time.
 
 ## Open questions
 
-2. **Interaction with `any I`** (see proposal B).
+2. **Interaction with `any I`: settled as proposal B.** One benefit: a `Self`-parameter member such as `==` or `combine(other Self)` cannot be called through `any` today. As a dispatched method on the pair of types, it can be checked for every pair, and a missing pair is a compile error rather than an abort.
 5. **Syntax.** Overloading one name by parameter types may conflict with other uses of names. It needs a check against the current grammar (`grammar.ebnf`).
 6. **Error messages.** A missing or ambiguous method has to name the call, the argument types, and the candidate methods. This is the part users will see most.
 
