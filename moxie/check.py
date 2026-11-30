@@ -603,6 +603,9 @@ class Checker(RefineMixin):
         except MoxieSyntaxError as e:
             self.err(e.line, e.msg)
             return self.diags
+        self.overloads = {}
+        self.piped_ty_of = {}
+        self.split_overloads(prog)
         for st in prog.stmts:
             self.collect(st)
         self.fill_impl_sigs(prog.stmts)
@@ -912,6 +915,107 @@ class Checker(RefineMixin):
                 v = sc.find(x.name)
                 if v is not None and v.resource:
                     self.err(n.line, f"`{x.name}` is a resource; write `move {x.name}` to put it in a `{name}`")
+
+    def split_overloads(self, prog):
+        """Top-level functions that share a name, with every parameter typed and the parameter types different, are overloads
+        (multiple dispatch, MULTIPLE-DISPATCH.md). Each one becomes its own declaration, named by its parameter types, as in
+        `collide(Ball, Ball)`, and `call_known` picks one per call. Clauses of a multi-definition function (untyped or literal
+        parameters, or type parameters) stay as they are."""
+        from .ast import FnGroup
+        flat = []
+        for st in prog.stmts:
+            if st.__class__ is FnGroup:
+                flat.extend(st.clauses or [])
+            else:
+                flat.append(st)
+        by_name = {}
+        for st in flat:
+            if st.__class__ is FnDecl and st.name:
+                by_name.setdefault(st.name, []).append(st)
+        chosen = set()
+        for name, sts in by_name.items():
+            if len(sts) < 2 or any(st.body is None or st.alias is not None or st.tparams for st in sts):
+                continue
+            if any(p.type is None or not isinstance(p.name, str) or p.variadic or p.mod for st in sts for p in st.params or []):
+                continue
+            keys = [tuple(type_key(p.type) for p in st.params or []) for st in sts]
+            if len(set(keys)) < len(keys):
+                continue                           # the same parameter types twice: an ordinary duplicate, reported as before
+            for st, key in zip(sts, keys):
+                st.name = f"{name}<{', '.join(key)}>"
+                self.overloads.setdefault(name, []).append(st)
+                chosen.add(id(st))
+        if self.overloads:
+            out = []
+            for st in prog.stmts:
+                if st.__class__ is FnGroup and st.clauses and all(id(c) in chosen for c in st.clauses):
+                    out.extend(st.clauses)          # the overloads of a group: each clause is its own declaration now
+                else:
+                    out.append(st)
+            prog.stmts[:] = out
+
+    SCALAR_PARAMS = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Float", "Double",
+                     "Decimal", "String", "Bool", "Char"}
+
+    def param_fits(self, ptype, t):
+        """Whether an argument of type `t` is exactly a parameter's type. A scalar is compared by its name and width, since the
+        checker's type of an `Int8` parameter is plain `Int`; anything else by the checker's own type."""
+        key = type_key(ptype)
+        if key in self.SCALAR_PARAMS:
+            arg = t.wt if isinstance(t, tys.Sized) else t if isinstance(t, str) else None
+            return arg == key or (key == "Float" and arg == "Double")
+        pt = self.ty_of_type(ptype)
+        return pt is None or tshow(pt) == tshow(t)
+
+    def literal_type(self, a):
+        """The type of a literal argument whose type the checker does not know: its default type (`1` is an `Int`)."""
+        x = a.expr if hasattr(a, "expr") else None
+        for cls, t in ((IntLit, "Int"), (FloatLit, "Float"), (StrLit, "String"), (CharLit, "Char"), (BoolLit, "Bool")):
+            if x.__class__ is cls:
+                return t
+        return None
+
+    def pick_overload(self, name, n, args, ats, piped=None):
+        """The overload of `name` that a call with these arguments runs, or None (an error is reported). A piped or
+        receiver argument comes first; `piped` is its type.  An argument fits a parameter of the same type (exactly: a literal
+        `Int` does not fit an `Int8` parameter, so `f(1, 2)` is not ambiguous between `Int` and `Int8`)."""
+        if any(getattr(a, "label", None) or getattr(a, "mod", None) for a in args):
+            self.err(n.line, f"named or `ref`/`move` arguments to the overloaded `{name}` are not supported yet: pass them by position")
+            return None
+        fds = self.overloads[name]
+        ph = [i for i, a in enumerate(args) if a.expr.__class__ in (PH, Slot)] if piped is not None else []
+        if ph and len(ats) == len(args):
+            full = [((piped, None) if i == ph[0] else ats[i]) for i in range(len(args))]     # `f(&, x)`: the piped value goes to the `&`
+        else:
+            full = ([(piped, None)] if piped is not None else []) + list(ats)
+        argx = ([None] if piped is not None and not ph else []) + list(args)
+        full = [(t if t is not None else self.literal_type(a), c) for (t, c), a in zip(full, argx)]
+        shown = ", ".join(tshow(t) if t is not None else "?" for t, _c in full)
+        fits = []
+        for fd in fds:
+            if len(fd.params or []) != len(full):
+                continue
+            ok = True
+            for p, (t, _c) in zip(fd.params, full):
+                if t is not None and not self.param_fits(p.type, t):
+                    ok = False
+                    break
+            if ok:
+                fits.append(fd)
+        if not fits:
+            lines = "".join(f"\n    {fd.name.replace('<', '(').replace('>', ')')}   line {fd.line}" for fd in fds)
+            self.err(n.line, f"no method of `{name}` takes ({shown})\n  methods of `{name}`:{lines}\n  add a method for ({shown}), or pass a different type")
+            return None
+        def narrower(a, b):
+            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
+                       for x, y in zip(a.params, b.params))
+        best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
+        if len(best) != 1:
+            pair = fits[:2]
+            lines = "".join(f"\n    {fd.name.replace('<', '(').replace('>', ')')}   line {fd.line}" for fd in pair)
+            self.err(n.line, f"`{name}` is ambiguous for ({shown}): these methods fit equally well:{lines}\n  add a method for the exact types to settle it, or narrow one of them")
+            return None
+        return best[0]
 
     def collect(self, st):
         c = st.__class__
@@ -6821,6 +6925,8 @@ class Checker(RefineMixin):
                 return
 
     def _e_Call(self, n, sc, extra=0):
+        if extra:
+            self.piped_ty_of[id(n)] = self.pipe_ty          # the piped argument's type, kept for an overloaded name (call_known)
         if n.fn.__class__ is Name and n.fn.name in ("fmt", "try_fmt") and n.fn.name not in self.fns and sc.find(n.fn.name) is None and n.args:
             return self.check_fmt(n, sc)
         self.check_poly_rec(n, sc)
@@ -7521,7 +7627,7 @@ class Checker(RefineMixin):
                         and fn.name not in self.tuples and fn.name not in self.enums and fn.name not in self.aliases and not sc.open:
                     self.err(n.line, f"`{fn.name}` is a type, not a function: convert with `cast[{fn.name}](x)` or a parsing function such as `parse_int`")
                     return None, None
-                if fn.name not in self.globals and fn.name not in self.prelude and not sc.open:
+                if fn.name not in self.globals and fn.name not in self.prelude and fn.name not in self.overloads and not sc.open:
                     self.err(n.line, f"undefined function `{fn.name}`")
                     return None, None
                 if fn.name in self.globals and fn.name not in self.fns and fn.name not in self.tuples and fn.name not in self.cases \
@@ -7799,7 +7905,7 @@ class Checker(RefineMixin):
         if extra > 1:
             return None
         name = fn.name
-        if name in self.fns or name in self.tuples or name in self.aliases or name in self.cases \
+        if name in self.overloads or name in self.fns or name in self.tuples or name in self.aliases or name in self.cases \
                 or any(k[1] == name for k in self.methods) or extra_bad(args):
             return None
         sigs = self.load_sigs().get(name)
@@ -8031,6 +8137,13 @@ class Checker(RefineMixin):
                 self.warn_unverified(n.line, f"spreading a `List` into `{fd.name}` checks the count at run time; spread an `Array` of known size to check this at compile time instead of runtime")
 
     def call_known(self, n, name, args, ats, extra):
+        if name in self.overloads:
+            fd = self.pick_overload(name, n, args, ats, piped=self.piped_ty_of.get(id(n)) if extra else None)
+            if fd is None:
+                return None, None
+            if n.fn.__class__ is Name:
+                n.fn.name = fd.name                # the call now names the chosen overload, which the interpreter runs
+            name = fd.name
         if name in self.BUILTIN_RET and name not in self.fns and name not in self.tuples and name not in self.aliases \
                 and name not in self.cases and not extra_bad(args) and not any(k[1] == name for k in self.methods):
             return self.BUILTIN_RET[name], None
@@ -10495,6 +10608,19 @@ def check_program(prog, prelude_names, search_dir=None, key_warn=KEY_WARN_DEFAUL
         return _check_program(prog, prelude_names, search_dir, key_warn, type_fuel)
     finally:
         CT[0] = None
+
+
+def type_key(t):
+    """The text of a parameter's type as written, for naming an overload (`Ball`, `List[Int]`, `(Int, String)`)."""
+    c = t.__class__
+    if c is TName:
+        g = "".join(f"[{', '.join(type_key(x) for x in grp)}]" for grp in t.groups or [])
+        return ".".join(t.path) + g
+    if c is TTuple:
+        return "(" + ", ".join(type_key(i[1]) if isinstance(i, tuple) else type_key(i) for i in t.items) + ")"
+    if c is TUnion:
+        return " | ".join(type_key(m) for m in t.members)
+    return repr(t)
 
 
 def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel):
