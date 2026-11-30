@@ -1,6 +1,18 @@
-//! The first slice of moxie's type unifier (moxie/tys.py), written in moxie: `join` on scalar types. A type is its name ("Int", "Float",
+//! The first slices of moxie's type unifier (moxie/tys.py), written in moxie. `join` on scalar types: a type is its name ("Int", "Float",
 //! "String", ...); "" is the unknown type. A sized integer ("Int8", ..., "UInt64") compares as "Int" but keeps its width, so two different
-//! widths conflict. `tests/run_selfhost_tys.py` compares it with `tys.join` on every pair of the scalar types below.
+//! widths conflict. `join_ty` joins whole types: applied types (`List[Int]`), tuples and function types, item by item, with the enum `Ty`.
+//! Labels, size arguments and `with` clauses are not in the port yet. `tests/run_selfhost_tys.py` compares both with `tys.join` on the
+//! pairs of types it lists.
+
+// A type, as tys.py has it: Unknown is `None`; Scalar is a scalar name; App is a generic type applied to arguments; Tup is a tuple of
+// types; Fn is a function type; Conflict is the string "conflict" that tys.py returns when two types do not fit.
+enum Ty
+  Unknown
+  Scalar(name String)
+  App(head String, args List[Ty])
+  Tup(items List[Ty])
+  Fn(params List[Ty], ret Ty)
+  Conflict
 
 fn is_sized(t String) Bool
   t == "Int8" or t == "Int16" or t == "Int32" or t == "Int64" or t == "UInt8" or t == "UInt16" or t == "UInt32" or t == "UInt64"
@@ -28,3 +40,67 @@ export fn join(a String, b String) String
     if rank(canon(a)) >= rank(canon(b)) then a else b
   else
     "conflict"
+
+fn is_unknown(t Ty) Bool
+  when t
+    Unknown -> true
+    else false
+
+fn is_conflict(t Ty) Bool
+  when t
+    Conflict -> true
+    else false
+
+fn to_ty(s String) Ty
+  if s == "conflict" then Conflict else Scalar(s)
+
+// Whether one of the types in xs, from index i on, is a conflict.
+fn has_conflict(xs List[Ty], i Int) Bool
+  if i >= len(xs)
+    false
+  elif is_conflict(xs(i))
+    true
+  else
+    has_conflict(xs, i + 1)
+
+forward fn join_ty(a Ty, b Ty) Ty
+
+// The items joined one by one; xs and ys have the same length.
+fn join_all(xs List[Ty], ys List[Ty], i Int) List[Ty]
+  if i >= len(xs) then List() else List(join_ty(xs(i), ys(i))) + join_all(xs, ys, i + 1)
+
+// The joined applied type, or Conflict when an argument does not fit.
+fn app_join(h String, parts List[Ty]) Ty
+  if has_conflict(parts, 0) then Conflict else App(h, parts)
+
+fn tup_join(parts List[Ty]) Ty
+  if has_conflict(parts, 0) then Conflict else Tup(parts)
+
+fn fn_join(params List[Ty], ret Ty) Ty
+  if has_conflict(params, 0) or is_conflict(ret) then Conflict else Fn(params, ret)
+
+// Two types that are both known: they must have the same shape.
+fn join_known(a Ty, b Ty) Ty
+  when a
+    Scalar(x) -> when b
+      Scalar(y) -> to_ty(join(x, y))
+      else Conflict
+    App(h, xs) -> when b
+      App(g, ys) -> if h == g and len(xs) == len(ys) then app_join(h, join_all(xs, ys, 0)) else Conflict
+      else Conflict
+    Tup(xs) -> when b
+      Tup(ys) -> if len(xs) == len(ys) then tup_join(join_all(xs, ys, 0)) else Conflict
+      else Conflict
+    Fn(ps, r) -> when b
+      Fn(qs, s) -> if len(ps) == len(qs) then fn_join(join_all(ps, qs, 0), join_ty(r, s)) else Conflict
+      else Conflict
+    else Conflict
+
+// The one type two values share (see `join` above for scalars), or Conflict. The unknown type gives way.
+export fn join_ty(a Ty, b Ty) Ty
+  if is_unknown(a)
+    b
+  elif is_unknown(b)
+    a
+  else
+    join_known(a, b)
