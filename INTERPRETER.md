@@ -607,6 +607,12 @@ One backend for both dialects would run wherever WebAssembly runs (browsers, ser
 
 Either way the tree-walker stays as the reference, and every suite and example runs through both for comparison.
 
+### Spike status (2026-11-30, Plan B)
+
+`moxie/wasm/` holds a first WebAssembly spike. `compile.py` writes the binary directly (no assembler is needed) for a subset: top-level functions over `Int` (64-bit) with `+ - * / %`, comparisons, `and`, `or`, `not`, unary minus, `if`/`then`/`else`, calls between such functions, and top-level `println` of an `Int`. `run.js` runs the module under Node 22. `tests/run_wasm.py` checks six programs against the reference interpreter (identical output) and refuses programs outside the subset (a `String`, a `Float` function).
+
+Not yet: integer traps (division by zero, overflow aborts in moxie, wraps or traps in Wasm), `elif`, tuples, enums, `when`, strings, fibers, resources, pools, and the layout of the one-block memory. The "Future backends" choice between Plans A and B is now Plan B for the spike; moxie/gc still needs its collector decision.
+
 ## File watching (moxie/watch.py)
 
 `watch(path)` makes a `Chan` of 16 (counted in the pool tally and given a fixed slot estimate in `layout.slot_bytes`), an `EventSink` like `signals` uses, and a daemon thread that sleeps 100 ms, scans, and posts `FileChange` tuples for each difference through `post_event`. The scan is `os.stat` for a file or `os.scandir` for a directory (non-recursive; a subdirectory's stamp is the constant `("dir",)` so only creation and deletion show). `sched.listeners` and `sig_listeners` are raised so an idle program waits in real time and sleepers keep time. When `chan.rcount` drops to 0 (the reader was closed) the thread posts `WATCH_STOP`, and `deliver_event` lowers both counts on the main thread, so a closed watcher no longer hides a real deadlock. A polling design was chosen over inotify, FSEvents, and ReadDirectoryChangesW to stay portable and dependency-free; a native backend could replace `_scan` and the thread without changing the language. `tests/run_watch.py` covers it.
