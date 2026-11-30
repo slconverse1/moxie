@@ -42,7 +42,6 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 | `*`, `/`, `div`, `mod` | infixl 7 |
 | `.` | infixr 9 |
 
-Backtick functions with no declared fixity default to infixl 9, as in Haskell.
 
 - **Haskell operators never mix with `|>`.** A Haskell sequence does not contain `|>`, and a `|>` pipeline does not contain a Haskell operator, a backtick or a section. Each form is written on its own. Outside a Haskell sequence, the Haskell operators are not part of the language.
 
