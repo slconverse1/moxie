@@ -44,9 +44,12 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 Backtick functions with no declared fixity default to infixl 9, as in Haskell.
 
+- **Haskell operators never mix with `|>`.** A Haskell sequence does not contain `|>`, and a `|>` pipeline does not contain a Haskell operator, a backtick or a section. Each form is written on its own. Outside a Haskell sequence, the Haskell operators are not part of the language.
+
 ## Open questions
 
-1. **Mixed sequences.** A Haskell sequence containing `and`, `or`, `in` or `|>` needs a rule: either those end the sequence, or they follow moxie's table inside it. I'd end the sequence, since mixing two precedence systems in one line is the confusion this note is meant to avoid.
+1. **Moxie words in a sequence.** `and`, `or`, `in` and `is` are moxie operators. A Haskell sequence containing one of them needs a rule. Options: they end the sequence (the sequence becomes one term for the outer expression), or they are errors inside a sequence. Decided against: `|>` in a sequence, which is excluded above.
+1a. **Existing `<$>` and `<*>`.** Both are lexed and parsed today as comparison-tier operators (`COMP_OPS` in `moxie/pexpr.py`). Under the decision above they become Haskell-only, so outside a sequence they would be errors. Confirm that they move out of moxie's table.
 2. **Backtick fixity.** Haskell lets a function declare its own fixity. Moxie has no fixity declarations, so a backtick function is infixl 9, as in Haskell's default. Confirm, or decide whether moxie needs a declaration.
 3. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
 4. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
