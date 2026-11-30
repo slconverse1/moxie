@@ -66,7 +66,7 @@ shape Drawable
 - `interface` and `impl` are unchanged. An explicit `impl` is never overridden by a shape match: if a type has an explicit `impl` for a named interface, that is the one used.
 - Overload specificity (`MULTIPLE-DISPATCH.md`) extends to shapes the same way it does to `any I`: a concrete method is more specific than a shape method it fits.
 
-Structural matching is opt-in. Two unrelated types that both have `draw` do not match `Drawable` unless the shape asks for it, and the shape names exactly what it needs.
+Structural matching is opt-in. Opting in means writing a `shape` declaration: the consumer's interface is what makes the match structural, and no type declares anything, as in Go. Go makes every interface structural. Here `interface` stays nominal, because all-structural interfaces would allow accidental matches (a card deck's `draw` satisfying a canvas's `Drawable`), silent changes to `any I` and overload choice when an unrelated type gains a method, and built-in interfaces such as `Show` or `Equatable` changing `println` or `==` by accident. Two unrelated types that both have `draw` do not match `Drawable` unless the shape asks for it, and the shape names exactly what it needs.
 
 ## Open questions
 
