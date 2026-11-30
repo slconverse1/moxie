@@ -1,0 +1,30 @@
+//! The first slice of moxie's type unifier (moxie/tys.py), written in moxie: `join` on scalar types. A type is its name ("Int", "Float",
+//! "String", ...); "" is the unknown type. A sized integer ("Int8", ..., "UInt64") compares as "Int" but keeps its width, so two different
+//! widths conflict. `tests/run_selfhost_tys.py` compares it with `tys.join` on every pair of the scalar types below.
+
+fn is_sized(t String) Bool
+  t == "Int8" or t == "Int16" or t == "Int32" or t == "Int64" or t == "UInt8" or t == "UInt16" or t == "UInt32" or t == "UInt64"
+
+// The name a type compares by: a sized integer is an "Int".
+fn canon(t String) String
+  if is_sized(t) then "Int" else t
+
+fn is_numeric(t String) Bool
+  t == "Int" or t == "Float" or t == "Decimal"
+
+// The wider of two numeric names: Int, then Float, then Decimal.
+fn rank(t String) Int
+  if t == "Int" then 0 elif t == "Float" then 1 else 2
+
+// The one type two values for the same parameter share, or "conflict"; the unknown type gives way.
+export fn join(a String, b String) String
+  if a == ""
+    b
+  elif is_sized(a) and is_sized(b) and a ~= b
+    "conflict"
+  elif b == "" or canon(a) == canon(b)
+    a
+  elif is_numeric(canon(a)) and is_numeric(canon(b))
+    if rank(canon(a)) >= rank(canon(b)) then a else b
+  else
+    "conflict"
