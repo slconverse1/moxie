@@ -22,7 +22,7 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 - **A sequence starts the way a `|>` pipeline does.** A term is followed by a sequence operator, and a line that starts with a sequence operator continues the one above. The lexer already does this for `|>`, `|>>`, `~>`, `<$>` and `<*>` (`CONT_STARTERS` in `moxie/lexer.py`).
 - **A section can start a sequence too**, so `(+ 1) <$> parse(n)` is a sequence whose first term is the section.
 
-- **Inside a sequence, Haskell's precedence and associativity apply.** Outside it, moxie's own table applies. So `f <$> xs == ys` in a sequence is `(f <$> xs) == ys` only if `==` binds looser than `<$>`, which it does in Haskell (`infix 4 ==`, `infixl 4 <$>`, both the same level, so this needs parentheses; see the table below).
+- **Inside a sequence, Haskell's precedence and associativity apply.** Outside it, moxie's own table applies. `f <$> xs == ys` is therefore a compile error in a sequence: `==` (`infix 4`) and `<$>` (`infixl 4`) share a level but do not associate, so the line needs parentheses, as in Haskell.
 
 ### Fixities used in sequences (Haskell Prelude)
 
@@ -36,7 +36,8 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 | `<\|>` | infixl 3 |
 | `==`, `/=`, `<`, `<=`, `>`, `>=` | infix 4 |
 | `<$>`, `<$`, `<*>`, `*>`, `<*` | infixl 4 |
-| `<>`, `:`, `++` | infixr 5 and 6 (`:` and `++` at 5, `<>` at 6) |
+| `:`, `++` | infixr 5 |
+| `<>` | infixr 6 |
 | `+`, `-` | infixl 6 |
 | `*`, `/`, `div`, `mod` | infixl 7 |
 | `.` | infixr 9 |
