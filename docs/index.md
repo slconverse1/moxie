@@ -109,7 +109,7 @@ Moxie's elegance rests on an enormous architectural debt owed to the pioneering 
 - **Swift:** keypaths that act as [lenses](fp.html#lens), named tuples, and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
 - **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
 
-By synthesizing these features, and untold others, into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
+By synthesizing these features and others into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
 
 </details>
 
