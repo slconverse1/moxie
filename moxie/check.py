@@ -10737,6 +10737,9 @@ def toplevel_fn_order(stmts, who=""):
         for nm, ln in reads.items():
             if nm in decl and decl[nm][0] > i and nm not in fwd and (nm, ln) not in seen:
                 seen.add((nm, ln))
+                if "<" in nm:            # an overload: a `forward` line does not declare one (it would be a clause), so only the move is offered
+                    out.append(Diag(ln or 0, f"{who}`{shown_name(nm)}` is used before its declaration (line {decl[nm][1]}): move it up"))
+                    continue
                 out.append(Diag(ln or 0, f"{who}`{nm}` is used before its declaration (line {decl[nm][1]}): move it up, or write `forward fn {nm}(...)` first"))
     return out
 

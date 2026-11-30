@@ -95,6 +95,7 @@
 73-existential-types
 74-modularity-and-encapsulation
 75-unifying-tuples-and-parameters
+78-multiple-dispatch
 76-machine-learning-lite
 64-where-to-go-next
 

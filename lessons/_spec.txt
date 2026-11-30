@@ -77,3 +77,4 @@
 75-unifying-tuples-and-parameters: s6, s9
 76-machine-learning-lite: s23h
 77-converting-number-types: s5
+78-multiple-dispatch: s9e

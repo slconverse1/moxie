@@ -112,6 +112,9 @@ CASES = [
      'fn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\n'
      'println(show(A(3)))\nprintln(show(B("hi")))\n',
      "int 3\ntext hi\n", None),
+    ("a method used before its declaration says to move it up, with its readable name",
+     BALL + "println(collide(Ball(1), Wall(1)))\nfn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n",
+     None, ["`collide(Ball, Wall)` is used before its declaration (line 6): move it up"]),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),

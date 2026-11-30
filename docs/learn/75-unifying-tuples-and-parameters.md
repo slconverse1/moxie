@@ -117,4 +117,4 @@ Spell out the arguments when a modifier is involved: `add(pair(0), pair(1))`. Th
 
 ---
 
-[← Modularity and encapsulation without classes](74-modularity-and-encapsulation.html) · [Contents](./) · [Machine learning, lite →](76-machine-learning-lite.html)
+[← Modularity and encapsulation without classes](74-modularity-and-encapsulation.html) · [Contents](./) · [Multiple dispatch →](78-multiple-dispatch.html)

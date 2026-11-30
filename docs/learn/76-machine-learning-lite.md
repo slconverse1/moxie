@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Machine learning, lite · Moxie Mixer’s Guide"
 ---
-# 75. Machine learning, lite
+# 76. Machine learning, lite
 
 In the Spec: [23h. Machine learning, lite (the `ml` package)](../spec.html#s23h)
 {: .specref}
@@ -116,4 +116,4 @@ when ml.two_means((1.0, 2.0, 10.0, 11.0), 5)
 
 ---
 
-[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)
+[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)

@@ -181,3 +181,9 @@ Implementation, in stages, each with its own tests:
 4. **The spec.** Once stages 1 to 3 pass, the spec section is written from what the checker does, and the reference, the Mixer's Guide and the intros are updated to match.
 
 The compiler and interpreter both need stages 1 to 3, and the tests go in `tests/`, following `run_unionuse.py`.
+
+## Status (2026-11-30)
+
+Stages 1 to 3 are in the checker, with tests in `tests/run_overloads.py`. Stage 4 is written: spec section 9e (`docs/spec.md` and `docs/gc/spec.md`, with the Generics line that said overloading was not in the language corrected), the Mixer's Guide lesson 78 (`lessons/78-multiple-dispatch.md`), and superpower 19 in both intros. The reference needs no change: no keyword or prelude function was added.
+
+Open: `forward` declarations for overloads (proposal A allows them, but the checker treats a `forward` line as one more clause, so a method must be declared above its first use).

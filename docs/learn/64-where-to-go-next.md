@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Where to go next · Moxie Mixer’s Guide"
 ---
-# 76. Where to go next
+# 77. Where to go next
 
 In the Spec: [25. Still open](../spec.html#s25), [26. Grammar](../spec.html#s26)
 {: .specref}
