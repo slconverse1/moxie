@@ -16,9 +16,15 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 3. **Backticks name an infix function.** Inside the sequence, ``a `div` b`` is `div(a, b)`. The same rule applies to any function with two parameters.
 
+## Decided (2026-11-30)
+
+- **Outside a sequence, `(- 1)` is treated as it is now.** It is a syntax error that suggests the placeholder `_ - 1`, and `(-1)` is the negative literal. Nothing changes for code outside a Haskell-syntax sequence.
+- **A sequence starts the way a `|>` pipeline does.** A term is followed by a sequence operator, and a line that starts with a sequence operator continues the one above. The lexer already does this for `|>`, `|>>`, `~>`, `<$>` and `<*>` (`CONT_STARTERS` in `moxie/lexer.py`).
+- **A section can start a sequence too**, so `(+ 1) <$> parse(n)` is a sequence whose first term is the section.
+
 ## Open questions
 
-1. **How a Haskell-syntax sequence starts and ends.** The parser needs to know when a sequence begins, so that `|>` and calls are not affected. Options: a marker keyword, a delimiter pair, or an operator set that makes a run of operators a sequence once it contains `<$>` or `>>=`. I'd rather not guess at this.
+1. **Precedence.** `<$>` and `<*>` are in the comparison tier today (`COMP_OPS` in `moxie/pexpr.py`), so `f <$> xs == ys` parses as a comparison. Haskell gives `<$>` and `>>=` their own levels (`infixl 4` and `infixl 1`). The precedence table for the sequence operators needs settling before the spec change.
 2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones. Is `|>` ever part of a Haskell sequence, or is it always a pipeline? I'd say pipelines stay pipelines.
 3. **Whitespace rule scope.** Decision 2 applies only inside a sequence. Outside a sequence, `(- 1)` is already a syntax error that suggests the placeholder `_ - 1`, and `(-1)` is the negative literal (checked against the current compiler). That stays as it is.
 4. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
