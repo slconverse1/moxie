@@ -47,6 +47,22 @@ def _children(n):
         yield from _flat(v)
 
 
+def local_names(d):
+    """The names a function binds: its parameters and every name assigned in its body (`x = ...`), so that a bare `x` in the body
+    is that value, not a builtin of the same name (such as the clock `now`)."""
+    out = {p.name for p in (d.params or []) if isinstance(getattr(p, "name", None), str)}
+    stack = [d.body] if d.body is not None else []
+    while stack:
+        n = stack.pop()
+        if n.__class__ is Assign:
+            stack.append(n.targets)                   # the targets are patterns: `now = ...` binds `now`
+        if n.__class__ in (PBind, PAs, PTyped):                # bindings only: a Name is a use, not a binding
+            if isinstance(getattr(n, "name", None), str):
+                out.add(n.name)
+        stack.extend(_children(n))
+    return frozenset(out)
+
+
 def _flat(v):
     if isinstance(v, N):
         yield v
@@ -255,6 +271,8 @@ class Effects:
             self.walk(e.body, fnnames, acc, None)
         elif c is Name and e.name in self.anon and e.name not in self.defs:
             self.walk(self.anon[e.name].body, fnnames, acc, None)
+        elif c is Name and e.name in getattr(self, "locals", ()) and e.name not in self.defs:
+            pass                                    # a local value (a parameter or a name the function binds), not a builtin function
         elif c is Name:
             if e.name in self.imported and e.name not in self.defs:
                 sub, orig = self.imported[e.name]
@@ -404,10 +422,14 @@ class Effects:
         fnnames = [getattr(p, "name", None) for p in (d.params or [])]
         acc = {}
         self.anon = {}
-        if d.body is not None:
-            self.walk(d.body, fnnames, acc, summ)
-        if d.guard is not None:
-            self.walk(d.guard, fnnames, acc, summ)
+        saved, self.locals = getattr(self, "locals", frozenset()), local_names(d)
+        try:
+            if d.body is not None:
+                self.walk(d.body, fnnames, acc, summ)
+            if d.guard is not None:
+                self.walk(d.guard, fnnames, acc, summ)
+        finally:
+            self.locals = saved
         return acc
 
     # ---------------------------------------------------------------- solving

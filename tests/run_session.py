@@ -99,7 +99,7 @@ RUNS = [
 ]
 CHECKS = [
  ("receiving before sending", HEAD + "fn f(c session.Endpoint[Client]) Result[Int, Error]\n  (r, c2) = session.recv(c)?\n  Ok(r)\n", "expected `session.Endpoint[session.Recv[T, S]]`"),
- ("sending the wrong type", HEAD + 'fn f(c session.Endpoint[Client]) Result[Unit, Error]\n  c2 = session.send(c, "no")?\n  Ok(())\n', "needs one type for `T`"),
+ ("sending the wrong type", HEAD + 'fn f(c session.Endpoint[Client]) Result[Unit, Error]\n  c2 = session.send(c, "no")?\n  Ok(())\n', "needs one type for its type parameters"),
  ("using an endpoint twice", HEAD + "fn f(c session.Endpoint[Client]) Result[Unit, Error]\n  c2 = session.send(c, 1)?\n  c3 = session.send(c, 2)?\n  Ok(())\n", "use of moved value `c`"),
  ("dropping an endpoint mid-conversation", HEAD + "fn f(c session.Endpoint[Client]) Result[Unit, Error]\n  c2 = session.send(c, 1)?\n  Ok(())\n", "dropped before its protocol is finished"),
  ("reaching End without finishing", HEAD + "fn f(c session.Endpoint[Client]) Result[Int, Error]\n  c2 = session.send(c, 1)?\n  (r, c3) = session.recv(c2)?\n  Ok(r)\n", "never finished"),

@@ -6,6 +6,9 @@ title: "Modularity and encapsulation without classes · Moxie/gc Mixer’s Guide
 ---
 # 73. Modularity and encapsulation without classes
 
+In the Spec: [4. Packages, modules, imports, exports, linking](../spec.html#s4)
+{: .specref}
+
 Many languages keep code in order with classes: a class groups the functions that work on its data, and its private fields hide the data from the rest of the program. Moxie gets the same two things without classes. A *module* is a file, or a package of files, and `export` says what the rest of the program may use. *Encapsulation* is hiding state, and moxie does it with closures and with opaque types. Lesson 27 covers packages in full, so this lesson shows the ideas on their own.
 
 ## A module is a file

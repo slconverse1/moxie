@@ -5,6 +5,9 @@ title: "The pyramid of doom · Moxie Mixer’s Guide"
 ---
 # 70. The pyramid of doom
 
+In the Spec: [15. Errors and Results](../spec.html#s15)
+{: .specref}
+
 Some code gets more indented with every step. Each check opens a new level, and by the fourth or fifth step the real work is buried at the right edge of the screen. Programmers call this the *pyramid of doom*, and it usually comes from one of two things: a result that must be checked before the next step, or a chain of conditions that each need the one before. Moxie gives you three tools to keep the shape flat: `?` for results, guard clauses with `return` for conditions, and `when` for choosing among values.
 
 ## The shape of the problem

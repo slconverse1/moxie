@@ -6,6 +6,9 @@ title: "Iterators and generators · Moxie/gc Mixer’s Guide"
 ---
 # 71. Iterators and generators
 
+In the Spec: [13. Pipelines and streams](../spec.html#s13)
+{: .specref}
+
 An *iterator* is a source you can step through one item at a time. A *generator* is a recipe that makes a new iterator from a starting state, and it can go on forever, because items are produced only when they are asked for. Moxie uses the same `for` loop for both, so you learn one shape and use it everywhere.
 
 ## Any collection is a source

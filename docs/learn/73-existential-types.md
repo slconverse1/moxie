@@ -5,6 +5,9 @@ title: "Existential types · Moxie Mixer’s Guide"
 ---
 # 72. Existential types
 
+In the Spec: [12. Interfaces and `impl` blocks](../spec.html#s12)
+{: .specref}
+
 An *existential type* says: there is some type here that satisfies an interface, but the code doesn't need to know which one. In moxie you write it as `any` followed by an interface, as in `any Shape`. A value of type `any Shape` can be a `Square`, a `Circle`, or any other type with an `impl` of `Shape`, and the only things you can do with it are the things `Shape` promises.
 
 ## Mixing types in one list

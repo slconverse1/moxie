@@ -67,3 +67,13 @@
 60-the-two-dialects: s3, s24a
 66-the-rest-of-moxie: s24
 64-where-to-go-next: s25, s26
+68-side-effects-and-referential-transparency: s9, s14
+69-eager-and-lazy-evaluation: s9
+70-call-by-value-reference-name-and-need: s9
+71-the-pyramid-of-doom: s15
+72-iterators-and-generators: s13
+73-existential-types: s12
+74-modularity-and-encapsulation: s4
+75-unifying-tuples-and-parameters: s6, s9
+76-machine-learning-lite: s23h
+77-converting-number-types: s5
