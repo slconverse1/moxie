@@ -91,7 +91,7 @@ The elegance of moxie rests on an enormous architectural debt owed to the pionee
 - **Clojure:** `cond`, lock-free state through Atoms and `swap`, and persistent collections that share structure. **[gc]**
 - **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
 - **Elixir:** the pin (`^`) operator for [pattern matching](../fp.html#pattern-matching).
-- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`).
+- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), anonymous records written `{| |}`, and implicit types, where the field names pick the declared type.
 - **Go:** interfaces, goroutines, channels, and `select`, and the goal of garbage collection with short pauses **[gc]**, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
 - **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
 - **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
@@ -737,7 +737,7 @@ The values here are only examples. The `limit` is a default for each fiber funct
 
 Moxie is a general language, but five kinds of applications come with the language itself, so you start with a toolbox instead of a shopping list.
 
-**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces and impls](#18-interfaces-and-impls-aka-typeclasses) and [Functional programming](#20-functional-programming), and the [FP Overview](../fp.html).
+**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, and anonymous tuples](#18-interfaces-shapes-and-anonymous-tuples-aka-typeclasses) and [Functional programming](#20-functional-programming), and the [FP Overview](../fp.html).
 
 **[SQL databases](learn/35-sql.html).**
 
@@ -1830,7 +1830,7 @@ The limits: a type with two or more arguments can have only one hole (`Result[_,
 
 </details>
 
-## 18. Interfaces and impls (a.k.a. typeclasses)
+## 18. Interfaces, shapes, and anonymous tuples (a.k.a. typeclasses)
 
 An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time.
 
