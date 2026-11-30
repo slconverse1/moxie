@@ -51,9 +51,9 @@ Backtick functions with no declared fixity default to infixl 9, as in Haskell.
 
 ## Open questions
 
-1. **Backtick fixity.** Haskell lets a function declare its own fixity. Moxie has no fixity declarations, so a backtick function is infixl 9, as in Haskell's default. Confirm, or decide whether moxie needs a declaration.
+1. **Backtick fixity.** A backtick function with no declared fixity is `infixl 9` in Haskell, which binds tighter than every operator except application. Options: (a) keep Haskell's default, since sequences follow Haskell precedence; (b) require a fixity declaration, which moxie doesn't have yet; (c) treat a backtick as a call. Option (a) is the one that agrees with the decision that sequences use Haskell precedence, so it's the recommendation. Option (c) would contradict that decision.
+   - Built-in names keep their Prelude fixities (`div` and `mod` at `infixl 7`, `elem` at `infix 4`) whichever option is chosen.
 2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones; `|>` is excluded, as decided above.
-3. **Haskell's `(subtract 1)`.** It still works as a call. Confirm that it is not reserved.
 
 ## Spec changes once settled
 
