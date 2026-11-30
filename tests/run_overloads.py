@@ -106,6 +106,12 @@ CASES = [
             "fn m(d Dog) String = d.say()\nfn m(c Cat) String = c.say()\n"
             "fn n(v any Voice) String = m(v)\nprintln(n(Dog(\"x\")))\n",
      None, ["can reach (Fish), which has no method"]),
+    ("any I with a generic interface picks by its arguments",
+     'interface Get[T]\n  fn get() T\n\ntuple A\n  v Int\n\ntuple B\n  s String\n\nimpl Get[Int] for A\n  fn get() Int\n    v\n\n'
+     'impl Get[String] for B\n  fn get() String\n    s\n\n'
+     'fn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\n'
+     'println(show(A(3)))\nprintln(show(B("hi")))\n',
+     "int 3\ntext hi\n", None),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),

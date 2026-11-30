@@ -382,6 +382,7 @@ class Checker(RefineMixin):
         self.sigs = None
         self.tp_vars = {}          # Var of a parameter typed exactly `T` -> its TParam, inside a generic function
         self.impls = {}            # type name -> {interface names}
+        self.impl_keys = {}        # type name -> {interface as written with its arguments, `Get[Int]`}
         self.consumes = {}         # function name -> parameter positions it takes ownership of
         self.method_consumes = set()
         self.methods = {}
@@ -985,11 +986,20 @@ class Checker(RefineMixin):
     def is_union_t(self, t):
         return t.__class__ is tuple and len(t) > 1 and t[0] == "unionv"
 
+    def any_keys(self, t):
+        """The interfaces of an `any A[X] + B` type as written, with their arguments (`Get[Int]`), or None."""
+        names = self.any_names(t)
+        if names is None:
+            return None
+        return tuple(type_key(x) for x in [t.iface] + list(t.also or []))
+
     def any_members(self, t):
         """The program's types that implement every interface of an `any A + B` type, sorted; None when t is not such a type."""
         if not (t.__class__ is tuple and len(t) > 1 and t[0] == "any" and t[1]):
             return None
-        return sorted(tn for tn, ifs in self.impls.items() if all(nm in ifs for nm in t[1]))
+        keys = t[3] if len(t) > 3 else t[1]
+        types = set(self.impls) | set(self.impl_keys)
+        return sorted(tn for tn in types if self.implements_all(tn, keys))
 
     def arg_members(self, t):
         """The types an argument of this type can hold, one per method it can reach: a union's members, an `any I`'s implementing
@@ -999,9 +1009,12 @@ class Checker(RefineMixin):
         return self.any_members(t)
 
     def implements_all(self, t, names):
-        """Whether the concrete type t (a name, or ("named", name)) implements every interface in names."""
+        """Whether the concrete type t (a name, or ("named", name)) implements every interface in names, each written with its
+        arguments where it has them (`Get[Int]`)."""
         nm = t[1] if t.__class__ is tuple else t
-        return isinstance(nm, str) and all(i in self.impls.get(nm, ()) for i in names)
+        if not isinstance(nm, str):
+            return False
+        return all(i in self.impls.get(nm, ()) or i in self.impl_keys.get(nm, ()) for i in names)
 
     def has_union(self, ats):
         return any(self.arg_members(t) is not None for t, _c in ats)
@@ -1061,18 +1074,18 @@ class Checker(RefineMixin):
             return pt.__class__ is tuple and len(pt) > 1 and pt[0] == "fn" and (e.arity == -1 or len(pt[1]) == e.arity)
         if e.t is None:
             return True
-        names = self.any_names(p.type) if p.type.__class__ is TAny else None
-        if names is not None:
-            return self.implements_all(e.t, names)          # an `any I` parameter takes every type that implements I
+        keys = self.any_keys(p.type) if p.type.__class__ is TAny else None
+        if keys is not None:
+            return self.implements_all(e.t, keys)           # an `any I` parameter takes every type that implements I
         return self.param_fits(p.type, e.t)
 
     def most_specific(self, fits):
         def pos_narrower(x, y):
             if tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)):
                 return True
-            names = self.any_names(y.type) if y.type.__class__ is TAny else None
-            if names is not None and x.type.__class__ is not TAny:
-                return self.implements_all(type_key(x.type), names)     # a concrete type is narrower than an `any I` it implements
+            keys = self.any_keys(y.type) if y.type.__class__ is TAny else None
+            if keys is not None and x.type.__class__ is not TAny:
+                return self.implements_all(type_key(x.type), keys)      # a concrete type is narrower than an `any I` it implements
             if x.type.__class__ is TAny and y.type.__class__ is not TAny:
                 return False                                            # and an `any I` is never narrower than a concrete type
             return tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
@@ -1096,7 +1109,7 @@ class Checker(RefineMixin):
         if self.is_union_t(t):
             return t[1]
         if t.__class__ is tuple and len(t) > 1 and t[0] == "any" and t[1]:
-            return "any " + " + ".join(t[1])
+            return "any " + " + ".join(t[3] if len(t) > 3 else t[1])
         return tshow(t) if t is not None else "?"
 
     def shown_entry(self, e):
@@ -1230,6 +1243,8 @@ class Checker(RefineMixin):
                                           "so delete this one")
                     seen.add(key)
                 self.impls.setdefault(tname, set()).add(iname)
+                if st.iface.__class__ is TName:
+                    self.impl_keys.setdefault(tname, set()).add(type_key(st.iface))
             elif tname:
                 g0 = st.target.groups[0][0] if st.target.__class__ is TName and st.target.groups and st.target.groups[0] else None
                 if g0.__class__ is TName and g0.path and (g0.path[-1] in self.enums or g0.path[-1] in self.tuples):
@@ -4821,7 +4836,7 @@ class Checker(RefineMixin):
         if src is not None:
             at = src
         elif n.ann.__class__ is TAny and self.any_names(n.ann):
-            at = ("any", self.any_names(n.ann), f"{name}@{n.line}")
+            at = ("any", self.any_names(n.ann), f"{name}@{n.line}", self.any_keys(n.ann))
         else:
             self.any_params.pop(name, None)             # a new binding of the name that is not an `any`
             return
@@ -9470,7 +9485,7 @@ class Checker(RefineMixin):
                 if p.name == "self" and p.type is None and getattr(self, "impl_gadt", None) is not None:
                     pty = self.ty_of_type(self.impl_gadt)          # `self` of a method in `impl[T] Value[T]`: a `Value[T]` that `when self` can refine
                 if p.type.__class__ is TAny and self.any_names(p.type) and not p.variadic:
-                    self.any_params[p.name] = ("any", self.any_names(p.type), f"{p.name}@{n.line}")
+                    self.any_params[p.name] = ("any", self.any_names(p.type), f"{p.name}@{n.line}", self.any_keys(p.type))
                 elif pty.__class__ is tuple and pty[0] in ("named", "app"):
                     self.any_params[p.name] = pty
                 if p.variadic:
