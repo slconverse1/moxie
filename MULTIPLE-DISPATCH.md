@@ -91,7 +91,7 @@ Conclusion for the design: the tag is acceptable for unions of larger values, an
 - Place the tag inside the largest member's padding where the layout allows it. This is a layout optimization, not a change to dispatch.
 - Keep dispatch on small scalars static (types known at compile time) and reserve tags for unions that already carry payloads.
 
-## Proposal (status key as in RELAX.md)
+## Proposal (status key as in RELAX.md; approved 2026-11-29)
 
 - **A. Multiple dispatch on closed unions and types.** Method declarations for one name, dispatched on every typed parameter, with the specificity rule above, and compile-time errors for a missing or ambiguous method. No syntax beyond overloading a name by parameter types; the grammar change is to be checked against `grammar.ebnf`.
 - **B. An `any I` parameter takes part in dispatch (A).** The spec already fixes the set of types behind an `any I` at link time (Spec, interface values), so an `any I` parameter is the union of the types in the program that implement `I`. A method with `any I` in a position is a method for each of those types, and the compiler checks every combination that a call can reach. Specificity works as in rule 3: a method for a concrete type beats one for `any I`, and two `any I` methods for the same pair are ambiguous. Nothing new is needed at run time beyond the tag the `any` value already carries.
@@ -171,4 +171,13 @@ Deferred: the padding optimization, to be proposed separately if the pool budget
 
 ## Recommendation
 
-Settled: the layout case for unions, the grammar check (question 5), the error messages (question 6), and the tag-cost decision. Proposal A (dispatch on closed unions and types, with the specificity rule), B (an `any I` parameter as the union of its implementing types), and C (no run-time creation of types or methods) are ready for your approval. Nothing is built, and no spec text has changed.
+Approved 2026-11-29: proposals A, B and C, with the decisions above (declaration order, argument dispatch, specificity, the error messages, and the tag cost). Nothing is built yet, and the spec describes only what moxie does now, so no spec text changes until the checker does what the spec would say.
+
+Implementation, in stages, each with its own tests:
+
+1. **Static dispatch on concrete types.** Several `fn` declarations with one name and typed parameters; the checker selects by the static types of all arguments; ambiguity and no-method errors with the messages above. Multi-definition groups keep their rules, and the checker tells the two forms apart as question 5 describes.
+2. **Unions.** Calls with union arguments check every reachable combination, and the no-method error for a union reports the first missing combination.
+3. **`any I` parameters (proposal B).** An `any I` position stands for the implementing types, and the call dispatches on the tag the value already carries.
+4. **The spec.** Once stages 1 to 3 pass, the spec section is written from what the checker does, and the reference, the Mixer's Guide and the intros are updated to match.
+
+The compiler and interpreter both need stages 1 to 3, and the tests go in `tests/`, following `run_unionuse.py`.
