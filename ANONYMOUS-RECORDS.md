@@ -28,7 +28,7 @@ tuple Address(street String, city String, state String, zip String)
 
 fn get_label(a Address) List[String] = [a.street, a.zip + " " + a.city, a.state]
 
-hq = {| street: "123 AI Street", city: "Tech City", state: "CA", zip: "12345" |}
+hq = (street: "123 AI Street", city: "Tech City", state: "CA", zip: "12345")
 get_label(hq)              // converts: hq is an anonymous tuple with exactly Address's fields
 ```
 
@@ -36,7 +36,7 @@ get_label(hq)              // converts: hq is an anonymous tuple with exactly Ad
 
 ### 2. A binding stays anonymous
 
-`hq = {| ... |}` has the anonymous tuple type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
+`hq = (...)` has the anonymous tuple type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
 
 ### 3. `when` can test an anonymous value against a declared tuple
 
@@ -70,7 +70,7 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Decided
 
-- **Anonymous tuple syntax.** An anonymous tuple written `{| name: String, age: Int |}`, as in F#, so it can be told apart from a regular tuple `(name String, age Int)` at the type and at the literal. The literal is `{| name: "Alice", age: 30 |}`. Parser check (2026-11-30): `{` is used in one place today, the multi-key entry `{alice, bob} -> (31, 26)` inside `Dict(...)` (`parse_multi_entry` in `moxie/pexpr.py`). It starts with a key, never with `|`, so `{|` is free. `|}` needs care: `|` is already a binary operator and an alternative in patterns, so the parser must end an anonymous tuple at `|` followed by `}`. An empty anonymous tuple, `{||}`, lexes as `{`, `|`, `|`, `}`, so it needs its own rule or should be left out.
+- **Anonymous tuple type syntax.** The bracket form `{| name String, age Int |}` names an anonymous tuple type. Values are written in parentheses, `(name: "Alice", age: 30)`, and `{| |}` is not used in values. The bracket pair is a lexer token pair; the parser check is recorded below.
 - **`any Shape`.** A shape can be used as `any Shape`, with the implementing types found at link time, as for `any I`.
 
 ## Open questions
