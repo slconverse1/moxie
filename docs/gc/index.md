@@ -1896,18 +1896,7 @@ It earns its place wherever an operation depends on more than one value's type: 
 <details markdown="1">
 <summary>Details</summary>
 
-Moxie already has a way to write one function as several clauses, which is easy to confuse with this. A multi-definition function is written as adjacent clauses, and its clauses are tried in order on the same arguments, by value patterns:
-
-```
-fn fact(0) Int = 1
-fn fact(n Int) Int = n * fact(n - 1)
-```
-
-Multiple dispatch is a different mechanism: several functions with one name, each with typed parameters, and the choice is made by the types of the arguments:
-
-- **How a call chooses.** A multi-definition function tries its clauses in order, and the first whose pattern matches runs. A dispatched call picks one function by the types of all its arguments, and no argument is tried against a value.
-- **Where the definitions go.** The clauses of a multi-definition function must sit next to each other. The functions of a dispatched name may sit anywhere at the top level.
-- **What the checker reports.** A clause whose pattern always matches, such as `n Int`, makes the clauses after it unreachable, and the checker says so. A call that no function fits, or that two functions fit equally well, is a compile error that names the candidates.
+A multi-definition function, such as `fn fact(0) Int = 1` followed by `fn fact(n Int) Int = n * fact(n - 1)`, is one function written as adjacent clauses, tried in order on the value patterns. Multiple dispatch is different: several functions share a name, the choice is made by the types of all the arguments, and they may be written anywhere at the top level.
 
 ```
 tuple Ball(x Int)
@@ -1922,7 +1911,7 @@ println(collide(Ball(1), Wall(2)))
 
 Prints `true` and then `false`.
 
-A union or `any Interface` argument is checked against every type it can hold, so a missing combination is an error at the call, not a surprise at run time. A parameter of type `any Interface` takes any type that implements the interface, and a method for a concrete type beats one for `any Interface` when both fit. No function is added at run time, so the table of functions is complete when the program compiles. The only run-time work is the type tag that a union or `any Interface` value already carries.
+Nothing is added at run time, so every method is known when the program compiles, and a call with no method that fits is an error at that call.
 
 </details>
 
