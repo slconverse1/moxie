@@ -2264,6 +2264,8 @@ The output is `Array(1, 3, 5, 7, 9)`. Foreign code is outside moxie's guarantees
 
 A channel end, a timer, a future, a file, a socket, a child process, a terminal, or a handle from a C library is a resource: a value with an identity, not just a number or a piece of text. You can't copy a file the way you copy an `Int`, so moxie doesn't try. A resource has exactly one owner at a time, it moves rather than copies, and a tuple that holds one is a resource too. Where a language with a collector would tidy up later, moxie closes things at a place you can see, and the compiler checks it. There's no borrow checker to feed with lifetimes and no `&` to write. There is one rule, with two cases.
 
+Rust has the same idea: a value has one owner, and a move ends the old name. It enforces that with lifetimes and a borrow checker. Moxie keeps the owner-and-move half and drops the rest, because a borrow is just a call, so there are no references to track. That is simpler, but moxie also assumes one thread of work at a time: its fibers take turns, so there is no parallel processing, where Rust runs threads in parallel. That is a real disadvantage of moxie's design.
+
 <details markdown="1">
 <summary>Details</summary>
 
@@ -2558,8 +2560,6 @@ In most languages, that line allocates iterators or intermediate collections and
 - **No Garbage Collection (GC).** That means no pauses, and none of the memory overhead of tracing.
 
 The price is code size (each specialization is its own copy) and a few limits, which the next section lays out.
-
-Rust is GC-free too, and it's the closest comparison. Rust frees a value when its owner goes out of scope, and its borrow checker proves that no reference outlives what it points to, so values can live on the heap and grow. Moxie uses the same idea for moves (a value has one owner, and a moved name is gone), but its memory is simpler: fixed sizes, stacks released in bulk, and fixed capacities for lists, Dicts, and channels. That is easy to reason about and cheap at run time, but it means views and streams can't be returned, and a collection can't grow past its declared size. Moxie also assumes one thread of work at a time: its fibers take turns, so there is no parallel processing, where Rust runs threads in parallel. That is a real disadvantage of moxie's design.
 
 </details>
 
