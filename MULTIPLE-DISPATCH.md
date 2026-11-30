@@ -100,9 +100,13 @@ Conclusion for the design: the tag is acceptable for unions of larger values, an
 ## Open questions
 
 2. **Interaction with `any I`: settled as proposal B.** One benefit: a `Self`-parameter member such as `==` or `combine(other Self)` cannot be called through `any` today. As a dispatched method on the pair of types, it can be checked for every pair, and a missing pair is a compile error rather than an abort.
-5. **Syntax.** Overloading one name by parameter types may conflict with other uses of names. It needs a check against the current grammar (`grammar.ebnf`).
+5. **Syntax: checked against `docs/grammar.ebnf` (2026-11-29).** No new productions are needed. `fndecl` already accepts several declarations with one name, typed parameters, operator names, and `forward`, in the top level and in an `impl`. What changes is the checker's rules, not the grammar:
+   - **Pattern parameters.** `param` also accepts a literal (`fn f(0)`), which is a value match, not a type. A dispatch group must either reject literal and untyped parameters, or the group must be declared as multi-definition. The two forms may not mix under one name.
+   - **Adjacency.** Multi-definition clauses must be adjacent and share one signature. Dispatch methods need neither, so the checker must tell the two apart by their parameter types.
+   - **Guards.** An `if` guard on a method is a run-time condition, so a guarded method does not count toward coverage, as with clauses today.
+   - **Receivers.** The receiver form `fn (ref ident) name` takes one name and no type. A method that dispatches on its receiver type and on other arguments needs the receiver's type from the `impl`, or it must be written with an ordinary typed first parameter.
 6. **Error messages.** A missing or ambiguous method has to name the call, the argument types, and the candidate methods. This is the part users will see most.
 
 ## Recommendation
 
-Settled and measured as above. Done: a `layout.py` case for unions. Next: the grammar check for question 5, the error-message design for question 6, and a decision on the small-union tag cost. Then the proposal goes to review.
+Settled and measured as above. Done: a `layout.py` case for unions, and the grammar check (question 5). Next: the error-message design for question 6, and a decision on the small-union tag cost. Then the proposal goes to review.
