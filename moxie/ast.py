@@ -118,7 +118,7 @@ def _defs():
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
-        "IfaceDecl": "name tparams members embeds vis",
+        "IfaceDecl": "name tparams members embeds vis shape",   # shape: True for a structural `shape` (see Checker.derive_shapes)
         "ImplDecl": "iface target tparams members bodyless proxy",
         "AliasDecl": "kind name tparams type vis where wtext",
         "UnitDecl": "name text vis",

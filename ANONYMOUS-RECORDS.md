@@ -73,10 +73,21 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 - **Anonymous tuple types use parentheses.** `(name String, age Int)` is the anonymous tuple type and `(name: "Alice", age: 30)` a value of it. No bracket syntax is added: a declared tuple is named by `tuple`, so the declaration already says which kind it is, and a second spelling would add nothing (checked 2026-11-30 against `tuple Dog` / `type Pet = (name String)`).
 - **`any Shape`.** A shape can be used as `any Shape`, with the implementing types found at link time, as for `any I`.
 
+## Status (2026-11-30)
+
+- **Shapes are implemented.** `shape Name` with indented method signatures (`parse_shape_decl` in `moxie/parser.py`). After the program's methods are known, `Checker.derive_shapes` (in `moxie/check.py`) gives each tuple or enum that has every named method the shape's `impl`-equivalent: the same check is used for bounds and `any`. The derived list is stored on the declaration (`IfaceDecl.shape`), and `ev_IfaceDecl` (in `moxie/decls.py`) registers it at run time, so the run agrees with the checker. Tests: `tests/run_shapes.py` (8 cases).
+- **Implicit tuple conversion works** for a parameter or a declared result: `walk((name: "Rex"))` passes to a `Dog` parameter, and an alias `Pet` accepts a `Dog`.
+- **Two declared tuples never convert** (`Cat` where `Dog` is wanted is a compile error).
+- **Deviation:** an annotated binding of a shape type is accepted, `d Drawable = Card("ace")`. Decision 1 said conversion happens only at parameters and declared results. A plain interface binding is accepted in the same way (open question 3).
+- **Gap, not new:** a bare interface parameter, `fn show(d Drawable)`, is checked only at run time, so a non-member is an abort, not a compile error. Plain interfaces have the same gap. The bounded form `fn show[T Drawable](d T)` is checked at compile time. Fixing the sugar would make `d Drawable` an anonymous bounded parameter at compile time (open question 4).
+- **Not in v1:** shapes with type parameters, shapes that embed another interface, and built-in scalar types (`Int`, `String`) as implementers (only program tuples and enums are checked).
+
 ## Open questions
 
-1. **Shape and interface together.** Can one type satisfy a shape and an interface with different method sets? Decision 4 says an explicit `impl` wins. This should be checked against an actual example before the spec is written.
-2. **Tuple conversion and `when` on unions.** A union member that is an anonymous tuple needs the rule in decision 1 to apply inside a union arm. This should be checked in the union section.
+1. **Shape and interface together.** A type can satisfy a shape and an explicit interface with different method sets. Should an explicit `impl` for an interface suppress the shape for that same interface, or do both apply? An explicit `impl` is never overridden by a shape match, as decision 4 says, so the explicit one is used.
+2. **Conversion and `when` on unions.** Whether the conversion in decision 1 applies to a union member that is an anonymous tuple, inside a union arm. Not yet tested.
+3. **Bindings.** Keep accepting `d Drawable = x`, or restrict shape-typed bindings to parameters and results, as decision 1 says. My recommendation is to match plain interfaces, which accept bindings.
+4. **The bare-interface parameter sugar.** Compile-time check, or keep it as a run-time check as it is now.
 
 ## Not in this design
 
@@ -86,7 +97,7 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Next steps
 
-- Settle open questions 1 and 2.
-- Add a spec section after the declared tuples section, and a matching section in `docs/gc/spec.md`.
-- Add tests to a new `tests/run_anonymous.py`: implicit tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, a missing-field error, and a shape check.
+- Settle open questions 1 to 4.
+- Spec: the shape paragraph is in the interfaces section of `docs/spec.md` and `docs/gc/spec.md`. The anonymous tuple and conversion rules still need a spec entry in the declared tuples section.
+- Tests: `tests/run_shapes.py` covers shapes. Still to write: implicit tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, and a missing-field error (`tests/run_anonymous.py`).
 - Write a Mixer's Guide lesson once the behavior is in.

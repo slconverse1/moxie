@@ -615,6 +615,7 @@ class Checker(RefineMixin):
         self.fill_impl_sigs(prog.stmts)
         self.check_ambiguous_cases(prog)
         self.find_consumers(prog)
+        self.derive_shapes(prog.stmts)          # after find_consumers, which fills self.methods
         top = Sc()
         self.top = top                    # the top scope, which the REPL reads to show the type of a binding
         self.prog_stmts = prog.stmts
@@ -838,6 +839,46 @@ class Checker(RefineMixin):
                     if ps and ps[0].name == "self" and (ps[0].type is None or generic_target) and (self.is_res_type(st.target) or generic_target) and keeps(m, "self"):
                         self.method_consumes.add((tn, m.name))
         self.add_pkg_methods()
+    def derive_shapes(self, stmts):
+        """A `shape` is structural: each tuple or enum that has every method the shape names implements it, as if it had an `impl`.
+        The check runs once, here, from the methods the program declares, so the rest of the checker sees an ordinary implementation
+        (bounds, `any` values and overload specificity all work unchanged)."""
+        for st in stmts:
+            if st.__class__ is not IfaceDecl or not st.shape:
+                continue
+            if st.tparams:
+                self.err(st.line, f"`shape {st.name}` can't take type parameters yet")
+                continue
+            reqs = [m for m in st.members or [] if m.__class__ is FnDecl]
+            if not reqs:
+                self.err(st.line, f"`shape {st.name}` names no method, so every type would satisfy it: give it at least one method")
+                continue
+            found = []
+            for tn in list(self.tuples) + list(self.enums):
+                decl = self.tuples.get(tn) or self.enums.get(tn)
+                if getattr(decl, "tparams", None):
+                    continue
+                if all(self.has_shape_method(tn, m) for m in reqs):
+                    self.impls.setdefault(tn, set()).add(st.name)
+                    self.impl_keys.setdefault(tn, set()).add(st.name)
+                    found.append(tn)
+            st.shape = found              # the run needs the same list (decls.ev_IfaceDecl), so the impls it registers match
+
+    def has_shape_method(self, tn, req):
+        """Whether type `tn` has the method `req` names, with the same parameter and result types (`Self` means `tn`)."""
+        impl = self.methods.get((tn, req.name))
+        if impl is None or len(impl.params or []) != len(req.params or []):
+            return False
+
+        def norm(t):
+            return "()" if t is None else re.sub(r"\bSelf\b", tn, type_key(t))
+        for p, q in zip(impl.params or [], req.params or []):
+            if (p.name == "self") != (q.name == "self"):
+                return False
+            if p.name != "self" and norm(p.type) != norm(q.type):
+                return False
+        return norm(impl.ret) == norm(req.ret)
+
     def add_pkg_methods(self):
         for k, m in self.pkg_methods.items():
             self.methods.setdefault(k, m)

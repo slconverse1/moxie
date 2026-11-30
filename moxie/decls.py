@@ -305,6 +305,9 @@ class DeclsMixin:
     # ------------------------------------------------------------ interfaces and impls
     def ev_IfaceDecl(self, n, env):
         self.ifaces[n.name] = n
+        if isinstance(n.shape, list):             # a shape: the types the checker found to have its methods
+            for tname in n.shape:
+                self.iface_impls.setdefault(tname, set()).add(n.name)
         return Done(UNIT)
 
     def ev_ImplDecl(self, n, env):

@@ -7,7 +7,7 @@ from . import units as units_mod
 
 EFFMODS = ("union", "opaque", "pure", "tailrec", "prints", "parks", "impure", "unsafe", "dynamic", "pattern")        # soft: only modifiers when a declaration follows
 MODS = {"opaque", "union", "unsafe", "dynamic", "export", "internal", "inline", "forward", "fiber", "static", "pure", "tailrec", "prints", "parks", "impure", "pattern"}
-DECL_START = {"fn", "tuple", "enum", "interface", "impl"}
+DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
 
 
 class StmtList(list):
@@ -187,7 +187,7 @@ class Parser(ExprParser):
     # Expanded bare calls (prototype): a statement that is a plain name followed by an indented block is a call whose
     # arguments are the indented lines, and each of those may itself be a bare call with its own indented arguments.
     BARE_BLOCKED = HARD | {"type", "test", "pattern", "property", "mutable", "seq", "union", "opaque", "lazy", "arm",
-                           "with", "where", "let", "tuple", "enum", "interface", "impl", "forward",
+                           "with", "where", "let", "tuple", "enum", "interface", "impl", "shape", "forward",
                            "scope", "wait", "eval", "init", "daemon", "select", "do"}
 
     def bare_head_len(self):
@@ -770,6 +770,10 @@ class Parser(ExprParser):
             name = self.expect_ident(f"a {t.val} name").val
             ntp = len(self.parse_tparams_v2()) if self.at_op("[") else 0
             return FwdType(t.val, name, ntp, line)
+        if t.val == "shape" and self.peek(i + 1).kind == "NAME" and (self.peek(i + 2).kind == "NL" or self.at_op("[", i + 2)):
+            for _ in range(i):
+                self.next()
+            return self.parse_shape_decl(mods)
         if t.val in ("tuple", "enum", "interface", "impl"):
             if t.val == "impl" and False:
                 return None
@@ -1279,6 +1283,26 @@ class Parser(ExprParser):
             if m in ("export", "internal"):
                 vis = m
         return IfaceDecl(name, tparams, members, embeds, vis, line=line)
+
+    def parse_shape_decl(self, mods):
+        """`shape Drawable` with indented method signatures: an interface that a type satisfies by having the methods, with no `impl`."""
+        line = self.next().line
+        name = self.expect_ident("a shape name").val
+        tparams = []
+        if self.at_op("["):
+            tparams = self.parse_tparams_v2()
+        self.no_block_colon()
+        members, embeds = self.parse_members(iface=True)
+        if embeds:
+            self.err(f"`shape {name}` lists method signatures only, so it can't embed another interface: list the methods here")
+        for m in members:
+            if m.__class__ is not FnDecl or m.body is not None:
+                self.err(f"`shape {name}` lists method signatures with no body: a type satisfies the shape by having the methods")
+        vis = None
+        for m in mods:
+            if m in ("export", "internal"):
+                vis = m
+        return IfaceDecl(name, tparams, members, embeds, vis, True, line=line)
 
     def parse_impl_decl(self, mods):
         line = self.next().line
