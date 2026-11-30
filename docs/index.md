@@ -711,7 +711,7 @@ limit = 8
 memory = "64KiB"
 ```
 
-The manifest is also where a program's permissions live (superpower 23): a `[permissions]` table lists what it may read, write, connect to, and load.
+The manifest is also where a program's permissions live (superpower 24): a `[permissions]` table lists what it may read, write, connect to, and load.
 
 The values here are only examples. The `limit` is a default for each fiber function, not a total for the program. A fiber function that declares its own limit (`fiber[3] fn`) uses that number instead, which means at most three copies of it alive at a time. With a `limit` of 8, one unannotated fiber function and one `fiber[3]` function, a program can have at most 1 + 8 + 3 = 12 fibers (the entry fiber plus the sum of the limits). The limit says how many copies of a function can be alive, not how many fibers that function starts. A size like `"64KiB"` is 1024-based while `"64KB"` is 1000-based. The Manifest also names the database schema that SQL is checked against, but that's a story for another day.
 
@@ -721,7 +721,7 @@ The values here are only examples. The `limit` is a default for each fiber funct
 
 Moxie is a general language, but five kinds of applications come with the language itself, so you start with a toolbox instead of a shopping list.
 
-**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces and impls](#18-interfaces-and-impls-aka-typeclasses) and [Functional programming](#19-functional-programming), and the [FP Overview](fp.html).
+**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces and impls](#18-interfaces-and-impls-aka-typeclasses) and [Functional programming](#20-functional-programming), and the [FP Overview](fp.html).
 
 **[SQL databases](learn/35-sql.html).**
 
@@ -1773,7 +1773,7 @@ A few things are going on here:
 
   Output: `7 hi! yo!!`. Other languages handle this with a family of types or overloads (Scala's function types come as `Function1` through `Function22`, with a catch-all for longer lists, and Scala 3 dropped the old 22-argument limit), or with a feature like C++'s variadic templates. In moxie it falls out of tuple and parameter-list unification. The limit is that a wrapper can pass an argument list along but can't add or remove an argument, because moxie has no way to take a tuple type apart.
 - **Even type constructors can be parameters.** A parameter written `F[_]` stands for something like `Box` or `List`, so one function works for any of them without being written twice. These are what Haskell and Scala call [higher-kinded types](fp.html#higher-kinded-types); see the next section.
-- **No cost at run time.** The compiler builds one specialized copy of the function for each set of types it's actually used with. There's no boxing, no run-time type information on ordinary values (see superpower 28), and no call through a table. The price is code size, and that's the trade moxie makes on purpose, in keeping with FCFX.
+- **No cost at run time.** The compiler builds one specialized copy of the function for each set of types it's actually used with. There's no boxing, no run-time type information on ordinary values (see superpower 29), and no call through a table. The price is code size, and that's the trade moxie makes on purpose, in keeping with FCFX.
 
 **Higher-kinded types.** `List[Int]` is a type. `List` by itself is a *type constructor*: give it a type and it makes a type. Most languages let you write a function over any type. Moxie also lets you write one over any type constructor, by writing the constructor as a parameter, `F[_]`.
 
@@ -1870,7 +1870,48 @@ If you're a Haskell person: class is `interface`, instance is `impl`, superclass
 
 </details>
 
-## 19. Functional programming
+## 19. Multiple dispatch
+
+A name can have several functions, one for each combination of parameter types. When you call it, the language picks the function from the types of all the arguments, not just the first one. So `collide` for two balls and `collide` for a ball and a wall can sit side by side, and you don't need to write your own function that checks both argument types and branches.
+
+It earns its place wherever an operation depends on more than one value's type: a collision between two shapes, a vector times a matrix, a price times a rate. Each new type adds its own functions without touching existing code. A call that no function fits is a compile error that lists the candidates, so the compile-time type checking moxie is known for still applies.
+
+<details markdown="1">
+<summary>Details</summary>
+
+Moxie already has a way to write one function as several clauses, which is easy to confuse with this. A multi-definition function is written as adjacent clauses, and its clauses are tried in order on the same arguments, by value patterns:
+
+```
+fn fact(0) Int = 1
+fn fact(n Int) Int = n * fact(n - 1)
+```
+
+Multiple dispatch is a different mechanism: several functions with one name, each with typed parameters, and the choice is made by the types of the arguments:
+
+- **How a call chooses.** A multi-definition function tries its clauses in order, and the first whose pattern matches runs. A dispatched call picks one function by the types of all its arguments, and no argument is tried against a value.
+- **Where the definitions go.** The clauses of a multi-definition function must sit next to each other. The functions of a dispatched name may sit anywhere at the top level.
+- **What the checker reports.** A clause whose pattern always matches, such as `n Int`, makes the clauses after it unreachable, and the checker says so. A call that no function fits, or that two functions fit equally well, is a compile error that names the candidates.
+
+```
+tuple Ball(x Int)
+tuple Wall(x Int)
+
+fn collide(a Ball, b Ball) Bool = a.x == b.x
+fn collide(a Ball, w Wall) Bool = a.x == w.x
+
+println(collide(Ball(1), Ball(1)))
+println(collide(Ball(1), Wall(2)))
+```
+
+Prints `true` and then `false`.
+
+A union or `any Interface` argument is checked against every type it can hold, so a missing combination is an error at the call, not a surprise at run time. A parameter of type `any Interface` takes any type that implements the interface, and a method for a concrete type beats one for `any Interface` when both fit. No function is added at run time, so the table of functions is complete when the program compiles. The only run-time work is the type tag that a union or `any Interface` value already carries.
+
+</details>
+
+---
+
+## 20. Functional programming
 
 You already know the toolbox. Here's how it looks in moxie.
 
@@ -1942,7 +1983,7 @@ That works for `Box.Full(21)` and `Ok(21)` alike.
 - There's no IO monad. Effects are inferred, and `pure fn` lets you ask the compiler to enforce purity.
 - A capturing [closure](fp.html#closure) can live in a Dict, a tuple field, or a channel only with others that capture the same kinds of values, because with no heap its size must be known; the type says so with `with`, as in `(Int) -> Int with (Int)`. Plain functions can be stored (a lambda that uses only constants, names bound once to a value known at compile time, counts as plain), and closures can be passed and returned.
 - A [State monad](fp.html#state-monad) can be defined, but only as a local value, with no loops or recursion over runtime-length data. `ref` threading is the recommended way to carry state.
-- Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in superpower 27.
+- Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in superpower 28.
 - Evaluation is eager, apart from `lazy` parameters and streams, and nothing is memoized for you.
 - The compiler doesn't check the monad laws.
 
@@ -1975,7 +2016,7 @@ The first two are the price of having no heap: a closure's size depends on what 
 
 </details>
 
-## 20. Local mutation, without leaks
+## 21. Local mutation, without leaks
 
 [Immutability](fp.html#immutability) is the rule, and it has one deliberate exception: inside a `mutable` block you can write to your own variables in place, and nothing outside can ever tell. You get the speed and the plain loops of imperative code, and the function around the block stays pure.
 
@@ -2019,7 +2060,7 @@ Why it's a superpower:
 
 </details>
 
-## 21. Fibers, channels, and daemons
+## 22. Fibers, channels, and daemons
 
 A fiber is started for the entry file and with `go`. Here's a complete go routine.
 
@@ -2137,7 +2178,7 @@ Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibe
 
 </details>
 
-## 22. Goroutines
+## 23. Goroutines
 
 In most FP languages, starting concurrent work takes machinery. In Haskell you reach for `forkIO` and an `MVar` (or a library like `async`), and it all lives in `IO`. In Scala, cats-effect and ZIO give you fibers, but as values you build inside an effect type and run later. Clojure brings `core.async` and its `go` blocks, and Kotlin and Rust bring `suspend` and `async`/`await`, with scopes or executors to set up first. Moxie uses its own version of Go's goroutines.
 
@@ -2201,7 +2242,7 @@ Here's what you don't need: no `async`/`await` keywords, no IO monad to thread t
 
 </details>
 
-## 23. The outside world
+## 24. The outside world
 
 Moxie programs read, write, and call C, and every one of those goes through a value you can see.
 
@@ -2259,7 +2300,7 @@ The output is `Array(1, 3, 5, 7, 9)`. Foreign code is outside moxie's guarantees
 
 </details>
 
-## 24. Resources have one owner
+## 25. Resources have one owner
 
 A channel end, a timer, a future, a file, a socket, a child process, a terminal, or a handle from a C library is a resource: a value with an identity, not just a number or a piece of text. You can't copy a file the way you copy an `Int`, so moxie doesn't try. A resource has exactly one owner at a time, it moves rather than copies, and a tuple that holds one is a resource too. Where a language with a collector would tidy up later, moxie closes things at a place you can see, and the compiler checks it. There's no borrow checker to feed with lifetimes and no `&` to write. There is one rule, with two cases.
 
@@ -2328,7 +2369,7 @@ None of this costs anything at run time. It's all decided by the compiler, so th
 
 </details>
 
-## 25. Effects you never write
+## 26. Effects you never write
 
 Haskell tracks effects by putting them in the type: an `IO` function can't hide inside a pure one. Koka and Scala's effect libraries do something similar with more machinery. Moxie tracks them too, but you don't write them, and nothing threads through your types. The compiler works out what each function does: it prints, it waits (parks) on a channel or a timer, it uses a resource, or it uses the system (`cwd()`, `hostname()`). A caller inherits what its callees do, all the way up.
 
@@ -2382,13 +2423,13 @@ pure fn peek(a Atom[Int]) Int
 
 The compiler rejects a body that does more than it declared, and it rejects a declaration the body no longer earns, so a stale `prints` can't linger after the print is gone. An interface member can be declared the same way, and then the declaration is an upper bound: an impl may do less, never more, and code that calls through the interface is checked against it. Debugging output (`dbg`, `trace`) is exempt and is removed from release builds, but `println` is real output and counts.
 
-Purity isn't only a label. `swap`, `debug_assert`, contract conditions, and the compile-time evaluation of your own functions (superpower 27) all require a pure function, with or without the word. That's what lets the compiler run your code while it checks your code.
+Purity isn't only a label. `swap`, `debug_assert`, contract conditions, and the compile-time evaluation of your own functions (superpower 28) all require a pure function, with or without the word. That's what lets the compiler run your code while it checks your code.
 
-Effects say what code *does*. Permissions (superpower 23) say what a program is *allowed to reach*. The two meet at the edges: a call that uses the system is an effect, and whether it may touch the file system or the network is a permission the program was given.
+Effects say what code *does*. Permissions (superpower 24) say what a program is *allowed to reach*. The two meet at the edges: a call that uses the system is an effect, and whether it may touch the file system or the network is a permission the program was given.
 
 </details>
 
-## 26. Contracts
+## 27. Contracts
 
 A contract states what a function needs and what it promises, in the code instead of a comment. A `where` after a parameter is a precondition the caller must meet; a `where` after the result type is a postcondition the function guarantees; and `invariant` is a condition every value of a tuple type must satisfy.
 
@@ -2446,7 +2487,7 @@ Eiffel made contracts famous. In moxie they sit beside the types, and the checke
 
 </details>
 
-## 27. Type-level programming
+## 28. Type-level programming
 
 Most programming languages let you write functions on values. Moxie also lets you write compile-time functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s6) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
 
@@ -2515,7 +2556,7 @@ Scala does much of this with implicits and inline code, and C++ with templates. 
 
 </details>
 
-## 28. Run-time metadata only where it matters
+## 29. Run-time metadata only where it matters
 
 Moxie keeps type information at run time only for values whose type is chosen at run time. An enum is a one-byte tag plus its largest case, a union type is a tag plus its largest member, and an `any Interface` value is a tag plus a payload. Everything else, such as an `Int`, a `String`, or a tuple, carries nothing, because the compiler already knows its type. The tag is what lets `when` take a value apart by type, with an action for each.
 
@@ -2536,7 +2577,7 @@ Output: `the number 42` then `the text hi`. `n@Int` binds the value itself, so `
 
 </details>
 
-## 29. FCFX
+## 30. FCFX
 
 This is the superpower the whole language is built around.
 
@@ -2554,7 +2595,7 @@ a = numbers |> map(_ * 2) |> take(3) |> sum()
 In most languages, that line allocates iterators or intermediate collections and calls through function objects. In moxie, it should compile to roughly the loop you'd have written in assembly by hand. The reasons, at the highest level:
 
 - **Streams fuse.** A stream is a source plus an index range, with stages nested around it. The terminal (`sum` here) fuses the whole chain into one flat loop, and one element at a time travels through the entire pipeline with no buffer in between.
-- **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see superpower 28), and no call through a table.
+- **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see superpower 29), and no call through a table.
 - **Nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
 - **No Garbage Collection (GC).** That means no pauses, and none of the memory overhead of tracing.
 
