@@ -1832,7 +1832,7 @@ The limits: a type with two or more arguments can have only one hole (`Result[_,
 
 ## 18. Interfaces (aka typeclasses), shapes, anonymous tuples, and implicit tuple conversion
 
-An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time.
+An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time. A `shape` is structural: any type with the members it names satisfies it, with no `impl`, so it works for code you didn't write and can't change. A record literal with curly brackets, `{| name: "Alice", age: 30 |}`, is an anonymous tuple, and it converts implicitly to a declared tuple with the same fields wherever a parameter or a declared result asks for that tuple, so a function written against `Address` takes a record built from its fields without naming it. Plain `interface`s stay explicit, so two unrelated types with a method of the same name do not match by accident.
 
 <details markdown="1">
 <summary>Details</summary>

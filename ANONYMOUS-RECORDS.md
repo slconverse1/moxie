@@ -1,4 +1,4 @@
-# Anonymous records, implicit conversion, and shapes
+# Anonymous tuples, implicit tuple conversion, and shapes
 
 Written 2026-11-30. Question: should moxie infer a declared type from field names, as F# does for records, and should it support F#-style anonymous records and a structural interface? This note records the decisions reached in discussion and marks what is still open. Nothing here changes the compiler yet.
 
@@ -12,7 +12,7 @@ Written 2026-11-30. Question: should moxie infer a declared type from field name
 
 ## Decisions
 
-### 1. Implicit conversion at parameters and declared results only
+### 1. Implicit tuple conversion at parameters and declared results only
 
 An anonymous tuple converts implicitly to a declared tuple when the expected type is that declared tuple. The expected type comes from a parameter's declared type or a function's declared result type. It does not come from a binding, a field, or a collection element.
 
@@ -36,7 +36,7 @@ get_label(hq)              // converts: hq is an anonymous tuple with exactly Ad
 
 ### 2. A binding stays anonymous
 
-`hq = {| ... |}` has the anonymous record type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
+`hq = {| ... |}` has the anonymous tuple type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
 
 ### 3. `when` can test an anonymous value against a declared tuple
 
@@ -70,13 +70,13 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Decided
 
-- **Anonymous record syntax.** An anonymous record type is written `{| name: String, age: Int |}`, as in F#, so it can be told apart from a regular tuple `(name String, age Int)` at the type and at the literal. The literal is `{| name: "Alice", age: 30 |}`. The `{| |}` bracket pair is already a lexer token pair, so the parser needs a check that it doesn't clash with `{` elsewhere (string holes use `${`).
+- **Anonymous tuple syntax.** An anonymous tuple written `{| name: String, age: Int |}`, as in F#, so it can be told apart from a regular tuple `(name String, age Int)` at the type and at the literal. The literal is `{| name: "Alice", age: 30 |}`. Parser check (2026-11-30): `{` is used in one place today, the multi-key entry `{alice, bob} -> (31, 26)` inside `Dict(...)` (`parse_multi_entry` in `moxie/pexpr.py`). It starts with a key, never with `|`, so `{|` is free. `|}` needs care: `|` is already a binary operator and an alternative in patterns, so the parser must end an anonymous tuple at `|` followed by `}`. An empty anonymous tuple, `{||}`, lexes as `{`, `|`, `|`, `}`, so it needs its own rule or should be left out.
 - **`any Shape`.** A shape can be used as `any Shape`, with the implementing types found at link time, as for `any I`.
 
 ## Open questions
 
 1. **Shape and interface together.** Can one type satisfy a shape and an interface with different method sets? Decision 4 says an explicit `impl` wins. This should be checked against an actual example before the spec is written.
-2. **Conversion and `when` on unions.** A union member that is an anonymous tuple needs the rule in decision 1 to apply inside a union arm. This should be checked in the union section.
+2. **Tuple conversion and `when` on unions.** A union member that is an anonymous tuple needs the rule in decision 1 to apply inside a union arm. This should be checked in the union section.
 
 ## Not in this design
 
@@ -88,5 +88,5 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 - Settle open questions 1 and 2.
 - Add a spec section after the declared tuples section, and a matching section in `docs/gc/spec.md`.
-- Add tests to a new `tests/run_anonymous.py`: implicit conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, a missing-field error, and a shape check.
+- Add tests to a new `tests/run_anonymous.py`: implicit tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, a missing-field error, and a shape check.
 - Write a Mixer's Guide lesson once the behavior is in.
