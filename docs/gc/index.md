@@ -693,7 +693,7 @@ Ok(25)
 
 </details>
 
-## Moxie superpowers
+## Moxie’s superpowers
 
 What follows is a list of moxie's superpowers which, as we see it, run roughly from least to greatest.
 
@@ -2308,7 +2308,7 @@ println("${read(rx).get_or(0)} ${read(rx).get_or(0)}")
 
 </details>
 
-A function that only *uses* a resource, like `put_one`, borrows it for the call, and you keep it. A function that closes it, passes it on, or returns it, like `finish`, *takes it over*, and then the call says so with `move`, and the name is gone afterward. The compiler works out which functions take over, so you never declare it. Forget the word and you hear about it:
+A function that only *uses* a resource, like `put_one`, borrows it for the call, and the caller retains ownership. A function that closes it, passes it on, or returns it, like `finish`, *takes it over*, and then the call says so with `move`, and the name bound to the resource is gone afterward. The compiler works out which functions take over, so you never declare it. Forget the move and you hear about it:
 
 ```
 finish(tx)   // error: `finish` takes ownership of `tx` (it closes it, moves it,
@@ -2323,7 +2323,7 @@ for i in 1..3
                     // moved only on an exiting path
 ```
 
-A move is fine on a path that leaves the loop (a `break`, a `return`, a `?`). The same goes for a fiber: `go worker(tx, i)` always moves `tx` to the new fiber, which closes it when it ends, so doing that inside a loop is an error too ("handed to the new fiber inside a loop"). The way through is `clone`, which makes another handle for the same channel, and it's allowed in a loop only to feed a `go` whose fiber function has a declared limit:
+A move is fine on a path that leaves the loop (a `break`, a `return`, a `?`). The same goes for a fiber: `go worker(tx, i)` always moves `tx` to the new fiber, which closes it when it ends, so doing that inside a loop is an error too. The way through is `clone`, which makes another handle for the same channel, and it's allowed in a loop only to feed a `go` whose fiber function has a declared limit:
 
 ```
 fiber[3] fn worker(out ChanW[Int], n Int) Unit
