@@ -70,7 +70,7 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Decided
 
-- **Anonymous tuple type syntax.** The bracket form `{| name String, age Int |}` names an anonymous tuple type. Values are written in parentheses, `(name: "Alice", age: 30)`, and `{| |}` is not used in values. The bracket pair is a lexer token pair; the parser check is recorded below.
+- **Anonymous tuple types use parentheses.** `(name String, age Int)` is the anonymous tuple type and `(name: "Alice", age: 30)` a value of it. No bracket syntax is added: a declared tuple is named by `tuple`, so the declaration already says which kind it is, and a second spelling would add nothing (checked 2026-11-30 against `tuple Dog` / `type Pet = (name String)`).
 - **`any Shape`.** A shape can be used as `any Shape`, with the implementing types found at link time, as for `any I`.
 
 ## Open questions

@@ -95,7 +95,7 @@ Moxie's elegance rests on an enormous architectural debt owed to the pioneering 
 - **Clojure:** `cond` and lock-free state through Atoms and `swap`.
 - **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
 - **Elixir:** the pin (`^`) operator for [pattern matching](fp.html#pattern-matching).
-- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and units of measure, anonymous records written `{| |}`, and implicit types, where the field names pick the declared type.
+- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and units of measure, anonymous records, and implicit types, where the field names pick the declared type.
 - **Go:** interfaces, goroutines, channels, and `select`, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
 - **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
 - **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
@@ -135,6 +135,35 @@ for color in colors
 Output: `Stop`, `Caution`, `Go`.
 
 Assume this code lives in its own file. Notice the two-space moxie indentation. The indented lines under `when light.status` are a "code block," an independent sequence of code. Here, the block is a sequence of patterns, each with a code block of its own (a single line, in this case).
+
+## The Moxie Runtime
+
+The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. 
+
+<details markdown="1">
+<summary>Details</summary>
+
+**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack and its own scratch memory. The entry file is the first fiber, and a program can start more. Fibers are cheap, because each one is a fixed block of memory set aside at startup, and they share nothing except Atoms and channels. Fibers talk to each other by passing values over channels.
+
+**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. Since each fiber function has a fixed number of slots, `go` waits for a free slot if all of that function's slots are in use. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
+
+**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
+
+**What other languages call them.** If you know one of these, you already know the idea:
+- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, which moxie fibers don't need.
+- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
+- **Haskell:** a green thread, started with `forkIO`.
+- **Kotlin:** a coroutine, started with `launch`.
+- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
+
+Beyond that, the Runtime is small, and it hates surprises:
+
+- **Memory is one fixed block, allocated at startup.** The compiler tallies everything your program can need (atoms, channels, timers, futures, connections, and one stack per possible fiber) and writes that into the program. At startup the Runtime checks that they all fit in memory and *refuses to start* if they don't. After that, creating those things can't fail, and there's no heap to fragment or run out of.
+- **Strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-free.
+- **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
+- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
+
+</details>
 
 ## Two styles to choose from
 
@@ -263,35 +292,6 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 
 </details>
 
-## The Moxie Runtime
-
-The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. 
-
-<details markdown="1">
-<summary>Details</summary>
-
-**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack and its own scratch memory. The entry file is the first fiber, and a program can start more. Fibers are cheap, because each one is a fixed block of memory set aside at startup, and they share nothing except Atoms and channels. Fibers talk to each other by passing values over channels.
-
-**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. Since each fiber function has a fixed number of slots, `go` waits for a free slot if all of that function's slots are in use. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
-
-**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
-
-**What other languages call them.** If you know one of these, you already know the idea:
-- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, which moxie fibers don't need.
-- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
-- **Haskell:** a green thread, started with `forkIO`.
-- **Kotlin:** a coroutine, started with `launch`.
-- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
-
-Beyond that, the Runtime is small, and it hates surprises:
-
-- **Memory is one fixed block, allocated at startup.** The compiler tallies everything your program can need (atoms, channels, timers, futures, connections, and one stack per possible fiber) and writes that into the program. At startup the Runtime checks that they all fit in memory and *refuses to start* if they don't. After that, creating those things can't fail, and there's no heap to fragment or run out of.
-- **Strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-free.
-- **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
-- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
-
-</details>
-
 ## Function declarations and signatures
 
 You'll see a lot of function declarations from here on, so here's how to read one.
@@ -394,6 +394,21 @@ A function has four ways to receive an argument, and moxie supports three of the
 - **By need** is by name with a cache, so the argument is evaluated at most once. Moxie doesn't build this in, since nothing is cached for you. If you want it, read the lazy parameter once, bind the result to a name, and use that name.
 
 </details>
+
+## Nominal and structural typing
+
+Moxie has both, and the declaration says which. A tuple or enum declared with a name is nominal. `Dog` and `Cat` below have the same field, but they are different types, so a `Cat` is refused where a `Dog` is wanted:
+
+```
+tuple Dog(name String)
+tuple Cat(name String)
+
+fn walk(d Dog) String = "walking ${d.name}"
+
+println(walk(Cat("Tom")))    // compile error: expected `Dog`, found `Cat`
+```
+
+A type written in parentheses, `(name String)`, and a type alias such as `type Pet = (name String)` are structural: they match any value with those fields. A `Dog` fits `Pet`, and so does an anonymous tuple such as `(name: "Rex")`. Where a parameter or a declared result asks for a declared tuple, an anonymous tuple with the same fields converts to it implicitly, so `walk((name: "Rex"))` works. Interfaces are nominal too, unless they are declared as a `shape`, which matches any type with the members it names.
 
 ## Err vs Error
 
