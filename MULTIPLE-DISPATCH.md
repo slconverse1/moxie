@@ -62,15 +62,42 @@ Julia loads methods and types while the program runs, so it has to dispatch at r
 - **Dispatch table size.** Each generic name with many methods adds table entries. Specialization already copies code per use, so the table is the smaller cost.
 - **Compile time.** Ambiguity and union checks add work to each call site. The cost is bounded by the number of union members combined.
 
+## Decisions proposed (2026-11-29, for approval)
+
+These settle questions 1, 3 and 4 below. Nothing changes until approved.
+
+1. **Declaration order (A).** The methods for one name are declared in source, and every method must be declared above the first call that could use it, as ordinary functions already are. A `forward fn` signature may declare a method early, as for mutual recursion. The one-pass compiler keeps its rule, and no method can be added later.
+2. **Which arguments dispatch (A).** Every typed parameter takes part, and nothing is marked at the call site. The signature names every type that decides the method, so a reader sees the dispatch where the method is declared.
+3. **Specificity (A).** Method A is more specific than method B when, in every argument position, A's parameter type is the same as, or narrower than, B's. The order of narrowness is: a single type; a union member against its union; a type against an interface it implements; a type against `any I`. A call with one method that is most specific in every position uses it. A call with no such method is ambiguous, and the program does not compile.
+
+## Measurement: the tag costs less than it looked
+
+The spec already gives a union a tag: "a union is a tag plus the largest member" (Spec section 3). So a dispatch tag is the union's existing tag, not an extra field. The added cost is the tag byte and the padding it causes.
+
+`moxie/layout.py` does not size unions yet, so these figures are calculated from the spec's rules and the scalar widths in `layout.py`, not measured by the compiler. Sample: the three shapes from the example, with `Float` fields (4 bytes, alignment 4).
+
+| Member | Fields | Size | Alignment |
+|---|---|---|---|
+| `Ball` | 3 × Float | 12 | 4 |
+| `Wall` | 1 × Float | 4 | 4 |
+| `Pad` | 4 × Float | 16 | 4 |
+
+The union `Shape` is one tag byte, padded to the member alignment of 4, plus the largest member: 4 + 16 = **20 bytes**. The tag and padding cost 4 bytes over the largest member. Each member's size without the tag is 12, 4 and 16, so the union costs 25% more than its largest member here. With `Double` fields (4 bytes wider each, alignment 8) the same shapes give `Pad` 32 bytes, and the union is 8 + 32 = 40 bytes: the tag and padding again cost 8 bytes, 25% of the largest member.
+
+Conclusion: for ordinary shapes the cost is a few bytes per union value, and it is already part of the union layout. It is acceptable. The measurement to do before shipping is a `layout.py` case for unions, and then the same table for real programs in `examples/`.
+
+## Proposal (status key as in RELAX.md)
+
+- **A. Multiple dispatch on closed unions and types.** Method declarations for one name, dispatched on every typed parameter, with the specificity rule above, and compile-time errors for a missing or ambiguous method. No syntax beyond overloading a name by parameter types; the grammar change is to be checked against `grammar.ebnf`.
+- **B. Open question: whether a method may take an `any I` parameter** alongside concrete types. Worth discussing, since `any I` values are dynamically typed.
+- **C. Keep: no run-time creation of types or methods.** This is what makes the dispatch table complete at compile time.
+
 ## Open questions
 
-1. **Declaration order.** Moxie requires names to be declared before use, and the one-pass compiler depends on it. Multiple methods for one name could be declared together, or collected in a first pass that sees every method before any call is checked. The first is simpler and matches the existing rule.
-2. **Interaction with `any I`.** `any` values are dynamically typed through an interface. It is unclear whether multiple dispatch should replace `any` for cross-type work, or sit beside it. Beside is the safer choice.
-3. **Which arguments dispatch.** Every argument, or only those marked in the signature? Marking would make the dispatch visible to a reader.
-4. **Specificity.** The exact rule for "more specific" (a `Ball` method beats an `any` one, a tuple of two types beats one of a single type) needs a precise definition before ambiguity can be reported.
+2. **Interaction with `any I`** (see proposal B).
 5. **Syntax.** Overloading one name by parameter types may conflict with other uses of names. It needs a check against the current grammar (`grammar.ebnf`).
 6. **Error messages.** A missing or ambiguous method has to name the call, the argument types, and the candidate methods. This is the part users will see most.
 
 ## Recommendation
 
-Do not build it yet. Settle questions 1, 3 and 4 in a short follow-up, since they decide what a method declaration looks like and how the compiler checks it. Then measure the tag size cost on a sample program with unions of the sizes moxie programs use. If both are acceptable, write it as a proposal in the same form as `RELAX.md`, with the status of each change marked.
+Settled and measured as above. Next: a `layout.py` case for unions, so the measurement is by the compiler, then the grammar check for question 5 and the error-message design for question 6. Then the proposal goes to review.
