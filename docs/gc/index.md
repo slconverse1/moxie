@@ -292,7 +292,6 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 - **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, while moxie/gc fibers share one program heap. **[gc]**
 - **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
 - **Haskell:** a green thread, started with `forkIO`.
-- **Java (21 and later):** a virtual thread.
 - **Kotlin:** a coroutine, started with `launch`.
 - **Python:** an `asyncio` task, which is also cooperative and single-threaded.
 
