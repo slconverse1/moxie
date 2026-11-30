@@ -283,12 +283,90 @@ fn scan_operator(cs List[Char], st Lx) Lx
       else op
     emit(st, "OP", name, st.i + len(op))
 
+// A `sql(...):` head line opens a block of raw SQL: the lines indented deeper than the head (blank lines inside count, trailing blank lines do not).
+// The head line itself is lexed as usual; then a SQL token holds the block's text, and the line break after it.
+// `sql_head_line` checks the head line with the regex \bsql\s*\(.*\)\s*:\s*(//.*)?$ of moxie/lexer.py.
+fn is_space(c Char) Bool
+  c == ' ' or c == '\t'
+
+fn last_close(cs List[Char], i Int, b Int, best Int) Int
+  if i >= b
+    best
+  elif cs(i) == ')'
+    last_close(cs, i + 1, b, i)
+  else
+    last_close(cs, i + 1, b, best)
+
+// After the closing parenthesis: `:`, spaces, then nothing or a comment.
+fn tail_ok(cs List[Char], i Int, b Int) Bool
+  j = skip_while(cs, i, is_space)
+  if j >= b or cs(j) ~= ':'
+    false
+  else
+    k = skip_while(cs, j + 1, is_space)
+    k >= b or pair_at(cs, k, '/', '/')
+
+// `sql` at p, then optional spaces and `(`, then a last `)` on the line and the tail.
+fn sql_at(cs List[Char], p Int, b Int) Bool
+  q = skip_while(cs, p + 3, is_space)
+  if q >= b or cs(q) ~= '('
+    false
+  else
+    close = last_close(cs, q + 1, b, -1)
+    close >= 0 and tail_ok(cs, close + 1, b)
+
+fn sql_search(cs List[Char], p Int, a Int, b Int) Bool
+  if p + 3 > b
+    false
+  elif cs(p) == 's' and cs(p + 1) == 'q' and cs(p + 2) == 'l' and (p == a or not is_id_char(cs(p - 1))) and sql_at(cs, p, b)
+    true
+  else
+    sql_search(cs, p + 1, a, b)
+
+fn sql_head_line(cs List[Char], a Int, b Int) Bool
+  sql_search(cs, a, a, b)
+
+// The state of the scan of a SQL block: where the next line starts, how many lines so far, how many kept, where the last kept line ends.
+tuple Sb
+  pos Int,
+  n Int,
+  kept Int,
+  last_end Int
+
+fn sql_scan(cs List[Char], sb Sb, indent Int) Sb
+  if sb.pos >= len(cs)
+    sb
+  else
+    e = skip_while(cs, sb.pos, (c) -> c ~= '\n')
+    body = skip_while(cs, sb.pos, is_space)
+    if body >= e
+      sql_scan(cs, Sb(pos: e + 1, n: sb.n + 1, kept: sb.kept, last_end: sb.last_end), indent)
+    elif body - sb.pos <= indent
+      sb
+    else
+      sql_scan(cs, Sb(pos: e + 1, n: sb.n + 1, kept: sb.n + 1, last_end: e), indent)
+
+// The SQL block of the head line whose newline is at st.i: the SQL token, then its NL, as the Python lexer gives them.
+fn sql_block(cs List[Char], st Lx) Lx
+  indent = skip_while(cs, st.line_start, is_space) - st.line_start
+  first_line = st.line + 1
+  sb = sql_scan(cs, Sb(pos: st.i + 1, n: 0, kept: 0, last_end: st.i + 1), indent)
+  body = if sb.kept == 0 then "" else text_of(cs, st.i + 1, sb.last_end)
+  end = if sb.kept == 0 then st.i + 1 else min(sb.last_end + 1, len(cs))
+  Lx(i: end, line: first_line + sb.kept, line_start: end, out: st.out + Token(kind: "SQL", text: body, line: first_line, col: 1) + Token(kind: "NL", text: "", line: first_line + sb.kept, col: 1))
+
+fn newline(cs List[Char], st Lx) Lx
+  if sql_head_line(cs, st.line_start, st.i)
+    sql_block(cs, st)
+  else
+    after = emit(st, "NL", "", st.i + 1)
+    Lx(...after, line: st.line + 1, line_start: st.i + 1)
+
 // One step: the state after the token (or the blank, comment, or line break) at the current position.
 fn step(cs List[Char], st Lx) Lx
   c = cs(st.i)
   if c == '\n'
-    after = emit(st, "NL", "", st.i + 1)
-    Lx(...after, line: st.line + 1, line_start: st.i + 1)
+    newline(cs, st)
   elif c == ' '
     Lx(...st, i: st.i + 1)
   elif c == '/' and st.i + 1 < len(cs) and cs(st.i + 1) == '/'
@@ -481,5 +559,5 @@ export fn lex_lines(src String) List[Token]
   structure(toks, 1 + (chars(src) |> filter((c) -> c == '\n') |> count()))
 
 fn show_token(t Token) String
-  "${t.kind}\t${t.text}\t${t.line}\t${t.col}"
+  "${t.kind}\t${replace_text(t.text, "\n", "\\n")}\t${t.line}\t${t.col}"
 
