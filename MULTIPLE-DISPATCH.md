@@ -105,8 +105,70 @@ Conclusion for the design: the tag is acceptable for unions of larger values, an
    - **Adjacency.** Multi-definition clauses must be adjacent and share one signature. Dispatch methods need neither, so the checker must tell the two apart by their parameter types.
    - **Guards.** An `if` guard on a method is a run-time condition, so a guarded method does not count toward coverage, as with clauses today.
    - **Receivers.** The receiver form `fn (ref ident) name` takes one name and no type. A method that dispatches on its receiver type and on other arguments needs the receiver's type from the `impl`, or it must be written with an ordinary typed first parameter.
-6. **Error messages.** A missing or ambiguous method has to name the call, the argument types, and the candidate methods. This is the part users will see most.
+6. **Error messages: settled below** (see "Error messages").
+
+## Error messages (decided 2026-11-29, for approval)
+
+Every dispatch error is a compile error. Each one follows the form of the existing messages in the Spec (`\`==\` on an \`any Voice\` needs the interface to embed \`Equatable\``): one line that says what is wrong, then the facts, then the fix. Each one names the call, the static type of every argument, and the candidate methods with their locations.
+
+1. **No method.** A call's argument types have no method:
+
+```
+error: no method of `collide` takes (Ball, Pad)
+  at line 20, `collide(b, p)`: b is Ball, p is Pad
+  methods of `collide`:
+    collide(Ball, Ball)   line 3
+    collide(Ball, Wall)   line 4
+  add `fn collide(a Ball, p Pad) Bool`, or pass a different type
+```
+
+2. **A union argument reaches a missing combination.** The message names the first missing combination and where the union came from:
+
+```
+error: `collide(s, t)` at line 22 can reach (Pad, Pad), which has no method
+  s is Shape (Ball, Wall, Pad), t is Shape (Ball, Wall, Pad)
+  2 of 9 combinations are covered by no method; the first is (Pad, Pad)
+  add `fn collide(a Pad, b Pad) Bool`, or narrow s or t with `when` first
+```
+
+3. **Ambiguous.** Two methods fit a call equally well:
+
+```
+error: `collide(b, x)` at line 30 is ambiguous for (Ball, any Shape)
+  both fit equally well:
+    collide(Ball, any Shape)   line 8
+    collide(any Shape, Ball)   line 9
+  add `fn collide(a Ball, b Ball) Bool` to settle it, or narrow one of them
+```
+
+4. **A literal or untyped parameter in a dispatch group.** The group is multi-definition or dispatch, not both:
+
+```
+error: `f` mixes a value match (line 12, `f(0)`) with a typed method (line 13, `f(n Int)`)
+  a name with a literal or untyped parameter is a multi-definition function
+  write the typed methods under another name, or give line 12 a type
+```
+
+5. **A guard leaves a call uncovered.** A guarded method does not count toward coverage (as with clauses today):
+
+```
+error: `collide(b, p)` at line 40 has no method that is not guarded
+  line 14 covers (Ball, Pad) only when `if r > 0` holds
+  add an unguarded `fn collide(a Ball, p Pad) Bool`
+```
+
+The rules that go with the messages: a message never says "type mismatch" without naming the argument and its type; the candidate list is sorted by line; the fix line is a concrete declaration that would compile.
+
+## Tag cost: decided (2026-11-29, for approval)
+
+Accept the tag cost as the union layout the spec already gives (a tag byte, then the largest member, aligned). Reasons:
+
+- Dispatch needs no extra tag: the union's tag is the dispatch key, so the cost is the layout cost already in the spec.
+- A layout that puts the tag inside a member's padding would change the size of every union, and so every pool budget that counts them. That is a separate proposal, with its own test of the pool numbers, not part of multiple dispatch.
+- Small unions double in size (the table above). Programs that use many of them see it in their pool budget, so `moxie pools` shows the figure, and the Spec notes it.
+
+Deferred: the padding optimization, to be proposed separately if the pool budgets show it matters.
 
 ## Recommendation
 
-Settled and measured as above. Done: a `layout.py` case for unions, and the grammar check (question 5). Next: the error-message design for question 6, and a decision on the small-union tag cost. Then the proposal goes to review.
+Settled: the layout case for unions, the grammar check (question 5), the error messages (question 6), and the tag-cost decision. Proposal A (dispatch on closed unions and types, with the specificity rule), B (an `any I` parameter as the union of its implementing types), and C (no run-time creation of types or methods) are ready for your approval. Nothing is built, and no spec text has changed.
