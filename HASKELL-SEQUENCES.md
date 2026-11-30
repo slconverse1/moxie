@@ -14,7 +14,7 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 2. **Whitespace is significant inside a Haskell-syntax sequence.** `(- 1)` (a minus, a space, then a number) is the right section `\x -> x - 1`. `(-1)` is the negative literal. This is the reverse of Haskell, where `(- 1)` is negation and the section must be written `(subtract 1)`. The change is intentional: in moxie `(- 1)` should read as the section the author meant, and the space is the signal.
 
-3. **Backticks name an infix function.** Inside the sequence, ``a `div` b`` is `div(a, b)`. The same rule applies to any function with two parameters.
+3. **Backticks appear only in sections.** A backtick function is written as a section, such as ``(`div` 6)`` (the function applied with 6 on the right) or ``(6 `div`)`` (with 6 on the left), and only inside a Haskell sequence. A full infix form, ``a `div` b``, is not in the language. A section is a parenthesized term, so its precedence is never in question.
 
 ## Decided (2026-11-30)
 
@@ -51,9 +51,7 @@ Backtick functions with no declared fixity default to infixl 9, as in Haskell.
 
 ## Open questions
 
-1. **Backtick fixity.** A backtick function with no declared fixity is `infixl 9` in Haskell, which binds tighter than every operator except application. Options: (a) keep Haskell's default, since sequences follow Haskell precedence; (b) require a fixity declaration, which moxie doesn't have yet; (c) treat a backtick as a call. Option (a) is the one that agrees with the decision that sequences use Haskell precedence, so it's the recommendation. Option (c) would contradict that decision.
-   - Built-in names keep their Prelude fixities (`div` and `mod` at `infixl 7`, `elem` at `infix 4`) whichever option is chosen.
-2. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones; `|>` is excluded, as decided above.
+1. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones; `|>` is excluded, as decided above.
 
 ## Spec changes once settled
 
