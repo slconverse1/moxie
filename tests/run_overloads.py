@@ -29,6 +29,19 @@ CASES = [
      BALL + "fn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n"
             "println(collide(Ball(1), Pad(2)))\n",
      None, ["no method of `collide` takes (Ball, Pad)", "collide(Ball, Ball)   line 4", "collide(Ball, Wall)   line 5"]),
+    ("a union argument runs the method for each member",
+     BALL + "union type Shape = Ball | Wall\n"
+            "fn hit(a Ball, b Ball) Bool = a.x == b.x\nfn hit(a Ball, w Wall) Bool = a.x == w.x\n"
+            "fn hit(w Wall, b Ball) Bool = w.x == b.x\nfn hit(w Wall, v Wall) Bool = w.x == v.x\n"
+            "fn both(s Shape, t Shape) Bool = hit(s, t)\n"
+            "println(both(Ball(1), Wall(1)))\nprintln(both(Wall(2), Wall(1)))\nprintln(both(Ball(3), Ball(3)))\n",
+     "true\nfalse\ntrue\n", None),
+    ("a union combination with no method is a compile error",
+     BALL + "union type Shape = Ball | Wall\n"
+            "fn hit(a Ball, b Ball) Bool = a.x == b.x\nfn hit(a Ball, w Wall) Bool = a.x == w.x\n"
+            "fn hit(w Wall, b Ball) Bool = w.x == b.x\n"
+            "fn both(s Shape, t Shape) Bool = hit(s, t)\nprintln(both(Ball(1), Wall(1)))\n",
+     None, ["can reach (Wall, Wall), which has no method"]),
     ("a multi-definition group keeps its rules",
      "fn fact(0) Int = 1\nfn fact(n Int) Int = n * fact(n - 1)\nprintln(fact(5))\n",
      "120\n", None),

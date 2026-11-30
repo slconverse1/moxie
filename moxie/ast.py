@@ -59,7 +59,7 @@ def _defs():
         # compound
         "TupleE": "items",         # items: list of (label, expr, spread)
         "MArr": "rows",
-        "Call": "fn args trailing chain block ref_recv bare",  # args: list of Arg
+        "Call": "fn args trailing chain block ref_recv bare dispatch",  # args: list of Arg; dispatch: the `when` a union-argument overload call becomes (check.py)
         "Arg": "label expr mod",   # mod: None 'ref' 'using' 'spread' 'move'
         "GenApp": "base groups",
         "Field": "obj name",

@@ -399,6 +399,9 @@ class CallsMixin:
         return None
 
     def ev_Call(self, n, env, piped=NOPIPE, hint=None, defer=False):
+        d = getattr(n, "dispatch", None)
+        if d is not None:                       # a call of an overloaded name with a union argument: the checker made it a `when`
+            return (yield from self.ev(d, env))
         fnn = n.fn
         c = fnn.__class__
         selfv = None

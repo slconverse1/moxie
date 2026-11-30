@@ -4,6 +4,7 @@ Reports, never guessing: mismatched types, undefined names, wrong argument count
 `ref` mismatches, non-exhaustive `when`, use-after-move, and bounded-integer misuse.
 Anything the checker cannot type is "unknown" and never produces an error.
 """
+import itertools
 import os
 import re
 from .ast import *   # noqa
@@ -974,6 +975,70 @@ class Checker(RefineMixin):
             if x.__class__ is cls:
                 return t
         return None
+
+    def select_overload(self, name, full):
+        """(the overloads of `name` that fit these argument types, the most specific one or None), with no error reported.
+        `full` holds one (type, _) per argument; a None type fits any parameter."""
+        fds = self.overloads[name]
+        fits = []
+        for fd in fds:
+            if len(fd.params or []) != len(full):
+                continue
+            if all(t is None or self.param_fits(p.type, t) for p, (t, _c) in zip(fd.params, full)):
+                fits.append(fd)
+        if not fits:
+            return fits, None
+
+        def narrower(a, b):
+            return all(tshow(self.ty_of_type(x.type)) == tshow(self.ty_of_type(y.type)) or tys.compatible(self.ty_of_type(y.type), self.ty_of_type(x.type))
+                       for x, y in zip(a.params, b.params))
+        best = [fd for fd in fits if all(fd is o or narrower(fd, o) for o in fits)]
+        return fits, (best[0] if len(best) == 1 else None)
+
+    def member_type(self, m):
+        """The checker's type of a union member, given by its name."""
+        return ("named", m) if (m in self.tuples or m in self.enums) else m
+
+    def union_dispatch(self, n, name, args, ats, sc):
+        """A call of an overloaded name with a union-typed argument: every combination of the union's members must have a method.
+        The call becomes nested `when`s, one per union argument, narrowing each to its member, and each leaf calls the method
+        for that combination. Returns the call's type, or None when no argument is a union."""
+        opts = [t[1].split(" | ") if (t.__class__ is tuple and t and t[0] == "unionv") else None for t, _c in ats]
+        if not any(o is not None for o in opts) or len(opts) != len(args):
+            return None
+        if n.trailing is not None or getattr(n, "block", None) is not None:
+            self.err(n.line, f"a call of the overloaded `{name}` with a union argument does not take a trailing block yet")
+            return None, None
+        upos = [i for i, o in enumerate(opts) if o is not None]
+        missing = None
+        for combo in itertools.product(*[opts[i] if opts[i] is not None else [None] for i in range(len(args))]):
+            full = [((self.member_type(m) if m is not None else ats[i][0]), None) for i, m in enumerate(combo)]
+            fits, best = self.select_overload(name, full)
+            if best is None:
+                missing = (combo, full)
+                break
+        if missing is not None:
+            combo, full = missing
+            shown = ", ".join(tshow(t) if t is not None else "?" for t, _c in full)
+            who = ", ".join(f"argument {i + 1} is {tshow(ats[i][0]) if ats[i][0] is not None else '?'}" for i in range(len(args)))
+            self.err(n.line, f"`{name}(...)` at this line can reach ({shown}), which has no method: " + who
+                     + f"\n  add a method for ({shown}), or narrow the union argument with `when` first")
+            return None, None
+        bind = {i: f"dispatch_u{i}" for i in upos}
+
+        def build(k, chosen):
+            if k == len(upos):
+                fits, fd = self.select_overload(name, [((self.member_type(chosen[i]) if i in chosen else ats[i][0]), None) for i in range(len(args))])
+                leaf_args = [Arg(None, Name(bind[i], line=n.line) if i in bind else args[i].expr, None, line=n.line) for i in range(len(args))]
+                return Call(Name(fd.name, line=n.line), leaf_args, None, None, None, None, None, line=n.line)
+            i = upos[k]
+            arms = []
+            for m in opts[i]:
+                arms.append(Arm([PAs(bind[i], PCon([m], []), line=n.line)], None, build(k + 1, {**chosen, i: m}), line=n.line))
+            return WhenE(args[i].expr, arms, line=n.line)
+        tree = build(0, {})
+        n.dispatch = tree                       # the interpreter runs this instead of the call
+        return self.ev(tree, sc)[0], None
 
     def pick_overload(self, name, n, args, ats, piped=None):
         """The overload of `name` that a call with these arguments runs, or None (an error is reported). A piped or
@@ -7643,7 +7708,7 @@ class Checker(RefineMixin):
                         return None, None
                 if sigres is not None:
                     return sigres, None
-                return self.call_known(n, fn.name, args, ats, extra)
+                return self.call_known(n, fn.name, args, ats, extra, sc=sc)
             elif v in self.moved:
                 self.err(n.line, f"use of moved value `{fn.name}`")
             return None, None
@@ -8136,7 +8201,11 @@ class Checker(RefineMixin):
             if getattr(a, "mod", None) == "spread" and bt.__class__ is tuple and bt[0] == "app" and bt[1] == "List":
                 self.warn_unverified(n.line, f"spreading a `List` into `{fd.name}` checks the count at run time; spread an `Array` of known size to check this at compile time instead of runtime")
 
-    def call_known(self, n, name, args, ats, extra):
+    def call_known(self, n, name, args, ats, extra, sc=None):
+        if name in self.overloads and sc is not None and not extra and getattr(n, "dispatch", None) is None:
+            r = self.union_dispatch(n, name, args, ats, sc)
+            if r is not None:
+                return r
         if name in self.overloads:
             fd = self.pick_overload(name, n, args, ats, piped=self.piped_ty_of.get(id(n)) if extra else None)
             if fd is None:
