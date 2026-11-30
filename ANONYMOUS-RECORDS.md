@@ -28,7 +28,7 @@ tuple Address(street String, city String, state String, zip String)
 
 fn get_label(a Address) List[String] = [a.street, a.zip + " " + a.city, a.state]
 
-hq = (street: "123 AI Street", city: "Tech City", state: "CA", zip: "12345")
+hq = {| street: "123 AI Street", city: "Tech City", state: "CA", zip: "12345" |}
 get_label(hq)              // converts: hq is an anonymous tuple with exactly Address's fields
 ```
 
@@ -36,7 +36,7 @@ get_label(hq)              // converts: hq is an anonymous tuple with exactly Ad
 
 ### 2. A binding stays anonymous
 
-`hq = (...)` has the anonymous type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
+`hq = {| ... |}` has the anonymous record type, even when its fields match a declared tuple. This differs from F#, where the record type is fixed at the literal. The consequence is that a field or method that only `Address` has is not reachable through `hq` without a conversion or a `when` arm (decision 3).
 
 ### 3. `when` can test an anonymous value against a declared tuple
 
@@ -68,12 +68,15 @@ shape Drawable
 
 Structural matching is opt-in. Opting in means writing a `shape` declaration: the consumer's interface is what makes the match structural, and no type declares anything, as in Go. Go makes every interface structural. Here `interface` stays nominal, because all-structural interfaces would allow accidental matches (a card deck's `draw` satisfying a canvas's `Drawable`), silent changes to `any I` and overload choice when an unrelated type gains a method, and built-in interfaces such as `Show` or `Equatable` changing `println` or `==` by accident. Two unrelated types that both have `draw` do not match `Drawable` unless the shape asks for it, and the shape names exactly what it needs.
 
+## Decided
+
+- **Anonymous record syntax.** An anonymous record type is written `{| name: String, age: Int |}`, as in F#, so it can be told apart from a regular tuple `(name String, age Int)` at the type and at the literal. The literal is `{| name: "Alice", age: 30 |}`. The `{| |}` bracket pair is already a lexer token pair, so the parser needs a check that it doesn't clash with `{` elsewhere (string holes use `${`).
+- **`any Shape`.** A shape can be used as `any Shape`, with the implementing types found at link time, as for `any I`.
+
 ## Open questions
 
-1. **Spelling of anonymous records.** F# uses `{| Street = ...; City = ... |}`. A `{| ... |}` spelling would mark a value as a record, so it can be told apart from a positional tuple at the literal. Moxie may not have room for braces; this needs a grammar check. The current examples use the existing `(name: ...)` form.
-2. **`any Shape`.** Should a shape be usable as `any Shape` at run time? That needs the implementing types known at link time, which moxie already has for `any I`. It is the natural extension, but it is not decided.
-3. **Shape and interface together.** Can one type satisfy a shape and an interface with different method sets? Decision 4 says an explicit `impl` wins. This should be checked against an actual example before the spec is written.
-4. **Conversion and `when` on unions.** A union member that is an anonymous tuple needs the rule in decision 1 to apply inside a union arm. This should be checked in the union section.
+1. **Shape and interface together.** Can one type satisfy a shape and an interface with different method sets? Decision 4 says an explicit `impl` wins. This should be checked against an actual example before the spec is written.
+2. **Conversion and `when` on unions.** A union member that is an anonymous tuple needs the rule in decision 1 to apply inside a union arm. This should be checked in the union section.
 
 ## Not in this design
 
