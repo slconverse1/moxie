@@ -10,7 +10,7 @@ title: "Moxie"
 
 Allow us to introduce you to moxie.
 
-First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no production compiler yet. Everything below describes the design.
+First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. Everything below describes the design.
 
 in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
@@ -86,7 +86,7 @@ The interpreter runs moxie programs, including the examples in the Mixer’s Gui
 
 ## Our debts
 
-Moxie's elegance rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed." Here's the list, as best we can reconstruct it.
+Moxie's elegance rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed."
 
 <details markdown="1">
 <summary>Details</summary>
@@ -226,6 +226,7 @@ Free style can be used in three places:
 
   </details>
 
+&nbsp;
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
@@ -264,7 +265,7 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 
 ## The Moxie Runtime
 
-The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. The details below explain both.
+The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. 
 
 <details markdown="1">
 <summary>Details</summary>
@@ -383,7 +384,7 @@ Output: `15 7`. Read `make_adder(n Int) (Int) -> Int` in three pieces: the name 
 
 ## Call by value, reference, name, and need
 
-A function has four ways to receive an argument, and moxie supports most of them.
+A function has four ways to receive an argument, and moxie supports three of them.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -454,7 +455,7 @@ Because the error is an enum, the compiler checks that your `when` covers every 
 
 ## Data types
 
-Every value in moxie has a type. Numbers, text, tuples, enums and collections are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
+Every value in moxie has a type. Numbers, [strings](spec.html#s5), [tuples](reference.html#kw-tuple), [enums](reference.html#kw-enum) and [collections](spec.html#s7) are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -688,7 +689,7 @@ Of which there's none, so backward compatibility isn't an issue. Made from scrat
 
 ## 2. Top-level files everywhere
 
-Any moxie file can hold executable statements at its top level. There's no `main` to write and no wrapper to put around your code, so the appetizer above is a complete program as it stands.
+Any moxie file can hold executable statements at its top level. There's no `main` to write and no wrapper to put around your code, so our moxie appetizer is a complete program as it stands.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -861,7 +862,7 @@ You never write the nested-copy boilerplate, and the original `a` is untouched.
 
 ## 8. Tuple and parameter-list unification
 
-This comes straight out of the SML/OCaml playbook: **a tuple and a parameter list are the same idea.** In most languages those live in separate silos, with different syntax, different compiler rules, and boilerplate to convert from one to the other. In moxie, a function's parameter list is a compile-time named tuple. Parameters are declared the same way as tuple fields, the name and then its type (`fn greet(name String, age Int)`), and a call names them the way a tuple literal does (`greet(name: "Ada", age: 36)`), so the two follow the same rules, so a call stops being a unique, magical event and becomes a structural binding.
+This comes straight out of the SML/OCaml playbook: **a tuple and a parameter list are the same idea.** In most languages those live in separate silos, with different syntax, different compiler rules, and boilerplate to convert from one to the other. In moxie, a function's parameter list is a compile-time named tuple. Parameters are declared the same way as tuple fields, the name and then its type (`fn greet(name String, age Int)` in strict style), and a call names them the way a tuple literal does (`greet(name: "Ada", age: 36)`), so the two follow the same rules, so a call stops being a unique, magical event and becomes a structural binding.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -1815,7 +1816,7 @@ The limits: a type with two or more arguments can have only one hole (`Result[_,
 
 ## 18. Interfaces and impls (a.k.a. typeclasses)
 
-An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), default method bodies, associated types, properties (a field that can run code, computed or lazy, with observers), and conditional instances. Everything is specialized per use at compile time, so there are no tables at run time.
+An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2137,9 +2138,9 @@ Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibe
 
 </details>
 
-## 22. Run routines
+## 22. Goroutines
 
-In most FP languages, starting concurrent work takes machinery. In Haskell you reach for `forkIO` and an `MVar` (or a library like `async`), and it all lives in `IO`. In Scala, cats-effect and ZIO give you fibers, but as values you build inside an effect type and run later. Clojure brings `core.async` and its `go` blocks, and Kotlin and Rust bring `suspend` and `async`/`await`, with scopes or executors to set up first.
+In most FP languages, starting concurrent work takes machinery. In Haskell you reach for `forkIO` and an `MVar` (or a library like `async`), and it all lives in `IO`. In Scala, cats-effect and ZIO give you fibers, but as values you build inside an effect type and run later. Clojure brings `core.async` and its `go` blocks, and Kotlin and Rust bring `suspend` and `async`/`await`, with scopes or executors to set up first. Moxie uses its own version of Go's goroutines.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2388,7 +2389,7 @@ Effects say what code *does*. Permissions (superpower 23) say what a program is 
 
 ## 26. Contracts
 
-A contract states what a function needs and what it promises, in the code instead of a comment. a `where` after a parameter is a precondition the caller must meet, a `where` after the result type is a postcondition the function guarantees (it may name `result`), and `invariant` is a condition every value of a tuple type must satisfy.
+A contract states what a function needs and what it promises, in the code instead of a comment. A `where` after a parameter is a precondition the caller must meet; a `where` after the result type is a postcondition the function guarantees; and `invariant` is a condition every value of a tuple type must satisfy.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2446,7 +2447,7 @@ Eiffel made contracts famous. In moxie they sit beside the types, and the checke
 
 ## 27. Type-level programming
 
-Most languages let you write functions on values. Moxie also lets you write functions on *types*, and run them while the compiler checks your program. A type alias whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
+Most programming languages let you write functions on values. Moxie also lets you write functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s6) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2513,7 +2514,7 @@ Scala does much of this with implicits and inline code, and C++ with templates. 
 
 </details>
 
-## 28. Run-time metadata, only where it matters
+## 28. Run-time metadata only where it matters
 
 Moxie keeps type information at run time only for values whose type is chosen at run time. An enum is a one-byte tag plus its largest case, a union type is a tag plus its largest member, and an `any Interface` value is a tag plus a payload. Everything else, such as an `Int`, a `String`, or a tuple, carries nothing, because the compiler already knows its type. The tag is what lets `when` take a value apart by type, with an action for each.
 
@@ -2536,7 +2537,7 @@ Output: `the number 42` then `the text hi`. `n@Int` binds the value itself, so `
 
 ## 29. FCFX
 
-This is the one the whole language is built around.
+This is the superpower the whole language is built around.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2562,7 +2563,7 @@ The price is code size (each specialization is its own copy) and a few limits, w
 
 ## What moxie can't do, and why
 
-## Constraints from "GC-free" and "1-pass compiler"
+### Constraints from "GC-free" and "1-pass compiler"
 
 These come with the territory, and we don't mind them.
 
@@ -2586,7 +2587,7 @@ Many of these limits come from having no garbage collector: the fixed sizes, the
 
 </details>
 
-## Constraints we chose
+### Constraints we chose
 
 These aren't forced on us, and each can be argued with. Here's the reasoning behind each one.
 
