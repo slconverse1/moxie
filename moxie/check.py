@@ -10974,11 +10974,11 @@ def _inline_refs(n, kinds, tps, inline, out):
 
 
 def tuple_cycle_diags(stmts, who=""):
-    """A tuple has a fixed size, so no chain of declared types may lead from a tuple back to itself, whether the chain runs
-    through other tuples or through enums. (A cycle made only of enums is allowed: an enum's recursive case ends it.)"""
+    """A tuple has a fixed size, so no chain of tuples may lead from a tuple back to itself. An enum breaks the chain: a
+    recursive enum is how a recursive type is written (`enum Tree` with a case that holds a tuple that holds a Tree)."""
     kinds = {}
     for st in stmts:
-        if st.__class__.__name__ in ("TupleDecl", "EnumDecl"):
+        if st.__class__.__name__ == "TupleDecl":
             kinds[st.name] = st
     edges = {}
     for name, st in kinds.items():
@@ -10996,7 +10996,7 @@ def tuple_cycle_diags(stmts, who=""):
         while todo:
             t = todo.pop()
             if t == name:
-                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself through a chain of types: a tuple has a fixed size, so no chain of types may lead from a tuple back to itself"))
+                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself through a chain of types: a tuple has a fixed size, so no chain of tuples may lead from a tuple back to itself"))
                 break
             if t not in seen:
                 seen.add(t)
