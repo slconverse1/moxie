@@ -15,9 +15,9 @@ CASES = [
  ("a type without the bound does not",
   HEAD + 'tuple Rock(w Int)\nfn show(r Renderable) String\n  r.render()\nprintln(show(Rock(w: 1)))\n', 2, "doesn't implement `Renderable`"),
  ("an explicit impl and a blanket that reaches the same type is an error",
-  HEAD + 'tuple Dot(x Int)\nimpl Drawable for Dot\n  fn draw(self) String\n    "dot"\nimpl Renderable for Dot\n  fn render(self) String\n    "explicit"\nprintln(Dot(x: 1).render())\n', 2, "would be silently ignored"),
+  HEAD + 'tuple Dot(x Int)\nimpl Drawable for Dot\n  fn draw(self) String\n    "dot"\nimpl Renderable for Dot\n  override fn render(self) String\n    "explicit"\nprintln(Dot(x: 1).render())\n', 2, "would be silently ignored"),
  ("an explicit impl is fine where the blanket doesn't reach",
-  HEAD + 'tuple Dot(x Int)\nimpl Renderable for Dot\n  fn render(self) String\n    "explicit"\nprintln(Dot(x: 1).render())\n', 0, "explicit\n"),
+  HEAD + 'tuple Dot(x Int)\nimpl Renderable for Dot\n  override fn render(self) String\n    "explicit"\nprintln(Dot(x: 1).render())\n', 0, "explicit\n"),
  ("a bounded generic function sees the blanket",
   HEAD + 'fn show[R Renderable](r R) String\n  r.render()\nprintln(show(Card(name: "k")))\n', 0, "<card k>\n"),
 ]
