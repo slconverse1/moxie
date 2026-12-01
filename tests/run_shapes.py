@@ -43,6 +43,12 @@ CASES = [
      "tuple Box(v Int)\nimpl Box\n  fn get(self) Int\n    self.v\n"
      "fn read[G Getter[Int]](g G) Int = g.get()\nprintln(read(Box(9)))\n",
      "9\n", None),
+    ("a shape type parameter can bind to a generic instance such as List[Int]",
+     "shape Getter[T]\n  fn get(self) T\n"
+     "tuple Box(v List[Int])\nimpl Box\n  fn get(self) List[Int]\n    self.v\n"
+     "fn read[G Getter[List[Int]]](g G) List[Int] = g.get()\nprintln(read(Box(List(1, 2))))\n"
+     "fn read2[G Getter[T]](g G) T = g.get()\nprintln(read2(Box(List(3))))\n",
+     "List(1, 2)\nList(3)\n", None),
     ("a shape property matches a field of the same name and type",
      "shape Named\n  name String\n"
      "tuple User(name String, age Int)\nfn show(n Named) String = n.name\nprintln(show(User(\"Al\", 3)))\n",

@@ -33,7 +33,6 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 | `=<<`, `>=>` | infixr 1 |
 | `\|\|` | infixr 2 |
 | `&&` | infixr 3 |
-| `<\|>` | infixl 3 |
 | `==`, `/=`, `<`, `<=`, `>`, `>=` | infix 4 |
 | `<$>`, `<$`, `<*>`, `*>`, `<*` | infixl 4 |
 | `:`, `++` | infixr 5 |
@@ -48,9 +47,15 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 - **Haskell operators are confined to Haskell sequences.** `<$>` and `<*>` move out of moxie's operator table, so outside a sequence they are errors. Inside a sequence they use the Haskell precedence table above, and nothing else. They have one table of their own, the one above, and it is used only inside sequences.
 - **Moxie words are not allowed inside a Haskell sequence.** `and`, `or`, `not`, `in` and `is` are errors there. A sequence that needs a logical operator writes the Haskell one.
 
+## Which operators count (decided 2026-12-01)
+
+- **In:** `<$>`, `<*>`, `>>=`, `>>`, and `.` (composition). `>>=` is the bind operator and stays.
+- **Out:** `<|>`. It needs a type that is both a Monad and an Alternative (MonadPlus), and moxie has no such combined interface, so the operator is dropped.
+- `|>` stays out, as decided above.
+
 ## Open questions
 
-1. **Which operators count.** `<$>`, `<*>`, `>>=`, `>>`, `<|>`, and `.` (composition) are the obvious ones; `|>` is excluded, as decided above.
+(None on operators.)
 
 ## Spec changes once settled
 
