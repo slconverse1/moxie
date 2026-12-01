@@ -616,6 +616,7 @@ class Checker(RefineMixin):
         self.check_ambiguous_cases(prog)
         self.find_consumers(prog)
         self.derive_shapes(prog.stmts)          # after find_consumers, which fills self.methods
+        self.check_kinds_not_mixed(prog.stmts)
         top = Sc()
         self.top = top                    # the top scope, which the REPL reads to show the type of a binding
         self.prog_stmts = prog.stmts
@@ -873,6 +874,43 @@ class Checker(RefineMixin):
                     self.impl_keys.setdefault(tn, set()).add(key)
                     found.append(tn)
             st.shape = found              # the run registers the same types (decls.ev_IfaceDecl)
+
+    def check_kinds_not_mixed(self, stmts):
+        """Shapes and interfaces are not mixed in one declaration: a `+` bound or `any` intersection names only shapes or only
+        interfaces, a shape embeds only shapes, and an interface embeds only interfaces."""
+        def is_shape(name):
+            d = self.iface_decls.get(name)
+            return d is not None and d.shape not in (None, False)
+
+        def mixed(names, what, line):
+            kinds = {is_shape(n) for n in names}
+            if len(kinds) > 1:
+                shapes = [n for n in names if is_shape(n)]
+                ifaces = [n for n in names if not is_shape(n)]
+                self.err(line, f"{what} joins the shape `{shapes[0]}` and the interface `{ifaces[0]}`: a `+` joins shapes or interfaces, not both")
+        for st in stmts:
+            if st.__class__ is IfaceDecl and st.embeds:
+                names = [_tn(e) for e in st.embeds]
+                if st.shape not in (None, False):
+                    for n in names:
+                        if n in self.iface_decls and not is_shape(n):
+                            self.err(st.line, f"`shape {st.name}` embeds the interface `{n}`: a shape embeds only shapes")
+                else:
+                    for n in names:
+                        if is_shape(n):
+                            self.err(st.line, f"`interface {st.name}` embeds the shape `{n}`: an interface embeds only interfaces")
+                mixed(names, f"`{st.name}`", st.line)
+            fns = [st] if st.__class__ is FnDecl else [c for c in st.clauses] if st.__class__ is FnGroup else []
+            for fd in fns:
+                for tp in fd.tparams or []:
+                    names = [_tn(b) for b in tp.bounds or [] if b.__class__ is TName]
+                    if names:
+                        mixed(names, f"the bound of `{tp.name}` in `{fd.name}`", fd.line)
+                for prm in fd.params or []:
+                    t = prm.type
+                    if t.__class__ is TAny:
+                        names = [_tn(t.iface)] + [_tn(x) for x in t.also or []]
+                        mixed(names, f"`any` in `{fd.name}`", fd.line)
 
     def shape_norm(self, t, tn, assocs=(), tps=()):
         """A written type as text, with `Self` and `Self.Item` (or `Item`) replaced by the type's own names."""

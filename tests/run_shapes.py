@@ -23,13 +23,13 @@ CASES = [
      "interface Named\n  fn name(self) String\ntuple Dog(n String)\nimpl Named for Dog\n  fn name(self) String\n    self.n\n"
      "fn show(x Named) String = x.name()\nprintln(show(Dog(\"Rex\")))\n",
      "Rex\n", None),
-    ("a shape embeds an interface and the type must implement it",
-     "interface Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
-     "tuple Dog(n String)\nimpl Named for Dog\n  fn name(self) String\n    self.n\nimpl Dog\n  fn tag(self) String\n    \"dog\"\n"
+    ("a shape embeds a shape and the type must satisfy it",
+     "shape Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
+     "tuple Dog(n String)\nimpl Dog\n  fn name(self) String\n    self.n\n  fn tag(self) String\n    \"dog\"\n"
      "fn show(t Tagged) String = t.name() + \" \" + t.tag()\nprintln(show(Dog(\"Rex\")))\n",
      "Rex dog\n", None),
-    ("an embedded interface the type lacks is an error",
-     "interface Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
+    ("an embedded shape the type lacks is an error",
+     "shape Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
      "tuple Cat(n String)\nimpl Cat\n  fn tag(self) String\n    \"cat\"\n"
      "fn show[T Tagged](t T) String = t.tag()\nprintln(show(Cat(\"Tom\")))\n",
      None, ["`Cat` doesn't implement `Tagged`"]),
@@ -51,6 +51,21 @@ CASES = [
      "shape Named\n  name String\n"
      "tuple Code(name Int)\nfn show[T Named](n T) String = n.name\nprintln(show(Code(1)))\n",
      None, ["`Code` doesn't implement `Named`"]),
+    ("a shape embeds several shapes",
+     "shape Drawable\n  fn draw(self) String\nshape Sized\n  fn size(self) Int\nshape Thing\n  Drawable\n  Sized\n"
+     "tuple C(n Int)\nimpl C\n  fn draw(self) String\n    \"c\"\n  fn size(self) Int\n    self.n\n"
+     "fn f[T Thing](t T) String = \"${t.draw()} ${t.size()}\"\nprintln(f(C(3)))\n",
+     "c 3\n", None),
+    ("a + bound may not mix a shape with an interface",
+     "interface Aged2\n  fn age(self) Int\nshape Named\n  fn name(self) String\n"
+     "fn mixed[T Named + Aged2](t T) String = t.name()\n",
+     None, ["joins the shape `Named` and the interface `Aged2`"]),
+    ("a shape may not embed an interface",
+     "interface Aged2\n  fn age(self) Int\nshape Thing\n  Aged2\n  fn name(self) String\n",
+     None, ["a shape embeds only shapes"]),
+    ("an interface may not embed a shape",
+     "shape Named\n  fn name(self) String\ninterface Thing\n  Named\n  fn age(self) Int\n",
+     None, ["an interface embeds only interfaces"]),
     ("a shape member has no body",
      "shape S\n  fn f(self) Int = 1\n", None, ["lists method signatures with no body"]),
     ("shape as an ordinary name still works",
