@@ -216,4 +216,4 @@ The [Spec](../spec.html), section 5, has the complete rules, including `Decimal`
 
 ---
 
-[← Where to go next](64-where-to-go-next.html) · [Contents](./)
+[← Where to go next](64-where-to-go-next.html) · [Contents](./) · [Algebraic data types →](79-algebraic-data-types.html)

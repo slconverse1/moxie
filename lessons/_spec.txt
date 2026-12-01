@@ -78,3 +78,4 @@
 76-machine-learning-lite: s23h
 77-converting-number-types: s5
 78-multiple-dispatch: s9e
+79-algebraic-data-types: s6

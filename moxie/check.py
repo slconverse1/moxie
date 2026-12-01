@@ -8754,6 +8754,18 @@ class Checker(RefineMixin):
                 return m
         return None
 
+    def embedded_by(self, iface):
+        """Every interface that `iface` embeds, directly or through another embedded interface."""
+        out, todo = set(), [iface]
+        while todo:
+            d = self.iface_decls.get(todo.pop())
+            for e in (d.embeds or []) if d is not None else []:
+                n = _tn(e)
+                if n and n not in out:
+                    out.add(n)
+                    todo.append(n)
+        return out
+
     def implements(self, ty, iface):
         """True, False, or None when the checker cannot tell."""
         if ty.__class__ is tuple and ty[0] == "unionv":
@@ -8765,8 +8777,8 @@ class Checker(RefineMixin):
             decl = self.tuples.get(name) or self.enums.get(name)
             if decl is None:
                 return None
-            if iface in self.impls.get(name, ()):
-                return True
+            if iface in self.impls.get(name, ()) or any(iface in self.embedded_by(i) for i in self.impls.get(name, ())):
+                return True                       # `impl Actor for T` where Actor embeds Speaker: T implements Speaker too
             derived = {DERIV_IFACE[d] for d in (decl.derivs or []) if d in DERIV_IFACE}
             if iface in derived:
                 return True

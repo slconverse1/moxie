@@ -131,3 +131,4 @@ You don't need to know any functional programming. If you do, the lessons point 
 ## Reference
 
 78. [Converting between number types](77-converting-number-types.html)
+79. [Algebraic data types](79-algebraic-data-types.html)
