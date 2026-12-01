@@ -55,6 +55,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.enums = {}
         self.ifaces = {}
         self.iface_impls = {}
+        self.shape_defaults = {}          # type name -> {method: [Closure]}: default bodies of the shapes the type satisfies
         self.aliases = {}
         self.impls = {}        # type name -> {method -> [Closure]}
         self.statics = {}      # type name -> {name -> [Closure]}

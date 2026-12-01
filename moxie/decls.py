@@ -309,6 +309,11 @@ class DeclsMixin:
             for tname in n.shape:
                 self.iface_impls.setdefault(tname, set()).add(n.name)
                 self._add_embeds(tname, n.name)
+                for m in n.members or []:         # defaults are kept apart from the impls, so an impl's own method always wins
+                    if m.__class__ is FnDecl and m.body is not None:
+                        c = Closure(m, env, m.name)
+                        c.owner = tname
+                        self.shape_defaults.setdefault(tname, {}).setdefault(m.name, []).append(c)
         return Done(UNIT)
 
     def ev_ImplDecl(self, n, env):

@@ -854,7 +854,8 @@ class Checker(RefineMixin):
                 self.err(st.line, f"`shape {st.name}` names nothing, so every type would satisfy it: give it a method, a type or a property")
                 continue
             tps = [tp.name for tp in st.tparams or []]
-            reqs = [m for m in members if m.__class__ is FnDecl]
+            reqs = [m for m in members if m.__class__ is FnDecl and m.body is None]
+            defaults = [m for m in members if m.__class__ is FnDecl and m.body is not None]
             assocs = [m.name for m in members if m.__class__ is AliasDecl]
             props = [m for m in members if m.__class__ is FieldDecl]
             found = []
@@ -872,6 +873,8 @@ class Checker(RefineMixin):
                     key = st.name + (f"[{', '.join(bind[tp] for tp in tps)}]" if tps else "")
                     self.impls.setdefault(tn, set()).add(st.name)
                     self.impl_keys.setdefault(tn, set()).add(key)
+                    for d in defaults:                 # a default the type doesn't write is its own method now (the run gives it the body)
+                        self.methods.setdefault((tn, d.name), d)
                     found.append(tn)
             st.shape = found              # the run registers the same types (decls.ev_IfaceDecl)
 

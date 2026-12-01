@@ -66,8 +66,21 @@ CASES = [
     ("an interface may not embed a shape",
      "shape Named\n  fn name(self) String\ninterface Thing\n  Named\n  fn age(self) Int\n",
      None, ["an interface embeds only interfaces"]),
-    ("a shape member has no body",
-     "shape S\n  fn f(self) Int = 1\n", None, ["lists method signatures with no body"]),
+    ("a shape default body is used when the type has no such method",
+     "shape Named\n  fn name(self) String\n  fn greet(self) String\n    \"hi ${self.name()}\"\n"
+     "tuple P(n String)\nimpl P\n  fn name(self) String\n    self.n\n"
+     "fn show[T Named](x T) String = x.greet()\nprintln(show(P(\"Al\")))\n",
+     "hi Al\n", None),
+    ("a type's own method overrides a shape default",
+     "shape Named\n  fn name(self) String\n  fn greet(self) String\n    \"hi ${self.name()}\"\n"
+     "tuple P(n String)\nimpl P\n  fn name(self) String\n    self.n\n  fn greet(self) String\n    \"yo\"\n"
+     "fn show[T Named](x T) String = x.greet()\nprintln(show(P(\"Al\")))\n",
+     "yo\n", None),
+    ("a shape default works through a plain parameter",
+     "shape Named\n  fn name(self) String\n  fn greet(self) String\n    \"hi ${self.name()}\"\n"
+     "tuple P(n String)\nimpl P\n  fn name(self) String\n    self.n\n"
+     "fn show(x Named) String = x.greet()\nprintln(show(P(\"Bo\")))\n",
+     "hi Bo\n", None),
     ("shape as an ordinary name still works",
      "shape = 3\nprintln(shape + 1)\n", "4\n", None),
 ]

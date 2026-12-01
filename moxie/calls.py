@@ -184,6 +184,9 @@ class CallsMixin:
                 r = self.visible(r, env)
                 if r:
                     return r
+        r = self.shape_defaults.get(tn, {}).get(name)       # a default body from a shape the type satisfies
+        if r:
+            return r
         if v.__class__ is str or v.__class__ is Char:
             pass
         return None
