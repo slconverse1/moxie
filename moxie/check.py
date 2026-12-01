@@ -10949,6 +10949,37 @@ def toplevel_type_order(stmts, who=""):
             if nm in decl and nm not in tps and decl[nm][0] > i and not (nm in fwd and fwd[nm][4] <= i) and (nm, st.line) not in seen:
                 seen.add((nm, st.line))
                 out.append(Diag(getattr(x, "line", None) or st.line, f"{who}the type `{nm}` is used before its declaration (line {decl[nm][1]}): move it up, or write `forward {decl[nm][2]} {nm}` first"))
+    out.extend(tuple_cycle_diags(stmts, who))
+    return out
+
+
+def tuple_cycle_diags(stmts, who=""):
+    """A tuple may not contain itself, directly or through other tuples: a tuple has a fixed shape, so it could never be built.
+    A type that refers to itself is an `enum`, whose case that ends the recursion is what makes a value possible."""
+    tups = {st.name: st for st in stmts if st.__class__.__name__ == "TupleDecl"}
+    edges = {}
+    for name, st in tups.items():
+        nodes = []
+        _walk(st, nodes)
+        tps = {x.name for x in nodes if x.__class__.__name__ == "TParam"}
+        refs = set()
+        for x in nodes:
+            p = getattr(x, "path", None)
+            if x.__class__.__name__ == "TName" and isinstance(p, (list, tuple)) and len(p) == 1 and isinstance(p[0], str):
+                if p[0] in tups and p[0] not in tps:
+                    refs.add(p[0])
+        edges[name] = refs
+    out = []
+    for name, st in tups.items():
+        seen, todo = set(), list(edges[name])
+        while todo:
+            t = todo.pop()
+            if t == name:
+                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself: a tuple has a fixed shape, so write it as an `enum` with a case that ends the recursion"))
+                break
+            if t not in seen:
+                seen.add(t)
+                todo.extend(edges.get(t, ()))
     return out
 
 
