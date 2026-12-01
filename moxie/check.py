@@ -10355,7 +10355,10 @@ class Checker(RefineMixin):
             got = have.get(m.name)
             if got is None:
                 if m.body is None:
-                    self.err(n.line, f"`impl {d.name} for {target}` is missing `{m.name}`, which `{d.name}` requires")
+                    if m.name.startswith("__get_") and "static" in (m.flags or ()):
+                        self.err(n.line, f"`impl {d.name} for {target}` is missing the static property `{m.name[6:]}`, which `{d.name}` requires")
+                    else:
+                        self.err(n.line, f"`impl {d.name} for {target}` is missing `{m.name}`, which `{d.name}` requires")
                 continue
             p1 = [q for q in m.params or [] if q.name != "self"]
             p2 = [q for q in got.params or [] if q.name != "self"]
@@ -10374,7 +10377,7 @@ class Checker(RefineMixin):
             if r1.__class__ is TName and r2.__class__ is TName and not r1.groups and not r2.groups and len(r1.path) == 1 and len(r2.path) == 1 \
                     and r1.path[0] not in names and r2.path[0] not in names and r1.path[0] != r2.path[0] \
                     and r1.path[0] in self.known_type_names() and r2.path[0] in self.known_type_names():
-                self.err(getattr(got, "line", n.line) or n.line, f"`{m.name}` in `impl {d.name} for {target}` returns `{r2.path[0]}`, but `{d.name}` says it returns `{r1.path[0]}`")
+                self.err(getattr(got, "line", n.line) or n.line, f"`{m.name[6:] if m.name.startswith('__get_') else m.name}` in `impl {d.name} for {target}` returns `{r2.path[0]}`, but `{d.name}` says it returns `{r1.path[0]}`")
 
     def known_type_names(self):
         return set(SCALAR_NAMES) | set(self.tuples) | set(self.enums) | {"String", "Bool", "Int", "Float", "Unit"}

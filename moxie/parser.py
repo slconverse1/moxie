@@ -1,4 +1,5 @@
 """Statement and declaration parser."""
+from types import SimpleNamespace
 from .pexpr import ExprParser, ph_lambda
 from .pbase import HARD, ASSIGN_OPS, PBase
 from .lexer import MoxieSyntaxError, tokenize
@@ -75,6 +76,19 @@ class Parser(ExprParser):
                 im = expand_props(s)
                 if im is not None:
                     out.append(im)           # the methods behind the tuple's properties, as an impl right after it
+            if s.__class__ is ImplDecl and any(m.__class__ is PropertyDecl for m in s.members or []):
+                props = [m for m in s.members if m.__class__ is PropertyDecl]
+                s.members = [m for m in s.members if m.__class__ is not PropertyDecl]
+                tname = s.target.path[-1] if s.target.__class__ is TName and s.target.path else None
+                td = next((x for x in out if x.__class__ is TupleDecl and x.name == tname), None)
+                for pd in props:
+                    if td is None:
+                        self.err_at(pd.line, f"the static property `{pd.name}` goes in the declaration of `{tname}`, or in an impl after it")
+                        continue
+                    td.props = list(td.props or []) + [pd]
+                    im = expand_props(SimpleNamespace(props=[pd], tparams=td.tparams, name=td.name, line=td.line))
+                    if im is not None:
+                        s.members = list(s.members or []) + list(im.members or [])     # its getter is a member of this impl
         return group_fns(out)
 
     def try_carry_decl(self):
@@ -1352,6 +1366,19 @@ class Parser(ExprParser):
                     ty = self.parse_type()
                 members.append(AliasDecl("assoc", nm, [], ty, None, line=t.line))
                 self.end_line()
+                continue
+            if t.kind == "NAME" and t.val == "static" and self.peek(1).kind == "NAME" and self.peek(1).val == "property":
+                if iface:
+                    # `static property max Int` in an interface: each type must give a static value `max` of that type
+                    self.next()
+                    self.next()
+                    nm = self.expect_ident("a property name").val
+                    ty = self.parse_type()
+                    members.append(FnDecl("__get_" + nm, [], [], ty, None, None, {"static"}, None, None, None, [], line=t.line))
+                    self.end_line()
+                    continue
+                # `static property max = 10` in an impl: parse_program moves it onto the tuple it belongs to
+                members.append(self.parse_property())
                 continue
             if t.kind == "NAME" and t.val in ("fn", "static", "inline", "export", "internal", "fiber", "pure", "prints", "parks", "impure", "unsafe", "dynamic", "forward"):
                 d = self.try_decl()
