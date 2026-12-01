@@ -61,9 +61,9 @@ CASES += [
 SHOWN = """interface Show
   fn show(self) String
 impl Show for Int
-  fn show(self) String = "int ${self}"
+  override fn show(self) String = "int ${self}"
 impl Show for Bool
-  fn show(self) String = "bool ${self}"
+  override fn show(self) String = "bool ${self}"
 tuple Plain(x Int)
 enum Item[T] deriving show
   Shown[A Show](v A) Item[String]

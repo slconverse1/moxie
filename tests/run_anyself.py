@@ -11,14 +11,14 @@ tuple A deriving show
 tuple B deriving show
   s String
 impl Combine for A
-  fn combine(self, other Self) Self
+  override fn combine(self, other Self) Self
     A(n: self.n + other.n)
-  fn label(self) String
+  override fn label(self) String
     "A${self.n}"
 impl Combine for B
-  fn combine(self, other Self) Self
+  override fn combine(self, other Self) Self
     B(s: self.s + other.s)
-  fn label(self) String
+  override fn label(self) String
     "B${self.s}"
 '''
 

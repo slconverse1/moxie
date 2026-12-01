@@ -13,6 +13,7 @@ from .check_base import (
     Diag,
     SCALAR_NAMES,
     Sc,
+    _tn,
     protocol_name,
     tshow,
 )
@@ -111,6 +112,51 @@ class DeclsMixin:
         elif pd.priv_set and getattr(self, "impl_ty", None) != t[1]:
             self.err(line, f"the setter of `{e.name}` is private: only `impl {t[1]}` can assign to it")
 
+    def interface_member_names(self, d, seen=None):
+        """The names an impl of interface `d` may write: its methods and properties (`__get_x` and `__set_x` for a property),
+        and those of the interfaces it embeds."""
+        names = set()
+        for m in d.members or []:
+            if m.__class__ is AliasDecl:
+                continue                     # an associated type is not an override
+            names.add(m.name)
+            if m.__class__ is PropertyDecl or m.__class__ is FieldDecl:
+                names |= {"__get_" + m.name, "__set_" + m.name}
+        for e in d.embeds or []:
+            sub = self.iface_decls.get(_tn(e)) or self.builtin_ifaces().get(_tn(e))
+            if sub is not None and sub is not d:
+                names |= self.interface_member_names(sub)
+        return names
+
+    def check_overrides(self, n):
+        """Kotlin's rule (decided 2026-12-01): a member of an impl that corresponds to a member of its interface is written
+        `override`, and `override` names a member the interface has. A member with no counterpart needs no keyword. An impl with
+        no interface has nothing to override."""
+        target = n.target.path[-1] if n.target.__class__ is TName and n.target.path else "this type"
+        written = []
+        for m in n.members or []:
+            if m.__class__ is FnDecl:
+                written.append(m)
+            elif m.__class__ is FnGroup and m.clauses:
+                written.append(m.clauses[0])
+        shown = lambda m: m.name[6:] if m.name.startswith("__get_") else m.name
+        if n.iface.__class__ is not TName or len(n.iface.path) != 1 or n.proxy is not None:
+            for m in written:
+                if getattr(m, "override", False):
+                    self.err(m.line, f"`override {shown(m)}` in `impl {target}` has no interface to override: an impl with no interface has no overrides")
+            return
+        iname = n.iface.path[0]
+        d = self.iface_decls.get(iname) or self.builtin_ifaces().get(iname)
+        if d is None:
+            return                           # an unknown interface is reported where it is named
+        names = self.interface_member_names(d)
+        for m in written:
+            ov = bool(getattr(m, "override", False))
+            if m.name in names and not ov:
+                self.err(m.line, f"`{shown(m)}` is a member of `{iname}`, so `impl {iname} for {target}` must write `override {shown(m)}`")
+            elif ov and m.name not in names:
+                self.err(m.line, f"`{shown(m)}` is marked `override`, but `{iname}` has no member `{shown(m)}`")
+
     def check_impl_complete(self, n):
         """`impl I for T` of an interface this program declares: every member of `I` that has no default body must be written, and a written
         result type that is a plain type name must be the one the interface says."""
@@ -168,6 +214,7 @@ class DeclsMixin:
     def e_ImplDecl(self, n, sc):
         if n.iface is not None and n.iface.__class__ is TName and n.iface.path == ["Generatable"]:
             self.check_generatable(n)
+        self.check_overrides(n)                  # every impl, inherent ones included
         if n.iface is not None:
             self.check_iface_names([n.iface], n.line, " in this `impl`")
             self.check_prop_reqs(n)

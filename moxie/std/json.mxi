@@ -67,27 +67,27 @@ export interface Dynable
   static dynamic fn from_dyn(d Dyn) Result[Self, Error]
 
 impl Dynable for Int
-  fn to_dyn(self) Dyn
+  override fn to_dyn(self) Dyn
     DInt(self)
-  static dynamic fn from_dyn(d Dyn) Result[Int, Error]
+  override static dynamic fn from_dyn(d Dyn) Result[Int, Error]
     d.as_int()
 
 impl Dynable for Float
-  fn to_dyn(self) Dyn
+  override fn to_dyn(self) Dyn
     DFloat(self)
-  static dynamic fn from_dyn(d Dyn) Result[Float, Error]
+  override static dynamic fn from_dyn(d Dyn) Result[Float, Error]
     d.as_float()
 
 impl Dynable for Bool
-  fn to_dyn(self) Dyn
+  override fn to_dyn(self) Dyn
     DBool(self)
-  static dynamic fn from_dyn(d Dyn) Result[Bool, Error]
+  override static dynamic fn from_dyn(d Dyn) Result[Bool, Error]
     d.as_bool()
 
 impl Dynable for String
-  fn to_dyn(self) Dyn
+  override fn to_dyn(self) Dyn
     DText(self)
-  static dynamic fn from_dyn(d Dyn) Result[String, Error]
+  override static dynamic fn from_dyn(d Dyn) Result[String, Error]
     d.as_text()
 
 dynamic fn list_of_from[T](items List[Dyn], i Int, acc List[T], f (Dyn) -> Result[T, Error]) Result[List[T], Error]
@@ -101,9 +101,9 @@ export dynamic fn list_of[T](d Dyn, f (Dyn) -> Result[T, Error]) Result[List[T],
   list_of_from(items, 0, List(), f)
 
 impl[T Dynable] Dynable for List[T]
-  fn to_dyn(self) Dyn
+  override fn to_dyn(self) Dyn
     DList(self |> map((x) -> x.to_dyn()) |> collect())
-  static dynamic fn from_dyn(d Dyn) Result[List[T], Error]
+  override static dynamic fn from_dyn(d Dyn) Result[List[T], Error]
     list_of(d, (x) -> T.from_dyn(x))
 
 fn json_char(c Char) String

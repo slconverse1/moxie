@@ -23,10 +23,10 @@ tuple Add[E] deriving show
 interface Eval[E]
   fn eval(self, rec (E) -> Int) Int
 impl[E] Eval[E] for Lit
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     self.value
 impl[E] Eval[E] for Add[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) + rec(self.right)
 
 union type Arith = Lit | Add[Arith]
@@ -38,19 +38,19 @@ tuple Mul[E] deriving show
   left E
   right E
 impl[E] Eval[E] for Mul[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) * rec(self.right)
 
 interface Pretty[E]
   fn pretty(self, rec (E) -> String) String
 impl[E] Pretty[E] for Lit
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${self.value}"
 impl[E] Pretty[E] for Add[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "(${rec(self.left)} + ${rec(self.right)})"
 impl[E] Pretty[E] for Mul[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${rec(self.left)} * ${rec(self.right)}"
 
 union type Full = Lit | Add[Full] | Mul[Full]
@@ -103,27 +103,27 @@ union type Full = Lit | Add[Full] | Mul[Full]
 interface AsLit
   fn lit_value(self) Result[Int, Error]
 impl AsLit for Lit
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Ok(self.value)
 impl[E] AsLit for Add[E]
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Err(Error(code: 1, message: "not a literal"))
 impl[E] AsLit for Mul[E]
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Err(Error(code: 1, message: "not a literal"))
 
 interface Simp[E]
   fn simp(self, rec (E) -> E) E
 impl[E] Simp[E] for Lit
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     self
 impl[E AsLit] Simp[E] for Add[E]
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     when self.left.lit_value()
       Ok(0) -> rec(self.right)
       _ -> Add[E](rec(self.left), rec(self.right))
 impl[E AsLit] Simp[E] for Mul[E]
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     when self.right.lit_value()
       Ok(1) -> rec(self.left)
       _ -> Mul[E](rec(self.left), rec(self.right))

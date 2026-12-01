@@ -229,9 +229,9 @@ tuple Console
   prefix String
 
 impl Printer for Console
-  fn print_message(msg String) Unit
+  override fn print_message(msg String) Unit
     println("${prefix}: ${msg}")
-  fn print_status() Unit
+  override fn print_status() Unit
     println("${prefix} is ready")
 
 tuple Logger

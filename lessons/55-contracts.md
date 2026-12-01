@@ -106,7 +106,7 @@ tuple Cat deriving show
   nm String
 
 impl Named for Cat
-  fn name(self) String = self.nm
+  override fn name(self) String = self.nm
 
 println(Cat(nm: "tom").name())
 println(Cat(nm: "").name())

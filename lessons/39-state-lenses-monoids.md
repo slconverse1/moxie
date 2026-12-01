@@ -181,11 +181,11 @@ tuple Stats deriving show
   total Int
 
 impl Semigroup for Stats
-  fn combine(self, other Stats) Stats
+  override fn combine(self, other Stats) Stats
     Stats(count: self.count + other.count, total: self.total + other.total)
 
 impl Monoid for Stats
-  static fn empty() Stats = Stats(count: 0, total: 0)
+  override static fn empty() Stats = Stats(count: 0, total: 0)
 
 println(fold_map((n) -> Stats(count: 1, total: n), List(4, 6, 8)))
 println(fold_all[Stats](List()))

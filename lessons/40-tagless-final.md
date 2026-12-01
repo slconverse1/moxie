@@ -21,19 +21,19 @@ tuple Pretty
   text String
 
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
-  static fn neg(a Eval) Eval
+  override static fn neg(a Eval) Eval
     Eval(value: 0 - a.value)
 
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
-  static fn neg(a Pretty) Pretty
+  override static fn neg(a Pretty) Pretty
     Pretty(text: "-${a.text}")
 
 println(example[Eval]().value)
@@ -66,23 +66,23 @@ fn sum_sq[R Expr + Mul](x R) R
 tuple Eval
   value Int
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
 impl Mul for Eval
-  static fn mul(a Eval, b Eval) Eval
+  override static fn mul(a Eval, b Eval) Eval
     Eval(value: a.value * b.value)
 
 tuple Pretty
   text String
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
 impl Mul for Pretty
-  static fn mul(a Pretty, b Pretty) Pretty
+  override static fn mul(a Pretty, b Pretty) Pretty
     Pretty(text: "${a.text} * ${b.text}")
 
 println(sum_sq(Eval(value: 3)).value)
@@ -112,23 +112,23 @@ tuple Eval
 tuple Pretty
   text String
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
 
 tuple Both[A, B]
   first A
   second B
 impl[A Expr, B Expr] Expr for Both[A, B]
-  static fn lit(n Int) Both[A, B]
+  override static fn lit(n Int) Both[A, B]
     Both(first: A.lit(n), second: B.lit(n))
-  static fn add(a Both[A, B], b Both[A, B]) Both[A, B]
+  override static fn add(a Both[A, B], b Both[A, B]) Both[A, B]
     Both(first: A.add(a.first, b.first), second: B.add(a.second, b.second))
 
 r = total[Both[Eval, Pretty]](4, 5)
@@ -211,11 +211,11 @@ enum Tree deriving show
   Neg(a Tree)
 
 impl Expr for Tree
-  static fn lit(n Int) Tree
+  override static fn lit(n Int) Tree
     Tree.Lit(n)
-  static fn add(a Tree, b Tree) Tree
+  override static fn add(a Tree, b Tree) Tree
     Tree.Add(a, b)
-  static fn neg(a Tree) Tree
+  override static fn neg(a Tree) Tree
     Tree.Neg(a)
 
 fn interpret[R Expr](t Tree) R
@@ -230,11 +230,11 @@ fn example[R Expr]() R
 tuple Eval
   value Int
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
-  static fn neg(a Eval) Eval
+  override static fn neg(a Eval) Eval
     Eval(value: 0 - a.value)
 
 t = example[Tree]()

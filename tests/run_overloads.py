@@ -79,38 +79,22 @@ CASES = [
             "g = collide\n",
      None, ["`collide` has 2 methods, and as a value it is picked by the function type"]),
     ("an any I parameter takes every type that implements it",
-     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
-            "fn pair(a any Voice, b any Voice) String = a.say() + \"/\" + b.say()\n"
-            "println(pair(Dog(\"a\"), Cat(\"b\")))\n",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\nfn pair(a any Voice, b any Voice) String = a.say() + \"/\" + b.say()\nprintln(pair(Dog(\"a\"), Cat(\"b\")))\n",
      "woof/meow\n", None),
     ("an any I argument runs the method for each type it can hold",
-     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
-            "fn both(d Dog, v any Voice) String = d.name + \": \" + v.say()\n"
-            "fn both(c Cat, v any Voice) String = c.name + \" then \" + v.say()\n"
-            "fn run(v any Voice) String = both(Dog(\"x\"), v)\n"
-            "println(run(Cat(\"tom\")))\nprintln(run(Dog(\"rex\")))\n",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\nfn both(d Dog, v any Voice) String = d.name + \": \" + v.say()\nfn both(c Cat, v any Voice) String = c.name + \" then \" + v.say()\nfn run(v any Voice) String = both(Dog(\"x\"), v)\nprintln(run(Cat(\"tom\")))\nprintln(run(Dog(\"rex\")))\n",
      "x: meow\nx: woof\n", None),
     ("a concrete method beats the any I method it implements",
-     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
-            "fn g(v any Voice) String = \"any \" + v.say()\nfn g(d Dog) String = \"dog \" + d.say()\n"
-            "fn grun(v any Voice) String = g(v)\nprintln(grun(Cat(\"c\")))\nprintln(grun(Dog(\"d\")))\n",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\nfn g(v any Voice) String = \"any \" + v.say()\nfn g(d Dog) String = \"dog \" + d.say()\nfn grun(v any Voice) String = g(v)\nprintln(grun(Cat(\"c\")))\nprintln(grun(Dog(\"d\")))\n",
      "any meow\ndog woof\n", None),
     ("two any I positions that fit equally well are ambiguous",
-     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
-            "fn f(d Dog, v any Voice) String = \"a\"\nfn f(v any Voice, d Dog) String = \"b\"\n"
-            "println(f(Dog(\"x\"), Dog(\"y\")))\n",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\nfn f(d Dog, v any Voice) String = \"a\"\nfn f(v any Voice, d Dog) String = \"b\"\nprintln(f(Dog(\"x\"), Dog(\"y\")))\n",
      None, ["`f` is ambiguous for (Dog, Dog)"]),
     ("an any I member with no method is a compile error",
-     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  fn say() String = \"woof\"\n\nimpl Voice for Cat\n  fn say() String = \"meow\"\n\n"
-            "tuple Fish\n  name String\n\nimpl Voice for Fish\n  fn say() String = \"blub\"\n\n"
-            "fn m(d Dog) String = d.say()\nfn m(c Cat) String = c.say()\n"
-            "fn n(v any Voice) String = m(v)\nprintln(n(Dog(\"x\")))\n",
+     "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\ntuple Fish\n  name String\n\nimpl Voice for Fish\n  override fn say() String = \"blub\"\n\nfn m(d Dog) String = d.say()\nfn m(c Cat) String = c.say()\nfn n(v any Voice) String = m(v)\nprintln(n(Dog(\"x\")))\n",
      None, ["can reach (Fish), which has no method"]),
     ("any I with a generic interface picks by its arguments",
-     'interface Get[T]\n  fn get() T\n\ntuple A\n  v Int\n\ntuple B\n  s String\n\nimpl Get[Int] for A\n  fn get() Int\n    v\n\n'
-     'impl Get[String] for B\n  fn get() String\n    s\n\n'
-     'fn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\n'
-     'println(show(A(3)))\nprintln(show(B("hi")))\n',
+     'interface Get[T]\n  fn get() T\n\ntuple A\n  v Int\n\ntuple B\n  s String\n\nimpl Get[Int] for A\n  override fn get() Int\n    v\n\nimpl Get[String] for B\n  override fn get() String\n    s\n\nfn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\nprintln(show(A(3)))\nprintln(show(B("hi")))\n',
      "int 3\ntext hi\n", None),
     ("a method used before its declaration says to move it up, with its readable name",
      BALL + "println(collide(Ball(1), Wall(1)))\nfn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n",

@@ -11,16 +11,16 @@ interface Monoid
   Semigroup
   static fn empty() Self
 impl Monoid for Int
-  fn combine(other Int) Int
+  override fn combine(other Int) Int
     self + other
-  static fn empty() Int
+  override static fn empty() Int
     0
 tuple Max
   value Int
 impl Monoid for Max
-  fn combine(other Max) Max
+  override fn combine(other Max) Max
     if value > other.value then self else other
-  static fn empty() Max
+  override static fn empty() Max
     Max(value: -1000000)
 fn mconcat[T Monoid, N](xs Array[T][N]) T
   xs |> reduce(T.empty(), (a, b) -> a.combine(b))
@@ -51,9 +51,9 @@ tuple Names
   items List[String][8]
 impl Container for Names
   type Item = String
-  fn get(i Int) Result[String, Error]
+  override fn get(i Int) Result[String, Error]
     get(items, i)
-  fn size() Int
+  override fn size() Int
     len(items)
 fn last_of[C Container](c C) Result[C.Item, Error]
   c.get(c.size() - 1)
@@ -148,12 +148,12 @@ An `impl` may put a bound on its own type parameters:
 interface Describable
   fn describe() String
 impl Describable for Int
-  fn describe() String
+  override fn describe() String
     "int $self"
 tuple Crate[A]
   value A
 impl[A Describable] Describable for Crate[A]
-  fn describe() String
+  override fn describe() String
     "crate(${self.value.describe()})"
 println(Crate(7).describe())
 ```
@@ -175,10 +175,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Voice for Dog
-  fn speak() String
+  override fn speak() String
     "Woof! My name is ${name}"
 impl Voice for Robot
-  fn speak() String
+  override fn speak() String
     "Beep Boep! Serial count is ${serial}"
 crowd = List[any Voice][4](Dog(name: "Rex"), Robot(serial: 7))
 for s in crowd
@@ -205,12 +205,12 @@ tuple Pal
 tuple Boss
   title String
 impl Greeter for Pal
-  fn name() String
+  override fn name() String
     id
 impl Greeter for Boss
-  fn name() String
+  override fn name() String
     title
-  fn greet() String
+  override fn greet() String
     "Good day, ${self.name()}"
 println("${Pal(id: "ada").greet()} / ${Boss(title: "Chief").greet()}")
 ```

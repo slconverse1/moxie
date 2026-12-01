@@ -17,11 +17,11 @@ tuple Circle
   radius Double
 
 impl Shape for Square
-  fn area(self) Double
+  override fn area(self) Double
     self.side * self.side
 
 impl Shape for Circle
-  fn area(self) Double
+  override fn area(self) Double
     3.0 * self.radius * self.radius
 
 shapes = List[any Shape][3](Square(side: 2.0), Circle(radius: 1.0), Square(side: 3.0))

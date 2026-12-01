@@ -2,7 +2,7 @@
 Run: python3 tests/run_monoid.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STATS = 'tuple Stats deriving show\n  count Int\n  total Int\nimpl Semigroup for Stats\n  fn combine(self, other Stats) Stats\n    Stats(count: self.count + other.count, total: self.total + other.total)\nimpl Monoid for Stats\n  static fn empty() Stats = Stats(count: 0, total: 0)\n'
+STATS = 'tuple Stats deriving show\n  count Int\n  total Int\nimpl Semigroup for Stats\n  override fn combine(self, other Stats) Stats\n    Stats(count: self.count + other.count, total: self.total + other.total)\nimpl Monoid for Stats\n  override static fn empty() Stats = Stats(count: 0, total: 0)\n'
 CASES = [
  ("strings", 'println(fold_all(List("a", "b", "c")))\nprintln("x".combine("y"))\n', "abc\nxy"),
  ("lists", 'println(fold_all(List(List(1), List(2, 3))))\n', "List(1, 2, 3)"),

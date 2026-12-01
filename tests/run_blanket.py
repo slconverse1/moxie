@@ -1,9 +1,7 @@
 """Blanket impls: `impl[T Bound] Iface for T` gives Iface to every type that has Bound. Run: python3 tests/run_blanket.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HEAD = ("interface Drawable\n  fn draw(self) String\ninterface Renderable\n  fn render(self) String\n"
-        "impl[T Drawable] Renderable for T\n  fn render(self) String\n    \"<${self.draw()}>\"\n"
-        "tuple Card(name String)\nimpl Drawable for Card\n  fn draw(self) String\n    \"card ${self.name}\"\n")
+HEAD = ("interface Drawable\n  fn draw(self) String\ninterface Renderable\n  fn render(self) String\nimpl[T Drawable] Renderable for T\n  override fn render(self) String\n    \"<${self.draw()}>\"\ntuple Card(name String)\nimpl Drawable for Card\n  override fn draw(self) String\n    \"card ${self.name}\"\n")
 def run(src, cmd="run"):
     with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
         f.write(src)
