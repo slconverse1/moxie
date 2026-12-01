@@ -113,12 +113,30 @@ class TypesMixin:
             return self.coerce(v, t.inner, env)
         return v
 
+    def coerce_union(self, v, inner, env):
+        """An anonymous tuple at a union parameter converts to the one member whose fields it has exactly (the checker has already
+        rejected a tuple that fits none or several: tests/run_anonymous.py). Any other value is returned unchanged."""
+        if not (isinstance(v, TupleV) and v.tname is None and v.names):
+            return v
+        want = set(v.names)
+        hits = []
+        for m in self.flatten_union(inner):
+            if isinstance(m, TName) and len(m.path) == 1 and not m.groups and m.path[0] in self.tuples:
+                info = self.tuples[m.path[0]]
+                if not getattr(info, "tparams", None) and set(info.names) == want:
+                    hits.append(m)
+            elif isinstance(m, TTuple) and all(l is not None for l, _ in m.items) and {l for l, _ in m.items} == want:
+                hits.append(m)
+        if len(hits) == 1:
+            return self.coerce(v, hits[0], env)
+        return v
+
     def coerce_name(self, v, t, env):
         name = t.path[-1]
         if name in self.aliases:
             kind, inner, tparams = self.aliases[name]
             if kind == "union":
-                return v
+                return self.coerce_union(v, inner, env)
             if kind == "assoc":
                 return v
             if isinstance(inner, TName) and inner.path[-1] == name:

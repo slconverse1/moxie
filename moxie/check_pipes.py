@@ -109,6 +109,19 @@ class PipesMixin:
                     and a.expr.__class__ is not Move and a.mod != "move":
                 self.err(n.line, f"parameter `{p.name}` is kept by the library; write `move {self.arg_name(a)}`")
             if p.type is not None:
+                if a.expr.__class__ is TupleE and p.type.__class__ is TName and len(p.type.path) == 1 and not p.type.groups \
+                        and (p.type.path[0] in self.tuples or (p.type.path[0] in self.aliases and self.aliases[p.type.path[0]].kind == "union")):
+                    bad = [str(l) for l, x, _sp in a.expr.items if x.__class__ is Lambda and any(q.type is None for q in x.params or [])]
+                    if bad:
+                        self.err(n.line, f"the field{'s' if len(bad) > 1 else ''} `{'`, `'.join(bad)}` of this tuple is an untyped lambda, and a conversion "
+                                 f"needs its type first: give its parameter types (`(x Int) -> ...`), or write the value as `{p.type.path[0]}(...)`")
+                        continue
+                if t.__class__ is tuple and t[:1] == ("tup",) and len(t) > 2 and p.type.__class__ is TName and len(p.type.path) == 1 \
+                        and not p.type.groups and p.type.path[0] in self.aliases:
+                    msg = self.anon_problem(("named", p.type.path[0]), t)          # a union parameter: each member judged on its own
+                    if msg is not None:
+                        self.err(n.line, msg)
+                    continue
                 if not (self.cur_sc is not None and self.width_assign(a.expr, self.cur_sc, p.type, n.line, t)):
                     self.compat(self.ty_of_type(p.type), t, c, n.line)
                 if p.type.__class__ is TName and p.type.path[-1] in self.FIT and isinstance(c, int) and not isinstance(c, bool) \

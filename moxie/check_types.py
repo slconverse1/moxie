@@ -990,6 +990,11 @@ class TypesMixin:
                      f"`{'`, `'.join(extra)}`" if extra else "") + (f" and no `{'`, `'.join(lack)}`" if lack and extra else f": it has no `{'`, `'.join(lack)}`" if lack else "")
                      + ("; to accept any tuple with these fields, write the parameter as `(" + ", ".join(f"{l} {tshow(t)}" for l, t in zip(exp[2], exp[1])) + ", ...)`" if extra and not lack else ""))
             return
+        if exp.__class__ is tuple and exp[0] == "named" and act.__class__ is tuple and act[0] == "tup" and len(act) > 2:
+            msg = self.anon_problem(exp, act)
+            if msg is not None:
+                self.err(line, msg)
+            return
         if exp.__class__ is tuple and exp[0] == "rowtup":
             msg = self.row_fit(exp, act)
             if msg is None:
@@ -1074,6 +1079,93 @@ class TypesMixin:
             if ft is not None and have[lab] is not None and not tys._arg_compat(ft, have[lab]):
                 return f"the field `{lab}` is a `{tshow(have[lab])}`, but `{self.row_show(exp)}` needs a `{tshow(ft)}`"
         return None
+
+    def anon_fields_of(self, t):
+        """(name, [(label, type)]) of a declared non-generic tuple with named fields, or of an anonymous tuple type with labels;
+        None when the fields are not known (a generic tuple, or a positional one)."""
+        if t.__class__ is not tuple:
+            return None
+        if t[0] == "named" and t[1] in self.tuples and not self.tuples[t[1]].tparams:
+            fs = self.tuples[t[1]].fields or []
+            if not all(getattr(f, "name", None) for f in fs):
+                return None
+            return t[1], [(f.name, self.ty_of_type(f.type)) for f in fs]
+        if t[0] == "tup" and len(t) > 2 and t[2] and all(l is not None for l in t[2]):
+            return tshow(t), list(zip(t[2], t[1]))
+        return None
+
+    def union_member_types(self, name, seen=()):
+        """The member types of union alias `name`, as the checker's types, nested unions flattened; [] when `name` isn't a union."""
+        if name not in self.aliases or name in seen:
+            return []
+        d = self.aliases[name]
+        if d.kind != "union":
+            return []
+        inner = d.type
+        out = []
+
+        def walk(x):
+            if isinstance(x, TUnion):
+                for m in x.members:
+                    walk(m)
+            elif isinstance(x, TName) and len(x.path) == 1 and x.path[0] in self.aliases and not x.groups \
+                    and self.aliases[x.path[0]].kind == "union":
+                out.extend(self.union_member_types(x.path[0], seen + (name,)))
+            else:
+                t = self.ty_of_type(x)
+                if t is not None:
+                    out.append(t)
+        walk(inner)
+        return out
+
+    def fit_problem(self, decl, act):
+        """Why the anonymous tuple `act` does not fit the fields `decl` ([(label, type)]), or None when it fits exactly: the same
+        labels and no others, and each field's type fits.  Decided 2026-12-01: a tuple of the wrong fields is never converted."""
+        have = dict(zip(act[2], act[1]))
+        extra = [l for l in act[2] if l not in dict(decl)]
+        lack = [l for l, _t in decl if l not in have]
+        if extra:
+            return f"it has the extra field{'s' if len(extra) > 1 else ''} `{'`, `'.join(extra)}`"
+        if lack:
+            return f"it has no field `{'`, `'.join(lack)}`"
+        for l, dt in decl:
+            at = have[l]
+            if dt is not None and at is not None and not tys._arg_compat(dt, at):
+                return f"the field `{l}` is a `{tshow(at)}`, but it needs a `{tshow(dt)}`"
+        return None
+
+    def anon_problem(self, exp, act):
+        """The error for an anonymous tuple `act` at a parameter of declared type `exp` (a declared tuple, or a union of tuples; each
+        union member is judged on its own). None when it fits exactly one, or when the fields aren't known."""
+        if exp.__class__ is not tuple or exp[0] != "named":
+            return None
+        if exp[1] in self.aliases:
+            if self.aliases[exp[1]].kind != "union":
+                return None                      # a plain alias is judged through the type it names
+            members = self.union_member_types(exp[1])
+            fits, notes = [], []
+            for m in members:
+                f = self.anon_fields_of(m)
+                if f is None:
+                    continue
+                why = self.fit_problem(f[1], act)
+                if why is None:
+                    fits.append(f[0])
+                else:
+                    notes.append(f"{f[0]}: {why}")
+            if len(fits) == 1:
+                return None
+            if len(fits) > 1:
+                return (f"`{tshow(act)}` fits more than one member of `{exp[1]}`: {', '.join(fits)}, so the call is ambiguous: "
+                        f"write the constructor, as in `{fits[0]}(...)`")
+            return f"mismatched types: expected `{exp[1]}`, found `{tshow(act)}`" + ("" if not notes else ": " + "; ".join(notes))
+        f = self.anon_fields_of(exp)
+        if f is None:
+            return None
+        why = self.fit_problem(f[1], act)
+        if why is None:
+            return None
+        return f"mismatched types: expected `{f[0]}`, found `{tshow(act)}`: {why}"
 
     def row_show(self, t):
         return "(" + ", ".join(f"{l} {tshow(x)}" for l, x in zip(t[2], t[1])) + ", ...)"
