@@ -10975,7 +10975,7 @@ def tuple_cycle_diags(stmts, who=""):
         while todo:
             t = todo.pop()
             if t == name:
-                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself: a tuple has a fixed shape, so write it as an `enum` with a case that ends the recursion"))
+                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself: a tuple is a product type of fixed size, so it can never be built with itself inside it"))
                 break
             if t not in seen:
                 seen.add(t)
