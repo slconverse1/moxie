@@ -736,7 +736,7 @@ The values here are only examples. The `limit` is a default for each fiber funct
 
 Moxie is a general language, but five kinds of applications come with the language itself, so you start with a toolbox instead of a shopping list.
 
-**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and inferred tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), with [Data types that grow](#data-types-that-grow), and the [FP Overview](fp.html).
+**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and inferred tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), with [Data types that grow](#a-data-type-that-grows), and the [FP Overview](fp.html).
 
 **[SQL databases](learn/35-sql.html).**
 
@@ -2001,9 +2001,9 @@ The first two are the price of having no heap: a closure's size depends on what 
 
 </details>
 
-### Data types that grow
+### A data type that grows
 
-Adding a case to a program is easy in one direction and hard in the other. [Data types that grow: the expression problem](learn/41-open-data-types.html) covers the expression problem, tagless final, and when to keep the data inspectable.
+Adding a case to a program is easy in one direction and hard in the other. [A data type that grows: the expression problem revisited](learn/41-open-data-types.html) covers the expression problem, tagless final, and when to keep the data inspectable.
 
 
 ## 21. Local mutation, without leaks

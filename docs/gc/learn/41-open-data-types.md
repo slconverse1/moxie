@@ -2,9 +2,9 @@
 layout: default
 dialect: gc
 learn: true
-title: "Data types that grow: the expression problem · Moxie/gc Mixer’s Guide"
+title: "A data type that grows: the expression problem revisited · Moxie/gc Mixer’s Guide"
 ---
-# 52. Data types that grow: the expression problem
+# 52. A data type that grows: the expression problem revisited
 
 In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
@@ -207,4 +207,4 @@ Choose by what you do with the program. Tagless final (lesson 51) runs the progr
 
 ---
 
-[← Tagless final: one program, many interpreters](40-tagless-final.html) · [Contents](./) · [Programs with effects as data: the freer monad →](42-freer-monad.html)
+[← Tagless final: the expression problem](40-tagless-final.html) · [Contents](./) · [Programs with effects as data: the freer monad →](42-freer-monad.html)

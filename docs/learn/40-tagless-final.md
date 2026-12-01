@@ -1,14 +1,16 @@
 ---
 layout: default
 learn: true
-title: "Tagless final: one program, many interpreters · Moxie Mixer’s Guide"
+title: "Tagless final: the expression problem · Moxie Mixer’s Guide"
 ---
-# 51. Tagless final: one program, many interpreters
+# 51. Tagless final: the expression problem
 
 In the Spec: [12. Interfaces and `impl` blocks](../spec.html#s12), [23. Functional programming support](../spec.html#s23)
 {: .specref}
 
 Suppose you are writing a tiny language of sums (numbers, `+`, negation) and want to run it, print it, and later do more with it. The usual way is a data type (an `enum`) and one function per job that takes it apart with `when`. **[Tagless final](../fp.html#tagless-final)** turns that around: you write the language as an *interface*, and a program in it is a generic function that builds its result using the interface's functions. An interpreter is a type that implements the interface, so choosing the interpreter is choosing a type argument, and no tree is built at all.
+
+Tagless final is the answer to the **[expression problem](../fp.html#expression-problem)**. With an `enum`, a new operation is easy but a new variant means editing the type and every `when` over it; here the variants are methods of an interface, so a new operation is a new interpreter and no existing code changes. The price is that the program is a function, so you cannot look inside it. Lesson 52 keeps the data and pays a different price.
 
 This is an advanced lesson. It uses interfaces (lesson 25) and generics (lesson 14) together, and it shows that a language with no macros can still describe a program once and run it in many ways.
 
@@ -282,4 +284,4 @@ Reach for the tree when the program has to be inspected, stored, or rewritten (a
 
 ---
 
-[← State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html) · [Contents](./) · [Data types that grow: the expression problem →](41-open-data-types.html)
+[← State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html) · [Contents](./) · [A data type that grows: the expression problem revisited →](41-open-data-types.html)

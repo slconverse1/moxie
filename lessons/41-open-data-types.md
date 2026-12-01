@@ -1,4 +1,4 @@
-# Data types that grow: the expression problem
+# A data type that grows: the expression problem revisited
 
 Suppose a library defines arithmetic as data (numbers and `+`) together with a function that evaluates it. You want to add multiplication, and later a function that prints it, **without editing the library**.
 
