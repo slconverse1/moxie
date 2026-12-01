@@ -121,3 +121,22 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 **Decided (2026-11-26, later).** The multi-line strict style is removed: a call or parameter list that runs over several lines takes one item per line, with no commas (the lexer reports it). One-line lists keep their commas. The spec's function descriptions use strict style for one or two parameters and free style for three or more. Pipelines stay strict style. Multi-line `[ ]` lists still use commas, which is open.
 
 **Decided (2026-11-26, later still).** Square brackets `[ ]` hold type parameters and type arguments, never values (`[1, 2]` is an error). A multi-line `[ ]` list is free style, as `( )` is. If any part of a declaration or call runs over several lines, every bracket group in it is free style; one line keeps strict style throughout. Not yet enforced by the lexer.
+
+## Shape matching (draft, 2026-12-01)
+
+**Today.** A `shape` is a structural interface. A tuple or enum satisfies it when it has every method and property the shape names, with the same parameter and result types, and no `impl` is written (`tests/run_shapes.py`). Built-in types don't satisfy a shape at all, even when they have the method: `String` and `Int` fail `shape Showy` with `fn show(self) String`, and `List` fails `shape Sized` with `fn size(self) Int`, because `len` is a function, not a method.
+
+**Bug found while writing this note.** A shape with a type parameter is accepted by a built-in generic type whose method has a different result type. `shape Firsty[T]` with `fn first(self) T` accepts `List(4, 5)` as `Firsty[Int]`, but the prelude declares `first[T, E](xs Seq[T]) Result[T, E]`. A function declared to return `Int` then returns `Ok(4)` at run time. The checker has to compare the result type after the type arguments are substituted, exactly as it does for a user type. This is to be fixed before any of the proposals below.
+
+**Proposed: built-in types match shapes.** A built-in type satisfies a shape when the prelude declares the method for it (the `Seq` and `String` methods in `moxie/sigs.py`), with the same name, parameter types, and result type after substitution. A plain function such as `len(xs)` does not count as a method. The rule for user types doesn't change: the same test, the same error message.
+
+**Proposed: shape type parameters in compound types.** A shape's type parameters are solved from the type being checked. `shape Firsty[T]` against `List[Int]` binds `T` to the element type and then compares the method's result with `T`, with no unification leniency. The same rule applies to `Array[Int]` and to `Dict[K, V]`, where the shape's type arguments follow the type's own parameter order. A shape whose parameter is itself a shape (a shape of shapes) is out of scope for now.
+
+**Unchanged.** An explicit `impl` still wins over a shape (`add_impl` keeps the record with source `explicit`). A shape never overrides a written impl, and a type that has both is checked against the impl.
+
+**Open decisions** (not decided; the note records them so the next session doesn't guess):
+
+1. Should a shape match a built-in interface that the checker already knows, such as `Show` (its `show` for `String` and `Int`), or only the methods the prelude declares? The first is more useful; the second is simpler to explain.
+2. Should a built-in type with a method of the right name but a different result type be reported as "doesn't implement" (the user-type message), or with a note that the prelude method differs?
+3. Should `shape Firsty[T]` be allowed to bind `T` to a type that is itself a generic instance, such as `List[Int]`, or should that be an error until the feature has a use case?
+4. Where should the built-in table live? The prelude method names already come from `sigs.py`. Using them means a new built-in method is a shape match for free; it also means a change to the prelude can change which programs satisfy a shape.
