@@ -4,6 +4,8 @@ Suppose a library defines arithmetic as data (numbers and `+`) together with a f
 
 With an `enum` this is the **[expression problem]({{FP}}fp.html#expression-problem)**: a new *operation* is easy (write a function), but a new *variant* means editing the `enum` and every `when` over it. [Tagless final]({{FP}}fp.html#tagless-final) (lesson 50) solves it, but its programs are functions, so you can't look inside one. This lesson shows a way that keeps real data you can inspect, rewrite, and serialize.
 
+For the smaller case, a parameter that takes any tuple with some named fields, see [Data types that grow](../index.html#data-types-that-grow) in the intro's Functional programming section.
+
 ## The pieces
 
 - Each kind of node is its own tuple, generic in the type of its children.
