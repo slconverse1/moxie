@@ -10953,29 +10953,50 @@ def toplevel_type_order(stmts, who=""):
     return out
 
 
+def _inline_refs(n, kinds, tps, inline, out):
+    """Declared tuples and enums that `n` holds by value. A type argument of a library container (`List[Dyn]`, `Dict[...]`)
+    is stored behind a handle, so it does not make the holder bigger and is not counted."""
+    if isinstance(n, (list, tuple)):
+        for x in n:
+            _inline_refs(x, kinds, tps, inline, out)
+        return
+    if not hasattr(n, "_fields"):
+        return
+    if n.__class__.__name__ == "TName":
+        p = n.path
+        nm = p[0] if isinstance(p, (list, tuple)) and len(p) == 1 and isinstance(p[0], str) else None
+        if nm is not None and nm in kinds and nm not in tps and inline:
+            out.add(nm)
+        _inline_refs(n.groups, kinds, tps, inline and (nm is None or nm in kinds or nm in tps), out)
+        return
+    for f in n._fields:
+        _inline_refs(getattr(n, f, None), kinds, tps, inline, out)
+
+
 def tuple_cycle_diags(stmts, who=""):
-    """A tuple may not contain itself, directly or through other tuples: a tuple has a fixed shape, so it could never be built.
-    A type that refers to itself is an `enum`, whose case that ends the recursion is what makes a value possible."""
-    tups = {st.name: st for st in stmts if st.__class__.__name__ == "TupleDecl"}
+    """A tuple has a fixed size, so no chain of declared types may lead from a tuple back to itself, whether the chain runs
+    through other tuples or through enums. (A cycle made only of enums is allowed: an enum's recursive case ends it.)"""
+    kinds = {}
+    for st in stmts:
+        if st.__class__.__name__ in ("TupleDecl", "EnumDecl"):
+            kinds[st.name] = st
     edges = {}
-    for name, st in tups.items():
+    for name, st in kinds.items():
         nodes = []
         _walk(st, nodes)
         tps = {x.name for x in nodes if x.__class__.__name__ == "TParam"}
         refs = set()
-        for x in nodes:
-            p = getattr(x, "path", None)
-            if x.__class__.__name__ == "TName" and isinstance(p, (list, tuple)) and len(p) == 1 and isinstance(p[0], str):
-                if p[0] in tups and p[0] not in tps:
-                    refs.add(p[0])
+        _inline_refs(st, kinds, tps, True, refs)
         edges[name] = refs
     out = []
-    for name, st in tups.items():
+    for name, st in kinds.items():
+        if st.__class__.__name__ != "TupleDecl":
+            continue
         seen, todo = set(), list(edges[name])
         while todo:
             t = todo.pop()
             if t == name:
-                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself: a tuple is a product type of fixed size, so it can never be built with itself inside it"))
+                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself through a chain of types: a tuple has a fixed size, so no chain of types may lead from a tuple back to itself"))
                 break
             if t not in seen:
                 seen.add(t)
