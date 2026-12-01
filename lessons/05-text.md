@@ -159,6 +159,24 @@ padded|
 
 `trim` removes spaces and newlines from both ends. `pad_left` and `pad_right` make a string at least a given width, which lines up columns in a table.
 
+In a pipeline, each step is a name and a width, so a table reads top to bottom:
+
+```moxie
+items = List(("Keyboard", 120), ("Mouse", 25))
+for (name, price) in items
+  label = name |> pad_right(10)
+  amount = "${price}" |> pad_left(5)
+  println(label + amount)
+println("ace" |> pad_left(5) + "|")
+```
+```output
+Keyboard    120
+Mouse        25
+  ace|
+```
+
+The width is the total length, so `"ace"` with `pad_left(5)` gets two spaces. Labels are written without trailing spaces, and the pad calls do the spacing.
+
 ## Splitting and joining
 
 `split` cuts a string at a separator and gives a *stream* of pieces (streams have their own lesson); `collect()` turns the stream into a `List`. `join` goes the other way:
