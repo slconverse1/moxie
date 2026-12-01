@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "State, lenses, lazy sequences, and monoids · Moxie Mixer’s Guide"
 ---
-# 49. State, lenses, lazy sequences, and monoids
+# 50. State, lenses, lazy sequences, and monoids
 
 In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
@@ -140,7 +140,7 @@ The first is 9 + 36 + 81 + 144; the second counts the squares 1, 4, 9, 16, 25, 3
 
 ## Lenses: data paths
 
-A data path (lesson 21) is an ordinary function, so paths compose, pass, and combine with `modify`:
+A data path (lesson 22) is an ordinary function, so paths compose, pass, and combine with `modify`:
 
 ```moxie
 tuple Firm deriving show

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Values and names · Moxie Mixer’s Guide"
 ---
-# 3. Values and names
+# 4. Values and names
 
 In the Spec: [0. Principles](../spec.html#s0), [1. Source, blocks, bindings](../spec.html#s1), [2. Names and keywords](../spec.html#s2), [3. Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}

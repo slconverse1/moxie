@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Call by value, reference, name, and need · Moxie Mixer’s Guide"
 ---
-# 69. Call by value, reference, name, and need
+# 70. Call by value, reference, name, and need
 
 In the Spec: [9. Functions](../spec.html#s9)
 {: .specref}
@@ -50,7 +50,7 @@ println(count)
 2
 ```
 
-Lesson 8 covers `ref` in more detail. The point here is the name: the function is given a reference to the caller's variable, not a copy of its value.
+Lesson 9 covers `ref` in more detail. The point here is the name: the function is given a reference to the caller's variable, not a copy of its value.
 
 ## Call by name
 

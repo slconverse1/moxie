@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Text · Moxie/gc Mixer’s Guide"
 ---
-# 6. Text
+# 7. Text
 
 In the Spec: [5. Scalars, numbers, text, ranges](../spec.html#s5), [24. Prelude reference](../spec.html#s24)
 {: .specref}
@@ -185,6 +185,28 @@ padded|
 ```
 
 `trim` removes spaces and newlines from both ends. `pad_left` and `pad_right` make a string at least a given width, which lines up columns in a table.
+
+In a pipeline, each step is a name and a width, so a table reads top to bottom:
+
+```moxie
+items = List(("Keyboard", 120), ("Mouse", 25))
+for (name, price) in items
+  label = name |> pad_right(10)
+  amount = "${price}" |> pad_left(5)
+  println(label + amount)
+println("ace" |> pad_left(5) + "|")
+```
+**Output:**
+
+```
+Keyboard    120
+Mouse        25
+  ace|
+```
+
+The width is the total length, so `"ace"` with `pad_left(5)` gets two spaces. Labels are written without trailing spaces, and the pad calls do the spacing.
+
+This is **pipe style**: each step is a named function joined with `|>`. **Spec style**, `${price:.2f}` from earlier in this lesson, writes one format inside the string. Use spec style for a single value and pipe style when a value needs several steps.
 
 ## Splitting and joining
 

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Eager and lazy evaluation · Moxie Mixer’s Guide"
 ---
-# 68. Eager and lazy evaluation
+# 69. Eager and lazy evaluation
 
 In the Spec: [9. Functions](../spec.html#s9)
 {: .specref}
@@ -86,7 +86,7 @@ println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 List(2, 4)
 ```
 
-The filter ran only until `take` had its two items. Lesson 21 explains the pipeline shape, and lesson 39 covers infinite sequences.
+The filter ran only until `take` had its two items. Lesson 22 explains the pipeline shape, and lesson 40 covers infinite sequences.
 
 ## Why bother
 

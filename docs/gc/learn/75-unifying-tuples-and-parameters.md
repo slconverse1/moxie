@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Unifying tuples and parameter lists · Moxie/gc Mixer’s Guide"
 ---
-# 74. Unifying tuples and parameter lists
+# 75. Unifying tuples and parameter lists
 
 In the Spec: [6. Tuples, enums, aliases, unions](../spec.html#s6), [9. Functions](../spec.html#s9)
 {: .specref}

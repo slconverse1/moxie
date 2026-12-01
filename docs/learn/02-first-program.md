@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Your first program · Moxie Mixer’s Guide"
 ---
-# 2. Your first program
+# 3. Your first program
 
 In the Spec: [1. Source, blocks, bindings](../spec.html#s1)
 {: .specref}
@@ -126,4 +126,4 @@ The message is the reference interpreter's. Reading it is a skill worth building
 
 ---
 
-[← Running moxie](01-run.html) · [Contents](./) · [Values and names →](03-values-and-names.html)
+[← Strict and free style](60-strict-and-free-style.html) · [Contents](./) · [Values and names →](03-values-and-names.html)

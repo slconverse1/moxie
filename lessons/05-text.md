@@ -177,6 +177,8 @@ Mouse        25
 
 The width is the total length, so `"ace"` with `pad_left(5)` gets two spaces. Labels are written without trailing spaces, and the pad calls do the spacing.
 
+This is **pipe style**: each step is a named function joined with `|>`. **Spec style**, `${price:.2f}` from earlier in this lesson, writes one format inside the string. Use spec style for a single value and pipe style when a value needs several steps.
+
 ## Splitting and joining
 
 `split` cuts a string at a separator and gives a *stream* of pieces (streams have their own lesson); `collect()` turns the stream into a `List`. `join` goes the other way:

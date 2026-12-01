@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Iterators and generators · Moxie/gc Mixer’s Guide"
 ---
-# 71. Iterators and generators
+# 72. Iterators and generators
 
 In the Spec: [13. Pipelines and streams](../spec.html#s13)
 {: .specref}
@@ -56,7 +56,7 @@ for x in List(3, 1, 4) |> filter((n) -> n > 1)
 4
 ```
 
-No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. Lesson 21 explains pipelines in full.
+No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. Lesson 22 explains pipelines in full.
 
 ## Building a new sequence with `for ... yield`
 
@@ -77,7 +77,7 @@ List(11, 21, 12, 22)
 
 ## Generators: a recipe that makes an iterator
 
-A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and lesson 61 shows a complete generator for the Fibonacci numbers:
+A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and lesson 62 shows a complete generator for the Fibonacci numbers:
 
 ```moxie
 evens = unfold(0)(n) -> Ok((n, n + 2))

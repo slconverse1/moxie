@@ -3,12 +3,12 @@ layout: default
 learn: true
 title: "Modularity and encapsulation without classes · Moxie Mixer’s Guide"
 ---
-# 73. Modularity and encapsulation without classes
+# 74. Modularity and encapsulation without classes
 
 In the Spec: [4. Packages, modules, imports, exports, linking](../spec.html#s4)
 {: .specref}
 
-Many languages keep code in order with classes: a class groups the functions that work on its data, and its private fields hide the data from the rest of the program. Moxie gets the same two things without classes. A *module* is a file, or a package of files, and `export` says what the rest of the program may use. *Encapsulation* is hiding state, and moxie does it with closures and with opaque types. Lesson 27 covers packages in full, so this lesson shows the ideas on their own.
+Many languages keep code in order with classes: a class groups the functions that work on its data, and its private fields hide the data from the rest of the program. Moxie gets the same two things without classes. A *module* is a file, or a package of files, and `export` says what the rest of the program may use. *Encapsulation* is hiding state, and moxie does it with closures and with opaque types. Lesson 28 covers packages in full, so this lesson shows the ideas on their own.
 
 ## A module is a file
 
@@ -34,7 +34,7 @@ println(diagonal_squared(3.0, 4.0))
 25.0
 ```
 
-`square` is a helper, and `area` and `diagonal_squared` are the interface. Lesson 27 shows how a program imports a module from another file, and how `import` selects names.
+`square` is a helper, and `area` and `diagonal_squared` are the interface. Lesson 28 shows how a program imports a module from another file, and how `import` selects names.
 
 ## Hiding state in a closure
 
@@ -63,7 +63,7 @@ println(next())
 3
 ```
 
-Each call to `make_counter` makes its own `hits`. The two counters don't share state, and the code outside can't read or change `hits` except by calling the function it was given. An `Atom` is used so the count is changed in one step; lesson 24 covers atoms.
+Each call to `make_counter` makes its own `hits`. The two counters don't share state, and the code outside can't read or change `hits` except by calling the function it was given. An `Atom` is used so the count is changed in one step; lesson 25 covers atoms.
 
 ## Hiding a representation with an opaque type
 
@@ -98,7 +98,7 @@ when open_account(10.0)
 15.0
 ```
 
-Lesson 18 explains opaque types, and why they cost nothing at run time. Inside the file that declares `Account`, the representation is still visible, which is why `deposit` can see the balance. Outside, only the exported functions are available.
+Lesson 19 explains opaque types, and why they cost nothing at run time. Inside the file that declares `Account`, the representation is still visible, which is why `deposit` can see the balance. Outside, only the exported functions are available.
 
 ## Why this is enough
 
@@ -109,7 +109,7 @@ A module with exported functions and private helpers gives you the boundary a cl
 - A file is a module, and `export` marks its interface.
 - A closure holds private state that only the functions it returns can reach.
 - An opaque type hides its representation, so its rules can't be broken from outside.
-- Lesson 27 covers packages of several files, and lesson 18 covers opaque types in full.
+- Lesson 28 covers packages of several files, and lesson 19 covers opaque types in full.
 
 ---
 

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Enums · Moxie Mixer’s Guide"
 ---
-# 15. Enums
+# 16. Enums
 
 In the Spec: [6. Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

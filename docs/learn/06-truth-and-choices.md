@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Truth and choices · Moxie Mixer’s Guide"
 ---
-# 8. Truth and choices
+# 9. Truth and choices
 
 In the Spec: [8. Patterns and `when`](../spec.html#s8), [10. Operators](../spec.html#s10)
 {: .specref}

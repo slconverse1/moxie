@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Databases with SQL · Moxie/gc Mixer’s Guide"
 ---
-# 45. Databases with SQL
+# 46. Databases with SQL
 
 In the Spec: [21. Database access](../spec.html#s21), [19d. Permissions](../spec.html#s19d)
 {: .specref}
@@ -23,7 +23,7 @@ The examples in this lesson use a throwaway in-memory database, `Connection.memo
 
 ## Writing and reading
 
-A statement that changes data returns a `Result` with the number of rows affected. A `SELECT` returns a `Result` holding a *stream* of rows (lesson 25), and each row is a named tuple of the selected columns:
+A statement that changes data returns a `Result` with the number of rows affected. A `SELECT` returns a `Result` holding a *stream* of rows (lesson 26), and each row is a named tuple of the selected columns:
 
 ```moxie
 conn = Connection.memory()?
@@ -132,7 +132,7 @@ level = 3
 
 ## Rows and open types
 
-The rows of a query are labeled tuples, so a function written for an open type (lesson 14) takes them directly, whatever else the query selected:
+The rows of a query are labeled tuples, so a function written for an open type (lesson 15) takes them directly, whatever else the query selected:
 
 ```moxie
 fn adult(r (age Int, ...)) Bool = r.age >= 18

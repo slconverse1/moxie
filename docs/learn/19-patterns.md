@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Patterns · Moxie Mixer’s Guide"
 ---
-# 22. Patterns
+# 23. Patterns
 
 In the Spec: [8. Patterns and `when`](../spec.html#s8), [6. Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Input, output, and files · Moxie Mixer’s Guide"
 ---
-# 38. Input, output, and files
+# 39. Input, output, and files
 
 In the Spec: [19b. Standard input and output](../spec.html#s19b), [19c. Files and sockets](../spec.html#s19c), [19. Resources, pools, packages](../spec.html#s19)
 {: .specref}
@@ -112,7 +112,7 @@ end of input: end of input
 
 Input is UTF-8. Input that is not gives an `Err` with the code `BAD_ENCODING`.
 
-All of these *park*: while a fiber waits for input, only that fiber is held up. Lesson 29 explains fibers; the point here is that waiting for a person to type does not freeze the rest of the program.
+All of these *park*: while a fiber waits for input, only that fiber is held up. Lesson 30 explains fibers; the point here is that waiting for a person to type does not freeze the rest of the program.
 
 ### Feeding a function its input
 
@@ -138,7 +138,7 @@ name? hi Ada
 
 A file is an `Io` too, so code that reads lines does not care whether it was given a file, a socket, or standard input.
 
-`write_file(path, text)` and `read_file(path)` handle a whole small file in one call. Both return a `Result`, so these examples use `?` to pass a failure up; see lesson 16.
+`write_file(path, text)` and `read_file(path)` handle a whole small file in one call. Both return a `Result`, so these examples use `?` to pass a failure up; see lesson 17.
 
 ```moxie
 write_file("notes.txt", "one\ntwo\n")?
@@ -173,7 +173,7 @@ println("${letters} letters, ${len(read_file("notes.txt")?)} bytes")
 11 letters, 14 bytes
 ```
 
-Writes to a file are buffered until you call `flush` or `close`. A file left open when the program ends is closed by the runtime, but close it yourself: an open file is a *resource* that one fiber owns (lesson 35 and the memory lesson come back to this).
+Writes to a file are buffered until you call `flush` or `close`. A file left open when the program ends is closed by the runtime, but close it yourself: an open file is a *resource* that one fiber owns (lesson 36 and the memory lesson come back to this).
 
 Paths use `/` on every system.
 

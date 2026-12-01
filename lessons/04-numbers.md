@@ -101,7 +101,7 @@ println(price * cast[Double](count))
 7.5
 ```
 
-The full set of conversion rules, with lists and collections, is in [Converting between number types](77-converting-number-types.html).
+The full set of conversion rules, with lists and collections, is in [Converting between number types]({{L:converting-number-types}}).
 
 A literal is different: a bare number takes the type of the other side, so `price * 2` works (the `2` is read as a `Double`):
 

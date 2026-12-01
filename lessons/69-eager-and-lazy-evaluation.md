@@ -70,7 +70,7 @@ println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 List(2, 4)
 ```
 
-The filter ran only until `take` had its two items. Lesson 21 explains the pipeline shape, and lesson 39 covers infinite sequences.
+The filter ran only until `take` had its two items. Lesson {{N:types-of-types}} explains the pipeline shape, and lesson {{N:builders-and-blocks}} covers infinite sequences.
 
 ## Why bother
 

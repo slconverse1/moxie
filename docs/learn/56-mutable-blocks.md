@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "In-place algorithms: `mutable` blocks · Moxie Mixer’s Guide"
 ---
-# 19. In-place algorithms: `mutable` blocks
+# 20. In-place algorithms: `mutable` blocks
 
 In the Spec: [3. Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
@@ -14,7 +14,7 @@ The reference page for this library, with every function and its description, is
 
 ## The problem it solves
 
-Lesson 9 showed that a name bound inside a loop body is a new name that ends with the body, and that `x@1` reaches the name outside. For an algorithm with many updates to several names, writing `@1` everywhere gets noisy. A `mutable` block drops the bookkeeping altogether.
+Lesson 10 showed that a name bound inside a loop body is a new name that ends with the body, and that `x@1` reaches the name outside. For an algorithm with many updates to several names, writing `@1` everywhere gets noisy. A `mutable` block drops the bookkeeping altogether.
 
 ## A mutable block
 

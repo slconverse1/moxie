@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Numbers · Moxie Mixer’s Guide"
 ---
-# 5. Numbers
+# 6. Numbers
 
 In the Spec: [5. Scalars, numbers, text, ranges](../spec.html#s5), [10. Operators](../spec.html#s10), [24. Prelude reference](../spec.html#s24)
 {: .specref}

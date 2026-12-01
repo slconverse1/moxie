@@ -1,6 +1,7 @@
 // lesson file name: Spec section ids (the {#sN} anchors), comma-separated.  Read by tools/make_learn.py (a "Spec:" line at the end of each lesson)
 // and tools/link_spec.py (a "Guide:" line under each Spec heading).  tests/run_links.py checks that every lesson and every Spec section is mapped.
 01-run: s22, s20
+60-strict-and-free-style: s9
 02-first-program: s1
 03-values-and-names: s0, s1, s2, s3
 58-for-imperative-programmers: s3, s18

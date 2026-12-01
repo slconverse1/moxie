@@ -103,7 +103,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 
     "${price |> fixed(2) |> pad_left(8)} | ${name |> pad_right(5)}"
 
-The helpers are ordinary typed prelude functions. The existing `${expr:spec}` and `fmt` forms stay valid, so both styles work side by side. Whether the old forms are marked deprecated is open.
+The helpers are ordinary typed prelude functions. The existing `${expr:spec}` and `fmt` forms stay valid, so spec style and pipe style work side by side. Whether the old forms are marked deprecated is open.
 
 **Proposed: grouping.** `Locale` gets a group-size field: `(3)` for thousands, and `(3, 2)` for Indian grouping, where the last size repeats. `1234567` formats as `1,234,567` under `Locale.en_us` and `12,34,567` under `Locale.en_in`.
 
@@ -114,7 +114,7 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 - **`money` is a type with arithmetic.** A `Money` value holds an exact `Decimal` amount and its ISO code. `+` and `-` work only between two values with the same code, and a mix is a compile error when both codes are literals and an `Err` otherwise. `*` and `/` take a `Decimal` or `Int` factor. Comparisons follow the same rule as `+`. Arithmetic is exact; nothing rounds until display or an explicit `round_to`.
 - **Rounding.** Display rounds to the currency's minor units (2 for `USD`, `INR`, and `EUR`; 0 for `JPY`). A stored value is rounded only when the program asks.
 - **Helper names.** `fixed(x, places)`, `pad_left(s, width)`, `pad_right(s, width)`, `percent(x, places)`, `money(code)`. They use the spec's existing verbs and take no spec strings.
-- **`fmt` templates and `${expr:spec}`.** Not deprecated, and both stay valid. The pipe form is an addition; it is not the preferred form for simple values, which stay in the existing syntax.
+- **`fmt` templates and `${expr:spec}`.** Not deprecated, and both stay valid. Pipe style is an addition; it is not the preferred form for simple values, which stay in spec style.
 - **Placement.** Each `Locale` records whether the symbol goes before the amount and whether a space separates them. `Locale.en_us` puts `$` before with no space, `Locale.de_de` puts `€` after with a space (`1.234,50 €`), and so on.
 
 

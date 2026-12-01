@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Values, purity, and composing functions · Moxie/gc Mixer’s Guide"
 ---
-# 46. Values, purity, and composing functions
+# 47. Values, purity, and composing functions
 
 In the Spec: [14. Caching, memoization, and effects](../spec.html#s14), [23. Functional programming support](../spec.html#s23)
 {: .specref}
@@ -130,7 +130,7 @@ println("${add5(1)} ${make_adder(10)(1)}")
 6 11
 ```
 
-A closure that captures data can be passed and returned, but not stored in a data structure (lesson 11).
+A closure that captures data can be passed and returned, but not stored in a data structure (lesson 12).
 
 ### `uncurry[n]`
 

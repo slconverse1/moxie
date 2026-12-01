@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The pyramid of doom · Moxie Mixer’s Guide"
 ---
-# 70. The pyramid of doom
+# 71. The pyramid of doom
 
 In the Spec: [15. Errors and Results](../spec.html#s15)
 {: .specref}
@@ -81,7 +81,7 @@ Ok("shop zip 94607")
 Err(Error(code: 1, message: "no user 2"))
 ```
 
-Every step reads as a line of its own, the success path reads straight down, and the errors still go back to the caller. Lesson 14 explains `Result` and `?` in full.
+Every step reads as a line of its own, the success path reads straight down, and the errors still go back to the caller. Lesson 15 explains `Result` and `?` in full.
 
 ## Guard clauses for plain conditions
 

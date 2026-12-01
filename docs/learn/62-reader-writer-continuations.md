@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Reader, writer, and continuations · Moxie Mixer’s Guide"
 ---
-# 54. Reader, writer, and continuations
+# 55. Reader, writer, and continuations
 
 In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
@@ -12,11 +12,11 @@ The [monads](../fp.html#monad) in this lesson and the next are packages that nee
 
 The reference page for this library, with every function and its description, is [fp.reader](../libraries/fp-reader.html).
 
-- **Reader** passes a read-only setting to every step. In GC-free moxie, pass the setting as a parameter, or use a receiver block (lesson 56).
+- **Reader** passes a read-only setting to every step. In GC-free moxie, pass the setting as a parameter, or use a receiver block (lesson 57).
 - **Writer** collects a log alongside a result. Return a tuple `(value, log)`, or build the log with a `reduce`.
 - **[Continuations](../fp.html#continuation)** let a computation jump out early. Use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early.
 
-Lesson 47 and lesson 50 cover the monads that do exist in GC-free moxie.
+Lesson 48 and lesson 51 cover the monads that do exist in GC-free moxie.
 
 ---
 

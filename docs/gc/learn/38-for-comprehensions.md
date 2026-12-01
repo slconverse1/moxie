@@ -4,12 +4,12 @@ dialect: gc
 learn: true
 title: "`for` comprehensions · Moxie/gc Mixer’s Guide"
 ---
-# 48. `for` comprehensions
+# 49. `for` comprehensions
 
 In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
 
-Lesson 16 chained dependent steps with `|>>`. When there are several steps, the chain gets hard to read, and a `for` block does the same job in a shape that reads top to bottom. A `for` block is a chain of *[generators](../../fp.html#generator)* ending in `yield`, and it works for any type that has a `Monad` instance: `Result`, `List`, `Stream`, and your own types.
+Lesson 17 chained dependent steps with `|>>`. When there are several steps, the chain gets hard to read, and a `for` block does the same job in a shape that reads top to bottom. A `for` block is a chain of *[generators](../../fp.html#generator)* ending in `yield`, and it works for any type that has a `Monad` instance: `Result`, `List`, `Stream`, and your own types.
 
 ## The block form
 
@@ -65,7 +65,7 @@ Inside the block, three kinds of line are allowed:
 
 - `name in expr` takes a value out of a container;
 - `name = expr` binds a plain value, with no container;
-- a **refutable** binding, `Active(_, rank) = user else Err(...)`, takes a value apart and gives a failure when the pattern doesn't fit (lesson 22's let-else).
+- a **refutable** binding, `Active(_, rank) = user else Err(...)`, takes a value apart and gives a failure when the pattern doesn't fit (lesson 23's let-else).
 
 ## An example: paying people
 

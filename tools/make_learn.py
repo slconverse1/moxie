@@ -64,6 +64,29 @@ def render(text, gc):
     return text
 
 
+def links_table():
+    """key -> page address (relative to the Guide's folder), from lessons/_links.txt"""
+    out = {}
+    for line in open(os.path.join(SRC, "_links.txt"), encoding="utf-8"):
+        line = line.strip()
+        if line and not line.startswith("//"):
+            k, v = line.split(":", 1)
+            assert k.strip() not in out, "duplicate key in _links.txt: " + k.strip()
+            out[k.strip()] = v.strip()
+    return out
+
+
+def resolve(text, where, links, nums, titles):
+    """Replace {{L:key}} (address), {{N:key}} (number) and {{T:key}} (title) with the table's values."""
+    def sub(m):
+        kind, key = m.group(1), m.group(2)
+        table = {"L": links, "N": nums, "T": titles}[kind]
+        if key not in table:
+            raise SystemExit(f"{where}: no lesson with key `{key}` (in lessons/_links.txt)")
+        return table[key]
+    return re.sub(r"\{\{([LNT]):([\w-]+)\}\}", sub, text)
+
+
 def spec_lines():
     """lesson slug -> [(section id, heading text)] from lessons/_spec.txt and the Spec's own headings"""
     heads = {}
@@ -121,8 +144,14 @@ def build(gc):
             idx.append(f"{n}. [{t}]({s}.html)")
     open(os.path.join(base, "index.md"), "w", encoding="utf-8").write("\n".join(idx) + "\n")
     sl = spec_lines()
+    links = links_table()
+    nums = {re.sub(r'^[0-9]+-', '', s): str(i + 1) for i, (p, s, t, txt) in enumerate(flat)}
+    titles = {re.sub(r'^[0-9]+-', '', s): t for (p, s, t, txt) in flat}
+    for s_ in flat:
+        assert re.sub(r'^[0-9]+-', '', s_[1]) in links, "no _links.txt entry for " + s_[1]
     for i, (p, s, t, txt) in enumerate(flat):
         body = render(txt, gc).replace("{{FP}}", "../../" if gc else "../")   # the FP Overview sits at the site root
+        body = resolve(body, s + ".md", links, nums, titles)
         if s in sl:
             refs = ", ".join(f"[{h[0]}. {h[1]}](../spec.html#{sid})" for sid, h in sl[s])
             body = re.sub(r"^(# .+)$", lambda m: m.group(1) + f"\n\nIn the Spec: {refs}\n{{: .specref}}", body, 1, flags=re.M)

@@ -1,5 +1,6 @@
 # Getting started
 01-run
+60-strict-and-free-style
 02-first-program
 03-values-and-names
 58-for-imperative-programmers

@@ -1,6 +1,6 @@
 # GADTs and typestate
 
-Lesson 50 got a typed evaluator by making the interpreters types, and lesson 51 got one by making the nodes generic. A third way keeps one ordinary `enum` and lets each case state its own *result type* after its parameters. That is a [GADT]({{FP}}fp.html#gadt), a generalized [algebraic data type]({{FP}}fp.html#algebraic-data-types).
+Lesson {{N:tagless-final}} got a typed evaluator by making the interpreters types, and lesson {{N:open-data-types}} got one by making the nodes generic. A third way keeps one ordinary `enum` and lets each case state its own *result type* after its parameters. That is a [GADT]({{FP}}fp.html#gadt), a generalized [algebraic data type]({{FP}}fp.html#algebraic-data-types).
 
 ## A typed evaluator
 
@@ -87,11 +87,11 @@ A lambda whose parameter types aren't written takes them from the case once the 
 - **Methods.** In `impl[T] Value[T]`, `when self` refines `T` the same way a `when` on a parameter does.
 - **`is`.** In `if v is Num(n)`, the then-branch knows `T` is `Int`.
 
-A GADT and a header enum (lesson 15's shared fields) don't mix: a case of an enum with a header can't state its own result type.
+A GADT and a header enum (lesson {{N:enums}}'s shared fields) don't mix: a case of an enum with a header can't state its own result type.
 
 ## Which of the three?
 
-Use **[tagless final]({{FP}}fp.html#tagless-final)** (lesson 50) when you only run the program and never look inside it. Use **open data types** (lesson 51) when you need to inspect and rewrite the data and also add cases without editing existing code. Use a **GADT** when the set of cases is fixed, you want one closed `when`, and you want the type to rule out ill-typed combinations. A GADT is closed like any enum: a new case means editing the enum.
+Use **[tagless final]({{FP}}fp.html#tagless-final)** (lesson {{N:tagless-final}}) when you only run the program and never look inside it. Use **open data types** (lesson {{N:open-data-types}}) when you need to inspect and rewrite the data and also add cases without editing existing code. Use a **GADT** when the set of cases is fixed, you want one closed `when`, and you want the type to rule out ill-typed combinations. A GADT is closed like any enum: a new case means editing the enum.
 
 Haskell and Scala 3 have GADTs with a general type-equality solver, so a case may refine several parameters at once and a pattern match can introduce new type variables. Kotlin and Rust have no GADTs; the usual workaround is a sealed class or enum with an unchecked cast in each arm, which the compiler can't verify. Moxie's version is smaller: a case's result type names each parameter either as a plain type or as the enum's own parameter, and a `when` arm records one equation per parameter.
 

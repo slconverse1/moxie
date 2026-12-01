@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Lists · Moxie Mixer’s Guide"
 ---
-# 17. Lists
+# 18. Lists
 
 In the Spec: [7. Collections](../spec.html#s7), [3. Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}

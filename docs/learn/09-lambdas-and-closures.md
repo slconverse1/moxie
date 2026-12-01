@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Anonymous functions and closures · Moxie Mixer’s Guide"
 ---
-# 11. Anonymous functions and closures
+# 12. Anonymous functions and closures
 
 In the Spec: [11. Closures and first-class functions](../spec.html#s11)
 {: .specref}

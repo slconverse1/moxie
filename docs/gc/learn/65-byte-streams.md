@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Byte streams: Reader and Writer · Moxie/gc Mixer’s Guide"
 ---
-# 64. Byte streams: Reader and Writer
+# 65. Byte streams: Reader and Writer
 
 In the Spec: [19c. Files and sockets](../spec.html#s19c)
 {: .specref}
@@ -15,7 +15,7 @@ The reference page for this library, with every function and its description, is
 
 ## Writing to anything
 
-`io.say` writes text to any `Writer`. The `ref` at the call is there because writing changes the stream, in the same way that `ref` marks any call that rebinds a variable (lesson 10):
+`io.say` writes text to any `Writer`. The `ref` at the call is there because writing changes the stream, in the same way that `ref` marks any call that rebinds a variable (lesson 11):
 
 ```moxie
 import io
@@ -115,7 +115,7 @@ println(len(io.contents(b)))
 
 ## Your own streams
 
-Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in lesson 19:
+Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in lesson 20:
 
 ```moxie
 import io

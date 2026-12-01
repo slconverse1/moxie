@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Programs with effects as data: the freer monad · Moxie Mixer’s Guide"
 ---
-# 52. Programs with effects as data: the freer monad
+# 53. Programs with effects as data: the freer monad
 
 In the Spec: [23. Functional programming support](../spec.html#s23)
 {: .specref}
@@ -12,7 +12,7 @@ The same idea as the last lesson covers programs that *do* things. The commands 
 
 The reference page for this library, with every function and its description, is [fp.freer](../libraries/fp-freer.html).
 
-This is an advanced lesson. It builds on [GADTs](../fp.html#gadt) (lesson 53) for typed commands and on [monads](../fp.html#monad) (lesson 47).
+This is an advanced lesson. It builds on [GADTs](../fp.html#gadt) (lesson 54) for typed commands and on [monads](../fp.html#monad) (lesson 48).
 
 ## Commands and programs
 
@@ -53,7 +53,7 @@ name?
 hi bob
 ```
 
-The `Bind` case has a type variable `X` that appears only in its payloads, not in its result type. That's an *existential* (lesson 53): the case hides which `X` it holds, and the typed command makes the answer's type line up with the function that receives it.
+The `Bind` case has a type variable `X` that appears only in its payloads, not in its result type. That's an *existential* (lesson 54): the case hides which `X` it holds, and the typed command makes the answer's type line up with the function that receives it.
 
 No `Functor` is needed for the commands, which is what makes this *freer* than the older *free* monad: any set of commands becomes a monad.
 
@@ -70,7 +70,7 @@ Each `<-` turns the rest of the block into the function passed to `flat_map`, so
 
 The steps are pure like any lambda, so a step cannot print. Write `eval impure` to allow effects in the block (`eval pure` spells out the default), and write a line that is only for its effect as `\println("got ${n}")`; a `\` line is never a step. The enclosing function then has those effects, so a `pure fn` can't hold an `eval impure`.
 
-`hello` is a value you can build, pass around, and inspect before running. `exec` is one handler; a second handler (one that collects the output, or feeds scripted answers) is another function over the same `Prog`. A new set of commands is another `Cmd` enum with its own handler; to let one program use several, make a union type of the enums and bound the helper functions with `Has` (lesson 51).
+`hello` is a value you can build, pass around, and inspect before running. `exec` is one handler; a second handler (one that collects the output, or feeds scripted answers) is another function over the same `Prog`. A new set of commands is another `Cmd` enum with its own handler; to let one program use several, make a union type of the enums and bound the helper functions with `Has` (lesson 52).
 
 ## A library for it: `fp.freer`
 
