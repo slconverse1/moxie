@@ -51,6 +51,10 @@ CASES = [
      "shape Named\n  name String\n"
      "tuple Code(name Int)\nfn show[T Named](n T) String = n.name\nprintln(show(Code(1)))\n",
      None, ["`Code` doesn't implement `Named`"]),
+    ("a type that matches a shape and also has an explicit impl of it is an error",
+     DRAW + "tuple Card(name String)\nimpl Card\n  fn draw(self) String\n    \"card\"\n"
+     "impl Drawable for Card\n  fn draw(self) String\n    \"impl\"\nfn show(d Drawable) String = d.draw()\nprintln(show(Card(\"a\")))\n",
+     None, ["already satisfies `Drawable` by its own methods", "is redundant and would be ignored"]),
     ("a shape embeds several shapes",
      "shape Drawable\n  fn draw(self) String\nshape Sized\n  fn size(self) Int\nshape Thing\n  Drawable\n  Sized\n"
      "tuple C(n Int)\nimpl C\n  fn draw(self) String\n    \"c\"\n  fn size(self) Int\n    self.n\n"

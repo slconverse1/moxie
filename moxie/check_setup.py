@@ -211,7 +211,7 @@ class SetupMixin:
                     self.globals.add(d.name)
             for x in stmts:
                 if x.__class__ is ImplDecl and x.iface is not None and x.target.__class__ is TName and x.target.path[-1] in mp:
-                    self.add_impl(mp[x.target.path[-1]], _tn(x.iface), "explicit")
+                    self.add_impl(mp[x.target.path[-1]], _tn(x.iface), "explicit", origin=x.line)
                 elif x.__class__ is ImplDecl and x.target.__class__ is TName and x.target.path[-1] in mp:
                     for m in x.members or []:
                         if getattr(m, "name", None) in ("<", "=="):
@@ -630,6 +630,13 @@ class SetupMixin:
                     if any(tp not in bind for tp in tps):
                         continue                  # a type parameter no method fixes: the shape can't say which instance it is
                     key = st.name + (f"[{', '.join(bind[tp] for tp in tps)}]" if tps else "")
+                    prior = self.impl_src.get((tn, st.name))
+                    if prior is not None and prior[0] == "explicit":
+                        # two sources for one fact: the impl's methods would be ignored, silently (see tests/run_shapes.py)
+                        self.err(prior[1] or st.line, f"`{tn}` already satisfies `{st.name}` by its own methods, so this `impl {st.name} for {tn}` "
+                                                      "is redundant and would be ignored: delete it, or change the methods so that "
+                                                      f"`{tn}` doesn't match the shape")
+                        continue
                     self.add_impl(tn, st.name, "shape", key)
                     for d in defaults:                 # a default the type doesn't write is its own method now (the run gives it the body)
                         self.methods.setdefault((tn, d.name), d)
@@ -1146,7 +1153,7 @@ class SetupMixin:
                 if getattr(st, "origin", None) is not None:
                     self.add_impl(tname, iname, "blanket", origin=st.origin)
                 else:
-                    self.add_impl(tname, iname, "explicit", type_key(st.iface) if st.iface.__class__ is TName else None)
+                    self.add_impl(tname, iname, "explicit", type_key(st.iface) if st.iface.__class__ is TName else None, origin=st.line)
             elif tname:
                 g0 = st.target.groups[0][0] if st.target.__class__ is TName and st.target.groups and st.target.groups[0] else None
                 if g0.__class__ is TName and g0.path and (g0.path[-1] in self.enums or g0.path[-1] in self.tuples):

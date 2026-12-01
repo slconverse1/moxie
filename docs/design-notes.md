@@ -132,7 +132,7 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 
 **Proposed: shape type parameters in compound types.** A shape's type parameters are solved from the type being checked. `shape Firsty[T]` against `List[Int]` binds `T` to the element type and then compares the method's result with `T`, with no unification leniency. The same rule applies to `Array[Int]` and to `Dict[K, V]`, where the shape's type arguments follow the type's own parameter order. A shape whose parameter is itself a shape (a shape of shapes) is out of scope for now.
 
-**Unchanged.** An explicit `impl` still wins over a shape (`add_impl` keeps the record with source `explicit`). A shape doesn't replace a written impl: when a type has both, the explicit impl is the record that counts, as `add_impl` keeps it today.
+**Decided (2026-12-01): a shape and an explicit impl of the same shape are an error.** A type that satisfies a shape by its own methods and also has `impl Shape for T` gets a compile error that names both, so the impl's methods can't be silently ignored. `derive_shapes` reports it, and `tests/run_shapes.py` checks it.
 
 **Open decisions** (not decided; the note records them so the next session doesn't guess):
 

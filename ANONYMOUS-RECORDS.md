@@ -63,7 +63,7 @@ shape Drawable
 
 - A shape is checked at compile time. A type satisfies it when every member is present with a matching signature.
 - The conversion to a shape happens only at parameters and declared results, the same places as decision 1.
-- `interface` and `impl` are unchanged. An explicit `impl` is never overridden by a shape match: if a type has an explicit `impl` for a named interface, that is the one used.
+- `interface` and `impl` are unchanged. A type that matches a shape and also has an explicit `impl` of that shape is a compile error (decided 2026-12-01): one of the two would be silently ignored.
 - Overload specificity (`MULTIPLE-DISPATCH.md`) extends to shapes the same way it does to `any I`: a concrete method is more specific than a shape method it fits.
 
 Structural matching is opt-in. Opting in means writing a `shape` declaration: the consumer's interface is what makes the match structural, and no type declares anything, as in Go. Go makes every interface structural. Here `interface` stays nominal, because all-structural interfaces would allow accidental matches (a card deck's `draw` satisfying a canvas's `Drawable`), silent changes to `any I` and overload choice when an unrelated type gains a method, and built-in interfaces such as `Show` or `Equatable` changing `println` or `==` by accident. Two unrelated types that both have `draw` do not match `Drawable` unless the shape asks for it, and the shape names exactly what it needs.
@@ -84,7 +84,7 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Open questions
 
-1. **Shape and interface together.** A type can satisfy a shape and an explicit interface with different method sets. Should an explicit `impl` for an interface suppress the shape for that same interface, or do both apply? An explicit `impl` is never overridden by a shape match, as decision 4 says, so the explicit one is used.
+1. **Shape and interface together.** Settled (2026-12-01): an explicit `impl` and a matching shape for the same interface are a compile error, not a choice between them.
 2. **Conversion and `when` on unions.** Whether the conversion in decision 1 applies to a union member that is an anonymous tuple, inside a union arm. Not yet tested.
 
 ## Next: the Rust parts (decided 2026-11-30)
