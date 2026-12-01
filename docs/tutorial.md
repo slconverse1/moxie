@@ -270,7 +270,7 @@ fn best[T Ordered](a T, b T) T
   if a < b then b else a
 
 impl Ordered for Student
-  fn <(other Student) Bool
+  override fn <(other Student) Bool
     score < other.score
 
 println("${best(3, 9)} ${best("pear", "fig")} ${best(ada, bob).name}")

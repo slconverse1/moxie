@@ -284,17 +284,17 @@ interface Logger
 tuple ConsoleLogger
   prefix String
 impl Logger for ConsoleLogger
-  fn info(self, msg String) Unit
+  override fn info(self, msg String) Unit
     println("${self.prefix} info: $msg")
-  fn error(self, msg String) Unit
+  override fn error(self, msg String) Unit
     println("${self.prefix} ERROR: $msg")
 
 tuple QuietLogger
   level Int
 impl Logger for QuietLogger
-  fn info(self, msg String) Unit
+  override fn info(self, msg String) Unit
     ()
-  fn error(self, msg String) Unit
+  override fn error(self, msg String) Unit
     println("error: $msg")
 
 fn save[L Logger](log L, name String) Unit
@@ -355,15 +355,15 @@ interface Logger
 tuple ConsoleLogger
   prefix String
 impl Logger for ConsoleLogger
-  fn info(self, msg String) Unit
+  override fn info(self, msg String) Unit
     println("${self.prefix} info: $msg")
-  fn error(self, msg String) Unit
+  override fn error(self, msg String) Unit
     println("${self.prefix} ERROR: $msg")
 
 tuple Stamped
   base ConsoleLogger
 impl Logger for Stamped proxy(base)
-  fn info(self, msg String) Unit
+  override fn info(self, msg String) Unit
     self.base.info("12:00 $msg")
 
 s = Stamped(base: ConsoleLogger(prefix: "t"))
@@ -494,17 +494,17 @@ interface Component
 tuple Counter
   n Int
 impl Component for Counter
-  fn step(self) any Component
+  override fn step(self) any Component
     Counter(n: self.n + 1)
-  fn show(self) String
+  override fn show(self) String
     "count ${self.n}"
 
 tuple Blinker
   on Bool
 impl Component for Blinker
-  fn step(self) any Component
+  override fn step(self) any Component
     Blinker(on: not self.on)
-  fn show(self) String
+  override fn show(self) String
     if self.on
       return "on"
     "off"
