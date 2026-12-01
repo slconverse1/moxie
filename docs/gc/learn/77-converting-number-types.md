@@ -6,7 +6,7 @@ title: "Converting between number types · Moxie/gc Mixer’s Guide"
 ---
 # 79. Converting between number types
 
-In the Spec: [5. Scalars, numbers, text, ranges](../spec.html#s5)
+In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5)
 {: .specref}
 
 Moxie converts a number for you only when no value can change. Two numbers combine without a `cast` when every value of one type fits in the other, and the result is the wider type. When a value might not fit, moxie stops and asks you to say what you mean. This lesson lists each rule with an example, and it ends with the same rules for lists, arrays, and sets.
@@ -213,7 +213,7 @@ List(1, "a")
 - **Checked at run time:** `cast` and `try_cast` narrow a value; `try_cast` gives a `Result` so you can handle the failure.
 - **Collections:** elements widen to `Double` only when each one fits exactly. Different non-number types need a union annotation.
 
-The [Spec](../spec.html), section 5, has the complete rules, including `Decimal`. The [Numbers](04-numbers.html) lesson introduces the basics.
+The [Spec](../spec.html#s5) has the complete rules, including `Decimal`. The [Numbers](04-numbers.html) lesson introduces the basics.
 
 ---
 

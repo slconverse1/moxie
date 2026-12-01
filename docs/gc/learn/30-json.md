@@ -6,7 +6,7 @@ title: "JSON and data from outside · Moxie/gc Mixer’s Guide"
 ---
 # 41. JSON and data from outside
 
-In the Spec: [23c. JSON and data from outside (the `json` package)](../spec.html#s23c), [15. Errors and Results](../spec.html#s15)
+In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s23c), [Errors and Results](../spec.html#s15)
 {: .specref}
 
 Data from outside a program, such as a configuration file or a web response, has a shape the program doesn't know until it arrives. Moxie doesn't look inside your types at run time (there is no reflection), so the standard `json` package gives you an ordinary, closed type for such data. This lesson shows how to read it, how to write it, and how to turn it into your own types and back.
@@ -72,7 +72,7 @@ Err(Error(code: 1, message: "not an Int"))
 {"name":"Al","scores":[90,85.5],"admin":false}
 ```
 
-Each `flat_map` step passes an `Err` along unchanged, so a chain of lookups fails at the first step that can't be done, and the `?` at the end hands that `Err` to the caller (lesson 17).
+Each `flat_map` step passes an `Err` along unchanged, so a chain of lookups fails at the first step that can't be done, and the `?` at the end hands that `Err` to the caller (see [Missing values and failures: Option and Result](14-missing-and-failed.html)).
 
 A map keeps its entries in the order they were written, so `to_json()` prints them in that order. A number with a `.` or an exponent is a `DFloat`, not an `Int`, so read it with `as_float`.
 

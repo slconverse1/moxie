@@ -6,7 +6,7 @@ title: "Moxie and moxie/gc side by side · Moxie/gc Mixer’s Guide"
 ---
 # 66. Moxie and moxie/gc side by side
 
-In the Spec: [3. Memory model: S-space, T-space, and resets](../spec.html#s3), [24a. Departures from compile-time type safety](../spec.html#s24a)
+In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s24a)
 {: .specref}
 
 

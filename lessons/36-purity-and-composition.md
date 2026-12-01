@@ -109,7 +109,7 @@ println("${add5(1)} ${make_adder(10)(1)}")
 6 11
 ```
 
-A closure that captures data can be passed and returned, but not stored in a data structure (lesson {{N:lambdas-and-closures}}).
+A closure that captures data can be passed and returned, but not stored in a data structure (see [{{T:lambdas-and-closures}}]({{L:lambdas-and-closures}})).
 
 ### `uncurry[n]`
 

@@ -6,12 +6,12 @@ title: "A data type that grows: the expression problem revisited · Moxie/gc Mix
 ---
 # 52. A data type that grows: the expression problem revisited
 
-In the Spec: [23. Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
 
 Suppose a library defines arithmetic as data (numbers and `+`) together with a function that evaluates it. You want to add multiplication, and later a function that prints it, **without editing the library**.
 
-With an `enum` this is the **[expression problem](../../fp.html#expression-problem)**: a new *operation* is easy (write a function), but a new *variant* means editing the `enum` and every `when` over it. [Tagless final](../../fp.html#tagless-final) (lesson 51) solves it, but its programs are functions, so you can't look inside one. This lesson shows a way that keeps real data you can inspect, rewrite, and serialize.
+With an `enum` this is the **[expression problem](../../fp.html#expression-problem)**: a new *operation* is easy (write a function), but a new *variant* means editing the `enum` and every `when` over it. [Tagless final](../../fp.html#tagless-final) (see [Tagless final: the expression problem](40-tagless-final.html)) solves it, but its programs are functions, so you can't look inside one. This lesson shows a way that keeps real data you can inspect, rewrite, and serialize.
 
 ## The pieces
 
@@ -30,10 +30,10 @@ tuple Add[E] deriving show
 interface Eval[E]
   fn eval(self, rec (E) -> Int) Int
 impl[E] Eval[E] for Lit
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     self.value
 impl[E] Eval[E] for Add[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) + rec(self.right)
 
 union type Arith = Lit | Add[Arith]
@@ -45,19 +45,19 @@ tuple Mul[E] deriving show
   left E
   right E
 impl[E] Eval[E] for Mul[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) * rec(self.right)
 
 interface Pretty[E]
   fn pretty(self, rec (E) -> String) String
 impl[E] Pretty[E] for Lit
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${self.value}"
 impl[E] Pretty[E] for Add[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "(${rec(self.left)} + ${rec(self.right)})"
 impl[E] Pretty[E] for Mul[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${rec(self.left)} * ${rec(self.right)}"
 
 union type Full = Lit | Add[Full] | Mul[Full]
@@ -82,7 +82,7 @@ println(f)
 Mul(left: Lit(value: 3), right: Add(left: Lit(value: 1), right: Lit(value: 2)))
 ```
 
-Nothing above the "new code" comment changed: `Mul` and `Pretty` are new code, the old `Eval` impls are reused for `Lit` and `Add`, and `Full` is a new union. A node of the union is an ordinary tuple, so `f` prints, compares, and pattern-matches like any other, and `deriving dyn` (lesson 41) writes it out as JSON.
+Nothing above the "new code" comment changed: `Mul` and `Pretty` are new code, the old `Eval` impls are reused for `Lit` and `Add`, and `Full` is a new union. A node of the union is an ordinary tuple, so `f` prints, compares, and pattern-matches like any other, and `deriving dyn` (see [JSON and data from outside](30-json.html)) writes it out as JSON.
 
 In a real project the two halves would be separate files: `import arith` makes the first part available to the second.
 
@@ -112,27 +112,27 @@ union type Full = Lit | Add[Full] | Mul[Full]
 interface AsLit
   fn lit_value(self) Result[Int, Error]
 impl AsLit for Lit
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Ok(self.value)
 impl[E] AsLit for Add[E]
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Err(Error(code: 1, message: "not a literal"))
 impl[E] AsLit for Mul[E]
-  fn lit_value(self) Result[Int, Error]
+  override fn lit_value(self) Result[Int, Error]
     Err(Error(code: 1, message: "not a literal"))
 
 interface Simp[E]
   fn simp(self, rec (E) -> E) E
 impl[E] Simp[E] for Lit
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     self
 impl[E AsLit] Simp[E] for Add[E]
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     when self.left.lit_value()
       Ok(0) -> rec(self.right)
       _ -> Add[E](rec(self.left), rec(self.right))
 impl[E AsLit] Simp[E] for Mul[E]
-  fn simp(self, rec (E) -> E) E
+  override fn simp(self, rec (E) -> E) E
     when self.right.lit_value()
       Ok(1) -> rec(self.left)
       _ -> Mul[E](rec(self.left), rec(self.right))
@@ -189,7 +189,7 @@ A function that calls `lit` for a type parameter of its own must carry the bound
 
 ## Which style when
 
-Choose by what you do with the program. Tagless final (lesson 51) runs the program straight into a result and is the lightest way to add interpreters. Growing data types, as here, keep a tree you can print, store, send, count, rewrite, and analyze before running it. Both let you add variants and operations without editing old code, and the two meet in the middle: an `impl` that builds a tree turns a tagless-final program into this kind of data.
+Choose by what you do with the program. Tagless final (see [Tagless final: the expression problem](40-tagless-final.html)) runs the program straight into a result and is the lightest way to add interpreters. Growing data types, as here, keep a tree you can print, store, send, count, rewrite, and analyze before running it. Both let you add variants and operations without editing old code, and the two meet in the middle: an `impl` that builds a tree turns a tagless-final program into this kind of data.
 
 ## Mistakes
 

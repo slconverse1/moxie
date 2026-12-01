@@ -5,7 +5,7 @@ title: "State, lenses, lazy sequences, and monoids · Moxie Mixer’s Guide"
 ---
 # 50. State, lenses, lazy sequences, and monoids
 
-In the Spec: [23. Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
 
 This lesson collects four ideas that functional programmers reach for. In each case moxie offers a plain way to do the job, and sometimes also the classic abstraction.
@@ -140,7 +140,7 @@ The first is 9 + 36 + 81 + 144; the second counts the squares 1, 4, 9, 16, 25, 3
 
 ## Lenses: data paths
 
-A data path (lesson 22) is an ordinary function, so paths compose, pass, and combine with `modify`:
+A data path (see [Naming types: aliases, opaque types, and unions](18-types-of-types.html)) is an ordinary function, so paths compose, pass, and combine with `modify`:
 
 ```moxie
 tuple Firm deriving show
@@ -203,11 +203,11 @@ tuple Stats deriving show
   total Int
 
 impl Semigroup for Stats
-  fn combine(self, other Stats) Stats
+  override fn combine(self, other Stats) Stats
     Stats(count: self.count + other.count, total: self.total + other.total)
 
 impl Monoid for Stats
-  static fn empty() Stats = Stats(count: 0, total: 0)
+  override static fn empty() Stats = Stats(count: 0, total: 0)
 
 println(fold_map((n) -> Stats(count: 1, total: n), List(4, 6, 8)))
 println(fold_all[Stats](List()))

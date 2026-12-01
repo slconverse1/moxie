@@ -6,7 +6,7 @@ title: "Algebraic data types · Moxie/gc Mixer’s Guide"
 ---
 # 80. Algebraic data types
 
-In the Spec: [6. Tuples, enums, aliases, unions](../spec.html#s6)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}
 
 "Algebraic data type" and "abstract data type" sound alike, and they mean different things. An **algebraic data type** is a type built from other types by two operations: combining them, and choosing one of them. An **abstract data type** is a type that you know only by the operations on it, and whose representation is hidden. This lesson is about the first kind, and then the second.
@@ -109,7 +109,7 @@ error: `when` does not cover `Rect`
 
 An abstract data type is the other meaning. You know a type by what you can do with it, and the representation is hidden, so nobody can depend on it. Moxie has two ways to hide a representation.
 
-- An **opaque type** is a new type with a hidden representation, as lesson 19 shows. Outside the file that declares it, you can use only its constructor and the functions the file exports. Inside the file, the representation is still visible.
+- An **opaque type** is a new type with a hidden representation, as [Arrays and grids](16-arrays.html) shows. Outside the file that declares it, you can use only its constructor and the functions the file exports. Inside the file, the representation is still visible.
 - An **interface** is an abstract type in the other sense: it says what a type can do, and the code that uses it never sees the concrete type behind it.
 
 Abstraction and algebra work together. The fields of a tuple and the cases of an enum are the algebra; the functions you export around a type are the abstraction. A well-designed type usually has both: a precise representation in its own file, and a small set of operations for everyone else.

@@ -6,10 +6,10 @@ title: "More stream tools: sources you build · Moxie/gc Mixer’s Guide"
 ---
 # 28. More stream tools: sources you build
 
-In the Spec: [13. Pipelines and streams](../spec.html#s13)
+In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}
 
-Lesson 26 covered the common stages. This lesson covers the rest of the toolbox: stages that tidy and combine streams, [generators](../../fp.html#generator) that make a stream from a seed, and how to make your own types into stream sources.
+[Pipelines and streams](21-streams-and-pipelines.html) covered the common stages. This lesson covers the rest of the toolbox: stages that tidy and combine streams, [generators](../../fp.html#generator) that make a stream from a seed, and how to make your own types into stream sources.
 
 ## Tidying and combining
 

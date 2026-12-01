@@ -6,7 +6,7 @@ title: "Functions · Moxie/gc Mixer’s Guide"
 ---
 # 11. Functions
 
-In the Spec: [9. Functions](../spec.html#s9), [11. Closures and first-class functions](../spec.html#s11)
+In the Spec: [Functions](../spec.html#s9), [Closures and first-class functions](../spec.html#s11)
 {: .specref}
 
 A *function* is a named piece of code that takes values in and gives a value back. You have used built-in functions such as `println` and `max`. This lesson is about writing your own.

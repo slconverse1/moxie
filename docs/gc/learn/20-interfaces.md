@@ -6,7 +6,7 @@ title: "Methods and interfaces · Moxie/gc Mixer’s Guide"
 ---
 # 25. Methods and interfaces
 
-In the Spec: [0. Principles](../spec.html#s0), [12. Interfaces and `impl` blocks](../spec.html#s12), [9a. Generics](../spec.html#s9a)
+In the Spec: [Principles](../spec.html#s0), [Interfaces and `impl` blocks](../spec.html#s12), [Generics](../spec.html#s9a)
 {: .specref}
 
 You have seen methods already (`s.area()`, `xs.map(...)`). This lesson is about declaring them for your own types, and about *interfaces*, which let one function work with many different types as long as they can do the same thing.
@@ -71,10 +71,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof! My name is $name"
 impl Speaker for Robot
-  fn speak() String
+  override fn speak() String
     "Beep. Serial $serial"
 fn make_them_speak(item Speaker) Unit
   println(item.speak())
@@ -100,7 +100,7 @@ interface Speaker
 tuple Dog
   name String
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof, $name"
 fn twice[T Speaker](a T, b T) String
   a.speak() + " / " + b.speak()
@@ -141,10 +141,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof, $name"
 impl Speaker for Robot
-  fn speak() String
+  override fn speak() String
     "Beep, $serial"
 union type Entity = Dog | Robot
 crowd Array[Entity] = (Dog("Rex"), Robot(7))
@@ -171,7 +171,7 @@ tuple Score deriving show
   points Int
   name String
 impl Resettable for Score
-  fn reset() Score
+  override fn reset() Score
     Self(..., points: 0)
 fn start_over[T Resettable](x T) T
   x.reset()

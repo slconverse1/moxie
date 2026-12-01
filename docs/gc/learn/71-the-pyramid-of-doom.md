@@ -6,7 +6,7 @@ title: "The pyramid of doom · Moxie/gc Mixer’s Guide"
 ---
 # 71. The pyramid of doom
 
-In the Spec: [15. Errors and Results](../spec.html#s15)
+In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}
 
 Some code gets more indented with every step. Each check opens a new level, and by the fourth or fifth step the real work is buried at the right edge of the screen. Programmers call this the *pyramid of doom*, and it usually comes from one of two things: a result that must be checked before the next step, or a chain of conditions that each need the one before. Moxie gives you three tools to keep the shape flat: `?` for results, guard clauses with `return` for conditions, and `when` for choosing among values.
@@ -82,7 +82,7 @@ Ok("shop zip 94607")
 Err(Error(code: 1, message: "no user 2"))
 ```
 
-Every step reads as a line of its own, the success path reads straight down, and the errors still go back to the caller. Lesson 15 explains `Result` and `?` in full.
+Every step reads as a line of its own, the success path reads straight down, and the errors still go back to the caller. [Tuples](12-tuples.html) explains `Result` and `?` in full.
 
 ## Guard clauses for plain conditions
 

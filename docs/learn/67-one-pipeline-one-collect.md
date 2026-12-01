@@ -5,7 +5,7 @@ title: "One pipeline, one collect · Moxie Mixer’s Guide"
 ---
 # 27. One pipeline, one collect
 
-In the Spec: [13. Pipelines and streams](../spec.html#s13)
+In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}
 
 In moxie a collection doesn't have to be turned into a stream before you can run stages over it. A `List`, `Array`, `Set`, `Dict`, `String` (through `chars()`), range, or `Option` is a pipeline source as it stands, so a pipeline is the collection, then the stages, then one terminal. There is no `to_stream()` at the front, no conversion at the back, and `collect()` appears once, at the very end.

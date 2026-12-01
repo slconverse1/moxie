@@ -1,6 +1,6 @@
 # Strict and free style
 
-Lesson {{N:run}} wrote calls in strict style. This lesson covers the two styles for calls, collections, and declarations, and when each one reads best.
+[{{T:run}}]({{L:run}}) wrote calls in strict style. This lesson covers the two styles for calls, collections, and declarations, and when each one reads best.
 
 Long declarations, calls, and collections can be written in one of two styles. **Strict style** puts a list on one line, inside parentheses, with commas between the items: `println(scale(area(2, 3), 10))`. **Free style** has no brackets and no commas. Each item goes on its own line, indented under the name it belongs to.
 

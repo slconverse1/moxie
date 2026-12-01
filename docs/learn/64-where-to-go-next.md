@@ -5,7 +5,7 @@ title: "Where to go next · Moxie Mixer’s Guide"
 ---
 # 78. Where to go next
 
-In the Spec: [25. Still open](../spec.html#s25), [26. Grammar](../spec.html#s26)
+In the Spec: [Still open](../spec.html#s25), [Grammar](../spec.html#s26)
 {: .specref}
 
 You have now met the whole language, from `println("hello")` to session types and calling C. This last page is a map of the other things on this site and in the repository, and a short list of habits that make moxie programs good ones.
@@ -20,7 +20,7 @@ You have now met the whole language, from `println("hello")` to session types an
 
 ## The two dialects
 
-If you read the guide for one dialect and want the other, the same pages exist for both. The differences are in the lesson on the two dialects (lesson 66): collections that grow, persistent updates, one `String` type, [closures](../fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC-free moxie when the worst case must be known before the program runs, and moxie/gc when you want the language without the bookkeeping.
+If you read the guide for one dialect and want the other, the same pages exist for both. The differences are in the lesson on the two dialects (see [Moxie and moxie/gc side by side](60-the-two-dialects.html)): collections that grow, persistent updates, one `String` type, [closures](../fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC-free moxie when the worst case must be known before the program runs, and moxie/gc when you want the language without the bookkeeping.
 
 ## The interpreter
 
@@ -31,7 +31,7 @@ $ python3 -m moxie run examples/gradebook.mxi
 $ python3 -m moxie test examples/gradebook.mxi
 ```
 
-The commands you will use most are `run`, `test`, `check` (parse and type-check without running), `fmt` (canonical layout), `doc` (documentation from `///` comments), and `repl`. Lesson 35 covers `fmt` and `check`, and lesson 34 covers `test`.
+The commands you will use most are `run`, `test`, `check` (parse and type-check without running), `fmt` (canonical layout), `doc` (documentation from `///` comments), and `repl`. [Formatting and checking: `moxie fmt` and `moxie check`](57-formatting-and-checking.html) covers `fmt` and `check`, and [Testing, assertions, and checking](25-testing.html) covers `test`.
 
 ## Habits worth keeping
 

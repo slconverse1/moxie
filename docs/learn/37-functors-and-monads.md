@@ -5,10 +5,10 @@ title: "Mapping, sequencing, and combining: functors, applicatives, and monads Â
 ---
 # 48. Mapping, sequencing, and combining: functors, applicatives, and monads
 
-In the Spec: [23. Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
 
-Lesson 17 chained steps that might fail with `?` and `|>>`. This lesson names the idea behind them. Three small interfaces, over *type constructors* such as `Result[_, E]` or `List[_]`, describe three ways of working with a value inside a container: change it, combine several, or chain steps that each produce a new container. They have the names Haskell programmers expect.
+[Missing values and failures: Option and Result](14-missing-and-failed.html) chained steps that might fail with `?` and `|>>`. This lesson names the idea behind them. Three small interfaces, over *type constructors* such as `Result[_, E]` or `List[_]`, describe three ways of working with a value inside a container: change it, combine several, or chain steps that each produce a new container. They have the names Haskell programmers expect.
 
 You don't have to know the names to use any of it; `map`, `?`, and `|>>` work without them. They matter when you want to write code that works for *every* container, or to give your own type the same abilities.
 

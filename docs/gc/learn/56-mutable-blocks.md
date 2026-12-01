@@ -6,7 +6,7 @@ title: "In-place algorithms: `mutable` blocks · Moxie/gc Mixer’s Guide"
 ---
 # 20. In-place algorithms: `mutable` blocks
 
-In the Spec: [3. Memory model: S-space, T-space, and resets](../spec.html#s3)
+In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
 
 Moxie values never change, and a loop's rebindings don't leave the loop. For most code that is a gain. A few algorithms, though, are most naturally written as *loops that write into an array*: sorting, prefix sums, a sieve, union-find. A `mutable` block gives those algorithms the shape they want without giving up what moxie promises from outside.
@@ -15,7 +15,7 @@ The reference page for this library, with every function and its description, is
 
 ## The problem it solves
 
-Lesson 10 showed that a name bound inside a loop body is a new name that ends with the body, and that `x@1` reaches the name outside. For an algorithm with many updates to several names, writing `@1` everywhere gets noisy. A `mutable` block drops the bookkeeping altogether.
+[Loops](07-loops.html) showed that a name bound inside a loop body is a new name that ends with the body, and that `x@1` reaches the name outside. For an algorithm with many updates to several names, writing `@1` everywhere gets noisy. A `mutable` block drops the bookkeeping altogether.
 
 ## A mutable block
 

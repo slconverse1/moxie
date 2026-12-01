@@ -5,10 +5,10 @@ title: "Contracts: where and invariant · Moxie Mixer’s Guide"
 ---
 # 62. Contracts: where and invariant
 
-In the Spec: [9c. Contracts](../spec.html#s9c)
+In the Spec: [Contracts](../spec.html#s9c)
 {: .specref}
 
-A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns a `Result` (lesson 17). A contract failure ends the program with a message that says whose fault it was.
+A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns a `Result` (see [Missing values and failures: Option and Result](14-missing-and-failed.html)). A contract failure ends the program with a message that says whose fault it was.
 
 - A `where` after a parameter is a **precondition** that the caller must meet.
 - A `where` after the result type is a **postcondition** that the function guarantees.
@@ -126,7 +126,7 @@ tuple Cat deriving show
   nm String
 
 impl Named for Cat
-  fn name(self) String = self.nm
+  override fn name(self) String = self.nm
 
 println(Cat(nm: "tom").name())
 println(Cat(nm: "").name())
@@ -141,9 +141,9 @@ The first line prints `tom`; the second `Cat` breaks the interface's promise, an
 
 ## Conditions are pure
 
-A condition may call only [pure functions](../fp.html#purity) (lesson 47), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
+A condition may call only [pure functions](../fp.html#purity) (see [Values, purity, and composing functions](36-purity-and-composition.html)), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
 
-Because `moxie test` checks contracts, a property test (lesson 34) exercises them: the postconditions are the properties that its generated inputs try to break.
+Because `moxie test` checks contracts, a property test (see [Testing, assertions, and checking](25-testing.html)) exercises them: the postconditions are the properties that its generated inputs try to break.
 
 ## Conditions on fields, and between fields
 
@@ -173,7 +173,7 @@ Account(balance: 5, limit: 2)
 
 `i Int where i >= 0` is a precondition, `Int where result >= 0` after the result type is a postcondition, `balance Int where balance >= 0` after a field is a condition on that field, and an `invariant` line says something about the fields together. A condition that is long can continue on the next line.
 
-Wherever the condition is written, the blame and the build modes are the same. The checker also tries to prove a condition where it has to hold: lesson 51 shows it for a parameter at each call, and it does the same for a result at each exit and for a field wherever a value is built. What it can see is false is a compile error, and what it can neither prove nor refute is checked when the program runs, quietly for a result or a field and with a note for a parameter, unless `prove = true` asks for a proof every time. In the `abs` above, the test `n < 0` is what lets the checker see that `0 - n` is not negative.
+Wherever the condition is written, the blame and the build modes are the same. The checker also tries to prove a condition where it has to hold: [Tagless final: the expression problem](40-tagless-final.html) shows it for a parameter at each call, and it does the same for a result at each exit and for a field wherever a value is built. What it can see is false is a compile error, and what it can neither prove nor refute is checked when the program runs, quietly for a result or a field and with a note for a parameter, unless `prove = true` asks for a proof every time. In the `abs` above, the test `n < 0` is what lets the checker see that `0 - n` is not negative.
 
 ## What to remember
 

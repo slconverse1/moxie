@@ -6,14 +6,14 @@ title: "Tagless final: the expression problem · Moxie/gc Mixer’s Guide"
 ---
 # 51. Tagless final: the expression problem
 
-In the Spec: [12. Interfaces and `impl` blocks](../spec.html#s12), [23. Functional programming support](../spec.html#s23)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s12), [Functional programming support](../spec.html#s23)
 {: .specref}
 
 Suppose you are writing a tiny language of sums (numbers, `+`, negation) and want to run it, print it, and later do more with it. The usual way is a data type (an `enum`) and one function per job that takes it apart with `when`. **[Tagless final](../../fp.html#tagless-final)** turns that around: you write the language as an *interface*, and a program in it is a generic function that builds its result using the interface's functions. An interpreter is a type that implements the interface, so choosing the interpreter is choosing a type argument, and no tree is built at all.
 
-Tagless final is the answer to the **[expression problem](../../fp.html#expression-problem)**. With an `enum`, a new operation is easy but a new variant means editing the type and every `when` over it; here the variants are methods of an interface, so a new operation is a new interpreter and no existing code changes. The price is that the program is a function, so you cannot look inside it. Lesson 52 keeps the data and pays a different price.
+Tagless final is the answer to the **[expression problem](../../fp.html#expression-problem)**. With an `enum`, a new operation is easy but a new variant means editing the type and every `when` over it; here the variants are methods of an interface, so a new operation is a new interpreter and no existing code changes. The price is that the program is a function, so you cannot look inside it. [A data type that grows: the expression problem revisited](41-open-data-types.html) keeps the data and pays a different price.
 
-This is an advanced lesson. It uses interfaces (lesson 25) and generics (lesson 14) together, and it shows that a language with no macros can still describe a program once and run it in many ways.
+This is an advanced lesson. It uses interfaces (see [Methods and interfaces](20-interfaces.html)) and generics (see [Generic functions](11-generics.html)) together, and it shows that a language with no macros can still describe a program once and run it in many ways.
 
 ## One program, two interpreters
 
@@ -32,19 +32,19 @@ tuple Pretty
   text String
 
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
-  static fn neg(a Eval) Eval
+  override static fn neg(a Eval) Eval
     Eval(value: 0 - a.value)
 
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
-  static fn neg(a Pretty) Pretty
+  override static fn neg(a Pretty) Pretty
     Pretty(text: "-${a.text}")
 
 println(example[Eval]().value)
@@ -79,23 +79,23 @@ fn sum_sq[R Expr + Mul](x R) R
 tuple Eval
   value Int
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
 impl Mul for Eval
-  static fn mul(a Eval, b Eval) Eval
+  override static fn mul(a Eval, b Eval) Eval
     Eval(value: a.value * b.value)
 
 tuple Pretty
   text String
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
 impl Mul for Pretty
-  static fn mul(a Pretty, b Pretty) Pretty
+  override static fn mul(a Pretty, b Pretty) Pretty
     Pretty(text: "${a.text} * ${b.text}")
 
 println(sum_sq(Eval(value: 3)).value)
@@ -127,23 +127,23 @@ tuple Eval
 tuple Pretty
   text String
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
 impl Expr for Pretty
-  static fn lit(n Int) Pretty
+  override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
-  static fn add(a Pretty, b Pretty) Pretty
+  override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
 
 tuple Both[A, B]
   first A
   second B
 impl[A Expr, B Expr] Expr for Both[A, B]
-  static fn lit(n Int) Both[A, B]
+  override static fn lit(n Int) Both[A, B]
     Both(first: A.lit(n), second: B.lit(n))
-  static fn add(a Both[A, B], b Both[A, B]) Both[A, B]
+  override static fn add(a Both[A, B], b Both[A, B]) Both[A, B]
     Both(first: A.add(a.first, b.first), second: B.add(a.second, b.second))
 
 r = total[Both[Eval, Pretty]](4, 5)
@@ -159,7 +159,7 @@ Name the pair type when you call (`total[Both[Eval, Pretty]]`): a result type is
 
 ## Keeping the types straight
 
-The language above has one kind of value. When it has two (numbers and booleans, with `if` and `<=`), the interface has to say which is which, or `add(lit(1), bool(true))` would be meaningless. Make the representation a type constructor, as in the constructor interfaces of lesson 48 (`R[_]`), and give each operation a precise type:
+The language above has one kind of value. When it has two (numbers and booleans, with `if` and `<=`), the interface has to say which is which, or `add(lit(1), bool(true))` would be meaningless. Make the representation a type constructor, as in the constructor interfaces of [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) (`R[_]`), and give each operation a precise type:
 
 ```moxie
 interface Sym[R[_]]
@@ -210,7 +210,7 @@ println(prog[Show]().text)
 if (1 <= 2) then (10 + 5) else 0
 ```
 
-`cond` takes a `R[Bool]` for its test and two `R[A]` for its branches, so every interpreter has to give a boolean test and branches of one type, and each `impl` is checked against those signatures. A typed evaluator over a data type needs [GADTs](../../fp.html#gadt) for this (a case that states its own result type, lesson 53); in the tagless style the interface carries the types.
+`cond` takes a `R[Bool]` for its test and two `R[A]` for its branches, so every interpreter has to give a boolean test and branches of one type, and each `impl` is checked against those signatures. A typed evaluator over a data type needs [GADTs](../../fp.html#gadt) for this (a case that states its own result type, [Programs with effects as data: the freer monad](42-freer-monad.html)); in the tagless style the interface carries the types.
 
 The body of a generic program is checked against those signatures too: `R.add(R.lit(1), R.bool(true))` is a compile error, and so is a number as the test of `cond`.
 
@@ -230,11 +230,11 @@ enum Tree deriving show
   Neg(a Tree)
 
 impl Expr for Tree
-  static fn lit(n Int) Tree
+  override static fn lit(n Int) Tree
     Tree.Lit(n)
-  static fn add(a Tree, b Tree) Tree
+  override static fn add(a Tree, b Tree) Tree
     Tree.Add(a, b)
-  static fn neg(a Tree) Tree
+  override static fn neg(a Tree) Tree
     Tree.Neg(a)
 
 fn interpret[R Expr](t Tree) R
@@ -249,11 +249,11 @@ fn example[R Expr]() R
 tuple Eval
   value Int
 impl Expr for Eval
-  static fn lit(n Int) Eval
+  override static fn lit(n Int) Eval
     Eval(value: n)
-  static fn add(a Eval, b Eval) Eval
+  override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
-  static fn neg(a Eval) Eval
+  override static fn neg(a Eval) Eval
     Eval(value: 0 - a.value)
 
 t = example[Tree]()

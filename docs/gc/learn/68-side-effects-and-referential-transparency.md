@@ -6,7 +6,7 @@ title: "Side effects and referential transparency · Moxie/gc Mixer’s Guide"
 ---
 # 68. Side effects and referential transparency
 
-In the Spec: [9. Functions](../spec.html#s9), [14. Caching, memoization, and effects](../spec.html#s14)
+In the Spec: [Functions](../spec.html#s9), [Caching, memoization, and effects](../spec.html#s14)
 {: .specref}
 
 A pure function's call can stand for its result. Anywhere `square(4)` appears, `16` would do the same job, and the reader never needs to run the program to know what it means. That property is called *referential transparency*, and the reasoning in the earlier lessons depends on it. A function that prints, reads a file, or changes something outside itself has a *side effect*, and then a call can't be swapped for a value, because running it again may do something different.

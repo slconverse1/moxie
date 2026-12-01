@@ -6,7 +6,7 @@ title: "Typeclasses · Moxie/gc Mixer’s Guide"
 ---
 # 58. Typeclasses
 
-In the Spec: [12. Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
 
 Moxie has no separate [typeclass](../../fp.html#typeclass) feature. A class is an `interface`, an instance is an `impl`, a constraint is a bound, a superclass is an embedded interface, a member with no receiver is a `static fn`, and deriving is `deriving show, eq, ord, read, hash`. This lesson gathers those pieces in one place. If you know Haskell, the last section is a translation table.
@@ -20,16 +20,16 @@ interface Monoid
   Semigroup
   static fn empty() Self
 impl Monoid for Int
-  fn combine(other Int) Int
+  override fn combine(other Int) Int
     self + other
-  static fn empty() Int
+  override static fn empty() Int
     0
 tuple Max
   value Int
 impl Monoid for Max
-  fn combine(other Max) Max
+  override fn combine(other Max) Max
     if value > other.value then self else other
-  static fn empty() Max
+  override static fn empty() Max
     Max(value: -1000000)
 fn mconcat[T Monoid, N](xs Array[T][N]) T
   xs |> reduce(T.empty(), (a, b) -> a.combine(b))
@@ -45,7 +45,7 @@ println("${mconcat(nums)} ${mconcat(maxes).value}")
 
 The tuple `Max` is built both ways: `Max(value: -1000000)` names the field and `Max(3)` is positional. A constructor is also a function, so `Array(3, 9, 4).fmap(Max)` builds the same array as `maxes`.
 
-`Monoid` embeds `Semigroup`, which is the superclass relationship, and one `impl Monoid` supplies both members. (The prelude already declares `Semigroup` and `Monoid`, lesson 50; this example writes its own so you can see how an interface is built, and a declaration in your program is the one it uses.)
+`Monoid` embeds `Semigroup`, which is the superclass relationship, and one `impl Monoid` supplies both members. (The prelude already declares `Semigroup` and `Monoid`, [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html); this example writes its own so you can see how an interface is built, and a declaration in your program is the one it uses.)
 
 A member with no receiver is a `static fn`, reached through the type, so Haskell's `mempty` is `T.empty()`. The compiler specializes `mconcat` for each type, with no tables at run time.
 
@@ -62,9 +62,9 @@ tuple Names
   items List[String][8]
 impl Container for Names
   type Item = String
-  fn get(i Int) Result[String, Error]
+  override fn get(i Int) Result[String, Error]
     get(items, i)
-  fn size() Int
+  override fn size() Int
     len(items)
 fn last_of[C Container](c C) Result[C.Item, Error]
   c.get(c.size() - 1)
@@ -85,7 +85,7 @@ A type has exactly one impl of each interface, so `C.Item` is never ambiguous. O
 
 A class over a type constructor takes `F[_]`, and an instance names the constructor itself. (`List` by itself is a type constructor, and a parameter that stands for one is what Haskell and Scala call a [higher-kinded type](../../fp.html#higher-kinded-types). Without it, `double_in` below would have to be written again for every container.)
 
-With the prelude's `Functor`, `Applicative`, and `Monad` interfaces and an `impl Monad[Box]` (lesson 48), you can write code that works for *any* [monad](../../fp.html#monad):
+With the prelude's `Functor`, `Applicative`, and `Monad` interfaces and an `impl Monad[Box]` (see [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)), you can write code that works for *any* [monad](../../fp.html#monad):
 
 ```moxie
 enum Box[T] deriving show
@@ -165,12 +165,12 @@ An `impl` may put a bound on its own type parameters:
 interface Describable
   fn describe() String
 impl Describable for Int
-  fn describe() String
+  override fn describe() String
     "int $self"
 tuple Crate[A]
   value A
 impl[A Describable] Describable for Crate[A]
-  fn describe() String
+  override fn describe() String
     "crate(${self.value.describe()})"
 println(Crate(7).describe())
 ```
@@ -194,10 +194,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Voice for Dog
-  fn speak() String
+  override fn speak() String
     "Woof! My name is ${name}"
 impl Voice for Robot
-  fn speak() String
+  override fn speak() String
     "Beep Boep! Serial count is ${serial}"
 crowd = List[any Voice][4](Dog(name: "Rex"), Robot(serial: 7))
 for s in crowd
@@ -226,12 +226,12 @@ tuple Pal
 tuple Boss
   title String
 impl Greeter for Pal
-  fn name() String
+  override fn name() String
     id
 impl Greeter for Boss
-  fn name() String
+  override fn name() String
     title
-  fn greet() String
+  override fn greet() String
     "Good day, ${self.name()}"
 println("${Pal(id: "ada").greet()} / ${Boss(title: "Chief").greet()}")
 ```

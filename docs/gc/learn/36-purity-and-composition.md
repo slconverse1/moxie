@@ -6,7 +6,7 @@ title: "Values, purity, and composing functions · Moxie/gc Mixer’s Guide"
 ---
 # 47. Values, purity, and composing functions
 
-In the Spec: [14. Caching, memoization, and effects](../spec.html#s14), [23. Functional programming support](../spec.html#s23)
+In the Spec: [Caching, memoization, and effects](../spec.html#s14), [Functional programming support](../spec.html#s23)
 {: .specref}
 
 Moxie's functional features are ordinary code on top of a few language features: immutable values, [higher-order functions](../../fp.html#higher-order), pipelines, and interfaces over type constructors. This lesson covers the first and the oldest ideas: values that never change, functions that say what they do, and functions built out of functions.
@@ -130,7 +130,7 @@ println("${add5(1)} ${make_adder(10)(1)}")
 6 11
 ```
 
-A closure that captures data can be passed and returned, but not stored in a data structure (lesson 12).
+A closure that captures data can be passed and returned, but not stored in a data structure (see [Anonymous functions and closures](09-lambdas-and-closures.html)).
 
 ### `uncurry[n]`
 

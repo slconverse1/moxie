@@ -5,7 +5,7 @@ title: "Recursion and function clauses · Moxie Mixer’s Guide"
 ---
 # 13. Recursion and function clauses
 
-In the Spec: [8. Patterns and `when`](../spec.html#s8), [9. Functions](../spec.html#s9)
+In the Spec: [Patterns and `when`](../spec.html#s8), [Functions](../spec.html#s9)
 {: .specref}
 
 A function that calls itself is *recursive*. [Recursion](../fp.html#recursion) is the natural way to work through data that is built from smaller pieces of the same kind, and in moxie it is cheap enough to use freely.

@@ -1,6 +1,6 @@
 # Pipe slots, `seq`, and doing work once
 
-Lesson {{N:streams-and-pipelines}} used `|>` to run values through stages. This lesson looks at how a pipe decides where the value goes, adds the `seq` block, and then turns to the opposite problem: doing an expensive step only once. Moxie never caches behind your back, so each way of reusing work is something you write on purpose.
+[{{T:streams-and-pipelines}}]({{L:streams-and-pipelines}}) used `|>` to run values through stages. This lesson looks at how a pipe decides where the value goes, adds the `seq` block, and then turns to the opposite problem: doing an expensive step only once. Moxie never caches behind your back, so each way of reusing work is something you write on purpose.
 
 ## Where does the piped value go?
 
@@ -117,7 +117,7 @@ println(shrunk)
 
 Nothing is memoized, and nothing is cached behind your back. Caching is something you write on purpose, and moxie gives you these ways:
 
-- `lazy` on a binding or a property computes one pure expression once, on its first read (lesson {{N:properties-delegates-proxies}});
+- `lazy` on a binding or a property computes one pure expression once, on its first read (see [{{T:properties-delegates-proxies}}]({{L:properties-delegates-proxies}}));
 - a `lazy` parameter (call by need) evaluates its argument once, only if the body reads it;
 - a bottom-up `reduce`, below, carries only what the next step needs;
 - a `Dict` threaded through a [recursion]({{FP}}fp.html#recursion) as a `ref` parameter lets calls share work;

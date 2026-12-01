@@ -5,7 +5,7 @@ title: "Running moxie · Moxie Mixer’s Guide"
 ---
 # 1. Running moxie
 
-In the Spec: [22. Tooling, tests, and checks](../spec.html#s22), [20. Program arguments and environment](../spec.html#s20)
+In the Spec: [Tooling, tests, and checks](../spec.html#s22), [Program arguments and environment](../spec.html#s20)
 {: .specref}
 
 Before any language, you need a way to run programs. There are three, from least to most effort.
@@ -72,7 +72,7 @@ This copy of the course is for GC-free moxie, the default. To run the other dial
 
 ## Two styles
 
-Calls, collections, and declarations can be written in strict style, with commas and parentheses, or in free style, with indentation instead. Lesson 2 covers both.
+Calls, collections, and declarations can be written in strict style, with commas and parentheses, or in free style, with indentation instead. [Strict and free style](60-strict-and-free-style.html) covers both.
 
 ## Windows, macOS, Linux
 

@@ -6,10 +6,10 @@ title: "Pipe slots, `seq`, and doing work once · Moxie/gc Mixer’s Guide"
 ---
 # 29. Pipe slots, `seq`, and doing work once
 
-In the Spec: [13. Pipelines and streams](../spec.html#s13), [14. Caching, memoization, and effects](../spec.html#s14)
+In the Spec: [Pipelines and streams](../spec.html#s13), [Caching, memoization, and effects](../spec.html#s14)
 {: .specref}
 
-Lesson 26 used `|>` to run values through stages. This lesson looks at how a pipe decides where the value goes, adds the `seq` block, and then turns to the opposite problem: doing an expensive step only once. Moxie never caches behind your back, so each way of reusing work is something you write on purpose.
+[Pipelines and streams](21-streams-and-pipelines.html) used `|>` to run values through stages. This lesson looks at how a pipe decides where the value goes, adds the `seq` block, and then turns to the opposite problem: doing an expensive step only once. Moxie never caches behind your back, so each way of reusing work is something you write on purpose.
 
 ## Where does the piped value go?
 
@@ -138,7 +138,7 @@ println(shrunk)
 
 Nothing is memoized, and nothing is cached behind your back. Caching is something you write on purpose, and moxie gives you these ways:
 
-- `lazy` on a binding or a property computes one pure expression once, on its first read (lesson 60);
+- `lazy` on a binding or a property computes one pure expression once, on its first read (see [Properties, field delegates, and proxies](48-properties-delegates-proxies.html));
 - a `lazy` parameter (call by need) evaluates its argument once, only if the body reads it;
 - a bottom-up `reduce`, below, carries only what the next step needs;
 - a `Dict` threaded through a [recursion](../../fp.html#recursion) as a `ref` parameter lets calls share work;

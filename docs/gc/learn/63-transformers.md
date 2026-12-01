@@ -6,7 +6,7 @@ title: "Transformers and the mtl classes · Moxie/gc Mixer’s Guide"
 ---
 # 56. Transformers and the mtl classes
 
-In the Spec: [23. Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
 
 

@@ -6,7 +6,7 @@ title: "Errors in larger programs · Moxie/gc Mixer’s Guide"
 ---
 # 36. Errors in larger programs
 
-In the Spec: [15. Errors and Results](../spec.html#s15)
+In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}
 
 The lesson on `Option` and `Result` covered the basics: a function that can fail returns a `Result`, and `?` passes a failure along. This lesson is about what changes when a program has many functions and several kinds of failure.

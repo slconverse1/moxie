@@ -5,7 +5,7 @@ title: "Multiple dispatch · Moxie Mixer’s Guide"
 ---
 # 76. Multiple dispatch
 
-In the Spec: [9e. Multiple dispatch](../spec.html#s9e)
+In the Spec: [Multiple dispatch](../spec.html#s9e)
 {: .specref}
 
 Many operations depend on the types of more than one value. A collision between a ball and a wall is not the same operation as a collision between two balls. Without help, you would write one function that looks at both values and branches, or a wrapper for each pair. Multiple dispatch lets you write one function for each combination of types, and the language picks the right one from the types of all the arguments.

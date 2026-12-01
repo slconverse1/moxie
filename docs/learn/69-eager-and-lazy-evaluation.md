@@ -5,7 +5,7 @@ title: "Eager and lazy evaluation · Moxie Mixer’s Guide"
 ---
 # 69. Eager and lazy evaluation
 
-In the Spec: [9. Functions](../spec.html#s9)
+In the Spec: [Functions](../spec.html#s9)
 {: .specref}
 
 When a program calls a function, it has to decide when to compute each argument. *Eager* evaluation computes it before the call. *Lazy* evaluation waits until the value is needed, and may never compute it at all. Moxie is eager by default, and it gives you lazy forms where they pay off: in `and` and `or`, in the branches of an `if`, in a `lazy` parameter or binding, and in streams.
@@ -86,7 +86,7 @@ println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 List(2, 4)
 ```
 
-The filter ran only until `take` had its two items. Lesson 22 explains the pipeline shape, and lesson 40 covers infinite sequences.
+The filter ran only until `take` had its two items. [Naming types: aliases, opaque types, and unions](18-types-of-types.html) explains the pipeline shape, and [Builders: a DSL without macros](29-builders-and-blocks.html) covers infinite sequences.
 
 ## Why bother
 

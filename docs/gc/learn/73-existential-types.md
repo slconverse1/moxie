@@ -6,7 +6,7 @@ title: "Existential types · Moxie/gc Mixer’s Guide"
 ---
 # 73. Existential types
 
-In the Spec: [12. Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
 
 An *existential type* says: there is some type here that satisfies an interface, but the code doesn't need to know which one. In moxie you write it as `any` followed by an interface, as in `any Shape`. A value of type `any Shape` can be a `Square`, a `Circle`, or any other type with an `impl` of `Shape`, and the only things you can do with it are the things `Shape` promises.
@@ -26,11 +26,11 @@ tuple Circle
   radius Double
 
 impl Shape for Square
-  fn area(self) Double
+  override fn area(self) Double
     self.side * self.side
 
 impl Shape for Circle
-  fn area(self) Double
+  override fn area(self) Double
     3.0 * self.radius * self.radius
 
 shapes = List[any Shape][3](Square(side: 2.0), Circle(radius: 1.0), Square(side: 3.0))

@@ -6,7 +6,7 @@ title: "Iterators and generators · Moxie/gc Mixer’s Guide"
 ---
 # 72. Iterators and generators
 
-In the Spec: [13. Pipelines and streams](../spec.html#s13)
+In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}
 
 An *iterator* is a source you can step through one item at a time. A *generator* is a recipe that makes a new iterator from a starting state, and it can go on forever, because items are produced only when they are asked for. Moxie uses the same `for` loop for both, so you learn one shape and use it everywhere.
@@ -56,7 +56,7 @@ for x in List(3, 1, 4) |> filter((n) -> n > 1)
 4
 ```
 
-No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. Lesson 22 explains pipelines in full.
+No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. [Naming types: aliases, opaque types, and unions](18-types-of-types.html) explains pipelines in full.
 
 ## Building a new sequence with `for ... yield`
 
@@ -77,7 +77,7 @@ List(11, 21, 12, 22)
 
 ## Generators: a recipe that makes an iterator
 
-A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and lesson 62 shows a complete generator for the Fibonacci numbers:
+A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and [Contracts: where and invariant](55-contracts.html) shows a complete generator for the Fibonacci numbers:
 
 ```moxie
 evens = unfold(0)(n) -> Ok((n, n + 2))

@@ -176,4 +176,4 @@ List(1, "a")
 - **Checked at run time:** `cast` and `try_cast` narrow a value; `try_cast` gives a `Result` so you can handle the failure.
 - **Collections:** elements widen to `Double` only when each one fits exactly. Different non-number types need a union annotation.
 
-The [Spec](../spec.html), section 5, has the complete rules, including `Decimal`. The [Numbers]({{L:numbers}}) lesson introduces the basics.
+The [Spec](../spec.html#s5) has the complete rules, including `Decimal`. The [Numbers]({{L:numbers}}) lesson introduces the basics.

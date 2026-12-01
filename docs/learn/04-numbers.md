@@ -5,7 +5,7 @@ title: "Numbers · Moxie Mixer’s Guide"
 ---
 # 6. Numbers
 
-In the Spec: [5. Scalars, numbers, text, ranges](../spec.html#s5), [10. Operators](../spec.html#s10), [24. Prelude reference](../spec.html#s24)
+In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [Operators](../spec.html#s10), [Prelude reference](../spec.html#s24)
 {: .specref}
 
 Moxie has several number types. Most programs use two of them, `Int` for whole numbers and `Double` for numbers with a fraction, and meet the others only when they need exact sizes, very large numbers, or exact decimals.
@@ -234,7 +234,7 @@ println(c)
 1100
 ```
 
-When it doesn't fit (`Int8 + UInt8`, or `Int64 + UInt64`), you say what you want with `cast`. The full table of rules is in the Spec, section 5.
+When it doesn't fit (`Int8 + UInt8`, or `Int64 + UInt64`), you say what you want with `cast`. The full table of rules is in the [Spec](../spec.html#s5).
 
 ## Wrapping, saturating, and checked arithmetic
 

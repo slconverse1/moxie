@@ -5,10 +5,10 @@ title: "Receiver blocks, interface composition, and mocks · Moxie Mixer’s Gui
 ---
 # 57. Receiver blocks, interface composition, and mocks
 
-In the Spec: [9b. Receiver blocks](../spec.html#s9b), [12. Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Receiver blocks](../spec.html#s9b), [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
 
-Lesson 25 introduced methods and interfaces. This lesson adds the tools you reach for as programs grow: blocks that run with a value as their receiver, interfaces built from other interfaces, interfaces that require a field, and swapping a real service for a fake one in a test.
+[Methods and interfaces](20-interfaces.html) introduced methods and interfaces. This lesson adds the tools you reach for as programs grow: blocks that run with a value as their receiver, interfaces built from other interfaces, interfaces that require a field, and swapping a real service for a fake one in a test.
 
 ## Receiver blocks: `do` and `update`
 
@@ -120,9 +120,9 @@ tuple Robot2 deriving show
   name String,
   x Int
 impl Actor for Robot2
-  fn speak() String
+  override fn speak() String
     "$name at $x"
-  fn move_by(dx Int) Robot2
+  override fn move_by(dx Int) Robot2
     Self(..., x: x + dx)
 fn announce(s Speaker) Unit
   println(s.speak())
@@ -149,7 +149,7 @@ You can't edit a type you don't own, but you can still extend: declare your own 
 interface Describable
   fn describe() String
 impl Describable for Int
-  fn describe() String
+  override fn describe() String
     "the number $self"
 println(7.describe())
 ```
@@ -202,13 +202,13 @@ tuple FakeMailer
   calls Int,
   last_user Int
 impl Mailer for FakeMailer
-  fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn (ref Self) notify(user_id Int, amount Int) Unit
     calls += 1
     last_user = user_id
 tuple SmtpMailer
   outbox ChanW[Int]
 impl Mailer for SmtpMailer
-  fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn (ref Self) notify(user_id Int, amount Int) Unit
     \write(outbox, user_id)
 fn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int
   fee = amount / 100

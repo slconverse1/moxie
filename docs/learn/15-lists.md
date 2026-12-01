@@ -5,7 +5,7 @@ title: "Lists · Moxie Mixer’s Guide"
 ---
 # 18. Lists
 
-In the Spec: [7. Collections](../spec.html#s7), [3. Memory model: S-space, T-space, and resets](../spec.html#s3)
+In the Spec: [Collections](../spec.html#s7), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
 
 A `List` holds a sequence of values of one type. It is the collection you will use most.

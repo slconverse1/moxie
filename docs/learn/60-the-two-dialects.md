@@ -5,7 +5,7 @@ title: "Moxie and moxie/gc side by side · Moxie Mixer’s Guide"
 ---
 # 66. Moxie and moxie/gc side by side
 
-In the Spec: [3. Memory model: S-space, T-space, and resets](../spec.html#s3), [24a. Departures from compile-time type safety](../spec.html#s24a)
+In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s24a)
 {: .specref}
 
 You are reading the GC-free guide. moxie has a second dialect, moxie/gc, that keeps the same language and swaps the memory model: one shared heap with a generational collector instead of sizes worked out ahead of time. This lesson lists what changes, with a short example of each, so you can read code written for either dialect. Every example below also runs in moxie/gc, and the guide for that dialect shows the other column.
@@ -108,7 +108,7 @@ A stream works in place over what it reads from, so it can be passed down but no
 ## Resources and fibers
 
 
-Atoms, channels, timers, and futures are counted resources: the compiler adds them up before the program starts (lesson 37), so they can't be created in a loop whose count it can't bound. Fibers have slots, one pool per fiber function.
+Atoms, channels, timers, and futures are counted resources: the compiler adds them up before the program starts (see [Limits, pools, and the memory budget](53-limits-pools-memory.html)), so they can't be created in a loop whose count it can't bound. Fibers have slots, one pool per fiber function.
 
 ## Pauses and failure
 

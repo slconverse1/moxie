@@ -67,7 +67,7 @@ This copy of the course is for moxie/gc. Add `--gc` to every command to use it: 
 
 ## Two styles
 
-Calls, collections, and declarations can be written in strict style, with commas and parentheses, or in free style, with indentation instead. Lesson {{N:strict-and-free-style}} covers both.
+Calls, collections, and declarations can be written in strict style, with commas and parentheses, or in free style, with indentation instead. [{{T:strict-and-free-style}}]({{L:strict-and-free-style}}) covers both.
 
 ## Windows, macOS, Linux
 

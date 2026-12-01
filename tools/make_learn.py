@@ -153,7 +153,7 @@ def build(gc):
         body = render(txt, gc).replace("{{FP}}", "../../" if gc else "../")   # the FP Overview sits at the site root
         body = resolve(body, s + ".md", links, nums, titles)
         if s in sl:
-            refs = ", ".join(f"[{h[0]}. {h[1]}](../spec.html#{sid})" for sid, h in sl[s])
+            refs = ", ".join(f"[{h[1]}](../spec.html#{sid})" for sid, h in sl[s])
             body = re.sub(r"^(# .+)$", lambda m: m.group(1) + f"\n\nIn the Spec: {refs}\n{{: .specref}}", body, 1, flags=re.M)
         body = re.sub(r"^# (.+)$", lambda m: f"# {i + 1}. {m.group(1)}", body, 1, flags=re.M)
         nv = []

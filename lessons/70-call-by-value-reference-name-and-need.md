@@ -38,7 +38,7 @@ println(count)
 2
 ```
 
-Lesson {{N:truth-and-choices}} covers `ref` in more detail. The point here is the name: the function is given a reference to the caller's variable, not a copy of its value.
+[{{T:truth-and-choices}}]({{L:truth-and-choices}}) covers `ref` in more detail. The point here is the name: the function is given a reference to the caller's variable, not a copy of its value.
 
 ## Call by name
 

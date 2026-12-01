@@ -6,7 +6,7 @@ title: "Testing, assertions, and checking · Moxie/gc Mixer’s Guide"
 ---
 # 34. Testing, assertions, and checking
 
-In the Spec: [22. Tooling, tests, and checks](../spec.html#s22), [9c. Contracts](../spec.html#s9c)
+In the Spec: [Tooling, tests, and checks](../spec.html#s22), [Contracts](../spec.html#s9c)
 {: .specref}
 
 Moxie has testing built in: no framework to install, and nothing to import. A `test` block is code that runs only when you ask for tests. This lesson also covers the other ways moxie helps you find mistakes before users do.

@@ -6,7 +6,7 @@ title: "Statistics and prediction · Moxie/gc Mixer’s Guide"
 ---
 # 43. Statistics and prediction
 
-In the Spec: [23a. Statistics and prediction (the `stats` package)](../spec.html#s23a)
+In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s23a)
 {: .specref}
 
 The standard `stats` package is a small library for learning how data turns into numbers, and how those numbers turn into predictions. Every function in it is short enough to read (it is `moxie/std/stats.mxi`), and it works on an `Array[Double]`. Write `import stats` and call `stats.mean(xs)`.
