@@ -34,7 +34,7 @@ The operators `<$>`, `<*>`, and `|>>` are the prelude's spellings of `fmap`, `ap
 | `f <$> x <*> y` | combine independent values | the inputs don't depend on each other |
 | <code>x &#124;&gt;&gt; f</code> | chain a step that returns a container | each step needs the previous result |
 
-`<$>` and `<*>` sit in the comparison tier, so parenthesize them next to other operators.
+`<$>` and `<*>` appear only inside `hs(...)`, a Haskell-style sequence, where they follow Haskell's precedence: `hs(f <$> x <*> y)`. Inside `hs(...)`, `>>=` is the same chain as `|>>`, and `>>` runs the next step without using the previous value.
 
 ## With `Result`
 
@@ -63,8 +63,8 @@ fn add(a Int, b Int) Int = a + b
 r1 Result[Int, Error] = Ok(1)
 r2 Result[Int, Error] = Ok(2)
 bad Result[Int, Error] = fail(9, "bad")
-println((curry(add) <$> r1) <*> r2)
-println(is_err((curry(add) <$> bad) <*> r2))
+println(hs(curry(add) <$> r1 <*> r2))
+println(is_err(hs(curry(add) <$> bad <*> r2)))
 ```
 ```output
 Ok(3)
@@ -80,7 +80,8 @@ dup = (x Int) -> List(x, x)
 sq = (x Int) -> x * x
 
 println(List(1, 2) |>> dup)
-println(sq <$> (List(1, 2, 3) |>> dup))
+ys = List(1, 2, 3) |>> dup
+println(hs(sq <$> ys))
 ```
 ```output
 List(1, 1, 2, 2)
@@ -155,10 +156,10 @@ sq = (x Int) -> x * x
 
 println(Box.Full(3) |>> dec |>> dec)
 println(Box.Full(1) |>> dec |>> dec)
-println(sq <$> Box.Full(7))
-lifted = curry(add) <$> Box.Full(4)
-println(lifted <*> Box.Full(5))
-println(lifted <*> Box.Empty)
+println(hs(sq <$> Box.Full(7)))
+lifted = hs(curry(add) <$> Box.Full(4))
+println(hs(lifted <*> Box.Full(5)))
+println(hs(lifted <*> Box.Empty))
 ```
 ```output
 Box.Full(1)
@@ -214,4 +215,4 @@ The checks run one after another. When each one is slow, `par_map_all(f, c1, c2,
 - `fmap` / `<$>` changes what's inside; `ap` / `<*>` combines independent values; `flat_map` / `|>>` chains dependent steps.
 - The first `Err` (or `Empty`) stops a chain; `map_all` collects *all* the errors instead.
 - Your own types join in with `impl Monad[Box]`, no `for`.
-- Write `Box.pure(42)`, not `pure(42)`, and parenthesize `<$>` and `<*>`.
+- Write `Box.pure(42)`, not `pure(42)`, and write `<$>` and `<*>` only inside `hs(...)`.

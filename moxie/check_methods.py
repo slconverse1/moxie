@@ -262,9 +262,34 @@ class MethodsMixin:
         for m in members:
             if m.body is not None:
                 continue                     # a default the type doesn't write is filled in by the shape itself
-            if not any(self.builtin_method_matches(ty, tname, m, X) for X in self.builtin_ifaces()):
+            if not (any(self.builtin_method_matches(ty, tname, m, X) for X in self.builtin_ifaces())
+                    or self.prelude_builtin_match(ty, tname, m)):
                 return False
         return True
+
+    SEQ_HEADS = ("List", "Array", "Stream")
+
+    def prelude_builtin_match(self, ty, tname, m):
+        """Item 6 (decided 2026-12-01): the prelude's functions are the built-in methods. A built-in type has the method `m` when a
+        prelude function of that name takes the type as its receiver (the first or last parameter, as the prelude says) and its other
+        parameters and result are exactly `m`'s. A receiver type is `Seq` for a list, array or stream, and the type itself otherwise.
+        A prelude function whose type parameters appear outside the receiver (`first` gives `Result[T, E]`) doesn't match."""
+        if m.ret is None:
+            return False
+        want = [self.ty_of_type(p.type, 0, set()) for p in m.params or [] if p.name != "self"] + [self.ty_of_type(m.ret, 0, set())]
+        for tps, params, ret, pos in self.load_sigs().get(m.name, []):
+            if not params:
+                continue
+            i = 0 if pos == "first" else len(params) - 1
+            recv = params[i]
+            if not (recv == tname or (recv.__class__ is tuple and recv[:2] == ("app", "Seq") and tname in self.SEQ_HEADS)):
+                continue
+            rest = params[:i] + params[i + 1:] + [ret]
+            if tps and any(_mentions_param(t, tps) for t in rest):
+                continue
+            if rest == want:
+                return True
+        return False
 
     def builtin_method_matches(self, ty, tname, m, X):
         if self.implements(ty, X) is not True:
@@ -327,3 +352,14 @@ class MethodsMixin:
                     if miss:
                         why = f"\n  the blanket impl at line {bline} needs `{tyname}` to implement `{miss[0]}`, and it does not"
                 self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`{why}")
+
+
+def _mentions_param(t, names):
+    """True when a converted type mentions one of the type parameters `names`."""
+    if t.__class__ is tuple:
+        if len(t) == 2 and t[0] == "param":
+            return t[1] in names
+        return any(_mentions_param(x, names) for x in t)
+    if t.__class__ is list:
+        return any(_mentions_param(x, names) for x in t)
+    return False

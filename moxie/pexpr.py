@@ -7,7 +7,16 @@ MUT_RE = set()      # ids of `Assign` nodes that assign to a `mutable` block's n
 
 T_PIPE, T_OR, T_AND, T_COMP, T_RANGE, T_BT, T_BOR, T_BXOR, T_BAND, T_SHIFT, T_ADD, T_MUL, T_OTHER = range(13)
 
-COMP_OPS = {"==", "~=", "<", ">", "<=", ">=", "<$>", "<*>"}
+COMP_OPS = {"==", "~=", "<", ">", "<=", ">="}
+# Haskell-style sequences: `hs(...)` (decided 2026-12-01). Inside the group these operators use Haskell's fixities and
+# associativity; `<$>` and `<*>` appear nowhere else. `>>=` is bind and `>>` is then; both desugar to `|>>` (flat_map).
+HS_ONLY = {"<$>", "<*>"}
+HS_FIX = {
+    ">>=": (1, "l"), ">>": (1, "l"),
+    "<$>": (4, "l"), "<*>": (4, "l"),
+    "==": (4, "n"), "<": (4, "n"), "<=": (4, "n"), ">": (4, "n"), ">=": (4, "n"),
+    "+": (6, "l"), "-": (6, "l"), "*": (7, "l"), "/": (7, "l"),
+}
 ORDER_OPS = ("<", ">", "<=", ">=", "==")      # the operators that chain (`~=` does not: `a ~= b ~= c` would only say neighbors differ)
 BINTIER = {
     "|": T_BOR, "|>>": T_BOR, "^": T_BXOR, "&": T_BAND, "<<": T_SHIFT, ">>": T_SHIFT,
@@ -106,6 +115,7 @@ CAST_STYLE = {}
 
 
 class ExprParser(PBase):
+    in_hs = False            # inside `hs(...)`: the Haskell operator table applies
     stop_bol = 0
 
     def note_cast_style(self, kind, line):
@@ -122,6 +132,8 @@ class ExprParser(PBase):
         return self.parse_bin(T_PIPE)
 
     def parse_bin(self, minp):
+        if self.in_hs and minp == T_PIPE:
+            return self.parse_hs(0)
         if minp == T_PIPE:
             left = self.parse_bin(T_OR)
             while self.at_op("|>") and not (self.stop_bol and self.peek().bol):
@@ -233,6 +245,8 @@ class ExprParser(PBase):
         while True:
             prev_chain, chain = chain, None
             t = self.peek()
+            if t.kind == "OP" and t.val in HS_ONLY and not self.in_hs:
+                self.err(f"`{t.val}` is only allowed inside `hs(...)`: write `hs(...)` around the sequence", t)
             if self.stop_bol and t.bol:
                 break
             tier = self._tier_of(t)
@@ -298,6 +312,39 @@ class ExprParser(PBase):
                     if t.val in ORDER_OPS or t.val == "~=":
                         chain = ([t.val], [left.l, left.r], left)
         return left
+
+    def parse_hs(self, minp):
+        """Precedence climbing with Haskell's fixities (HS_FIX). Operands are ordinary atoms and calls."""
+        left = self.parse_unary()
+        lp = la = None                             # precedence and associativity of the operator that built `left`
+        while True:
+            t = self.peek()
+            if t.kind == "NAME" and t.val in ("and", "or", "not", "in", "is"):
+                self.err(f"`{t.val}` is a moxie word and isn't allowed inside `hs(...)`: write the Haskell operator", t)
+            if t.kind != "OP":
+                break
+            if t.val not in HS_FIX:
+                if t.val in BINTIER or t.val == "|>":
+                    self.err(f"`{t.val}` isn't allowed inside `hs(...)`: a Haskell-style sequence uses only its own operators", t)
+                break
+            prec, assoc = HS_FIX[t.val]
+            if prec < minp:
+                break
+            if lp == prec and not (assoc == "l" and la == "l"):
+                self.err(f"`{t.val}` and the operator before it have the same precedence and don't chain: add parentheses", t)
+            self.next()
+            right = self.parse_hs(prec + 1)
+            left = self.hs_node(t.val, left, right, t.line)
+            lp, la = prec, assoc
+        return left
+
+    def hs_node(self, op, l, r, line):
+        if op == ">>=":
+            return Binary("|>>", l, r, line=line)
+        if op == ">>":                             # m >> k is m >>= \_ -> k, so k is evaluated only when m has a value
+            lam = Lambda([Param(None, "$seq", None, None, None, False, line=line)], r, None, None, None, line=line)
+            return Binary("|>>", l, lam, line=line)
+        return Binary(op, l, r, line=line)
 
     def listener_op(self, op, l, r, line):
         """`thing.prop +% handler` subscribes to a property (`on_change`), `thing.prop -% token` unsubscribes (`off_change`)."""
@@ -1007,6 +1054,18 @@ class ExprParser(PBase):
     def parse_name_atom(self, t):
         v = t.val
         line = t.line
+        if v == "hs" and self.peek(1).kind == "OP" and self.peek(1).val == "(" and not self.peek(1).sp:
+            self.next()
+            self.next()                            # hs (
+            saved, self.in_hs = self.in_hs, True
+            try:
+                if self.at_op(")"):
+                    self.err("`hs()` is empty: write a sequence inside the parentheses", t)
+                e = self.parse_hs(0)
+            finally:
+                self.in_hs = saved
+            self.expect_op(")", "to close `hs(...)`")
+            return e
         if v == "true" or v == "false":
             self.next()
             return BoolLit(v == "true", line=line)

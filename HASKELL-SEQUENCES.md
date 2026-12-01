@@ -47,6 +47,15 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 - **Haskell operators are confined to Haskell sequences.** `<$>` and `<*>` move out of moxie's operator table, so outside a sequence they are errors. Inside a sequence they use the Haskell precedence table above, and nothing else. They have one table of their own, the one above, and it is used only inside sequences.
 - **Moxie words are not allowed inside a Haskell sequence.** `and`, `or`, `not`, `in` and `is` are errors there. A sequence that needs a logical operator writes the Haskell one.
 
+## Delimiter and implementation (decided 2026-12-01)
+
+- **The delimiter is `hs(...)`**: the word `hs` written directly before a parenthesis (no space). Inside the group, the Haskell table above applies to every operator in it, including operators in nested parentheses and call arguments. Moxie-only operators (`|>`, `|>>`, `~>`, `..`, `+%`) and moxie words (`and`, `or`, `not`, `in`, `is`) are errors anywhere inside.
+- **Outside a group, `<$>` and `<*>` are errors**, with a message that names `hs(...)`. `>>` keeps its shift meaning outside a group (`1 >> 2`).
+- **`>>=` and `>>` are flat_map.** `m >>= f` is `m |>> f`. `m >> k` is `m |>> (\_ -> k)`, so `k` is evaluated only when `m` has a value, as in Haskell.
+- **Implemented:** `<$>`, `<*>`, `>>=`, `>>`, `+`, `-`, `*`, `/`, and the comparisons `==`, `<`, `<=`, `>`, `>=`. A comparison or `<$>`/`<*>` can't chain with another operator of the same level without parentheses (`f <$> x == y` is an error, as in Haskell).
+- **Not yet implemented:** `.` (composition), `$`, `&&`, `||`, `<>`, `++`, `:`, `=<<`, `>=>`, `*>`, `<*`, `/=`, sections and backticks (decisions 1 to 3 above). They stay in the note and are not in the compiler.
+- **Cost:** `hs` followed directly by `(` is now a keyword, so a function named `hs` can't be called as `hs(x)`. The grammar in `docs/grammar.ebnf` does not yet have the `hs` production; `docs/spec.md` describes it in prose.
+
 ## Which operators count (decided 2026-12-01)
 
 - **In:** `<$>`, `<*>`, `>>=`, `>>`, and `.` (composition). `>>=` is the bind operator and stays.
