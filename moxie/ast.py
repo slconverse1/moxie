@@ -111,15 +111,15 @@ def _defs():
         "TrailIf": "stmt cond",
         "ExprStmt": "e",
         # declarations
-        "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts",
+        "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts role",
         "FnGroup": "name clauses",
         "TupleDecl": "name tparams fields derivs positional vis invariants props",
         "FieldDecl": "name type default delegate prop",
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
-        "IfaceDecl": "name tparams members embeds vis shape",   # shape: True for a structural `shape` (see Checker.derive_shapes)
-        "ImplDecl": "iface target tparams members bodyless proxy",
+        "IfaceDecl": "name tparams members embeds vis kind derived",   # kind: "interface" or "shape" (set by the parser); derived: the types that satisfy a shape (set by Checker.derive_shapes)
+        "ImplDecl": "iface target tparams members bodyless proxy origin",   # origin: the line of the blanket impl this was copied from (Checker.expand_blanket_impls)
         "AliasDecl": "kind name tparams type vis where wtext",
         "UnitDecl": "name text vis",
         "QtyLit": "num text scale",

@@ -72,3 +72,12 @@ Each step should pass the full suite before the next starts.
 - Splitting `check.py` into modules. That's worth doing, but it's a separate change with its own churn.
 - Generating `docs/gc/spec.md` from `docs/spec.md`.
 - Changing any language rule. Everything here keeps the current meaning of programs.
+
+## Status (2026-12-01)
+
+- **1. `kind` and `derived`:** done. `IfaceDecl` has `kind` ("interface" or "shape", set by the parser) and `derived` (set by `derive_shapes`). The run registers shapes from `derived`.
+- **2. `role` on function declarations:** done. The parser sets `role` on generated accessors (`static_getter`, `getter`, `setter`, `will_set`, `did_set`). The checker and `effects.py` read `role`, and diagnostics use the property's own name through `protocol_name`. Runtime lookups still use the `__get_` names, as decided above.
+- **3. `origin` on generated impls:** done, with one change from the plan. Copies stay in the statement list, placed after the declarations, but they no longer get anchor line numbers. A copy carries `origin` (the blanket impl's line). The order rule is not applied inside a generated impl (`in_derived`), and its errors are reported at the blanket's line with "(in the blanket impl at line N)". `prog.derived_impls` was not added: the copies are checked as ordinary statements, which keeps every existing pass working.
+- **4. One recorder for implementations:** done in part. `add_impl(type, interface, source, key, origin)` is the only place that records an implementation (sources: explicit, deriving, shape, blanket, inherent). `implements` still reads `impls`, and the "doesn't implement" error can now say which blanket impl needs a bound the type lacks. The explicit-wins rule still uses the existing check; it has not yet been moved onto the recorded source.
+
+Tests: `run_shapes`, `run_blanket`, `run_staticprop`, `run_tuplecycle` and `run_props` pass after each step. The fast test set (`tests/run_all.py --fast`, from `tests/fast.txt`) is the other item from this plan.

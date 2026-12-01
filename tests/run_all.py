@@ -1,5 +1,5 @@
 """Run every tests/run_*.py and report each file that fails (nonzero exit, a FAIL line, a Traceback, or "N failed").
-Run: python3 tests/run_all.py [-j N] [pattern]   (exit 1 if anything failed; -j runs files in parallel, which can make the timing-sensitive
+Run: python3 tests/run_all.py [-j N] [--fast] [pattern]   (--fast runs only the files listed in tests/fast.txt)   (exit 1 if anything failed; -j runs files in parallel, which can make the timing-sensitive
 cteval tests time out, so the default is one at a time)"""
 import glob, os, re, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -9,8 +9,15 @@ args = sys.argv[1:]
 jobs = 1
 if "-j" in args:
     i = args.index("-j"); jobs = int(args[i + 1]); del args[i:i + 2]
+fast = "--fast" in args              # the quick set: the files named in tests/fast.txt (a few minutes, not the whole suite)
+if fast:
+    args.remove("--fast")
 pat = args[0] if args else ""
 files = sorted(f for f in glob.glob(os.path.join(HERE, "run_*.py")) if os.path.basename(f) != "run_all.py" and pat in f)
+if fast:
+    with open(os.path.join(HERE, "fast.txt")) as fh:
+        quick = {l.strip() for l in fh if l.strip() and not l.startswith("#")}
+    files = [f for f in files if os.path.basename(f) in quick]
 
 def one(f):
     try:

@@ -1296,7 +1296,7 @@ class Parser(ExprParser):
         for m in mods:
             if m in ("export", "internal"):
                 vis = m
-        return IfaceDecl(name, tparams, members, embeds, vis, line=line)
+        return IfaceDecl(name, tparams, members, embeds, vis, "interface", line=line)
 
     def parse_shape_decl(self, mods):
         """`shape Drawable` with indented method signatures: an interface that a type satisfies by having the methods, with no `impl`."""
@@ -1311,7 +1311,7 @@ class Parser(ExprParser):
         for m in mods:
             if m in ("export", "internal"):
                 vis = m
-        return IfaceDecl(name, tparams, members, embeds, vis, True, line=line)
+        return IfaceDecl(name, tparams, members, embeds, vis, "shape", line=line)
 
     def parse_impl_decl(self, mods):
         line = self.next().line
@@ -1374,7 +1374,7 @@ class Parser(ExprParser):
                     self.next()
                     nm = self.expect_ident("a property name").val
                     ty = self.parse_type()
-                    members.append(FnDecl("__get_" + nm, [], [], ty, None, None, {"static"}, None, None, None, [], line=t.line))
+                    members.append(FnDecl("__get_" + nm, [], [], ty, None, None, {"static"}, None, None, None, [], role="static_getter", line=t.line))
                     self.end_line()
                     continue
                 # `static property max = 10` in an impl: parse_program moves it onto the tuple it belongs to
@@ -1848,28 +1848,28 @@ def expand_props(td):
         if p.static:
             body = p.get if isinstance(p.get, N) else Block([ExprStmt(p.default, line=ln)], line=ln)
             members.append(FnDecl("__get_" + p.name, [], [], copy.deepcopy(p.type), None, _as_block(body, ln),
-                                  {"static"}, None, None, None, [], line=ln))
+                                  {"static"}, None, None, None, [], role="static_getter", line=ln))
             continue
         if isinstance(p.get, N):
             members.append(FnDecl("__get_" + p.name, [], [], copy.deepcopy(p.type), None, _as_block(p.get, ln),
-                                  {"pure"} if p.lazy else set(), None, None, None, [], line=ln))
+                                  {"pure"} if p.lazy else set(), None, None, None, [], role="getter", line=ln))
         if isinstance(p.set, tuple):
             pname, ptype, body, rtype = p.set
             prm = Param(None, pname, ptype or copy.deepcopy(p.type), None, None, False, line=ln)
             members.append(FnDecl("__set_" + p.name, [], [prm], copy.deepcopy(rtype or unit), None, _as_block(body, ln),
-                                  {"ref_self"}, None, None, None, [], line=ln))
+                                  {"ref_self"}, None, None, None, [], role="setter", line=ln))
             if rtype is not None:
                 members.append(_with_setter(td, p, ln))
         if p.will_set is not None:
             pname, body = p.will_set
             prm = Param(None, pname, copy.deepcopy(p.type), None, None, False, line=ln)
             members.append(FnDecl("__will_set_" + p.name, [], [prm], copy.deepcopy(unit), None, _as_block(body, ln),
-                                  set(), None, None, None, [], line=ln))
+                                  set(), None, None, None, [], role="will_set", line=ln))
         if p.did_set is not None:
             pname, body = p.did_set
             prm = Param(None, pname, copy.deepcopy(p.type), None, None, False, line=ln)
             members.append(FnDecl("__did_set_" + p.name, [], [prm], copy.deepcopy(unit), None, _as_block(body, ln),
-                                  set(), None, None, None, [], line=ln))
+                                  set(), None, None, None, [], role="did_set", line=ln))
     if not members:
         return None
     groups = [[TName([tp.name], []) for tp in td.tparams]] if td.tparams else []

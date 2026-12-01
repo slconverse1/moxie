@@ -383,6 +383,8 @@ class Checker(RefineMixin):
         self.tp_vars = {}          # Var of a parameter typed exactly `T` -> its TParam, inside a generic function
         self.impls = {}            # type name -> {interface names}
         self.impl_keys = {}        # type name -> {interface as written with its arguments, `Get[Int]`}
+        self.impl_src = {}         # (type, interface) -> (source, origin line), see add_impl
+        self.blanket_info = {}     # interface -> [(line, bounds)] of the blanket impls that provide it
         self.consumes = {}         # function name -> parameter positions it takes ownership of
         self.method_consumes = set()
         self.methods = {}
@@ -500,11 +502,11 @@ class Checker(RefineMixin):
                     self.globals.add(d.name)
             for x in stmts:
                 if x.__class__ is ImplDecl and x.iface is not None and x.target.__class__ is TName and x.target.path[-1] in mp:
-                    self.impls.setdefault(mp[x.target.path[-1]], set()).add(_tn(x.iface))
+                    self.add_impl(mp[x.target.path[-1]], _tn(x.iface), "explicit")
                 elif x.__class__ is ImplDecl and x.target.__class__ is TName and x.target.path[-1] in mp:
                     for m in x.members or []:
                         if getattr(m, "name", None) in ("<", "=="):
-                            self.impls.setdefault(mp[x.target.path[-1]], set()).add("Ordered" if m.name == "<" else "Equatable")
+                            self.add_impl(mp[x.target.path[-1]], "Ordered" if m.name == "<" else "Equatable", "inherent")
         if st.names is not None:
             mp = {}
         wanted = None
@@ -607,6 +609,7 @@ class Checker(RefineMixin):
             self.err(e.line, e.msg)
             return self.diags
         self.overloads = {}
+        self.in_derived = None            # the origin line of the generated impl being checked, if any
         self.picked = {}                  # a call of an overloaded name whose method is chosen before its trailing function is checked
         self.piped_ty_of = {}
         self.split_overloads(prog)
@@ -866,6 +869,7 @@ class Checker(RefineMixin):
             if not bounds or not iname:
                 self.err(st.line, f"a blanket impl names its bound: write `impl[{tvar} Drawable] {iname or 'Interface'} for {tvar}`")
                 continue
+            self.blanket_info.setdefault(iname, []).append((st.line, bounds))
             for tn in list(self.tuples) + list(self.enums):
                 decl = self.tuples.get(tn) or self.enums.get(tn)
                 if getattr(decl, "tparams", None) or iname in self.impls.get(tn, ()):
@@ -874,6 +878,7 @@ class Checker(RefineMixin):
                     continue
                 inst = copy.deepcopy(st)
                 inst.tparams = None
+                inst.origin = st.line
                 inst.target = TName(path=[tn], groups=[], line=st.line)
                 inst.members = _retarget(inst.members, tvar, tn)
                 inst.iface = _retarget(inst.iface, tvar, tn)
@@ -882,13 +887,7 @@ class Checker(RefineMixin):
         rest = [st for st in stmts if not any(st is b for b in blankets)]
         DECLS = (TupleDecl, EnumDecl, IfaceDecl, ImplDecl, AliasDecl, FnDecl, FnGroup, ImportDecl)
         at = next((i for i, st in enumerate(rest) if st.__class__ not in DECLS), len(rest))
-        anchor = rest[at].line if at < len(rest) else (rest[-1].line + 1 if rest else 1)
-        for inst in made:                     # the copies sit at the anchor, after every declaration they may call
-            nodes = []
-            _walk(inst, nodes)
-            for x in nodes:
-                x.line = anchor
-        return rest[:at] + made + rest[at:]
+        return rest[:at] + made + rest[at:]     # after every declaration, so the run registers them before any code runs
 
     def derive_shapes(self, stmts):
         """A `shape` is structural: each tuple or enum that has what the shape names implements it, as if it had an `impl`.
@@ -897,7 +896,7 @@ class Checker(RefineMixin):
         `T = Int`, and the type then implements `Shape[Int]`. The check runs once, here, from what the program declares, so the
         rest of the checker sees an ordinary implementation: bounds, `any` values and overloads work unchanged."""
         for st in stmts:
-            if st.__class__ is not IfaceDecl or not st.shape:
+            if st.__class__ is not IfaceDecl or st.kind != "shape":
                 continue
             members = st.members or []
             if not members and not st.embeds:
@@ -921,19 +920,27 @@ class Checker(RefineMixin):
                     if any(tp not in bind for tp in tps):
                         continue                  # a type parameter no method fixes: the shape can't say which instance it is
                     key = st.name + (f"[{', '.join(bind[tp] for tp in tps)}]" if tps else "")
-                    self.impls.setdefault(tn, set()).add(st.name)
-                    self.impl_keys.setdefault(tn, set()).add(key)
+                    self.add_impl(tn, st.name, "shape", key)
                     for d in defaults:                 # a default the type doesn't write is its own method now (the run gives it the body)
                         self.methods.setdefault((tn, d.name), d)
                     found.append(tn)
-            st.shape = found              # the run registers the same types (decls.ev_IfaceDecl)
+            st.derived = found            # the run registers the same types (decls.ev_IfaceDecl)
+
+    def add_impl(self, tn, iname, source, key=None, origin=None):
+        """Record that the type `tn` implements `iname`. `source` says how: "explicit" (an `impl`), "deriving", "shape",
+        "blanket", or "inherent" (an operator method that makes it Ordered or Equatable). Every route calls this, so the
+        answer to "does T implement I?" has one place to be read from (`implements`), and an error can say how it came about."""
+        self.impls.setdefault(tn, set()).add(iname)
+        if key is not None:
+            self.impl_keys.setdefault(tn, set()).add(key)
+        self.impl_src.setdefault((tn, iname), (source, origin))
 
     def check_kinds_not_mixed(self, stmts):
         """Shapes and interfaces are not mixed in one declaration: a `+` bound or `any` intersection names only shapes or only
         interfaces, a shape embeds only shapes, and an interface embeds only interfaces."""
         def is_shape(name):
             d = self.iface_decls.get(name)
-            return d is not None and d.shape not in (None, False)
+            return d is not None and d.kind == "shape"
 
         def mixed(names, what, line):
             kinds = {is_shape(n) for n in names}
@@ -944,7 +951,7 @@ class Checker(RefineMixin):
         for st in stmts:
             if st.__class__ is IfaceDecl and st.embeds:
                 names = [_tn(e) for e in st.embeds]
-                if st.shape not in (None, False):
+                if st.kind == "shape":
                     for n in names:
                         if n in self.iface_decls and not is_shape(n):
                             self.err(st.line, f"`shape {st.name}` embeds the interface `{n}`: a shape embeds only shapes")
@@ -1429,20 +1436,21 @@ class Checker(RefineMixin):
                         self.err(st.line, f"`{key[1]}` already implements `{key[0]}`; a second impl would change what existing code means, "
                                           "so delete this one")
                     seen.add(key)
-                self.impls.setdefault(tname, set()).add(iname)
-                if st.iface.__class__ is TName:
-                    self.impl_keys.setdefault(tname, set()).add(type_key(st.iface))
+                if getattr(st, "origin", None) is not None:
+                    self.add_impl(tname, iname, "blanket", origin=st.origin)
+                else:
+                    self.add_impl(tname, iname, "explicit", type_key(st.iface) if st.iface.__class__ is TName else None)
             elif tname:
                 g0 = st.target.groups[0][0] if st.target.__class__ is TName and st.target.groups and st.target.groups[0] else None
                 if g0.__class__ is TName and g0.path and (g0.path[-1] in self.enums or g0.path[-1] in self.tuples):
-                    self.impls.setdefault(g0.path[-1], set()).add(tname)      # `impl Monad[Option]:` is an impl of the constructor `Option`
+                    self.add_impl(g0.path[-1], tname, "explicit")      # `impl Monad[Option]:` is an impl of the constructor `Option`
                 # an inherent impl that defines `<` or `==` makes the type Ordered or Equatable
                 for m in st.members or []:
                     nm = getattr(m, "name", None)
                     if nm == "<":
-                        self.impls.setdefault(tname, set()).add("Ordered")
+                        self.add_impl(tname, "Ordered", "inherent")
                     elif nm == "==":
-                        self.impls.setdefault(tname, set()).add("Equatable")
+                        self.add_impl(tname, "Equatable", "inherent")
         elif c is ImportDecl:
             self.globals.add(st.alias or st.pkg[-1])
             from .stdpkg import find_std, gc_only, refusal
@@ -8659,7 +8667,7 @@ class Checker(RefineMixin):
             t = t[0]                                         # a literal's type carries its value
         if t is None and fn.obj.__class__ is Name and fn.obj.name == "self" and getattr(self, "impl_ty", None):
             md1 = self.methods.get((self.impl_ty, nm))       # `self.y()` inside an impl: the same order rule, for a sibling method
-            if md1 is not None and self.order_lines and id(md1) in self.local_methods and "generated" not in (md1.flags or ()) \
+            if md1 is not None and self.order_lines and id(md1) in self.local_methods and "generated" not in (md1.flags or ()) and not self.in_derived \
                     and self.first_line.get((self.impl_ty, nm), md1.line) > n.line and not (self.fwd_methods.get((self.impl_ty, nm), 10 ** 9) <= n.line):
                 self.err(n.line, f"`{self.impl_ty}.{nm}` is declared below this use (line {md1.line}): a method must be declared above the code that calls it, or announced with `forward fn {nm}(...)` in its `impl`")
         tn = None
@@ -8683,7 +8691,7 @@ class Checker(RefineMixin):
                 self.err(n.line, f"`{nm}` changes its receiver: write `ref {n.fn.obj.name if n.fn.obj.__class__ is Name else 'x'}.{nm}(...)`")
             elif rr and not selfref:
                 self.err(n.line, f"`{nm}` does not take `ref self`; drop the `ref`")
-        if md0 is not None and self.order_lines and id(md0) in self.local_methods and "generated" not in (md0.flags or ()) \
+        if md0 is not None and self.order_lines and id(md0) in self.local_methods and "generated" not in (md0.flags or ()) and not self.in_derived \
                 and self.first_line.get((tn, nm), md0.line) > n.line and not (((tn, nm) in self.fwd_methods) and self.fwd_methods[(tn, nm)] <= n.line):
             self.err(n.line, f"`{tn}.{nm}` is declared below this use (line {md0.line}): a method must be declared above the code that calls it, or announced with `forward fn {nm}(...)` in its `impl`")
         if (tn, nm) in self.methods and "." not in tn and not getattr(decl, "tparams", None):
@@ -8887,7 +8895,12 @@ class Checker(RefineMixin):
                     self.err(n.line, f"`{lack.split('[')[0]}`, a member of the union `{t[1]}`, doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`")
                     continue
                 tyname = t if isinstance(t, str) else (t[1] if isinstance(t[1], str) else tshow(t))
-                self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`")
+                why = ""
+                for bline, bounds in self.blanket_info.get(iface, []):
+                    miss = [b for b in bounds if self.implements(t, b) is False]
+                    if miss:
+                        why = f"\n  the blanket impl at line {bline} needs `{tyname}` to implement `{miss[0]}`, and it does not"
+                self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`{why}")
 
     def check_bounds(self, fd, n, args, ats):
         """A call to a generic function: each argument bound to a bounded type parameter must implement the bound."""
@@ -10355,7 +10368,7 @@ class Checker(RefineMixin):
             got = have.get(m.name)
             if got is None:
                 if m.body is None:
-                    if m.name.startswith("__get_") and "static" in (m.flags or ()):
+                    if m.role == "static_getter":
                         self.err(n.line, f"`impl {d.name} for {target}` is missing the static property `{m.name[6:]}`, which `{d.name}` requires")
                     else:
                         self.err(n.line, f"`impl {d.name} for {target}` is missing `{m.name}`, which `{d.name}` requires")
@@ -10377,7 +10390,7 @@ class Checker(RefineMixin):
             if r1.__class__ is TName and r2.__class__ is TName and not r1.groups and not r2.groups and len(r1.path) == 1 and len(r2.path) == 1 \
                     and r1.path[0] not in names and r2.path[0] not in names and r1.path[0] != r2.path[0] \
                     and r1.path[0] in self.known_type_names() and r2.path[0] in self.known_type_names():
-                self.err(getattr(got, "line", n.line) or n.line, f"`{m.name[6:] if m.name.startswith('__get_') else m.name}` in `impl {d.name} for {target}` returns `{r2.path[0]}`, but `{d.name}` says it returns `{r1.path[0]}`")
+                self.err(getattr(got, "line", n.line) or n.line, f"`{protocol_name(m)}` in `impl {d.name} for {target}` returns `{r2.path[0]}`, but `{d.name}` says it returns `{r1.path[0]}`")
 
     def known_type_names(self):
         return set(SCALAR_NAMES) | set(self.tuples) | set(self.enums) | {"String", "Bool", "Int", "Float", "Unit"}
@@ -10394,6 +10407,8 @@ class Checker(RefineMixin):
             self.diags.append(Diag(n.line, f"an `impl` for the union `{n.target.path[0]}` is never found when a method is called on one of its values: the value "
                                            "dispatches as the member it holds, so write the `impl` for each member", "warning"))
         saved_impl, self.impl_ty = getattr(self, "impl_ty", None), (n.target.path[-1] if n.target.__class__ is TName and n.target.path else None)
+        saved_derived, self.in_derived = getattr(self, "in_derived", None), getattr(n, "origin", None)
+        first_diag = len(self.diags)
         saved_g = (getattr(self, "impl_tps", ()), getattr(self, "impl_gadt", None))
         self.impl_tps = tuple(t.name for t in (n.tparams or []))
         ed = self.enums.get(self.impl_ty) if n.target.__class__ is TName and len(n.target.path) == 1 else None
@@ -10403,6 +10418,11 @@ class Checker(RefineMixin):
         finally:
             self.impl_ty = saved_impl
             self.impl_tps, self.impl_gadt = saved_g
+            if self.in_derived is not None:
+                for d in self.diags[first_diag:]:      # a generated impl reports at the blanket impl it came from
+                    d.msg = f"{d.msg} (in the blanket impl at line {self.in_derived})"
+                    d.line = self.in_derived
+            self.in_derived = saved_derived
 
     def _impl_members(self, n, sc):
         for m in n.members or []:
@@ -10851,6 +10871,16 @@ def check_package_structure(prog, search_dir):
                                 diags.append(Diag(st.line, f"package '{key}' (line {s2.line}): `{t.name}` is bound at the top level twice (line {first[t.name]}); a library file may not rebind a module-level name"))
                             first.setdefault(t.name, s2.line)
     return diags
+
+
+def protocol_name(m):
+    """The property a generated accessor belongs to (`max` for `__get_max`), as the user wrote it; the method's own name otherwise."""
+    if m.role is None:
+        return m.name
+    for pre in ("__get_", "__set_", "__will_set_", "__did_set_"):
+        if m.name.startswith(pre):
+            return m.name[len(pre):]
+    return m.name
 
 
 def _retarget(n, tvar, tn):

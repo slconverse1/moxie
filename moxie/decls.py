@@ -305,8 +305,8 @@ class DeclsMixin:
     # ------------------------------------------------------------ interfaces and impls
     def ev_IfaceDecl(self, n, env):
         self.ifaces[n.name] = n
-        if isinstance(n.shape, list):             # a shape: the types the checker found to have its members
-            for tname in n.shape:
+        if n.kind == "shape":                     # a shape: the types the checker found to have its members
+            for tname in n.derived or []:
                 self.iface_impls.setdefault(tname, set()).add(n.name)
                 self._add_embeds(tname, n.name)
                 for m in n.members or []:         # defaults are kept apart from the impls, so an impl's own method always wins

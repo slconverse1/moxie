@@ -558,7 +558,7 @@ class Effects:
                             continue
                         self.diags.append((ln or d.line, f"{who}fn '{d.name}' {eff} (calls '{root}'), but it is not declared {eff}"
                                            if dec else (f"the `get` of the lazy property `{d.name[6:]}` must be pure, because it runs on the first read, whenever that is, but it {eff} (calls '{root}')"
-                                                        if d.name.startswith("__get_") else f"pure fn '{d.name}' {eff} (calls '{root}')")))
+                                                        if d.role in ("getter", "static_getter") else f"pure fn '{d.name}' {eff} (calls '{root}')")))
                 for eff in dec:
                     if eff not in acc:
                         self.diags.append((d.line, f"fn '{d.name}' is declared {eff} but never does"))
