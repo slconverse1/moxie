@@ -8,7 +8,7 @@ MUT_RE = set()      # ids of `Assign` nodes that assign to a `mutable` block's n
 T_PIPE, T_OR, T_AND, T_COMP, T_RANGE, T_BT, T_BOR, T_BXOR, T_BAND, T_SHIFT, T_ADD, T_MUL, T_OTHER = range(13)
 
 COMP_OPS = {"==", "~=", "<", ">", "<=", ">="}
-# Haskell-style sequences: `hs(...)` (decided 2026-12-01). Inside the group these operators use Haskell's fixities and
+# Haskell-style sequences: `hs{...}` (decided 2026-12-01). Inside the group these operators use Haskell's fixities and
 # associativity; `<$>` and `<*>` appear nowhere else. `>>=` is bind and `>>` is then; both desugar to `|>>` (flat_map).
 HS_ONLY = {"<$>", "<*>"}
 HS_FIX = {
@@ -115,7 +115,7 @@ CAST_STYLE = {}
 
 
 class ExprParser(PBase):
-    in_hs = False            # inside `hs(...)`: the Haskell operator table applies
+    in_hs = False            # inside `hs{...}`: the Haskell operator table applies
     stop_bol = 0
 
     def note_cast_style(self, kind, line):
@@ -246,7 +246,7 @@ class ExprParser(PBase):
             prev_chain, chain = chain, None
             t = self.peek()
             if t.kind == "OP" and t.val in HS_ONLY and not self.in_hs:
-                self.err(f"`{t.val}` is only allowed inside `hs(...)`: write `hs(...)` around the sequence", t)
+                self.err(f"`{t.val}` is only allowed inside `hs{{...}}`: write `hs{{...}}` around the sequence", t)
             if self.stop_bol and t.bol:
                 break
             tier = self._tier_of(t)
@@ -320,12 +320,12 @@ class ExprParser(PBase):
         while True:
             t = self.peek()
             if t.kind == "NAME" and t.val in ("and", "or", "not", "in", "is"):
-                self.err(f"`{t.val}` is a moxie word and isn't allowed inside `hs(...)`: write the Haskell operator", t)
+                self.err(f"`{t.val}` is a moxie word and isn't allowed inside `hs{{...}}`: write the Haskell operator", t)
             if t.kind != "OP":
                 break
             if t.val not in HS_FIX:
                 if t.val in BINTIER or t.val == "|>":
-                    self.err(f"`{t.val}` isn't allowed inside `hs(...)`: a Haskell-style sequence uses only its own operators", t)
+                    self.err(f"`{t.val}` isn't allowed inside `hs{{...}}`: a Haskell-style sequence uses only its own operators", t)
                 break
             prec, assoc = HS_FIX[t.val]
             if prec < minp:
@@ -1054,17 +1054,17 @@ class ExprParser(PBase):
     def parse_name_atom(self, t):
         v = t.val
         line = t.line
-        if v == "hs" and self.peek(1).kind == "OP" and self.peek(1).val == "(" and not self.peek(1).sp:
+        if v == "hs" and self.peek(1).kind == "OP" and self.peek(1).val == "{" and not self.peek(1).sp:
             self.next()
-            self.next()                            # hs (
+            self.next()                            # hs {
             saved, self.in_hs = self.in_hs, True
             try:
-                if self.at_op(")"):
-                    self.err("`hs()` is empty: write a sequence inside the parentheses", t)
+                if self.at_op("}"):
+                    self.err("`hs{}` is empty: write a sequence inside the braces", t)
                 e = self.parse_hs(0)
             finally:
                 self.in_hs = saved
-            self.expect_op(")", "to close `hs(...)`")
+            self.expect_op("}", "to close `hs{...}`")
             return e
         if v == "true" or v == "false":
             self.next()

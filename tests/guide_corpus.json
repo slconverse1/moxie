@@ -1148,7 +1148,7 @@
  ],
  [
   2315,
-  "inc = (x Int) -> x + 1\ntwo Result[Int, Error] = Ok(2)\nf Result[(Int) -> Int, Error] = Ok(inc)\nprintln(\"${hs(inc <$> two)} ${hs(f <*> two)}\")\n",
+  "inc = (x Int) -> x + 1\ntwo Result[Int, Error] = Ok(2)\nf Result[(Int) -> Int, Error] = Ok(inc)\nprintln(\"${hs{inc <$> two}} ${hs{f <*> two}}\")\n",
   [
    "Ok(3) Ok(3)"
   ]
@@ -2096,7 +2096,7 @@
  ],
  [
   4326,
-  "r1 Result[Int, Error] = Ok(1)\nr2 Result[Int, Error] = Ok(2)\nbad Result[Int, Error] = fail(9, \"bad\")\nprintln\n  \"${hs(curry(add) <$> r1 <*> r2)} ${is_err(hs(curry(add) <$> bad <*> r2))}\"\n",
+  "r1 Result[Int, Error] = Ok(1)\nr2 Result[Int, Error] = Ok(2)\nbad Result[Int, Error] = fail(9, \"bad\")\nprintln\n  \"${hs{curry(add) <$> r1 <*> r2}} ${is_err(hs{curry(add) <$> bad <*> r2})}\"\n",
   [
    "Ok(3) true"
   ]
@@ -2140,7 +2140,7 @@
  ],
  [
   4438,
-  "fn dec(n Int) Box[Int]\n  if n > 0 then Box.Full(n - 1) else Box.Empty\nsq = (x Int) -> x * x\ndup = (x Int) -> List(x, x)\nfn pos(n Int) Result[Int, Error]\n  if n > 0 then Ok(n) else fail(1, \"not positive\")\nfn under(n Int) Result[Int, Error]\n  if n < 10 then Ok(n) else fail(2, \"too big\")\nprintln(\"${Box.Full(3) |>> dec |>> dec} ${Box.Full(1) |>> dec |>> dec}\")\nprintln(\"${hs(sq <$> Box.Full(7))} ${hs(sq <$> Box.Empty)}\")\nlifted = hs(curry(add) <$> Box.Full(4))\nprintln(\"${hs(lifted <*> Box.Full(5))} ${hs(lifted <*> Box.Empty)}\")\ngood = Ok(4) |>> pos |>> under |>> ((v) -> Ok(v * 3))\nbad = Ok(40) |>> pos |>> under |>> ((v) -> Ok(v * 3))\nprintln(\"$good ${is_err(bad)}\")\nys = List(1, 2, 3) |>> dup\nprintln(\"${List(1, 2) |>> dup} ${hs(sq <$> ys)}\")\n",
+  "fn dec(n Int) Box[Int]\n  if n > 0 then Box.Full(n - 1) else Box.Empty\nsq = (x Int) -> x * x\ndup = (x Int) -> List(x, x)\nfn pos(n Int) Result[Int, Error]\n  if n > 0 then Ok(n) else fail(1, \"not positive\")\nfn under(n Int) Result[Int, Error]\n  if n < 10 then Ok(n) else fail(2, \"too big\")\nprintln(\"${Box.Full(3) |>> dec |>> dec} ${Box.Full(1) |>> dec |>> dec}\")\nprintln(\"${hs{sq <$> Box.Full(7)}} ${hs{sq <$> Box.Empty}}\")\nlifted = hs{curry(add) <$> Box.Full(4)}\nprintln(\"${hs{lifted <*> Box.Full(5)}} ${hs{lifted <*> Box.Empty}}\")\ngood = Ok(4) |>> pos |>> under |>> ((v) -> Ok(v * 3))\nbad = Ok(40) |>> pos |>> under |>> ((v) -> Ok(v * 3))\nprintln(\"$good ${is_err(bad)}\")\nys = List(1, 2, 3) |>> dup\nprintln(\"${List(1, 2) |>> dup} ${hs{sq <$> ys}}\")\n",
   null
  ],
  [
