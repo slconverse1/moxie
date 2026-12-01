@@ -7,7 +7,7 @@ title: "lower · moxie function"
 
 # `lower`
 
-<p class="specref"><a href="../reference.html#fn-lower">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-lower">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

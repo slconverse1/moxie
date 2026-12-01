@@ -8,7 +8,7 @@ title: "all · moxie/gc function"
 
 # `all`
 
-<p class="specref"><a href="../reference.html#fn-all">The alphabetical list</a> · <a href="../spec.html#s13">Spec §13</a></p>
+<p class="specref"><a href="../reference.html#fn-all">The alphabetical list</a> · <a href="../spec.html#s13">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 

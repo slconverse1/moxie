@@ -10,6 +10,13 @@ from moxie import effects
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import make_libraries as ML
 
+def _spec_titles():
+    """section id -> heading text, from the Spec's own headings (links say the title, not the number)"""
+    text = open(os.path.join(ROOT, "docs", "spec.md"), encoding="utf-8").read()
+    return {m.group(3): m.group(2).strip() for m in re.finditer(r"^## (\S+?)\.? (.+?) \{#(s\w+)\}\s*$", text, re.M)}
+
+SPEC_TITLES = _spec_titles()
+
 # ---- keywords: name -> (description, spec section id)
 HARD = [
  ("fn", "Declares a function, `fn name(params) Result = body`, or a function value.", "s9"),
@@ -388,7 +395,7 @@ def build(gc):
     out += ['title: "%s Spec · keywords, types, and functions"' % name.capitalize(), "---", ""]
     out.append("# Spec reference: keywords, types, and functions")
     out.append("")
-    out.append("This is part of the [%s Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the Mixer’s Guide and the intro links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach (Spec §19d). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % name)
+    out.append("This is part of the [%s Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the Mixer’s Guide and the intro links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % name)
     out.append("")
     entries = []   # (sort name, order, id, tag, description, signature or None, section id)
     for n, d, sec in HARD: entries.append((n, 0, "kw-" + n, "hard keyword", d, None, sec))
@@ -439,7 +446,7 @@ def build(gc):
             out.append("## %s {#%s}" % (c.upper(), c)); out.append(""); out.append('<dl class="ref">'); cur = c
         nm = ('<a href="ref/%s.html"><code>%s</code></a>' % (n, esc(n))) if tag == "function" else "<code>%s</code>" % esc(n)
         out.append('<dt id="%s">%s <span class="tag">%s</span></dt>' % (eid, nm, tag))
-        link = ' <a href="spec.html#%s">Spec §%s</a>' % (sec, sec[1:]) if sec else ""
+        link = ' <a href="spec.html#%s">%s</a>' % (sec, SPEC_TITLES.get(sec, sec)) if sec else ""
         eff = effect_line(n) if tag == "function" else ""
         if tag == "function": link += ' <a href="ref/%s.html">Full description</a>' % n
         out.append("<dd>%s%s%s%s</dd>" % (md_inline(d), link, ('<br><code class="sig">%s</code>' % esc(sg)) if sg else "",

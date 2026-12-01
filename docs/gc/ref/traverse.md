@@ -8,7 +8,7 @@ title: "traverse · moxie/gc function"
 
 # `traverse`
 
-<p class="specref"><a href="../reference.html#fn-traverse">The alphabetical list</a> · <a href="../spec.html#s15">Spec §15</a></p>
+<p class="specref"><a href="../reference.html#fn-traverse">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
 
 ## Signature {#signature}
 

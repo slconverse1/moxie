@@ -7,7 +7,7 @@ title: "try_fmt · moxie function"
 
 # `try_fmt`
 
-<p class="specref"><a href="../reference.html#fn-try_fmt">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-try_fmt">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

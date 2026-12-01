@@ -7,7 +7,7 @@ title: "items · moxie function"
 
 # `items`
 
-<p class="specref"><a href="../reference.html#fn-items">The alphabetical list</a> · <a href="../spec.html#s7">Spec §7</a></p>
+<p class="specref"><a href="../reference.html#fn-items">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
 
 ## Signature {#signature}
 

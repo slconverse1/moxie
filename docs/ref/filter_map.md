@@ -7,7 +7,7 @@ title: "filter_map · moxie function"
 
 # `filter_map`
 
-<p class="specref"><a href="../reference.html#fn-filter_map">The alphabetical list</a> · <a href="../spec.html#s13">Spec §13</a></p>
+<p class="specref"><a href="../reference.html#fn-filter_map">The alphabetical list</a> · <a href="../spec.html#s13">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 

@@ -8,7 +8,7 @@ title: "collect_errors · moxie/gc function"
 
 # `collect_errors`
 
-<p class="specref"><a href="../reference.html#fn-collect_errors">The alphabetical list</a> · <a href="../spec.html#s15">Spec §15</a></p>
+<p class="specref"><a href="../reference.html#fn-collect_errors">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
 
 ## Signature {#signature}
 

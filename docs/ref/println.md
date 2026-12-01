@@ -7,7 +7,7 @@ title: "println · moxie function"
 
 # `println`
 
-<p class="specref"><a href="../reference.html#fn-println">The alphabetical list</a> · <a href="../spec.html#s19b">Spec §19b</a></p>
+<p class="specref"><a href="../reference.html#fn-println">The alphabetical list</a> · <a href="../spec.html#s19b">Standard input and output</a></p>
 
 ## Signature {#signature}
 

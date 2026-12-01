@@ -8,7 +8,7 @@ title: "hash · moxie/gc function"
 
 # `hash`
 
-<p class="specref"><a href="../reference.html#fn-hash">The alphabetical list</a> · <a href="../spec.html#s23">Spec §23</a></p>
+<p class="specref"><a href="../reference.html#fn-hash">The alphabetical list</a> · <a href="../spec.html#s23">Functional programming support</a></p>
 
 ## Signature {#signature}
 

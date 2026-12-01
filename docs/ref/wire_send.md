@@ -7,7 +7,7 @@ title: "wire_send · moxie function"
 
 # `wire_send`
 
-<p class="specref"><a href="../reference.html#fn-wire_send">The alphabetical list</a> · <a href="../spec.html#s19c">Spec §19c</a></p>
+<p class="specref"><a href="../reference.html#fn-wire_send">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

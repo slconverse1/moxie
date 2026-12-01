@@ -7,7 +7,7 @@ title: "remove_file · moxie function"
 
 # `remove_file`
 
-<p class="specref"><a href="../reference.html#fn-remove_file">The alphabetical list</a> · <a href="../spec.html#s19c">Spec §19c</a></p>
+<p class="specref"><a href="../reference.html#fn-remove_file">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

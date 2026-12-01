@@ -7,7 +7,7 @@ title: "len · moxie function"
 
 # `len`
 
-<p class="specref"><a href="../reference.html#fn-len">The alphabetical list</a> · <a href="../spec.html#s7">Spec §7</a></p>
+<p class="specref"><a href="../reference.html#fn-len">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
 
 ## Signature {#signature}
 

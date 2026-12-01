@@ -7,7 +7,7 @@ title: "dbg · moxie function"
 
 # `dbg`
 
-<p class="specref"><a href="../reference.html#fn-dbg">The alphabetical list</a> · <a href="../spec.html#s22">Spec §22</a></p>
+<p class="specref"><a href="../reference.html#fn-dbg">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

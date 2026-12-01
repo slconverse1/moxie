@@ -8,7 +8,7 @@ title: "to_zone · moxie/gc function"
 
 # `to_zone`
 
-<p class="specref"><a href="../reference.html#fn-to_zone">The alphabetical list</a> · <a href="../spec.html#s19e">Spec §19e</a></p>
+<p class="specref"><a href="../reference.html#fn-to_zone">The alphabetical list</a> · <a href="../spec.html#s19e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

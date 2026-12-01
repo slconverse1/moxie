@@ -7,7 +7,7 @@ title: "partition_results · moxie function"
 
 # `partition_results`
 
-<p class="specref"><a href="../reference.html#fn-partition_results">The alphabetical list</a> · <a href="../spec.html#s15">Spec §15</a></p>
+<p class="specref"><a href="../reference.html#fn-partition_results">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
 
 ## Signature {#signature}
 

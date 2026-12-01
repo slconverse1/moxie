@@ -7,7 +7,7 @@ title: "list_dir · moxie function"
 
 # `list_dir`
 
-<p class="specref"><a href="../reference.html#fn-list_dir">The alphabetical list</a> · <a href="../spec.html#s19c">Spec §19c</a></p>
+<p class="specref"><a href="../reference.html#fn-list_dir">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

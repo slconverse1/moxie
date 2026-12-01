@@ -7,7 +7,7 @@ title: "remove · moxie function"
 
 # `remove`
 
-<p class="specref"><a href="../reference.html#fn-remove">The alphabetical list</a> · <a href="../spec.html#s7">Spec §7</a></p>
+<p class="specref"><a href="../reference.html#fn-remove">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
 
 ## Signature {#signature}
 

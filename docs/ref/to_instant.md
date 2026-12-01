@@ -7,7 +7,7 @@ title: "to_instant · moxie function"
 
 # `to_instant`
 
-<p class="specref"><a href="../reference.html#fn-to_instant">The alphabetical list</a> · <a href="../spec.html#s19e">Spec §19e</a></p>
+<p class="specref"><a href="../reference.html#fn-to_instant">The alphabetical list</a> · <a href="../spec.html#s19e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

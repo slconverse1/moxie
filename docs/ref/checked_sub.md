@@ -7,7 +7,7 @@ title: "checked_sub · moxie function"
 
 # `checked_sub`
 
-<p class="specref"><a href="../reference.html#fn-checked_sub">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-checked_sub">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

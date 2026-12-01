@@ -7,7 +7,7 @@ title: "is_inf · moxie function"
 
 # `is_inf`
 
-<p class="specref"><a href="../reference.html#fn-is_inf">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-is_inf">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

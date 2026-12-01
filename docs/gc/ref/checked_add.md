@@ -8,7 +8,7 @@ title: "checked_add · moxie/gc function"
 
 # `checked_add`
 
-<p class="specref"><a href="../reference.html#fn-checked_add">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-checked_add">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

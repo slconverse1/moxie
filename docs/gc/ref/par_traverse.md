@@ -8,7 +8,7 @@ title: "par_traverse · moxie/gc function"
 
 # `par_traverse`
 
-<p class="specref"><a href="../reference.html#fn-par_traverse">The alphabetical list</a> · <a href="../spec.html#s17">Spec §17</a></p>
+<p class="specref"><a href="../reference.html#fn-par_traverse">The alphabetical list</a> · <a href="../spec.html#s17">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 

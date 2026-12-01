@@ -7,7 +7,7 @@ title: "to_local · moxie function"
 
 # `to_local`
 
-<p class="specref"><a href="../reference.html#fn-to_local">The alphabetical list</a> · <a href="../spec.html#s19e">Spec §19e</a></p>
+<p class="specref"><a href="../reference.html#fn-to_local">The alphabetical list</a> · <a href="../spec.html#s19e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

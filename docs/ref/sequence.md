@@ -7,7 +7,7 @@ title: "sequence · moxie function"
 
 # `sequence`
 
-<p class="specref"><a href="../reference.html#fn-sequence">The alphabetical list</a> · <a href="../spec.html#s15">Spec §15</a></p>
+<p class="specref"><a href="../reference.html#fn-sequence">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
 
 ## Signature {#signature}
 

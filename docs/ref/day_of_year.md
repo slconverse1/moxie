@@ -7,7 +7,7 @@ title: "day_of_year · moxie function"
 
 # `day_of_year`
 
-<p class="specref"><a href="../reference.html#fn-day_of_year">The alphabetical list</a> · <a href="../spec.html#s19e">Spec §19e</a></p>
+<p class="specref"><a href="../reference.html#fn-day_of_year">The alphabetical list</a> · <a href="../spec.html#s19e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

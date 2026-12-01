@@ -8,7 +8,7 @@ title: "path_join · moxie/gc function"
 
 # `path_join`
 
-<p class="specref"><a href="../reference.html#fn-path_join">The alphabetical list</a> · <a href="../spec.html#s19c">Spec §19c</a></p>
+<p class="specref"><a href="../reference.html#fn-path_join">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

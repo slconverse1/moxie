@@ -7,7 +7,7 @@ title: "map_err · moxie function"
 
 # `map_err`
 
-<p class="specref"><a href="../reference.html#fn-map_err">The alphabetical list</a> · <a href="../spec.html#s15">Spec §15</a></p>
+<p class="specref"><a href="../reference.html#fn-map_err">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
 
 ## Signature {#signature}
 

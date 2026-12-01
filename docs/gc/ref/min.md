@@ -8,7 +8,7 @@ title: "min · moxie/gc function"
 
 # `min`
 
-<p class="specref"><a href="../reference.html#fn-min">The alphabetical list</a> · <a href="../spec.html#s5">Spec §5</a></p>
+<p class="specref"><a href="../reference.html#fn-min">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

@@ -7,7 +7,7 @@ title: "after · moxie function"
 
 # `after`
 
-<p class="specref"><a href="../reference.html#fn-after">The alphabetical list</a> · <a href="../spec.html#s17">Spec §17</a></p>
+<p class="specref"><a href="../reference.html#fn-after">The alphabetical list</a> · <a href="../spec.html#s17">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 

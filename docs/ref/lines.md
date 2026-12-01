@@ -7,7 +7,7 @@ title: "lines · moxie function"
 
 # `lines`
 
-<p class="specref"><a href="../reference.html#fn-lines">The alphabetical list</a> · <a href="../spec.html#s19b">Spec §19b</a></p>
+<p class="specref"><a href="../reference.html#fn-lines">The alphabetical list</a> · <a href="../spec.html#s19b">Standard input and output</a></p>
 
 ## Signature {#signature}
 
