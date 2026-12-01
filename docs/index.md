@@ -2005,11 +2005,7 @@ The first two are the price of having no heap: a closure's size depends on what 
 
 ### Data types that grow
 
-Adding a new case to a program is easy in one direction and hard in the other: a new operation is one function, but a new variant means editing every function over the type. Moxie gives three ways out, each covered in full in the Mixer's Guide:
-
-- The **expression problem** and the lesson [Data types that grow: the expression problem](learn/41-open-data-types.html), where node types and operations can both be extended without editing the library.
-- **Tagless final**, in the lesson [Tagless final](learn/40-tagless-final.html), where a program is written against an interface and any interpreter can run it.
-- The **inspectable data type**, in [Back to data, and the way home](learn/40-tagless-final.html#back-to-data-and-the-way-home), for when you need to look inside a program as data instead of only running it.
+Adding a case to a program is easy in one direction and hard in the other. [Data types that grow: the expression problem](learn/41-open-data-types.html) covers the expression problem, tagless final, and when to keep the data inspectable.
 
 Parameters that take any tuple with some named fields, a smaller form of the same idea, are covered under [Open types and row polymorphism](fp.html#row-polymorphism).
 
