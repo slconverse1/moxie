@@ -50,7 +50,13 @@ class GenericsMixin:
                                 self.err(n.line, f"`{lack.split('[')[0]}`, a member of the union `{t[1]}`, doesn't implement `{iface}`, which `{fd.name}` requires of `{tp.name}`")
                                 continue
                             tyname = t if isinstance(t, str) else (t[1] if isinstance(t[1], str) else tshow(t))
-                            self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{tp.name}`")
+                            note = ""
+                            sd = self.shape_decl(iface)
+                            if sd is not None and tyname not in self.tuples and tyname not in self.enums:
+                                hit = next((m.name for m in sd.members or [] if m.__class__ is FnDecl and m.name in self.prelude_method_names()), None)
+                                if hit is not None:       # recommendation 4: a prelude function of that name is not the shape's method
+                                    note = f"; the prelude has a `{hit}` function, but `{tyname}` doesn't have a method `{hit}` of the shape's type"
+                            self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{tp.name}`{note}")
 
     def tparam_types(self, pt, t, name, out):
         """The argument types that stand for the type parameter `name`, found by walking the declared parameter type `pt`

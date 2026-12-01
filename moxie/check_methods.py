@@ -104,6 +104,8 @@ class MethodsMixin:
             src = getattr(mxprelude, "SRC", None) or getattr(mxprelude, "PRELUDE", None) or ""
             if not src:
                 src = "\n".join(v for v in vars(mxprelude).values() if isinstance(v, str))
+            from . import sigs
+            src += "\n" + sigs.SRC + "\n" + sigs.SRC_MOXIE + "\n" + sigs.SRC_GC
             _Checker()._prelude_methods = set(re.findall(r"\bfn\s+([A-Za-z_]\w*)", src))
         return _Checker()._prelude_methods
 
@@ -115,6 +117,10 @@ class MethodsMixin:
         builtin = (t.__class__ is str and t in self.BUILTIN_VALUE_TYPES | {"Float"}) or \
                   (t.__class__ is tuple and len(t) >= 2 and t[0] == "app" and t[1] in self.BUILTIN_HEADS)
         if not builtin or not isinstance(nm, str):
+            return
+        if nm in ("fmt", "try_fmt") and nm not in self.fns:
+            # `price.fmt()` would pass the template check as `fmt(price)` and give the result no type: a run-time abort
+            self.err(n.line, f"`{nm}` is a function, not a method: call it with its template first, as in `{nm}(\"...\", value)`")
             return
         if nm in self.fns or nm in self.prelude or nm in self.globals or nm in self.consumes or nm in self.load_sigs() or nm in self.pkg_calls \
                 or sc.find(nm) is not None or any(k[1] == nm and not self.scalar_only_method(k[0], t) for k in self.methods):
@@ -219,6 +225,8 @@ class MethodsMixin:
             if iface in VALUE_IFACES and not self.fn_tparams:
                 return False
             return False if iface in self.ifaces else None
+        if self.shape_decl(iface) is not None and not (ty.__class__ is tuple and ty[0] == "named" and (self.tuples.get(ty[1]) or self.enums.get(ty[1]))):
+            return self.builtin_shape_match(ty, iface)     # a built-in type satisfies a shape only by its built-in interfaces (decision 3)
         if isinstance(ty, str) and ty in SCALAR_NAMES:
             if iface in self.impls.get(ty, ()):
                 return True
@@ -226,6 +234,48 @@ class MethodsMixin:
                 return ty in BUILTIN_IMPLS[iface]
             return False
         return None
+
+    def shape_decl(self, iface):
+        """The declaration of `iface` when it is a shape, else None."""
+        d = self.iface_decls.get(iface)
+        return d if d is not None and d.kind == "shape" else None
+
+    def builtin_shape_match(self, ty, iface):
+        """Whether a built-in type (a scalar, `List`, `Dict`, ...) satisfies the shape `iface`. Decided 2026-12-01: each method the
+        shape names must be a method of a built-in interface the type implements (`Show`, `Equatable`, ...), with the same
+        signature, and the shape's embedded shapes must hold too. The prelude's functions are not methods, so `first` on a `List`
+        doesn't count; a shape with type parameters or properties is not matched by a built-in type."""
+        d = self.shape_decl(iface)
+        if d is None:
+            return None
+        members = d.members or []
+        if any(m.__class__ is not FnDecl for m in members) or d.tparams:
+            return False
+        if not members and not d.embeds:
+            return False
+        for e in d.embeds or []:
+            if self.implements(ty, _tn(e)) is not True:
+                return False
+        tname = ty if isinstance(ty, str) else (ty[1] if isinstance(ty, tuple) and isinstance(ty[1], str) else None)
+        if tname is None:
+            return False
+        for m in members:
+            if m.body is not None:
+                continue                     # a default the type doesn't write is filled in by the shape itself
+            if not any(self.builtin_method_matches(ty, tname, m, X) for X in self.builtin_ifaces()):
+                return False
+        return True
+
+    def builtin_method_matches(self, ty, tname, m, X):
+        if self.implements(ty, X) is not True:
+            return False
+        for x in self.builtin_ifaces()[X].members or []:
+            if x.__class__ is FnDecl and x.name == m.name and len(x.params or []) == len(m.params or []):
+                pairs = [(q.type, p.type) for p, q in zip(x.params or [], m.params or []) if p.name != "self" and q.name != "self"]
+                pairs.append((x.ret, m.ret))
+                if all(self.shape_norm(a, tname) == self.shape_norm(b, tname) for a, b in pairs):
+                    return True
+        return False
 
     def check_named_tparams(self, fd, n):
         """`example()` for `fn example[R Expr]() R` whose body calls `R.lit(...)`: nothing in the arguments says which type `R` is, and the call

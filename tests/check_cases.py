@@ -85,4 +85,8 @@ CASES = [
 ('is with a tuple pattern that is always false', 'tuple Dog deriving show\n  name String\ntuple Cat deriving show\n  name String\nunion type Pet = Dog | Cat\nfn f(d Dog) Bool\n  d is Cat(n)\nprintln(f(Dog(name: "r")))\n', 'this `is` test is always false'),
 ('ok: is with a tuple pattern on a union member', 'tuple Dog deriving show\n  name String\ntuple Cat deriving show\n  name String\nunion type Pet = Dog | Cat\nfn f(p Pet) Bool\n  p is Dog(n)\nprintln(f(Dog(name: "r")))\n', None),
 ('ok: is with a literal inside the pattern varies', 'tuple Dog deriving show\n  name String\ntuple Cat deriving show\n  name String\nunion type Pet = Dog | Cat\nfn f(d Dog) Bool\n  d is Dog("r")\nprintln(f(Dog(name: "r")))\n', None),
+('shape bound: a built-in generic with the wrong result type is an error', 'shape Firsty[T]\n  fn first(self) T\nfn head[T Firsty](x T) T = x.first()\nprintln(head(List(4, 5)))\n', "`List` doesn't implement `Firsty`"),
+('shape bound: the prelude note names a same-named function', 'shape Firsty[T]\n  fn first(self) T\nfn head[T Firsty](x T) T = x.first()\nprintln(head(List(4, 5)))\n', 'prelude has a `first` function'),
+('ok: a built-in scalar matches a Show-like shape', 'shape Showy\n  fn show(self) String\nfn tell[T Showy](x T) String = x.show()\nprintln(tell("ace"))\nprintln(tell(7))\nprintln(tell(true))\n', None),
+('fmt is a function, not a method', 'price = 120\ns = "ace"\nprintln(s + price.fmt())\n', '`fmt` is a function, not a method'),
 ]

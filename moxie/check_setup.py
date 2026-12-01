@@ -16,6 +16,7 @@ from .check_base import (
     FORGET,
     NOCONST,
     RES_TYPES,
+    SCALAR_NAMES,
     SESS,
     Sc,
     TF_FUEL,
@@ -644,6 +645,10 @@ class SetupMixin:
                     self.add_impl(tn, st.name, "shape", key)
                     for d in defaults:                 # a default the type doesn't write is its own method now (the run gives it the body)
                         self.methods.setdefault((tn, d.name), d)
+                    found.append(tn)
+            for tn in sorted(SCALAR_NAMES):      # a built-in scalar matches by its built-in interfaces (decision 3)
+                if not tps and self.builtin_shape_match(tn, st.name) is True:
+                    self.add_impl(tn, st.name, "shape", st.name)
                     found.append(tn)
             st.derived = found            # the run registers the same types (decls.ev_IfaceDecl)
 
