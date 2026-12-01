@@ -610,8 +610,11 @@ class Checker(RefineMixin):
         self.picked = {}                  # a call of an overloaded name whose method is chosen before its trailing function is checked
         self.piped_ty_of = {}
         self.split_overloads(prog)
+        blankets = self.blanket_impls(prog.stmts)
         for st in prog.stmts:
-            self.collect(st)
+            if not any(st is b for b in blankets):
+                self.collect(st)
+        prog.stmts[:] = self.expand_blanket_impls(prog.stmts, blankets)
         self.fill_impl_sigs(prog.stmts)
         self.check_ambiguous_cases(prog)
         self.find_consumers(prog)
@@ -840,6 +843,53 @@ class Checker(RefineMixin):
                     if ps and ps[0].name == "self" and (ps[0].type is None or generic_target) and (self.is_res_type(st.target) or generic_target) and keeps(m, "self"):
                         self.method_consumes.add((tn, m.name))
         self.add_pkg_methods()
+    def blanket_impls(self, stmts):
+        """The `impl[T Bound] Iface for T` declarations: an impl whose target is one of its own type parameters."""
+        return [st for st in stmts if st.__class__ is ImplDecl and st.tparams and st.target.__class__ is TName
+                and not st.target.groups and len(st.target.path) == 1 and st.target.path[0] in {t.name for t in st.tparams}]
+
+    def expand_blanket_impls(self, stmts, blankets):
+        """`impl[T Drawable] Renderable for T` gives `Renderable` to every tuple or enum that implements `Drawable`. Each match is
+        written out as an ordinary `impl Renderable for Card`, with the blanket's members copied and `T` replaced by the type, so the
+        rest of the checker and the run see only plain impls. The copies go after the declarations, before the first statement
+        that runs. An explicit impl of the interface wins over the blanket one. Bounds are checked against explicit impls and
+        deriving, not shapes, which are found later."""
+        import copy
+        made = []
+        for st in stmts:
+            if not any(st is b for b in blankets):
+                continue
+            tvar = st.target.path[0]
+            tp = next(t for t in st.tparams if t.name == tvar)
+            bounds = [_tn(b) for b in tp.bounds or []]
+            iname = _tn(st.iface)
+            if not bounds or not iname:
+                self.err(st.line, f"a blanket impl names its bound: write `impl[{tvar} Drawable] {iname or 'Interface'} for {tvar}`")
+                continue
+            for tn in list(self.tuples) + list(self.enums):
+                decl = self.tuples.get(tn) or self.enums.get(tn)
+                if getattr(decl, "tparams", None) or iname in self.impls.get(tn, ()):
+                    continue                  # generic types are not expanded; an explicit impl is never overridden
+                if not all(self.implements(("named", tn), b) is True for b in bounds):
+                    continue
+                inst = copy.deepcopy(st)
+                inst.tparams = None
+                inst.target = TName(path=[tn], groups=[], line=st.line)
+                inst.members = _retarget(inst.members, tvar, tn)
+                inst.iface = _retarget(inst.iface, tvar, tn)
+                self.collect(inst)
+                made.append(inst)
+        rest = [st for st in stmts if not any(st is b for b in blankets)]
+        DECLS = (TupleDecl, EnumDecl, IfaceDecl, ImplDecl, AliasDecl, FnDecl, FnGroup, ImportDecl)
+        at = next((i for i, st in enumerate(rest) if st.__class__ not in DECLS), len(rest))
+        anchor = rest[at].line if at < len(rest) else (rest[-1].line + 1 if rest else 1)
+        for inst in made:                     # the copies sit at the anchor, after every declaration they may call
+            nodes = []
+            _walk(inst, nodes)
+            for x in nodes:
+                x.line = anchor
+        return rest[:at] + made + rest[at:]
+
     def derive_shapes(self, stmts):
         """A `shape` is structural: each tuple or enum that has what the shape names implements it, as if it had an `impl`.
         It names method signatures, associated types (`type Item`), readable properties and embedded interfaces, as an interface
@@ -10798,6 +10848,20 @@ def check_package_structure(prog, search_dir):
                                 diags.append(Diag(st.line, f"package '{key}' (line {s2.line}): `{t.name}` is bound at the top level twice (line {first[t.name]}); a library file may not rebind a module-level name"))
                             first.setdefault(t.name, s2.line)
     return diags
+
+
+def _retarget(n, tvar, tn):
+    """A copy of the type or member `n` with every bare type name `tvar` replaced by `tn`."""
+    if isinstance(n, list):
+        return [_retarget(x, tvar, tn) for x in n]
+    if isinstance(n, tuple):
+        return tuple(_retarget(x, tvar, tn) for x in n)
+    if n.__class__ is TName and n.path == [tvar] and not n.groups:
+        return TName(path=[tn], groups=[], line=getattr(n, "line", 0))
+    if hasattr(n, "_fields"):
+        for f in n._fields:
+            setattr(n, f, _retarget(getattr(n, f, None), tvar, tn))
+    return n
 
 
 def _walk(n, out):
