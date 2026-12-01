@@ -23,6 +23,12 @@ The fit is exact:
 
 If more than one declared tuple fits, the call is a compile error that names each candidate. Nothing is chosen by declaration order.
 
+**Decided (2026-12-01): a union is an expected type, judged one member at a time.** The expected type may be a union. Each member is tested as if it were the expected type: a declared tuple member fits by the exact-fit rules above, and an anonymous member fits by its own field list. If exactly one member fits, the anonymous value converts to that member. If more than one fits, the call is a compile error that names each fitting member, the same as for declared tuples. If none fits, the call is a compile error that names the union. Dog-ness and Cat-ness are judged individually; a member's membership in a union does not change the fit test.
+
+Two consequences follow:
+- **Adding a member can break a call.** If `Pet = Dog | Cat` accepts `(name: "Rex")` as a `Dog`, adding `Cat(name String)` later makes that call ambiguous, and it becomes a compile error. This is accepted: a call that fits two members has no single meaning, and the error appears at the call, not at run time.
+- **Shapes are not unions.** The conversion to a shape still happens only at parameters and declared results, as before, and a union's members are not treated as shape candidates.
+
 ```
 tuple Address(street String, city String, state String, zip String)
 
@@ -85,7 +91,7 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 ## Open questions
 
 1. **Shape and interface together.** Settled (2026-12-01): an explicit `impl` and a matching shape for the same interface are a compile error, not a choice between them.
-2. **Conversion and `when` on unions.** Whether the conversion in decision 1 applies to a union member that is an anonymous tuple, inside a union arm. Not yet tested.
+2. **Conversion and `when` on unions.** Settled (2026-12-01): conversion to a union is per member, as in the decision above. An anonymous member of a union converts or fails by the same exact-fit rules. Narrowing inside a `when` arm is unchanged. The tests in `tests/run_anonymous.py` must be updated to match: case 1 (`who((name: "Rex"))` with `Pet = Dog | Cat`) converts to `Dog`; a new case with `Dog(name String)` and `Cat(name String)` is an ambiguity error that names both; cases 2 and 3 stay errors.
 
 ## Next: the Rust parts (decided 2026-11-30)
 
