@@ -1004,8 +1004,6 @@ Here's where each one shows up:
 
 **The tradeoff for unification** is currying. If everything takes its arguments as a bundle, you don't get [partial application](fp.html#partial-application) for free the way Haskell does. Moxie's answer is the placeholder call (for example, `log("ERROR", _)`, covered in the Pipes section), plus `curry(f)` in the prelude, for a function with any number of parameters, when you want classic currying. `uncurry[n](g)` goes the other way, with the count in brackets and no limit; you rarely need it, because moxie's argument bundle already is a tuple and `f(a, b)` and `f(pair)` both work.
 
-Parameters that take any tuple with some named fields are covered in [Open types and row polymorphism](fp.html#row-polymorphism), in superpower 20.
-
 </details>
 
 ## 9. Properties
@@ -2007,7 +2005,6 @@ The first two are the price of having no heap: a closure's size depends on what 
 
 Adding a case to a program is easy in one direction and hard in the other. [Data types that grow: the expression problem](learn/41-open-data-types.html) covers the expression problem, tagless final, and when to keep the data inspectable.
 
-Parameters that take any tuple with some named fields, a smaller form of the same idea, are covered under [Open types and row polymorphism](fp.html#row-polymorphism).
 
 ## 21. Local mutation, without leaks
 

@@ -147,10 +147,6 @@ A value that may be absent is an `Option[T]`, which is either `Some(value)` or `
 
 An operation that may fail returns a `Result[T, E]`, which is `Ok(value)` or `Err(error)`. The compiler makes you handle it. `?` after a call returns the error to the caller and otherwise gives you the value. See *[Missing values and failures: Option and Result](learn/14-missing-and-failed.html)*.
 
-### Open types and row polymorphism {#row-polymorphism}
-
-An open type accepts any tuple with at least the fields it names, as in `(name String, ...)`. The `...` is the rest of the row, the fields the function doesn't care about. Open types appear only in parameters and as a bound. The compiler knows the whole shape at each call and builds a copy of the function for it. See *[Open data types](learn/41-open-data-types.html)*.
-
 ### Refinement types {#refinement-types}
 
 A type with a condition on it, written with `where` after a parameter, result or field: `i Int where i >= 0 and i < len(xs)`. The compiler checks the condition at compile time when it can, and otherwise checks it when the program runs. See *[Refined parameters: proofs in the signature](learn/49-refined-parameters.html)*.

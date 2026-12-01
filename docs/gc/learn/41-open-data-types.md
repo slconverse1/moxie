@@ -13,8 +13,6 @@ Suppose a library defines arithmetic as data (numbers and `+`) together with a f
 
 With an `enum` this is the **[expression problem](../../fp.html#expression-problem)**: a new *operation* is easy (write a function), but a new *variant* means editing the `enum` and every `when` over it. [Tagless final](../../fp.html#tagless-final) (lesson 51) solves it, but its programs are functions, so you can't look inside one. This lesson shows a way that keeps real data you can inspect, rewrite, and serialize.
 
-For the smaller case, a parameter that takes any tuple with some named fields, see [Open types and row polymorphism](../../fp.html#row-polymorphism) in the FP overview.
-
 ## The pieces
 
 - Each kind of node is its own tuple, generic in the type of its children.
