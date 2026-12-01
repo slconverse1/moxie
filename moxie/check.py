@@ -872,8 +872,11 @@ class Checker(RefineMixin):
             self.blanket_info.setdefault(iname, []).append((st.line, bounds))
             for tn in list(self.tuples) + list(self.enums):
                 decl = self.tuples.get(tn) or self.enums.get(tn)
-                if getattr(decl, "tparams", None) or iname in self.impls.get(tn, ()):
-                    continue                  # generic types are not expanded; an explicit impl is never overridden
+                if getattr(decl, "tparams", None):
+                    continue                  # generic types are not expanded
+                held = self.impl_src.get((tn, iname))
+                if held is not None and held[0] != "blanket":
+                    continue                  # an explicit impl (or a derived one) is never overridden by a blanket impl
                 if not all(self.implements(("named", tn), b) is True for b in bounds):
                     continue
                 inst = copy.deepcopy(st)
