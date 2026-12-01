@@ -67,23 +67,7 @@ println(total(t))
 6
 ```
 
-Every recursive type needs a case that stops the recursion, here `Leaf`. A tuple can refer to itself too, as long as it has an alternative that ends the chain. Here the end of the list is `()`:
-
-```moxie
-tuple Cell(value Int, next Cell | ())
-
-fn total(c Cell) Int
-  when c
-    Cell(v, ()) -> v
-    Cell(v, n) -> v + total(n)
-
-println(total(Cell(1, Cell(2, Cell(3, ())))))
-```
-```output
-6
-```
-
-Without a case that ends the recursion, no value of the type could ever be built.
+Every recursive type needs a case that stops the recursion, here `Leaf`. Without one, no value of the type could ever be built.
 
 ## Covering every case
 
