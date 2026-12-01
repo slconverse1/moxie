@@ -1018,7 +1018,7 @@ class CallsMixin:
                 and pos[0].targs is not None and c.bound is None:
             self.bind_receiver_targs(c, env, pos[0])
         env.func = FnCtx(getattr(node, "name", "<lambda>"), getattr(node, "ret", None), c)
-        # implicit tuple unpack
+        # inferred tuple unpack
         nreal = len([p for p in params if p.mod != "using" and not p.variadic])
         if len(pos) == 1 and isinstance(pos[0], TupleV) and nreal >= 2 and not named:
             tv = pos[0]

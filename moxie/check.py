@@ -9548,7 +9548,7 @@ class Checker(RefineMixin):
         given = len(args) + extra + (1 if n.trailing is not None else 0)
         required = [p for p in params if p.default is None]
         if given == 1 and len(params) > 1 and not (len(ats) == 1 and ats[0][0] in self.SCAL and not extra):
-            return self.ret_of(fd), None        # may be an implicit tuple unpack
+            return self.ret_of(fd), None        # may be an inferred tuple unpack
         if given > len(params) or (given < len(required) and not any(a.label for a in args)):
             self.err(n.line, f"`{fd.name}` takes {len(params)} argument{'s' if len(params) != 1 else ''}, but {given} given")
             return self.ret_of(fd), None
