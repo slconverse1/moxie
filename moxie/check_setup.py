@@ -562,7 +562,7 @@ class SetupMixin:
         """`impl[T Drawable] Renderable for T` gives `Renderable` to every tuple or enum that implements `Drawable`. Each match is
         written out as an ordinary `impl Renderable for Card`, with the blanket's members copied and `T` replaced by the type, so the
         rest of the checker and the run see only plain impls. The copies go after the declarations, before the first statement
-        that runs. An explicit impl of the interface wins over the blanket one. Bounds are checked against explicit impls and
+        that runs. A type that has an explicit impl of the interface and also meets the bounds is an error, as with a shape. Bounds are checked against explicit impls and
         deriving, not shapes, which are found later."""
         import copy
         made = []
@@ -582,9 +582,13 @@ class SetupMixin:
                 if getattr(decl, "tparams", None):
                     continue                  # generic types are not expanded
                 held = self.impl_src.get((tn, iname))
-                if held is not None and held[0] != "blanket":
-                    continue                  # an explicit impl (or a derived one) is never overridden by a blanket impl
                 if not all(self.implements(("named", tn), b) is True for b in bounds):
+                    continue                  # the blanket doesn't reach this type, so its own impl (if any) is the only one
+                if held is not None and held[0] != "blanket":
+                    # two sources for one fact, as with a shape: one of them would be silently ignored
+                    where = f" (line {held[1]})" if held[1] else ""
+                    self.err(st.line, f"`{tn}` has its own `{iname}`{where} and also satisfies the blanket impl at line {st.line}, "
+                                      "so one would be silently ignored: delete one of them")
                     continue
                 inst = copy.deepcopy(st)
                 inst.tparams = None
