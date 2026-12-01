@@ -405,7 +405,7 @@ tuple Cat(name String)
 
 fn walk(d Dog) String = "walking ${d.name}"
 
-println(walk(Cat("Tom")))    // compile error: expected `Dog`, found `Cat`
+println(walk(Cat("Tom")))    // error: expected `Dog`, found `Cat`
 ```
 
 A type written in parentheses, `(name String)`, and a type alias such as `type Pet = (name String)` are structural: they match any value with those fields. A `Dog` fits `Pet`, and so does an anonymous tuple such as `(name: "Rex")`. Where a parameter or a declared result asks for a declared tuple, an anonymous tuple with the same fields converts to it implicitly, so `walk((name: "Rex"))` works. Interfaces are nominal too, unless they are declared as a `shape`, which matches any type with the members it names.
