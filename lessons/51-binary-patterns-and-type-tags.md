@@ -106,11 +106,11 @@ tuple Robot deriving show
   serial Int
 
 impl Speaker for Dog
-  fn speak(self) String
+  override fn speak(self) String
     "Woof"
 
 impl Speaker for Robot
-  fn speak(self) String
+  override fn speak(self) String
     "Beep"
 
 crowd List[any Speaker] = List(Dog(name: "Rex"), Robot(serial: 7))

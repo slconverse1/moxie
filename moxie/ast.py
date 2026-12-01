@@ -111,11 +111,11 @@ def _defs():
         "TrailIf": "stmt cond",
         "ExprStmt": "e",
         # declarations
-        "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts role",
+        "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts role override",   # override: an impl member written `override` (Kotlin rule)
         "FnGroup": "name clauses",
         "TupleDecl": "name tparams fields derivs positional vis invariants props",
         "FieldDecl": "name type default delegate prop",
-        "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set",
+        "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set override",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
         "IfaceDecl": "name tparams members embeds vis kind derived",   # kind: "interface" or "shape" (set by the parser); derived: the types that satisfy a shape (set by Checker.derive_shapes)

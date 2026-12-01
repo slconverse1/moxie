@@ -10,15 +10,14 @@ def run(src, cmd="run"):
     finally:
         os.unlink(f.name)
     return r.returncode, r.stdout + r.stderr
-IFACE = ("interface Bounded\n  static property max Int\ntuple Names(s String)\nimpl Bounded for Names\n  static property max Int = 10\n"
-         "tuple Dots(n Int)\nimpl Bounded for Dots\n  static property max Int = 3\n")
+IFACE = ("interface Bounded\n  static property max Int\ntuple Names(s String)\nimpl Bounded for Names\n  override static property max Int = 10\ntuple Dots(n Int)\nimpl Bounded for Dots\n  override static property max Int = 3\n")
 CASES = [
  ("concrete read", IFACE + "println(Names.max)\n", 0, "10\n"),
  ("bounded read picks each type's value", IFACE + "fn cap[B Bounded](x Int) Int\n  if x > B.max\n    B.max\n  else\n    x\nprintln(cap[Names](20))\nprintln(cap[Dots](2))\n", 0, "10\n2\n"),
  ("shape gives the static property", "shape Bounded\n  static property max Int\ntuple Names(s String)\n  static property max Int = 10\n"
   "fn cap[B Bounded](x Int) Int\n  if x > B.max\n    B.max\n  else\n    x\nprintln(cap[Names](20))\n", 0, "10\n"),
  ("missing static property is an error", "interface Bounded\n  static property max Int\ntuple Names(s String)\nimpl Bounded for Names\n  fn other() Int\n    1\nprintln(1)\n", 2, "missing the static property `max`"),
- ("wrong type is an error", "interface Bounded\n  static property max Int\ntuple Names(s String)\nimpl Bounded for Names\n  static property max String = \"x\"\nprintln(1)\n", 2, "`max` in `impl Bounded for Names` returns `String`"),
+ ("wrong type is an error", "interface Bounded\n  static property max Int\ntuple Names(s String)\nimpl Bounded for Names\n  override static property max String = \"x\"\nprintln(1)\n", 2, "`max` in `impl Bounded for Names` returns `String`"),
 ]
 fails = []
 for name, src, rc_want, want in CASES:

@@ -26,7 +26,7 @@ CASES = [
  ("an opaque type", "opaque type Meters = Int\nx = Meters(5)\nprintln(x)\n", "5"),
  ("an exported opaque type", "export opaque type Meters = Int\nprintln(1)\n", "1"),
  ("a type function", "type Elem[T] = when T\n  List[X] -> X\nfn f(x Elem[List[Int]]) Int = x\nprintln(f(3))\n", "3"),
- ("an associated type is still written the same way", "interface Box\n  type Item\n  fn get(self) Item\ntuple IntBox(v Int) deriving show\nimpl Box for IntBox\n  type Item = Int\n  fn get(self) Int = self.v\nprintln(IntBox(7).get())\n", "7"),
+ ("an associated type is still written the same way", "interface Box\n  type Item\n  fn get(self) Item\ntuple IntBox(v Int) deriving show\nimpl Box for IntBox\n  type Item = Int\n  override fn get(self) Int = self.v\nprintln(IntBox(7).get())\n", "7"),
  ("a variable called type is fine", "type = 5\nprintln(type)\n", "5"),
  ("the old alias form says what to write", "type alias Pos = Int\n", "write `type Pos = ...`"),
  ("the old opaque form says what to write", "type opaque Id = Int\n", "write `opaque type Id = ...`"),

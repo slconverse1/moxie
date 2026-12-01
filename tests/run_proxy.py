@@ -7,16 +7,16 @@ def run(src, cmd="run", gc=False):
     r = subprocess.run([sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [cmd, f.name], cwd=ROOT, capture_output=True, text=True, timeout=120)
     os.unlink(f.name)
     return r.returncode, r.stdout + r.stderr
-B = 'interface Shape\n  fn area() Int,\n  fn name() String\ntuple Sq deriving show\n  s Int\nimpl Shape for Sq\n  fn area() Int\n    s * s\n  fn name() String\n    "sq"\n'
+B = 'interface Shape\n  fn area() Int,\n  fn name() String\ntuple Sq deriving show\n  s Int\nimpl Shape for Sq\n  override fn area() Int\n    s * s\n  override fn name() String\n    "sq"\n'
 OK = [
  ("every method forwards", B + 'tuple W deriving show\n  inner Sq\nimpl Shape for W proxy(inner)\nw = W(inner: Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n', "9\nsq\n"),
  ("one method is written, the rest forward", B + 'tuple W deriving show\n  inner Sq\nimpl Shape for W proxy(inner)\n  fn name() String\n    "wrapped ${inner.name()}"\nw = W(inner: Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n', "9\nwrapped sq\n"),
  ("the held value can be any Shape", B + 'tuple W deriving show\n  inner any Shape\nimpl Shape for W proxy(inner)\nprintln(W(inner: Sq(s: 4)).area())\n', "16\n"),
  ("the proxy is a Shape where one is wanted", B + 'tuple W deriving show\n  inner Sq\nimpl Shape for W proxy(inner)\nfn show(x any Shape) String = "${x.name()} ${x.area()}"\nprintln(show(W(inner: Sq(s: 2))))\n', "sq 4\n"),
- ("a generic interface", 'interface Get[T]\n  fn get() T\ntuple A deriving show\n  v Int\nimpl Get[Int] for A\n  fn get() Int\n    v\ntuple W deriving show\n  a A\nimpl Get[Int] for W proxy(a)\nprintln(W(a: A(v: 7)).get())\n', "7\n"),
- ("methods with arguments", 'interface Add\n  fn plus(a Int, b Int) Int\ntuple C deriving show\n  k Int\nimpl Add for C\n  fn plus(a Int, b Int) Int\n    a + b + k\ntuple W deriving show\n  c C\nimpl Add for W proxy(c)\nprintln(W(c: C(k: 10)).plus(1, 2))\n', "13\n"),
- ("an interface written with explicit self", 'interface Logger\n  fn info(self, msg String) String\n  fn error(self, msg String) String\ntuple C deriving show\n  p String\nimpl Logger for C\n  fn info(self, msg String) String\n    "${self.p} i $msg"\n  fn error(self, msg String) String\n    "${self.p} E $msg"\ntuple W deriving show\n  c C\nimpl Logger for W proxy(c)\n  fn info(self, msg String) String\n    "stamped ${self.c.info(msg)}"\nw = W(c: C(p: "a"))\nprintln(w.info("x"))\nprintln(w.error("y"))\n', "stamped a i x\na E y\n"),
- ("a built-in interface", 'tuple Dog deriving show\n  name String\nimpl Show for Dog\n  fn show(self) String\n    "Dog ${self.name}"\ntuple Pet deriving show\n  dog Dog\nimpl Show for Pet proxy(dog)\nprintln(Pet(dog: Dog(name: "Rex")).show())\n', "Dog Rex\n"),
+ ("a generic interface", 'interface Get[T]\n  fn get() T\ntuple A deriving show\n  v Int\nimpl Get[Int] for A\n  override fn get() Int\n    v\ntuple W deriving show\n  a A\nimpl Get[Int] for W proxy(a)\nprintln(W(a: A(v: 7)).get())\n', "7\n"),
+ ("methods with arguments", 'interface Add\n  fn plus(a Int, b Int) Int\ntuple C deriving show\n  k Int\nimpl Add for C\n  override fn plus(a Int, b Int) Int\n    a + b + k\ntuple W deriving show\n  c C\nimpl Add for W proxy(c)\nprintln(W(c: C(k: 10)).plus(1, 2))\n', "13\n"),
+ ("an interface written with explicit self", 'interface Logger\n  fn info(self, msg String) String\n  fn error(self, msg String) String\ntuple C deriving show\n  p String\nimpl Logger for C\n  override fn info(self, msg String) String\n    "${self.p} i $msg"\n  override fn error(self, msg String) String\n    "${self.p} E $msg"\ntuple W deriving show\n  c C\nimpl Logger for W proxy(c)\n  fn info(self, msg String) String\n    "stamped ${self.c.info(msg)}"\nw = W(c: C(p: "a"))\nprintln(w.info("x"))\nprintln(w.error("y"))\n', "stamped a i x\na E y\n"),
+ ("a built-in interface", 'tuple Dog deriving show\n  name String\nimpl Show for Dog\n  override fn show(self) String\n    "Dog ${self.name}"\ntuple Pet deriving show\n  dog Dog\nimpl Show for Pet proxy(dog)\nprintln(Pet(dog: Dog(name: "Rex")).show())\n', "Dog Rex\n"),
  ("a name that is not a keyword elsewhere", 'proxy = 3\nprintln(proxy)\n', "3\n"),
 ]
 ERR = [
@@ -45,7 +45,7 @@ for name, src, word in ERR:
         fails.append(name)
 
 # an interface declared in an imported package
-PKG = "export interface Shape\n  fn area() Int,\n  fn name() String\nexport tuple Sq deriving show\n  s Int\nimpl Shape for Sq\n  fn area() Int\n    s * s\n  fn name() String\n    \"sq\"\n"
+PKG = "export interface Shape\n  fn area() Int,\n  fn name() String\nexport tuple Sq deriving show\n  s Int\nimpl Shape for Sq\n  override fn area() Int\n    s * s\n  override fn name() String\n    \"sq\"\n"
 PKG_CASES = [
  ("an interface from an imported package", "import shapes\ntuple W deriving show\n  inner shapes.Sq\nimpl shapes.Shape for W proxy(inner)\nw = W(inner: shapes.Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n", "9\nsq\n"),
  ("an imported interface with one method written", "import shapes\ntuple W deriving show\n  inner shapes.Sq\nimpl shapes.Shape for W proxy(inner)\n  fn name() String\n    \"wrapped\"\nw = W(inner: shapes.Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n", "9\nwrapped\n"),

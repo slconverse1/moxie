@@ -13,16 +13,16 @@ export interface Writer
   fn write(ref self, bytes Array[Byte]) Result[Unit, Error]
 
 impl Reader for Io
-  fn read(ref self, n Int) Result[Array[Byte], Error] = read_bytes(self, n)
+  override fn read(ref self, n Int) Result[Array[Byte], Error] = read_bytes(self, n)
 
 impl Writer for Io
-  fn write(ref self, bytes Array[Byte]) Result[Unit, Error] = write_bytes(self, bytes)
+  override fn write(ref self, bytes Array[Byte]) Result[Unit, Error] = write_bytes(self, bytes)
 
 impl Reader for Stdio
-  fn read(ref self, n Int) Result[Array[Byte], Error] = read_bytes(self, n)
+  override fn read(ref self, n Int) Result[Array[Byte], Error] = read_bytes(self, n)
 
 impl Writer for Stdio
-  fn write(ref self, bytes Array[Byte]) Result[Unit, Error] = write_bytes(self, bytes)
+  override fn write(ref self, bytes Array[Byte]) Result[Unit, Error] = write_bytes(self, bytes)
 
 /// Bytes in memory that can be written to and then read from the front, one after the other.
 export tuple Buffer deriving show
@@ -30,7 +30,7 @@ export tuple Buffer deriving show
   pos Int
 
 impl Reader for Buffer
-  fn read(ref self, n Int) Result[Array[Byte], Error]
+  override fn read(ref self, n Int) Result[Array[Byte], Error]
     d = self.data
     stop = min(self.pos + n, len(d))
     chunk = d(self.pos..<stop).collect()
@@ -38,7 +38,7 @@ impl Reader for Buffer
     Ok(chunk)
 
 impl Writer for Buffer
-  fn write(ref self, bytes Array[Byte]) Result[Unit, Error]
+  override fn write(ref self, bytes Array[Byte]) Result[Unit, Error]
     self = Buffer(data: List(...self.data, ...bytes), pos: self.pos)
     Ok(())
 

@@ -20,8 +20,7 @@ CASES = [
      DRAW + CARD + "fn one(d any Drawable) String = d.draw()\nprintln(one(Card(\"q\")))\n",
      "card q\n", None),
     ("the shape's own interface is still explicit: an impl also works",
-     "interface Named\n  fn name(self) String\ntuple Dog(n String)\nimpl Named for Dog\n  fn name(self) String\n    self.n\n"
-     "fn show(x Named) String = x.name()\nprintln(show(Dog(\"Rex\")))\n",
+     "interface Named\n  fn name(self) String\ntuple Dog(n String)\nimpl Named for Dog\n  override fn name(self) String\n    self.n\nfn show(x Named) String = x.name()\nprintln(show(Dog(\"Rex\")))\n",
      "Rex\n", None),
     ("a shape embeds a shape and the type must satisfy it",
      "shape Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"

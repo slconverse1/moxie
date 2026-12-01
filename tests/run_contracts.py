@@ -43,8 +43,8 @@ IF = '''interface Named
 tuple Cat deriving show
   nm String
 impl Named for Cat
-  fn name(self) String = self.nm
-  fn pick(self, n Int) Int = n + 1
+  override fn name(self) String = self.nm
+  override fn pick(self, n Int) Int = n + 1
 '''
 def run2(body, *flags):
     with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
@@ -66,7 +66,7 @@ BADIMPL = '''interface Named
 tuple Cat deriving show
   nm String
 impl Named for Cat
-  fn name(self) String where len(result) > 0
+  override fn name(self) String where len(result) > 0
     self.nm
 println("x")
 '''

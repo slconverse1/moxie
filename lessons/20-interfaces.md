@@ -58,10 +58,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof! My name is $name"
 impl Speaker for Robot
-  fn speak() String
+  override fn speak() String
     "Beep. Serial $serial"
 fn make_them_speak(item Speaker) Unit
   println(item.speak())
@@ -85,7 +85,7 @@ interface Speaker
 tuple Dog
   name String
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof, $name"
 fn twice[T Speaker](a T, b T) String
   a.speak() + " / " + b.speak()
@@ -122,10 +122,10 @@ tuple Dog
 tuple Robot
   serial Int
 impl Speaker for Dog
-  fn speak() String
+  override fn speak() String
     "Woof, $name"
 impl Speaker for Robot
-  fn speak() String
+  override fn speak() String
     "Beep, $serial"
 union type Entity = Dog | Robot
 crowd Array[Entity] = (Dog("Rex"), Robot(7))
@@ -150,7 +150,7 @@ tuple Score deriving show
   points Int
   name String
 impl Resettable for Score
-  fn reset() Score
+  override fn reset() Score
     Self(..., points: 0)
 fn start_over[T Resettable](x T) T
   x.reset()

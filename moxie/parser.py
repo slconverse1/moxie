@@ -1,4 +1,5 @@
 """Statement and declaration parser."""
+import re
 from types import SimpleNamespace
 from .pexpr import ExprParser, ph_lambda
 from .pbase import HARD, ASSIGN_OPS, PBase
@@ -1350,7 +1351,7 @@ class Parser(ExprParser):
             self.in_iface = prev_iface
 
     def _parse_members(self, iface):
-        members = []
+        members = _Members()
         embeds = []
         self.expect_nl_indent()
         while True:
@@ -1358,6 +1359,15 @@ class Parser(ExprParser):
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
             t = self.peek()
+            if t.kind == "NAME" and t.val == "override" and self.peek(1).kind == "NAME" \
+                    and self.peek(1).val in ("fn", "static", "property", "lazy", "inline", "export", "internal", "fiber", "pure", "prints", "parks", "impure", "unsafe", "dynamic", "forward"):
+                if iface:
+                    self.err_at(t.line, "`override` goes in an impl, before the member it overrides; an interface declares the member")
+                self.next()
+                members.pending = True
+                continue
+            if members.pending and t.kind == "NAME" and t.val == "type":
+                self.err_at(t.line, "`override` goes before a method or a property, not a type")
             if t.kind == "NAME" and t.val == "type" and self.peek(1).kind == "NAME":
                 self.next()
                 nm = self.next().val
@@ -1836,6 +1846,20 @@ def expand_proxies(stmts, file=None):
     return stmts
 
 
+class _Members(list):
+    """The member list of an interface or impl. `override` before a member sets `pending`, and the next member appended gets
+    `override = True` (Kotlin's rule: an impl member that corresponds to an interface member is written `override`)."""
+    pending = False
+
+    def append(self, m):
+        if self.pending:
+            self.pending = False
+            if "override" not in (getattr(m, "_fields", None) or ()):
+                raise SyntaxError("`override` goes before a method or a property, in an impl")
+            m.override = True
+        super().append(m)
+
+
 def expand_props(td):
     """The hidden methods that make a tuple's properties work, as an inherent `impl` for the tuple:
     `__get_NAME` (a computed, lazy, or custom getter, or a static property's value), `__set_NAME` (a custom setter, with a
@@ -1872,6 +1896,11 @@ def expand_props(td):
                                   set(), None, None, None, [], role="did_set", line=ln))
     if not members:
         return None
+    # `override static property max = 10`: the getter, setter and observers it generates are overrides too
+    ovr = {p.name for p in td.props if getattr(p, "override", None)}
+    for m in members:
+        if re.sub(r"^__(?:will_set|did_set|get|set)_", "", m.name) in ovr:
+            m.override = True
     groups = [[TName([tp.name], []) for tp in td.tparams]] if td.tparams else []
     return ImplDecl(None, TName([td.name], groups), [], members, False, line=td.line)
 

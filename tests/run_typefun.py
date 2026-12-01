@@ -58,7 +58,7 @@ BAD += [
 GOOD += [
  ("get finds a field by name", GET + USER + 'fn look(u User) Unit\n  y String = get(u, "name")\n  z Int = get(u, "zip")\n  println(y)\nprintln("ok")\n', "ok"),
 ]
-NAMED = 'interface Named\n  fn name() String\ntuple Dog deriving show\n  n String\nimpl Named for Dog\n  fn name() String = n\ntype Label[T] = when T\n  X Named -> String\n  _ -> Int\n'
+NAMED = 'interface Named\n  fn name() String\ntuple Dog deriving show\n  n String\nimpl Named for Dog\n  override fn name() String = n\ntype Label[T] = when T\n  X Named -> String\n  _ -> Int\n'
 BAD += [
  ("X: Iface matches an implementer", NAMED + 'c Label[Dog] = 3\n', "expected `String`, found `Int`"),
  ("X: Iface skips a non-implementer", NAMED + 'd Label[Bool] = "s"\n', "expected `Int`, found `String`"),
@@ -66,7 +66,7 @@ BAD += [
 GOOD += [
  ("X: Iface picks the arm", NAMED + 'a Label[Dog] = "x"\nb Label[Bool] = 3\nprintln(a)\n', "x"),
 ]
-CONT = 'interface Container\n  type Item\n  fn first() Item\ntuple Names deriving show\n  xs List[String]\nimpl Container for Names\n  type Item = String\n  fn first() String = xs(0)\nfn head[C Container](c C) C.Item\n  c.first()\n'
+CONT = 'interface Container\n  type Item\n  fn first() Item\ntuple Names deriving show\n  xs List[String]\nimpl Container for Names\n  type Item = String\n  override fn first() String = xs(0)\nfn head[C Container](c C) C.Item\n  c.first()\n'
 BAD += [
  ("a concrete associated type", CONT + 'b Names.Item = 3\n', "expected `String`, found `Int`"),
  ("an associated type from a call", CONT + 'a Int = head(Names(xs: List("a")))\n', "expected `Int`, found `String`"),
@@ -103,7 +103,7 @@ BAD += [
 GOOD += [
  ("a guard that calls a function picks the arm", BIG + 'a Pad2[5] = Array(1, 2, 3, 4, 5)\nb Pad2[2] = Array(1, 2, 3)\nprintln(a(4))\n', "5"),
 ]
-NA = 'interface Named\n  fn name() String\ninterface Aged\n  fn age() Int\ntuple Dog deriving show\n  n String\ntuple Cat deriving show\n  n String\n  a Int\nimpl Named for Dog\n  fn name() String = n\nimpl Named for Cat\n  fn name() String = n\nimpl Aged for Cat\n  fn age() Int = a\n'
+NA = 'interface Named\n  fn name() String\ninterface Aged\n  fn age() Int\ntuple Dog deriving show\n  n String\ntuple Cat deriving show\n  n String\n  a Int\nimpl Named for Dog\n  override fn name() String = n\nimpl Named for Cat\n  override fn name() String = n\nimpl Aged for Cat\n  override fn age() Int = a\n'
 DESC = 'fn describe(x any Named + Aged) String\n  "${x.name()} ${x.age()}"\n'
 BAD += [
  ("an intersection needs every interface", NA + DESC + 'println(describe(Dog(n: "rex")))\n', "`Dog` doesn't implement `Aged`, which `any Named + Aged` needs for `x`"),
