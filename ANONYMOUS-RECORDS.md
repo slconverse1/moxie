@@ -87,6 +87,16 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 1. **Shape and interface together.** A type can satisfy a shape and an explicit interface with different method sets. Should an explicit `impl` for an interface suppress the shape for that same interface, or do both apply? An explicit `impl` is never overridden by a shape match, as decision 4 says, so the explicit one is used.
 2. **Conversion and `when` on unions.** Whether the conversion in decision 1 applies to a union member that is an anonymous tuple, inside a union arm. Not yet tested.
 
+## Next: the Rust parts (decided 2026-11-30)
+
+Rust's answer for each, and what Moxie does:
+
+1. **Default method bodies.** Rust traits may give a method a body, which an impl can override, and the body can call the required methods through `self`. Moxie interfaces already do this (spec, default bodies). **Decided:** shapes do the same. A shape member with a body is a default: a type that satisfies the shape and has no method of that name gets the default, and a type's own method overrides it.
+2. **Blanket impls.** Rust has no structural typing, so the closest thing is `impl<T: Trait> Other for T`, which gives `Other` to every type that has `Trait`. **Decided: mandatory.** A shape is exactly this: a structural blanket impl over the types that have its members. An explicit blanket impl for an interface, `impl[T Drawable] Renderable for T`, is also to be allowed, with the same derivation.
+3. **Associated constants.** Rust declares `const N: usize;` in a trait, each impl gives a value, and a default is allowed. **Decided:** interfaces and shapes both declare constants with `static property`, the form tuples already use for static values (spec, properties). An impl gives the value (`static property max = 10`), and it is read through a bounded parameter (`C.max`) or a concrete type (`Names.max`).
+
+Rust traits do not hold data fields. Moxie keeps that: the data lives in the implementing tuple, and constants are the only data an interface or shape declares.
+
 ## Not in this design
 
 - No inference of a declared type at a binding (decision 2).
