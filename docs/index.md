@@ -736,7 +736,7 @@ The values here are only examples. The `limit` is a default for each fiber funct
 
 Moxie is a general language, but five kinds of applications come with the language itself, so you start with a toolbox instead of a shopping list.
 
-**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and implicit tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), and the [FP Overview](fp.html).
+**FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and inferred tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), and the [FP Overview](fp.html).
 
 **[SQL databases](learn/35-sql.html).**
 
@@ -1828,7 +1828,7 @@ The limits: a type with two or more arguments can have only one hole (`Result[_,
 
 </details>
 
-## 18. Interfaces (aka typeclasses), shapes, anonymous tuples, and implicit tuple conversion
+## 18. Interfaces (aka typeclasses), shapes, anonymous tuples, and inferred tuple conversion
 
 An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time. A `shape` is structural: any type with the members it names satisfies it, with no `impl`, so it works for code you didn't write and can't change. An anonymous tuple, `(name: "Alice", age: 30)`, converts implicitly to a declared tuple with the same fields wherever a parameter or a declared result asks for that tuple, so a function written against `Address` takes a record built from its fields without naming it. Plain `interface`s stay explicit, so two unrelated types with a method of the same name do not match by accident.
 

@@ -1,4 +1,4 @@
-# Anonymous tuples, implicit tuple conversion, and shapes
+# Anonymous tuples, inferred tuple conversion, and shapes
 
 Written 2026-11-30. Question: should moxie infer a declared type from field names, as F# does for records, and should it support F#-style anonymous records and a structural interface? This note records the decisions reached in discussion and marks what is still open. Nothing here changes the compiler yet.
 
@@ -12,7 +12,7 @@ Written 2026-11-30. Question: should moxie infer a declared type from field name
 
 ## Decisions
 
-### 1. Implicit tuple conversion at parameters and declared results only
+### 1. Inferred tuple conversion at parameters and declared results only
 
 An anonymous tuple converts implicitly to a declared tuple when the expected type is that declared tuple. The expected type comes from a parameter's declared type or a function's declared result type. It does not come from a binding, a field, or a collection element.
 
@@ -77,8 +77,8 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 - **Shapes are implemented, with the same parts as interfaces:** method signatures, type parameters (found from the methods that use them), associated types, readable properties, and embedded interfaces, which the type must also implement. `shape` is parsed in `parse_shape_decl` (`moxie/parser.py`); `Checker.derive_shapes` (`moxie/check.py`) finds the types that satisfy each shape after the program's methods are known, and `ev_IfaceDecl` (`moxie/decls.py`) registers the same types at run time. Tests: `tests/run_shapes.py` (13 cases).
 - **Compile-time checks for interface-typed parameters.** A parameter written with a bare interface or shape name (`d Drawable`) is now checked when the function is called (`check_iface_params`), as `[T Drawable](d T)` already was. A non-member is a compile error, not a run-time abort.
-- **Bindings are accepted.** `d Drawable = Card("ace")` works, and the earlier restriction is dropped: decision 1 now applies to implicit tuple conversion only, and a shape-typed binding takes any value that satisfies it.
-- **Implicit tuple conversion works** for a parameter or a declared result: `walk((name: "Rex"))` passes to a `Dog` parameter, and an alias `Pet` accepts a `Dog`.
+- **Bindings are accepted.** `d Drawable = Card("ace")` works, and the earlier restriction is dropped: decision 1 now applies to inferred tuple conversion only, and a shape-typed binding takes any value that satisfies it.
+- **Inferred tuple conversion works** for a parameter or a declared result: `walk((name: "Rex"))` passes to a `Dog` parameter, and an alias `Pet` accepts a `Dog`.
 - **Two declared tuples never convert** (`Cat` where `Dog` is wanted is a compile error).
 - **Not yet:** shapes and interfaces for built-in types such as `Int` and `String`, and a shape type parameter that appears inside another type (`List[T]`) rather than as a whole parameter or result type.
 
@@ -107,5 +107,5 @@ Rust traits do not hold data fields. Moxie keeps that: the data lives in the imp
 
 - Settle open questions 1 to 4.
 - Spec: the shape paragraph is in the interfaces section of `docs/spec.md` and `docs/gc/spec.md`. The anonymous tuple and conversion rules still need a spec entry in the declared tuples section.
-- Tests: `tests/run_shapes.py` covers shapes. Still to write: implicit tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, and a missing-field error (`tests/run_anonymous.py`).
+- Tests: `tests/run_shapes.py` covers shapes. Still to write: inferred tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, and a missing-field error (`tests/run_anonymous.py`).
 - Write a Mixer's Guide lesson once the behavior is in.
