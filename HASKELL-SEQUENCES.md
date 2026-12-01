@@ -45,7 +45,7 @@ Moxie's own partial application is different: placeholders, `log("ERROR", _)` an
 
 - **Haskell operators never mix with `|>`.** A Haskell sequence does not contain `|>`, and a `|>` pipeline does not contain a Haskell operator, a backtick or a section. Each form is written on its own. Outside a Haskell sequence, the Haskell operators are not part of the language.
 
-- **Haskell operators are confined to Haskell sequences.** `<$>` and `<*>` move out of moxie's operator table, so outside a sequence they are errors. Inside a sequence they use the Haskell precedence table above, and nothing else. Moxie keeps no separate table for them, because the table above is the only one.
+- **Haskell operators are confined to Haskell sequences.** `<$>` and `<*>` move out of moxie's operator table, so outside a sequence they are errors. Inside a sequence they use the Haskell precedence table above, and nothing else. They have one table of their own, the one above, and it is used only inside sequences.
 - **Moxie words are not allowed inside a Haskell sequence.** `and`, `or`, `not`, `in` and `is` are errors there. A sequence that needs a logical operator writes the Haskell one.
 
 ## Open questions
