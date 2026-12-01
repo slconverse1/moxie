@@ -1293,10 +1293,8 @@ class Parser(ExprParser):
             tparams = self.parse_tparams_v2()
         self.no_block_colon()
         members, embeds = self.parse_members(iface=True)
-        if embeds:
-            self.err(f"`shape {name}` lists method signatures only, so it can't embed another interface: list the methods here")
         for m in members:
-            if m.__class__ is not FnDecl or m.body is not None:
+            if m.__class__ is FnDecl and m.body is not None:
                 self.err(f"`shape {name}` lists method signatures with no body: a type satisfies the shape by having the methods")
         vis = None
         for m in mods:

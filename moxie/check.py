@@ -840,44 +840,85 @@ class Checker(RefineMixin):
                         self.method_consumes.add((tn, m.name))
         self.add_pkg_methods()
     def derive_shapes(self, stmts):
-        """A `shape` is structural: each tuple or enum that has every method the shape names implements it, as if it had an `impl`.
-        The check runs once, here, from the methods the program declares, so the rest of the checker sees an ordinary implementation
-        (bounds, `any` values and overload specificity all work unchanged)."""
+        """A `shape` is structural: each tuple or enum that has what the shape names implements it, as if it had an `impl`.
+        It names method signatures, associated types (`type Item`), readable properties and embedded interfaces, as an interface
+        does. A shape type parameter is found from the method that uses it, `fn get(self) T` against `fn get(self) Int` gives
+        `T = Int`, and the type then implements `Shape[Int]`. The check runs once, here, from what the program declares, so the
+        rest of the checker sees an ordinary implementation: bounds, `any` values and overloads work unchanged."""
         for st in stmts:
             if st.__class__ is not IfaceDecl or not st.shape:
                 continue
-            if st.tparams:
-                self.err(st.line, f"`shape {st.name}` can't take type parameters yet")
+            members = st.members or []
+            if not members and not st.embeds:
+                self.err(st.line, f"`shape {st.name}` names nothing, so every type would satisfy it: give it a method, a type or a property")
                 continue
-            reqs = [m for m in st.members or [] if m.__class__ is FnDecl]
-            if not reqs:
-                self.err(st.line, f"`shape {st.name}` names no method, so every type would satisfy it: give it at least one method")
-                continue
+            tps = [tp.name for tp in st.tparams or []]
+            reqs = [m for m in members if m.__class__ is FnDecl]
+            assocs = [m.name for m in members if m.__class__ is AliasDecl]
+            props = [m for m in members if m.__class__ is FieldDecl]
             found = []
             for tn in list(self.tuples) + list(self.enums):
                 decl = self.tuples.get(tn) or self.enums.get(tn)
                 if getattr(decl, "tparams", None):
                     continue
-                if all(self.has_shape_method(tn, m) for m in reqs):
+                bind = {}
+                if all(self.has_shape_method(tn, m, tps, assocs, bind) for m in reqs) \
+                        and all((tn, a) in self.assoc for a in assocs) \
+                        and all(self.has_shape_prop(tn, m) for m in props) \
+                        and all(self.implements(("named", tn), _tn(e)) is True for e in st.embeds or []):
+                    if any(tp not in bind for tp in tps):
+                        continue                  # a type parameter no method fixes: the shape can't say which instance it is
+                    key = st.name + (f"[{', '.join(bind[tp] for tp in tps)}]" if tps else "")
                     self.impls.setdefault(tn, set()).add(st.name)
-                    self.impl_keys.setdefault(tn, set()).add(st.name)
+                    self.impl_keys.setdefault(tn, set()).add(key)
                     found.append(tn)
-            st.shape = found              # the run needs the same list (decls.ev_IfaceDecl), so the impls it registers match
+            st.shape = found              # the run registers the same types (decls.ev_IfaceDecl)
 
-    def has_shape_method(self, tn, req):
-        """Whether type `tn` has the method `req` names, with the same parameter and result types (`Self` means `tn`)."""
+    def shape_norm(self, t, tn, assocs=(), tps=()):
+        """A written type as text, with `Self` and `Self.Item` (or `Item`) replaced by the type's own names."""
+        if t is None:
+            return "()"
+        text = type_key(t)
+        text = re.sub(r"\bSelf\b", tn, text)
+        for a in assocs:
+            at = self.assoc.get((tn, a))
+            if at is not None:
+                text = re.sub(rf"\b{a}\b", type_key(at), text)
+        return text
+
+    def has_shape_method(self, tn, req, tps=(), assocs=(), bind=None):
+        """Whether type `tn` has the method `req` names, with the same parameter and result types. A bare type parameter of the
+        shape matches any type and is recorded in `bind`."""
         impl = self.methods.get((tn, req.name))
         if impl is None or len(impl.params or []) != len(req.params or []):
             return False
+        bind = {} if bind is None else bind
 
-        def norm(t):
-            return "()" if t is None else re.sub(r"\bSelf\b", tn, type_key(t))
+        def match(written, actual):
+            if written is not None and written.__class__ is TName and len(written.path) == 1 and not written.groups \
+                    and written.path[0] in tps:
+                prev = bind.get(written.path[0])
+                txt = self.shape_norm(actual, tn, assocs, tps)
+                if prev is not None and prev != txt:
+                    return False
+                bind[written.path[0]] = txt
+                return True
+            return self.shape_norm(written, tn, assocs, tps) == self.shape_norm(actual, tn, assocs, tps)
         for p, q in zip(impl.params or [], req.params or []):
             if (p.name == "self") != (q.name == "self"):
                 return False
-            if p.name != "self" and norm(p.type) != norm(q.type):
+            if p.name != "self" and not match(q.type, p.type):
                 return False
-        return norm(impl.ret) == norm(req.ret)
+        if req.ret is None or impl.ret is None:
+            return req.ret is impl.ret
+        return match(req.ret, impl.ret)
+
+    def has_shape_prop(self, tn, req):
+        """Whether the tuple `tn` has a field named as the shape's property, with the same type."""
+        decl = self.tuples.get(tn)
+        if decl is None:
+            return False
+        return any(f.name == req.name and self.shape_norm(f.type, tn) == self.shape_norm(req.type, tn) for f in decl.fields or [])
 
     def add_pkg_methods(self):
         for k, m in self.pkg_methods.items():
@@ -8444,6 +8485,7 @@ class Checker(RefineMixin):
             fd = self.fns[name][0]
             self.warn_list_spread(fd, n, args, ats)
             self.tag_union_args(fd, args, ats)
+            self.check_iface_params(fd, n, args, ats)
             if fd.tparams or fd.alias is not None:
                 if fd.tparams:
                     self.check_named_tparams(fd, n)
@@ -8722,6 +8764,27 @@ class Checker(RefineMixin):
                 self.err(n.line, f"`{fd.name}` needs its type argument `{tp.name}` named: write `{fd.name}[T]()`; nothing in the arguments says which type `{tp.name}` is, "
                                  f"and its body calls `{tp.name}.` something")
                 return
+
+    def check_iface_params(self, fd, n, args, ats):
+        """A parameter written with a bare interface name (`d Drawable`) is a bounded parameter: the argument must implement the
+        interface, as `[T Drawable](d T)` would require. Checked here so a non-member is a compile error, not a run-time abort."""
+        if any(getattr(a, "label", None) or getattr(a, "mod", None) == "spread" for a in args):
+            return
+        tps = {tp.name for tp in fd.tparams or []}
+        for p, a, (t, _c) in zip(fd.params or [], args, ats):
+            pt = p.type
+            if pt.__class__ is not TName or len(pt.path) != 1 or pt.groups or pt.path[0] in tps or pt.path[0] not in self.ifaces:
+                continue
+            if p.mod == "lazy" or t is None:
+                continue
+            iface = pt.path[0]
+            if self.implements(t, iface) is False:
+                lack = self.union_lacking(t, iface)
+                if lack is not None:
+                    self.err(n.line, f"`{lack.split('[')[0]}`, a member of the union `{t[1]}`, doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`")
+                    continue
+                tyname = t if isinstance(t, str) else (t[1] if isinstance(t[1], str) else tshow(t))
+                self.err(n.line, f"`{tyname}` doesn't implement `{iface}`, which `{fd.name}` requires of `{p.name}`")
 
     def check_bounds(self, fd, n, args, ats):
         """A call to a generic function: each argument bound to a bounded type parameter must implement the bound."""

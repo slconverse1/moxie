@@ -75,19 +75,17 @@ Structural matching is opt-in. Opting in means writing a `shape` declaration: th
 
 ## Status (2026-11-30)
 
-- **Shapes are implemented.** `shape Name` with indented method signatures (`parse_shape_decl` in `moxie/parser.py`). After the program's methods are known, `Checker.derive_shapes` (in `moxie/check.py`) gives each tuple or enum that has every named method the shape's `impl`-equivalent: the same check is used for bounds and `any`. The derived list is stored on the declaration (`IfaceDecl.shape`), and `ev_IfaceDecl` (in `moxie/decls.py`) registers it at run time, so the run agrees with the checker. Tests: `tests/run_shapes.py` (8 cases).
+- **Shapes are implemented, with the same parts as interfaces:** method signatures, type parameters (found from the methods that use them), associated types, readable properties, and embedded interfaces, which the type must also implement. `shape` is parsed in `parse_shape_decl` (`moxie/parser.py`); `Checker.derive_shapes` (`moxie/check.py`) finds the types that satisfy each shape after the program's methods are known, and `ev_IfaceDecl` (`moxie/decls.py`) registers the same types at run time. Tests: `tests/run_shapes.py` (13 cases).
+- **Compile-time checks for interface-typed parameters.** A parameter written with a bare interface or shape name (`d Drawable`) is now checked when the function is called (`check_iface_params`), as `[T Drawable](d T)` already was. A non-member is a compile error, not a run-time abort.
+- **Bindings are accepted.** `d Drawable = Card("ace")` works, and the earlier restriction is dropped: decision 1 now applies to implicit tuple conversion only, and a shape-typed binding takes any value that satisfies it.
 - **Implicit tuple conversion works** for a parameter or a declared result: `walk((name: "Rex"))` passes to a `Dog` parameter, and an alias `Pet` accepts a `Dog`.
 - **Two declared tuples never convert** (`Cat` where `Dog` is wanted is a compile error).
-- **Deviation:** an annotated binding of a shape type is accepted, `d Drawable = Card("ace")`. Decision 1 said conversion happens only at parameters and declared results. A plain interface binding is accepted in the same way (open question 3).
-- **Gap, not new:** a bare interface parameter, `fn show(d Drawable)`, is checked only at run time, so a non-member is an abort, not a compile error. Plain interfaces have the same gap. The bounded form `fn show[T Drawable](d T)` is checked at compile time. Fixing the sugar would make `d Drawable` an anonymous bounded parameter at compile time (open question 4).
-- **Not in v1:** shapes with type parameters, shapes that embed another interface, and built-in scalar types (`Int`, `String`) as implementers (only program tuples and enums are checked).
+- **Not yet:** shapes and interfaces for built-in types such as `Int` and `String`, and a shape type parameter that appears inside another type (`List[T]`) rather than as a whole parameter or result type.
 
 ## Open questions
 
 1. **Shape and interface together.** A type can satisfy a shape and an explicit interface with different method sets. Should an explicit `impl` for an interface suppress the shape for that same interface, or do both apply? An explicit `impl` is never overridden by a shape match, as decision 4 says, so the explicit one is used.
 2. **Conversion and `when` on unions.** Whether the conversion in decision 1 applies to a union member that is an anonymous tuple, inside a union arm. Not yet tested.
-3. **Bindings.** Keep accepting `d Drawable = x`, or restrict shape-typed bindings to parameters and results, as decision 1 says. My recommendation is to match plain interfaces, which accept bindings.
-4. **The bare-interface parameter sugar.** Compile-time check, or keep it as a run-time check as it is now.
 
 ## Not in this design
 

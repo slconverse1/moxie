@@ -23,8 +23,34 @@ CASES = [
      "interface Named\n  fn name(self) String\ntuple Dog(n String)\nimpl Named for Dog\n  fn name(self) String\n    self.n\n"
      "fn show(x Named) String = x.name()\nprintln(show(Dog(\"Rex\")))\n",
      "Rex\n", None),
-    ("a shape can't embed another interface",
-     "interface I\n  fn f(self) Int\nshape S\n  I\n", None, ["lists method signatures only"]),
+    ("a shape embeds an interface and the type must implement it",
+     "interface Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
+     "tuple Dog(n String)\nimpl Named for Dog\n  fn name(self) String\n    self.n\nimpl Dog\n  fn tag(self) String\n    \"dog\"\n"
+     "fn show(t Tagged) String = t.name() + \" \" + t.tag()\nprintln(show(Dog(\"Rex\")))\n",
+     "Rex dog\n", None),
+    ("an embedded interface the type lacks is an error",
+     "interface Named\n  fn name(self) String\nshape Tagged\n  Named\n  fn tag(self) String\n"
+     "tuple Cat(n String)\nimpl Cat\n  fn tag(self) String\n    \"cat\"\n"
+     "fn show[T Tagged](t T) String = t.tag()\nprintln(show(Cat(\"Tom\")))\n",
+     None, ["`Cat` doesn't implement `Tagged`"]),
+    ("a shape with an associated type matches through the type's own",
+     "shape Source\n  type Item\n  fn next(self) Item\n"
+     "tuple Counter(n Int)\nimpl Counter\n  type Item = Int\n  fn next(self) Int\n    self.n\n"
+     "fn first[S Source](s S) S.Item = s.next()\nprintln(first(Counter(7)))\n",
+     "7\n", None),
+    ("a shape type parameter is found from the method",
+     "shape Getter[T]\n  fn get(self) T\n"
+     "tuple Box(v Int)\nimpl Box\n  fn get(self) Int\n    self.v\n"
+     "fn read[G Getter[Int]](g G) Int = g.get()\nprintln(read(Box(9)))\n",
+     "9\n", None),
+    ("a shape property matches a field of the same name and type",
+     "shape Named\n  name String\n"
+     "tuple User(name String, age Int)\nfn show(n Named) String = n.name\nprintln(show(User(\"Al\", 3)))\n",
+     "Al\n", None),
+    ("a shape property with the wrong type is not satisfied",
+     "shape Named\n  name String\n"
+     "tuple Code(name Int)\nfn show[T Named](n T) String = n.name\nprintln(show(Code(1)))\n",
+     None, ["`Code` doesn't implement `Named`"]),
     ("a shape member has no body",
      "shape S\n  fn f(self) Int = 1\n", None, ["lists method signatures with no body"]),
     ("shape as an ordinary name still works",
