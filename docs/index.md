@@ -1004,7 +1004,7 @@ Here's where each one shows up:
 
 **The tradeoff for unification** is currying. If everything takes its arguments as a bundle, you don't get [partial application](fp.html#partial-application) for free the way Haskell does. Moxie's answer is the placeholder call (for example, `log("ERROR", _)`, covered in the Pipes section), plus `curry(f)` in the prelude, for a function with any number of parameters, when you want classic currying. `uncurry[n](g)` goes the other way, with the count in brackets and no limit; you rarely need it, because moxie's argument bundle already is a tuple and `f(a, b)` and `f(pair)` both work.
 
-Parameters that take any tuple with some named fields are covered in [Data types that grow](#data-types-that-grow), in superpower 20.
+Parameters that take any tuple with some named fields are covered in [Open types and row polymorphism](fp.html#row-polymorphism), in superpower 20.
 
 </details>
 
@@ -2005,29 +2005,13 @@ The first two are the price of having no heap: a closure's size depends on what 
 
 ### Data types that grow
 
-A parameter written with a bare `...` at the end, `(age Int, ...)`, accepts any tuple that has at least those named fields: a labeled tuple of any width, or a declared tuple such as `Employee`. The `...` stands for the other fields, which the function doesn't need to know about. Because `[T (age Int, ...)]` can bound a type parameter, a function can also promise that whatever came in goes back out with its other fields intact.
+Adding a new case to a program is easy in one direction and hard in the other: a new operation is one function, but a new variant means editing every function over the type. Moxie gives three ways out, each covered in full in the Mixer's Guide:
 
-```
-fn adult(r (age Int, ...)) Bool = r.age >= 18
-fn label(r (first String, last String, ...)) String = "${r.first} ${r.last}"
-fn birthday[T (age Int, ...)](u T) T = u.update
-  age: u.age + 1
-people = List((first: "Ada", last: "Lovelace", age: 36), (first: "Tim", last: "Kid", age: 9))
-older = people |> filter(adult) |> map(birthday) |> map((r) -> (...r, full: label(r))) |> collect()
-for p in older
-  println(p)
-```
+- The **expression problem** and the lesson [Data types that grow: the expression problem](learn/41-open-data-types.html), where node types and operations can both be extended without editing the library.
+- **Tagless final**, in the lesson [Tagless final](learn/40-tagless-final.html), where a program is written against an interface and any interpreter can run it.
+- The **inspectable data type**, in [Back to data, and the way home](learn/40-tagless-final.html#back-to-data-and-the-way-home), for when you need to look inside a program as data instead of only running it.
 
-Output: `(first: "Ada", last: "Lovelace", age: 37, full: "Ada Lovelace")`.
-
-Each stage asks only for the fields it uses, so stages compose without anyone declaring a type for the intermediate shapes. The lesson [Data types that grow](learn/41-open-data-types.html) takes the bigger idea further, with node types you can extend and rewrite.
-
-<details markdown="1">
-<summary>Details</summary>
-
-**How this relates to full row polymorphism.** This is the type-theory name for the idea: the `...` is the rest of the row. Languages with the whole feature (OCaml's objects and polymorphic variants, PureScript and Elm's extensible records, Ur/Web) let you name a row variable anywhere in a type: `{age Int | r} -> {age Int | r}`, results that add or remove a field, and rows for sum types. That is hard to build. It needs row unification in the type inference, a way to say a row *lacks* a field, and a runtime layout for a record whose fields aren't known (usually an indirection or a dictionary of offsets). Moxie takes the part that pays for itself and avoids the hard parts: open types appear only in parameters and as a bound, the compiler already knows the whole shape at every call and builds a copy of the function for it, as it does for generics, so there is no layout problem and no run-time cost, and signatures are always written, so there is no inference to extend. Two small tools cover the most useful of the rest: a result written `Extend[R, (full String)]` is the argument's own type with fields added, and `without(r, "password")` gives it back with a field removed, both worked out per call. What you give up: an open type still can't be a function's result on its own (use the bound `T`, or `Extend`), a field can't be renamed or removed in a written type except through `without`, and there are no open unions. For the tabular, pipeline-and-SQL style of program this is the case that matters, and it costs the mixer one `...`.
-
-</details>
+Parameters that take any tuple with some named fields, a smaller form of the same idea, are covered under [Open types and row polymorphism](fp.html#row-polymorphism).
 
 ## 21. Local mutation, without leaks
 
