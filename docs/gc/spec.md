@@ -46,7 +46,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 0. Principles {#s0}
 
 <!-- guide -->
-*In the Mixer’s Guide: [4. Values and names](learn/03-values-and-names.html), [17. Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [25. Methods and interfaces](learn/20-interfaces.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [Methods and interfaces](learn/20-interfaces.html)*
 <!-- /guide -->
 
 - **Everything is an expression.** Bindings, `if`, `when`, `select`, `seq`, `do`, `for` comprehensions, loops, and blocks all yield a value, and a block's value is its last expression. The only non-expressions are declarations (`fn`, `tuple`, `enum`, `interface`, `impl`, `type`, `forward fn`), `import` and `export`, `init` blocks, `test` blocks, `end` markers, and comments.
@@ -64,7 +64,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 1. Source, blocks, bindings {#s1}
 
 <!-- guide -->
-*In the Mixer’s Guide: [3. Your first program](learn/02-first-program.html), [4. Values and names](learn/03-values-and-names.html)*
+*In the Mixer’s Guide: [Your first program](learn/02-first-program.html), [Values and names](learn/03-values-and-names.html)*
 <!-- /guide -->
 
 - **Blocks.** A block is opened by a header (a line that starts an `if`, `elif`, `else`, `for`, `when`, `do`, a declaration such as `fn`, `tuple`, `enum`, `impl`, `interface`, and the other block keywords) and holds the lines indented below it. There is no colon: the keyword says a block may follow, and the indented lines are the block. A block header ends at the end of its line unless a bracket is open, so a long header is wrapped inside parentheses. Where a body fits on the header's line, a one-line form joins them with a word: `then` after an `if` or `elif` condition, `do` after a `for` header, `=` after a `fn` header, and `->` after a lambda's parameters. Indentation may differ between blocks but must be consistent within one. A deeper indent anywhere else is an error, and a dedent must match an indentation already on the stack. Every block is a scope, including each arm of `when`, `seq`, and `select`. An optional `end <keyword>` line may follow any block and must match it.
@@ -107,7 +107,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 2. Names and keywords {#s2}
 
 <!-- guide -->
-*In the Mixer’s Guide: [4. Values and names](learn/03-values-and-names.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html)*
 <!-- /guide -->
 
 - **Identifiers** follow Python: letters of any script, digits, and `_`, never starting with a digit. Names are normalized to NFKC, so look-alike forms compare equal.
@@ -126,7 +126,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 3. Memory model: one heap, short pauses** **[gc: rewritten] {#s3}
 
 <!-- guide -->
-*In the Mixer’s Guide: [4. Values and names](learn/03-values-and-names.html), [5. Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [18. Lists](learn/15-lists.html), [19. Arrays and grids](learn/16-arrays.html), [20. In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [66. Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
 <!-- /guide -->
 
 **Why this is different.** GC-free moxie has no garbage collector, so it plans memory in advance: capacities are declared, resources are counted before the program starts, and strings and temporaries are released in bulk at fixed points. moxie/gc gives that up. It spends a little speed, and accepts short pauses, so that a program never sizes a collection, counts a resource, or asks where a string lives.
@@ -154,7 +154,7 @@ How the heap behaves:
 ## 3a. The Moxie runtime** **[gc: changed] {#s3a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [37. Limits, pools, and the memory budget](learn/53-limits-pools-memory.html)*
+*In the Mixer’s Guide: [Limits, pools, and the memory budget](learn/53-limits-pools-memory.html)*
 <!-- /guide -->
 
 - **Layout at start.** The static region (literals and constants), module storage, the heap, and the entry fiber's stack. Every other fiber gets a stack when it is created.
@@ -174,7 +174,7 @@ How the heap behaves:
 ## 4. Packages, modules, imports, exports, linking {#s4}
 
 <!-- guide -->
-*In the Mixer’s Guide: [38. Packages and imports](learn/27-packages.html), [74. Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
+*In the Mixer’s Guide: [Packages and imports](learn/27-packages.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
 <!-- /guide -->
 
 - **Packages.** A package is a directory of `.mxi` files ordered in `Moxie.toml` (`name`, `files`). The entry package's manifest also holds `entry`, `[fibers]` (`limit`, an optional default cap per fiber function; `stack`), `[memory]` (`heap`, `slice`) **[gc]**, and `[database]` (`schema`, `driver`; [Database access](#s21)). Sizes like `"64KiB"` are 1024-based and `"64KB"` is 1000-based. Files carry no `package` line, since the manifest names the package. A lockfile in the manifest pins every dependency by version and content hash.
@@ -204,7 +204,7 @@ How the heap behaves:
 ## 5. Scalars, numbers, text, ranges {#s5}
 
 <!-- guide -->
-*In the Mixer’s Guide: [6. Numbers](learn/04-numbers.html), [7. Text](learn/05-text.html), [8. Templates and locales](learn/59-fmt-and-locales.html), [10. Loops](learn/07-loops.html), [79. Converting between number types](learn/77-converting-number-types.html)*
+*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Text](learn/05-text.html), [Templates and locales](learn/59-fmt-and-locales.html), [Loops](learn/07-loops.html), [Converting between number types](learn/77-converting-number-types.html)*
 <!-- /guide -->
 
 **Types**
@@ -269,7 +269,7 @@ How the heap behaves:
 ## 6. Tuples, enums, aliases, unions {#s6}
 
 <!-- guide -->
-*In the Mixer’s Guide: [15. Tuples](learn/12-tuples.html), [16. Enums](learn/13-enums.html), [17. Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [22. Naming types: aliases, opaque types, and unions](learn/18-types-of-types.html), [23. Patterns](learn/19-patterns.html), [54. GADTs and typestate](learn/43-gadts-and-typestate.html), [59. Types that compute](learn/47-types-that-compute.html), [75. Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html), [80. Algebraic data types](learn/79-algebraic-data-types.html)*
+*In the Mixer’s Guide: [Tuples](learn/12-tuples.html), [Enums](learn/13-enums.html), [Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [Naming types: aliases, opaque types, and unions](learn/18-types-of-types.html), [Patterns](learn/19-patterns.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Types that compute](learn/47-types-that-compute.html), [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html), [Algebraic data types](learn/79-algebraic-data-types.html)*
 <!-- /guide -->
 
 - **Tuples.** `(10, 20)` and `(age: 30, city: "NYC")`. All fields are positional or all are named. `(40)` is an expression, and the 1-tuple is `(:40)` (positional) or `(n: 40)` (named); `(:40)` is shorthand for `(0: 40)`, a tuple with the position label 0 (the name before the colon is left out, and nothing else can start with a colon there, because an expression cannot begin with `:`). Position labels are 0-based and not part of the type, and field names are. Lookup is `t(0)` or `t(name)` with a constant key, and a named field is also `t.name`.
@@ -328,7 +328,7 @@ How the heap behaves:
 ## 7. Collections** **[gc: rewritten] {#s7}
 
 <!-- guide -->
-*In the Mixer’s Guide: [18. Lists](learn/15-lists.html), [19. Arrays and grids](learn/16-arrays.html), [21. Dicts and sets](learn/17-dicts-and-sets.html)*
+*In the Mixer’s Guide: [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
 <!-- /guide -->
 
 - **Kinds.** `Array`, `List`, `Set`, `Dict`, and `MultiArray`, each holding one concrete element type. `Array` and `MultiArray` have a size that is part of the type, so "exactly N" is something the compiler can check. `List`, `Set`, and `Dict` grow as needed and carry no size. Access, slices, and updates use parentheses: `a(1)`, `a(1..3)`, `d(k) = v`. An update rebinds the name to a new value ([Memory model: one heap, short pauses** **[gc: rewritten]](#s3) gives the costs).
@@ -344,7 +344,7 @@ How the heap behaves:
 ## 8. Patterns and `when` {#s8}
 
 <!-- guide -->
-*In the Mixer’s Guide: [9. Truth and choices](learn/06-truth-and-choices.html), [13. Recursion and function clauses](learn/10-recursion-and-clauses.html), [15. Tuples](learn/12-tuples.html), [23. Patterns](learn/19-patterns.html), [24. Binary patterns, and taking a value apart by its type](learn/51-binary-patterns-and-type-tags.html)*
+*In the Mixer’s Guide: [Truth and choices](learn/06-truth-and-choices.html), [Recursion and function clauses](learn/10-recursion-and-clauses.html), [Tuples](learn/12-tuples.html), [Patterns](learn/19-patterns.html), [Binary patterns and taking a value apart by its type](learn/51-binary-patterns-and-type-tags.html)*
 <!-- /guide -->
 
 - **`when value`** matches arms top to bottom. Patterns can be literals, constants, names (which bind), `_`, tuples, named tuples, declared tuples, enum cases, union members, list patterns, array patterns, Dict patterns, and pattern functions (`Num(n)` for a `pattern fn`, described below), nested to any depth. Alternatives are joined with `|` (`1 | 2 -> ...`, `Red | Blue -> ...`) and must bind the same names; a comma is never an alternative. Alternatives may be nested (`Some(1 | 2)`, `(0 | 1, x)`; the parser expands them into whole-pattern alternatives, at most 512) and may follow `is` (`x is A | B`, `x is not A | B`) when they bind no names; they are an error in a `let`, `for` or other pattern that cannot fail. A string literal with holes is a string pattern: `${name}` binds the matched text, `${n Int}` (or `Double`, `Bool`, `String`) binds it as that type and fails when the text does not read as one, `${_}` skips; literal text at the start or end anchors there, a hole between pieces of text takes the shortest match, and two holes need literal text between them; it may be an alternative and may follow `is`, and a `when` that uses one needs a `_` arm. A guarded arm does not count toward coverage, so a `when` on an `Int`, `String` or `Char` needs an unguarded `_`, name or `else`. `when a, b, c` matches several values at once: each arm gives one pattern for each value, separated by commas, and each of them may have `|` alternatives (`Member | Guest, true -> ...`, where `|` binds tighter than the comma), so no tuple parentheses are needed (whole combinations as alternatives are written as tuples: `(Some(x), None) | (None, Some(x)) -> ...`); a lone `_` or `else` takes any combination, and the checker's exhaustiveness check works on the combination. Every `when` must cover every case, and `else` is the fallback. Statements may be joined by `;` (`a = 1; b = 2`) anywhere inside a block; a one-line lambda, arm, or `then`/`do`/`else` body takes one statement, so a `;` after it is an error, and a block takes any number. `moxie fmt` keeps a `;` line as written and never adds one. Patterns that cover the whole range of a bounded integer need no `_`.
@@ -363,7 +363,7 @@ How the heap behaves:
 ## 9. Functions {#s9}
 
 <!-- guide -->
-*In the Mixer’s Guide: [2. Strict and free style](learn/60-strict-and-free-style.html), [11. Functions](learn/08-functions.html), [13. Recursion and function clauses](learn/10-recursion-and-clauses.html), [68. Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html), [69. Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html), [70. Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html), [75. Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html)*
+*In the Mixer’s Guide: [Strict and free style](learn/60-strict-and-free-style.html), [Functions](learn/08-functions.html), [Recursion and function clauses](learn/10-recursion-and-clauses.html), [Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html), [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html), [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html), [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html)*
 <!-- /guide -->
 
 - `fn name[T, N](params) RetType` takes generics first. `RetType` stands for the return type, so in `fn add(x Int, y Int) Int` it is `Int`. The return type is required: a function with none is a compile error, and a function that returns nothing says `Unit`. Every parameter that is a plain name has a type, too: `fn twice(f, x)` is a compile error, and `fn twice(f (Int) -> Int, x Int) Int` is the function. The clauses of a function written as several (see multi-definition functions) state the return type and the parameter types once, on the first clause. A lambda takes its types from context and needs none. Generic parameters are not tuples: they are type and size parameters resolved at each call site ([Generics](#s9a)). A bare interface name as a parameter type is sugar for an anonymous bounded generic: `fn announce(item Speaker) Unit`.
@@ -426,7 +426,7 @@ How the heap behaves:
 ## 9a. Generics {#s9a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [14. Generic functions](learn/11-generics.html), [25. Methods and interfaces](learn/20-interfaces.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html)*
 <!-- /guide -->
 
 - **What a generic is.** A generic declaration takes parameters in square brackets, which the compiler fills in at each use. Functions, `impl` blocks, declared tuples, enums, aliases, unions, and interfaces can all be generic.
@@ -452,7 +452,7 @@ How the heap behaves:
 ## 9b. Receiver blocks {#s9b}
 
 <!-- guide -->
-*In the Mixer’s Guide: [40. Builders: a DSL without macros](learn/29-builders-and-blocks.html), [57. Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html)*
+*In the Mixer’s Guide: [Builders: a DSL without macros](learn/29-builders-and-blocks.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html)*
 <!-- /guide -->
 
 - **Receiver function types.** `Config.() -> Config` is a function that runs with a `Config` as its receiver. With parameters: `Config.(Int) -> Config`. A function literal for it is written `(n) -> body`, and the receiver comes from the expected type: `apply(base, () -> Config(...self, port: port + 1))`. There is no `fn Config.()` literal, and a literal with no expected receiver type has no receiver. It is the same mechanism as the body of an `impl` block: the receiver is `self`, and its fields and methods can be named without a prefix.
@@ -479,7 +479,7 @@ How the heap behaves:
 ## 9c. Contracts {#s9c}
 
 <!-- guide -->
-*In the Mixer’s Guide: [34. Testing, assertions, and checking](learn/25-testing.html), [62. Contracts: where and invariant](learn/55-contracts.html)*
+*In the Mixer’s Guide: [Testing, assertions, and checking](learn/25-testing.html), [Contracts: where and invariant](learn/55-contracts.html)*
 <!-- /guide -->
 
 - **One mechanism.** A contract and a refined parameter ([Refined parameters](#s9d)) are one thing, a `where` condition, in one of three places: after a parameter (a precondition), after the result type (a postcondition), and after a field or in an `invariant` line (a condition on a value that is built). All of them are checked when the program runs, with the same blame and the same build modes. The solver of [Refined parameters](#s9d) additionally tries to prove a `where` at each call, each exit and each construction, and a condition it can neither prove nor refute stays a run-time check. There are no `requires` or `ensures` lines: writing one is a syntax error that says to write `where`.
@@ -498,7 +498,7 @@ How the heap behaves:
 ## 9d. Refined parameters {#s9d}
 
 <!-- guide -->
-*In the Mixer’s Guide: [61. Refined parameters: proofs in the signature](learn/49-refined-parameters.html)*
+*In the Mixer’s Guide: [Refined parameters: proofs in the signature](learn/49-refined-parameters.html)*
 <!-- /guide -->
 
 - **Syntax.** A parameter may end with `where cond`, a Bool condition over integer parameters (and `len(...)` of an array, list, or string): `fn get(xs List[Int], i Int where i >= 0 and i < len(xs)) Int`. The condition may name any earlier parameter and the parameter it follows. `where` after a parameter is distinct from the `where` inside generic brackets ([Patterns and `when`](#s8)), which constrains type or size parameters.
@@ -513,7 +513,7 @@ How the heap behaves:
 ## 9e. Multiple dispatch {#s9e}
 
 <!-- guide -->
-*In the Mixer’s Guide: [76. Multiple dispatch](learn/78-multiple-dispatch.html)*
+*In the Mixer’s Guide: [Multiple dispatch](learn/78-multiple-dispatch.html)*
 <!-- /guide -->
 
 - **Several functions with one name.** Top-level functions may share a name when each has typed parameters and no type parameters, and no two have the same parameter types. Each one is a method of that name. A method must be declared before the first call that can reach it, as an ordinary function must. A call written above it is an error that says to move it up. A `forward fn` line declares a method early, with the same parameter types and result type as its definition, so a function body can call it before the definition. A forward line with no matching definition is an error, and a call at top level still needs the method declared above it.
@@ -526,7 +526,7 @@ How the heap behaves:
 ## 10. Operators {#s10}
 
 <!-- guide -->
-*In the Mixer’s Guide: [6. Numbers](learn/04-numbers.html), [9. Truth and choices](learn/06-truth-and-choices.html), [21. Dicts and sets](learn/17-dicts-and-sets.html)*
+*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Truth and choices](learn/06-truth-and-choices.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
 <!-- /guide -->
 
 - **Arithmetic and comparison:** `+ - * / %`, `== ~= < > <= >=`. A type defines only `==` and `<` (in an `impl`, below). The compiler derives `~=` as `not (x == y)`, and `>`, `<=`, `>=` from `<` and `==`; defining those four is an error. `==` on a type with no definition and no derived `eq` is an error.
@@ -562,7 +562,7 @@ How the heap behaves:
 ## 11. Closures and first-class functions** **[gc: rewritten] {#s11}
 
 <!-- guide -->
-*In the Mixer’s Guide: [11. Functions](learn/08-functions.html), [12. Anonymous functions and closures](learn/09-lambdas-and-closures.html)*
+*In the Mixer’s Guide: [Functions](learn/08-functions.html), [Anonymous functions and closures](learn/09-lambdas-and-closures.html)*
 <!-- /guide -->
 
 - Functions are values. Named functions can be bound, passed, and returned.
@@ -577,7 +577,7 @@ How the heap behaves:
 ## 12. Interfaces and `impl` blocks {#s12}
 
 <!-- guide -->
-*In the Mixer’s Guide: [14. Generic functions](learn/11-generics.html), [25. Methods and interfaces](learn/20-interfaces.html), [51. Tagless final: one program, many interpreters](learn/40-tagless-final.html), [57. Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [58. Typeclasses](learn/46-typeclasses.html), [60. Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [73. Existential types](learn/73-existential-types.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [Existential types](learn/73-existential-types.html)*
 <!-- /guide -->
 
 - **All methods live in `impl` blocks.** `impl` is a hard keyword. There is no `fn (Dog) speak()` receiver form; free functions stay `fn name(...)`.
@@ -627,7 +627,7 @@ How the heap behaves:
 ## 13. Pipelines and streams {#s13}
 
 <!-- guide -->
-*In the Mixer’s Guide: [10. Loops](learn/07-loops.html), [26. Pipelines and streams](learn/21-streams-and-pipelines.html), [27. One pipeline, one collect](learn/67-one-pipeline-one-collect.html), [28. More stream tools: sources you build](learn/61-more-stream-tools.html), [29. Pipe slots, `seq`, and doing work once](learn/50-pipe-slots-and-caching.html), [72. Iterators and generators](learn/72-iterators-and-generators.html)*
+*In the Mixer’s Guide: [Loops](learn/07-loops.html), [Pipelines and streams](learn/21-streams-and-pipelines.html), [One pipeline, one collect](learn/67-one-pipeline-one-collect.html), [More stream tools: sources you build](learn/61-more-stream-tools.html), [Pipe slots, `seq`, and doing work once](learn/50-pipe-slots-and-caching.html), [Iterators and generators](learn/72-iterators-and-generators.html)*
 <!-- /guide -->
 
 - **Pipe `|>`** inserts the left value into a call: `x |> f(a)`. The candidates are the first and the last mandatory parameters. The compiler places `x` in each candidate, fills the other parameters from the explicit arguments in order, and keeps the placements that type-check. One match is used, two matches are an ambiguity error that asks for `&`, and none is a type error. A middle slot needs `&`, and `&` skips inference: `10 |> subtract(&, 3)` is `subtract(10, 3)` and `10 |> subtract(3, &)` is `subtract(3, 10)`. A stage is always a call (`5 |> double` is not a stage, but `5 |> (inc ~> double)()` is). A trailing lambda fills the last parameter left after the pipe has taken its slot ([Functions](#s9)). There is no partial application. **Tuples in pipes:** when a stage has no explicit arguments and the piped value is a tuple that fits the stage's whole parameter list (by position, or by name for a named tuple), the stage is the call `f(tuple)`, which [Functions](#s9) already allows, so `(1.0, 2.0, 3.0) |> velocity()` fills `velocity(x, y, z)`. An extra field, or a stage written without parentheses, is not accepted.
@@ -647,7 +647,7 @@ How the heap behaves:
 ## 14. Caching, memoization, and effects {#s14}
 
 <!-- guide -->
-*In the Mixer’s Guide: [29. Pipe slots, `seq`, and doing work once](learn/50-pipe-slots-and-caching.html), [47. Values, purity, and composing functions](learn/36-purity-and-composition.html), [68. Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html)*
+*In the Mixer’s Guide: [Pipe slots, `seq`, and doing work once](learn/50-pipe-slots-and-caching.html), [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html)*
 <!-- /guide -->
 
 Nothing is cached behind your back. Four recipes cover the need:
@@ -668,7 +668,7 @@ Nothing is cached behind your back. Four recipes cover the need:
 ## 15. Errors and Results {#s15}
 
 <!-- guide -->
-*In the Mixer’s Guide: [17. Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [36. Errors in larger programs](learn/26-errors-in-larger-programs.html), [41. JSON and data from outside](learn/30-json.html), [71. The pyramid of doom](learn/71-the-pyramid-of-doom.html)*
+*In the Mixer’s Guide: [Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [Errors in larger programs](learn/26-errors-in-larger-programs.html), [JSON and data from outside](learn/30-json.html), [The pyramid of doom](learn/71-the-pyramid-of-doom.html)*
 <!-- /guide -->
 
 - **Errors are values.** Moxie has no exceptions: "There is no try." An operation that can fail returns a `Result[T, E]`, where `E` can be any type (the default is `Error`).
@@ -693,7 +693,7 @@ Nothing is cached behind your back. Four recipes cover the need:
 ## 16. Concurrency overview {#s16}
 
 <!-- guide -->
-*In the Mixer’s Guide: [30. Fibers and channels](learn/22-fibers-and-channels.html)*
+*In the Mixer’s Guide: [Fibers and channels](learn/22-fibers-and-channels.html)*
 <!-- /guide -->
 
 Moxie's concurrency is Go-style: fibers that communicate over channels, scheduled cooperatively on one thread ([The Moxie runtime** **[gc: changed]](#s3a)). [Atoms, futures, channels, timers](#s17) and [Fibers, loops, streams](#s18) give the full rules.
@@ -708,7 +708,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 17. Atoms, futures, channels, timers {#s17}
 
 <!-- guide -->
-*In the Mixer’s Guide: [30. Fibers and channels](learn/22-fibers-and-channels.html), [31. Waiting on several things: select, timers, and cancelling](learn/23-select-timers-cancel.html), [32. Atoms and futures](learn/24-atoms-and-futures.html)*
+*In the Mixer’s Guide: [Fibers and channels](learn/22-fibers-and-channels.html), [Waiting on several things: select, timers, and cancelling](learn/23-select-timers-cancel.html), [Atoms and futures](learn/24-atoms-and-futures.html)*
 <!-- /guide -->
 
 - **Atoms.** `counter = Atom[Int](0)`. `@counter` copies a snapshot. Printing an atom shows that snapshot as `Atom(0)`, and a timer prints as `Timer()`. The signature is `swap[T](a Atom[T], f (T) -> T) T`: it applies `f` to the old value, stores the result, and **returns the new value**. `f` must be pure (effect inference, [Caching, memoization, and effects](#s14)): it may not park, print, use the system, or use a resource, and it can be any function expression, so a placeholder call with extra arguments works: `swap(counter, add(_, 5))` or `swap(counter, my_func(_, 5, 9, -1))`. `reset(counter, 0)` sets it. **Validator.** `Atom[T](v, valid: f)` takes a pure, non-parking `f (T) -> Bool` that every new value must pass, the initial one included, before it is stored and before observers fire. `swap` and `reset` abort the fiber on a rejected value and leave the Atom unchanged; `try_swap(a, f)` and `try_reset(a, v)` return `Result[T, Error]` (`Err` has code `OUT_OF_RANGE`) instead. `swap_vals(a, f)` and `reset_vals(a, v)` return `(old, new)`. `on_change(a, handler)` (two arguments) watches the whole value: `handler(old, new)` runs after a write that changes it, never for a rejected one, and `off_change(a, token)` removes it. **[gc]** An Atom may hold any value that is not a resource, including closures and other Atoms. Atoms are ordinary heap objects, collected when nothing can reach them, and cycles are harmless.
@@ -724,7 +724,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 18. Fibers, loops, streams {#s18}
 
 <!-- guide -->
-*In the Mixer’s Guide: [5. Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [10. Loops](learn/07-loops.html), [26. Pipelines and streams](learn/21-streams-and-pipelines.html), [30. Fibers and channels](learn/22-fibers-and-channels.html)*
+*In the Mixer’s Guide: [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Loops](learn/07-loops.html), [Pipelines and streams](learn/21-streams-and-pipelines.html), [Fibers and channels](learn/22-fibers-and-channels.html)*
 <!-- /guide -->
 
 - **Named fibers** are declared `fiber[3] fn feed(...) Unit` (the limit is optional) and started with `\go feed(tx, msg)`. `go` on a function that isn't declared `fiber` is a compile error. A fiber function may return a value and may use `?` (it ends the fiber at the first failure), but nothing receives the returned value, as with a Go goroutine.
@@ -749,7 +749,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 18a. Labels and exits {#s18a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [10. Loops](learn/07-loops.html)*
+*In the Mixer’s Guide: [Loops](learn/07-loops.html)*
 <!-- /guide -->
 
 - **Defining a label.** A label is a keyword literal written before a `for` or `do` on the same line: `#outer for row in rows`. The `#` is required at the definition and at every use. There are no implicit labels, and the entry loop is reached with `break daemon`.
@@ -763,7 +763,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 19. Resources and packages **[gc]** {#s19}
 
 <!-- guide -->
-*In the Mixer’s Guide: [37. Limits, pools, and the memory budget](learn/53-limits-pools-memory.html), [38. Packages and imports](learn/27-packages.html), [39. Input, output, and files](learn/28-input-output-files.html)*
+*In the Mixer’s Guide: [Limits, pools, and the memory budget](learn/53-limits-pools-memory.html), [Packages and imports](learn/27-packages.html), [Input, output, and files](learn/28-input-output-files.html)*
 <!-- /guide -->
 
 - **Resources** **[gc]**. Channel ends, write handles, Timers, and connections are one-owner values that move and are never copied unless explicitly cloned. They can be created anywhere, in loops and in recursion, because nothing is counted in advance, and there is no pool report. The collector reclaims their memory but never closes them: a handle is dropped at a known point (when its owner goes out of scope, or on an abort), and that is when a channel closes or a write handle rejects with ABANDONED.
@@ -779,7 +779,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 19a. Foreign functions and `moxie bindgen` {#s19a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [64. Calling C](learn/54-calling-c.html)*
+*In the Mixer’s Guide: [Calling C](learn/54-calling-c.html)*
 <!-- /guide -->
 
 *(design; a first version runs in the reference interpreter)*
@@ -829,7 +829,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 19b. Standard input and output {#s19b}
 
 <!-- guide -->
-*In the Mixer’s Guide: [39. Input, output, and files](learn/28-input-output-files.html)*
+*In the Mixer’s Guide: [Input, output, and files](learn/28-input-output-files.html)*
 <!-- /guide -->
 
 A program reaches the terminal, a pipe, or a file redirected to it through three runtime-owned values. They are ambient, as `print` is, so a package that prints can also read input; limiting this belongs to the parked permissions design.
@@ -843,7 +843,7 @@ A program reaches the terminal, a pipe, or a file redirected to it through three
 ## 19c. Files and sockets {#s19c}
 
 <!-- guide -->
-*In the Mixer’s Guide: [39. Input, output, and files](learn/28-input-output-files.html), [44. Networking, deadlines, and parallel work](learn/33-networking.html), [65. Byte streams: Reader and Writer](learn/65-byte-streams.html)*
+*In the Mixer’s Guide: [Input, output, and files](learn/28-input-output-files.html), [Networking, deadlines, and parallel work](learn/33-networking.html), [Byte streams: Reader and Writer](learn/65-byte-streams.html)*
 <!-- /guide -->
 
 Files and network connections are resources of one type, `Io`, so code that reads or writes does not care which it was given. `stdin` and `stdout` are also `Io` values; they differ only in that the runtime owns them ([Standard input and output](#s19b)).
@@ -865,7 +865,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 19d. Permissions {#s19d}
 
 <!-- guide -->
-*In the Mixer’s Guide: [46. Databases with SQL](learn/35-sql.html), [63. The system around your program](learn/44-the-system-around-your-program.html)*
+*In the Mixer’s Guide: [Databases with SQL](learn/35-sql.html), [The system around your program](learn/44-the-system-around-your-program.html)*
 <!-- /guide -->
 
 - **Kinds.** A program's reach outside its own memory is divided into: `fs.read` and `fs.write` (path prefixes), `net.connect` (`host:port` patterns), `net.listen` (ports), `ffi` (native library names), `process` (program names), `stdin`, and `env`. Writing to `stdout` and `stderr`, and reading `args`, are always allowed. Each kind takes a list of what is granted, or `true` for everything of that kind.
@@ -882,7 +882,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 19e. The system: clock, random numbers, exit, signals, and the host {#s19e}
 
 <!-- guide -->
-*In the Mixer’s Guide: [8. Templates and locales](learn/59-fmt-and-locales.html), [63. The system around your program](learn/44-the-system-around-your-program.html)*
+*In the Mixer’s Guide: [Templates and locales](learn/59-fmt-and-locales.html), [The system around your program](learn/44-the-system-around-your-program.html)*
 <!-- /guide -->
 
 *(first version)*
@@ -906,7 +906,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 20. Program arguments and environment {#s20}
 
 <!-- guide -->
-*In the Mixer’s Guide: [1. Running moxie](learn/01-run.html), [63. The system around your program](learn/44-the-system-around-your-program.html)*
+*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [The system around your program](learn/44-the-system-around-your-program.html)*
 <!-- /guide -->
 
 - **`args`** is an unboxed array of the program's arguments. `args(0)` out of range aborts, so check the count or use `get(args, 0)`, which returns a `Result`.
@@ -917,7 +917,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 21. Database access {#s21}
 
 <!-- guide -->
-*In the Mixer’s Guide: [46. Databases with SQL](learn/35-sql.html)*
+*In the Mixer’s Guide: [Databases with SQL](learn/35-sql.html)*
 <!-- /guide -->
 
 - **The `sql(conn):` block.** It opens a block whose body is raw SQL text. Moxie reads only the indentation, `$name`, and `${expr}`. `$name` is a bound parameter, so there is no injection, and identifiers (table or column names) can't be parameters.
@@ -933,7 +933,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 22. Tooling, tests, and checks {#s22}
 
 <!-- guide -->
-*In the Mixer’s Guide: [1. Running moxie](learn/01-run.html), [34. Testing, assertions, and checking](learn/25-testing.html), [35. Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html)*
+*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [Testing, assertions, and checking](learn/25-testing.html), [Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html)*
 <!-- /guide -->
 
 - **Commands.** `moxie build`, `moxie run`, `moxie test`, with `--release` for the release profile and `moxie build --report` for the allocation report (below) **[gc]**. `moxie run` prints the compiler's warnings on stderr before the program starts, in the form `file:line: warning: message`, and they never change the exit code. `--quiet` and `--release` leave them out, and `moxie check` prints them with no run.
@@ -955,7 +955,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 23. Functional programming support {#s23}
 
 <!-- guide -->
-*In the Mixer’s Guide: [47. Values, purity, and composing functions](learn/36-purity-and-composition.html), [48. Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [49. `for` comprehensions](learn/38-for-comprehensions.html), [50. State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [51. Tagless final: one program, many interpreters](learn/40-tagless-final.html), [52. Data types that grow: the expression problem](learn/41-open-data-types.html), [53. Programs with effects as data: the freer monad](learn/42-freer-monad.html), [54. GADTs and typestate](learn/43-gadts-and-typestate.html), [55. Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [56. Transformers and the mtl classes](learn/63-transformers.html)*
+*In the Mixer’s Guide: [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [`for` comprehensions](learn/38-for-comprehensions.html), [State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [Tagless final: the expression problem](learn/40-tagless-final.html), [A data type that grows: the expression problem revisited](learn/41-open-data-types.html), [Programs with effects as data: the freer monad](learn/42-freer-monad.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [Transformers and the mtl classes](learn/63-transformers.html)*
 <!-- /guide -->
 
 (in the prelude; no separate package)
@@ -978,7 +978,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 23a. Statistics and prediction (the `stats` package) {#s23a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [43. Statistics and prediction](learn/32-statistics.html)*
+*In the Mixer’s Guide: [Statistics and prediction](learn/32-statistics.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/stats.mxi`; `import stats`)
@@ -993,7 +993,7 @@ A small library for learning statistics and simple prediction, in both dialects.
 ## 23b. Networking (the `http` package) {#s23b}
 
 <!-- guide -->
-*In the Mixer’s Guide: [44. Networking, deadlines, and parallel work](learn/33-networking.html)*
+*In the Mixer’s Guide: [Networking, deadlines, and parallel work](learn/33-networking.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/http.mxi`; `import http`)
@@ -1007,7 +1007,7 @@ A small HTTP/1.1 client and server over the language's own sockets, in both dial
 ## 23c. JSON and data from outside (the `json` package) {#s23c}
 
 <!-- guide -->
-*In the Mixer’s Guide: [41. JSON and data from outside](learn/30-json.html)*
+*In the Mixer’s Guide: [JSON and data from outside](learn/30-json.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/json.mxi`; `import json`)
@@ -1021,7 +1021,7 @@ A closed data type for data whose shape is not known until it arrives, in both d
 ## 23d. `dynamic fn` and `unsafe fn` {#s23d}
 
 <!-- guide -->
-*In the Mixer’s Guide: [59. Types that compute](learn/47-types-that-compute.html)*
+*In the Mixer’s Guide: [Types that compute](learn/47-types-that-compute.html)*
 <!-- /guide -->
 
 *(built)*
@@ -1034,7 +1034,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 23e. Session types (the `session` package) {#s23e}
 
 <!-- guide -->
-*In the Mixer’s Guide: [33. Session types: a channel that remembers the conversation](learn/52-session-types.html)*
+*In the Mixer’s Guide: [Session types: a channel that remembers the conversation](learn/52-session-types.html)*
 <!-- /guide -->
 
 *(built)* (a built-in package written in moxie, `moxie/std/session.mxi`; `import session`)
@@ -1046,7 +1046,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 23f. Regular expressions (the `regex` package) {#s23f}
 
 <!-- guide -->
-*In the Mixer’s Guide: [42. Regular expressions](learn/31-regex.html)*
+*In the Mixer’s Guide: [Regular expressions](learn/31-regex.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/regex.mxi`; `import regex`)
@@ -1059,7 +1059,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 23g. Units of measure {#s23g}
 
 <!-- guide -->
-*In the Mixer’s Guide: [45. Units of measure](learn/34-units.html)*
+*In the Mixer’s Guide: [Units of measure](learn/34-units.html)*
 <!-- /guide -->
 
 (checker only; units are erased at run time)
@@ -1075,7 +1075,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 23h. Machine learning, lite (the `ml` package) {#s23h}
 
 <!-- guide -->
-*In the Mixer’s Guide: [77. Machine learning, lite](learn/76-machine-learning-lite.html)*
+*In the Mixer’s Guide: [Machine learning, lite](learn/76-machine-learning-lite.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/ml.mxi`; `import ml`)
@@ -1089,7 +1089,7 @@ A small library for learning the ideas of machine learning, in both dialects. It
 ## 24. Prelude reference {#s24}
 
 <!-- guide -->
-*In the Mixer’s Guide: [6. Numbers](learn/04-numbers.html), [7. Text](learn/05-text.html), [67. …moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
+*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Text](learn/05-text.html), […moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
 <!-- /guide -->
 
 Signatures only, grouped. Names with an asterisk are planned.
@@ -1106,7 +1106,7 @@ Signatures only, grouped. Names with an asterisk are planned.
 ## 24a. Departures from compile-time type safety {#s24a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [66. Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
 <!-- /guide -->
 
 Moxie's rule is that a type error is a compile error. There are two kinds of exception, and both are written down here.
@@ -1124,7 +1124,7 @@ Moxie's rule is that a type error is a compile error. There are two kinds of exc
 ## 25. Still open {#s25}
 
 <!-- guide -->
-*In the Mixer’s Guide: [78. Where to go next](learn/64-where-to-go-next.html)*
+*In the Mixer’s Guide: [Where to go next](learn/64-where-to-go-next.html)*
 <!-- /guide -->
 
 Everything else in this Spec is settled, including every call that earlier drafts marked *(proposed)* or *(assumption)*. What remains open:
@@ -1146,7 +1146,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 ## 26. Grammar {#s26}
 
 <!-- guide -->
-*In the Mixer’s Guide: [78. Where to go next](learn/64-where-to-go-next.html)*
+*In the Mixer’s Guide: [Where to go next](learn/64-where-to-go-next.html)*
 <!-- /guide -->
 
 The grammar below is written over the token stream of the lexer, not over characters: by the time the parser runs, the lexer has joined continuation lines (a line that starts with `|>` or another binary operator, and everything inside brackets), turned indentation into `INDENT` and `DEDENT`, and ended each statement with `NL`. `NAME`, `INT`, `FLOAT`, `STR`, `CHAR`, `DEC`, `DUR`, `BYTES`, `SQL`, `HASH` and `BTICK` are token kinds; a quoted word is a token with that text (a keyword is a `NAME`). `ident` is a `NAME` that is not one of the reserved words in the `%reserved` line. The notation is EBNF: `|` chooses, `( )` groups, `[ ]` is optional, `{ }` repeats zero or more times, and `+` repeats one or more.
