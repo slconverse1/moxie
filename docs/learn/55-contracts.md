@@ -173,7 +173,7 @@ Account(balance: 5, limit: 2)
 
 `i Int where i >= 0` is a precondition, `Int where result >= 0` after the result type is a postcondition, `balance Int where balance >= 0` after a field is a condition on that field, and an `invariant` line says something about the fields together. A condition that is long can continue on the next line.
 
-Wherever the condition is written, the blame and the build modes are the same. The checker also tries to prove a condition where it has to hold: [Tagless final: the expression problem](40-tagless-final.html) shows it for a parameter at each call, and it does the same for a result at each exit and for a field wherever a value is built. What it can see is false is a compile error, and what it can neither prove nor refute is checked when the program runs, quietly for a result or a field and with a note for a parameter, unless `prove = true` asks for a proof every time. In the `abs` above, the test `n < 0` is what lets the checker see that `0 - n` is not negative.
+Wherever the condition is written, the blame and the build modes are the same. The checker also tries to prove a condition where it has to hold: [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html) shows it for a parameter at each call, and it does the same for a result at each exit and for a field wherever a value is built. What it can see is false is a compile error, and what it can neither prove nor refute is checked when the program runs, quietly for a result or a field and with a note for a parameter, unless `prove = true` asks for a proof every time. In the `abs` above, the test `n < 0` is what lets the checker see that `0 - n` is not negative.
 
 ## What to remember
 

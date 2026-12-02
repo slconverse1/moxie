@@ -1524,7 +1524,7 @@ class CallsMixin:
             prev = el
             el = tys.join(el, t)
             if el == "conflict":
-                plain = lambda x: not self.has_unsettled(x) and (x.__class__ is str or x[0] == "app")
+                plain = lambda x: not self.has_unsettled(x) and (x.__class__ is str or x[0] in ("app", "fn"))
                 if n is not None and plain(prev) and plain(t):
                     self.mixed_lits[id(n)] = (n.line, f"the elements of `{name}(...)` must share one type, but found `{tshow(prev)}` and `{tshow(t)}`")
                 return ("app", name, (None,))

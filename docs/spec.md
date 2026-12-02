@@ -559,7 +559,7 @@ How S-space and T-space behave:
 ## 12. Interfaces and `impl` blocks {#s12}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [Existential types](learn/73-existential-types.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [Existential types](learn/73-existential-types.html)*
 <!-- /guide -->
 
 - **All methods live in `impl` blocks.** `impl` is a hard keyword. There is no `fn (Dog) speak()` receiver form; free functions stay `fn name(...)`.
@@ -939,7 +939,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 23. Functional programming support {#s23}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [`for` comprehensions](learn/38-for-comprehensions.html), [State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [Tagless final: the expression problem](learn/40-tagless-final.html), [A data type that grows: the expression problem revisited](learn/41-open-data-types.html), [Programs with effects as data: the freer monad](learn/42-freer-monad.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [Transformers and the mtl classes](learn/63-transformers.html)*
+*In the Mixer’s Guide: [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [`for` comprehensions](learn/38-for-comprehensions.html), [State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [A data type that grows: the expression problem revisited](learn/41-open-data-types.html), [Programs with effects as data: the freer monad](learn/42-freer-monad.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [Transformers and the mtl classes](learn/63-transformers.html)*
 <!-- /guide -->
 
 (in the prelude; no separate package)

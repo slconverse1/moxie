@@ -4,7 +4,7 @@ import itertools
 import os
 import re
 from .ast import *
-from .pexpr import MUT_RE
+from .pexpr import MUT_RE, max_ph, ph_lambda
 from .values import UTAGS
 from . import tys
 from . import rxtype, units
@@ -18,6 +18,20 @@ from .check_base import (
     tshow,
     tys,
 )
+
+
+def ph_to_names(x):
+    """A copy of a placeholder body with each `_`/`_k` placeholder replaced by the name `_k`, the parameter that ph_lambda gives it."""
+    if isinstance(x, PH):
+        return Name(f"_{x.idx}", line=x.line)
+    if isinstance(x, list):
+        return [ph_to_names(i) for i in x]
+    if isinstance(x, tuple):
+        return tuple(ph_to_names(i) for i in x)
+    if isinstance(x, N):
+        for f in x._fields:
+            setattr(x, f, ph_to_names(getattr(x, f)))
+    return x
 
 
 class FactsMixin:
@@ -374,11 +388,37 @@ class FactsMixin:
     def base(t):
         return "Int" if t.__class__ is tuple and t[0] == "bounded" else t
 
+    def fmap_check(self, n, sc, rt):
+        """`f <$> x` for an Option or Result: checked as `x` taken apart, with `f` bound to a name first, so an untyped lambda
+        is rechecked against the element type (`(_ + 1) <$> Some("a")` is an error). Same as writing the `when` by hand."""
+        ln = n.line
+        fv = f"fmap_f{ln}"
+        if rt[1] == "Option":
+            arms = [Arm([PCon(["Some"], [(None, PBind("v", line=ln))], line=ln)], None,
+                        Call(Name("Some", line=ln), [Arg(None, Call(Name(fv, line=ln), [Arg(None, Name("v", line=ln), None, line=ln)], None, None, None, None, None, line=ln), None, line=ln)], None, None, None, None, None, line=ln), line=ln),
+                    Arm([PCon(["None"], None, line=ln)], None, Name("None", line=ln), line=ln)]
+        else:
+            arms = [Arm([PCon(["Ok"], [(None, PBind("v", line=ln))], line=ln)], None,
+                        Call(Name("Ok", line=ln), [Arg(None, Call(Name(fv, line=ln), [Arg(None, Name("v", line=ln), None, line=ln)], None, None, None, None, None, line=ln), None, line=ln)], None, None, None, None, None, line=ln), line=ln),
+                    Arm([PCon(["Err"], [(None, PBind("e", line=ln))], line=ln)], None,
+                        Call(Name("Err", line=ln), [Arg(None, Name("e", line=ln), None, line=ln)], None, None, None, None, None, line=ln), line=ln)]
+        lhs = copy.deepcopy(n.l)
+        if lhs.__class__ is not Lambda and max_ph(lhs) >= 1:
+            lhs = ph_lambda(lhs, ln)                  # `(_ + 1)` as a function, as the interpreter makes it
+        if lhs.__class__ is Lambda:
+            lhs.body = ph_to_names(lhs.body)          # `(_ + 1)`: its `_` is the parameter `_1`, which the recheck can type
+        tree = Block([Assign(PBind(fv, line=ln), lhs, None, "=", None, line=ln),
+                      ExprStmt(WhenE(copy.deepcopy(n.r), arms, line=ln), line=ln)], line=ln)
+        return self.ev(tree, sc)[0], None
+
     def e_Binary(self, n, sc):
         lt, lc = self.ev(n.l, sc)
         rt, rc = self.ev(n.r, sc)
         a, b = self.base(lt), self.base(rt)
         op = n.op
+        if op == "<$>" and rt.__class__ is tuple and rt[0] == "app" and rt[1] in ("Option", "Result") \
+                and rt[1] not in self.tuples and rt[1] not in self.aliases:
+            return self.fmap_check(n, sc, rt)
         if op not in ("==", "~=") and not (lt.__class__ is tuple and lt[0] == "named") and not (rt.__class__ is tuple and rt[0] == "named"):
             for x, xt in ((n.l, lt), (n.r, rt)):
                 if xt.__class__ is tuple and xt[0] == "unionv":

@@ -241,4 +241,4 @@ An empty input gives `empty()`, so name the type when nothing else says which on
 
 ---
 
-[← `for` comprehensions](38-for-comprehensions.html) · [Contents](./) · [Tagless final: the expression problem →](40-tagless-final.html)
+[← `for` comprehensions](38-for-comprehensions.html) · [Contents](./) · [Tagless final: the expression problem, or one program, many interpreters →](40-tagless-final.html)

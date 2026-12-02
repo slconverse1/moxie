@@ -646,7 +646,7 @@ class SetupMixin:
                     for d in defaults:                 # a default the type doesn't write is its own method now (the run gives it the body)
                         self.methods.setdefault((tn, d.name), d)
                     found.append(tn)
-            for tn in sorted(SCALAR_NAMES):      # a built-in scalar matches by its built-in interfaces (decision 3)
+            for tn in sorted(SCALAR_NAMES) + ["List", "Array", "Dict", "Set"]:      # a built-in type matches by its built-in interfaces (decision 3)
                 if not tps and self.builtin_shape_match(tn, st.name) is True:
                     self.add_impl(tn, st.name, "shape", st.name)
                     found.append(tn)
@@ -1073,8 +1073,13 @@ class SetupMixin:
                 arms.append(Arm([PAs(bind[i], PCon([m], []), line=n.line)], None, build(k + 1, {**chosen, i: m}), line=n.line))
             if self.any_members(ats[i][0]) is not None:
                 arms.append(Arm([PWild(line=n.line)], None, TodoE(None, line=n.line), line=n.line))     # every type that can be held has an arm above
-            return WhenE(args[i].expr, arms, line=n.line)
+            return WhenE(Name(tmps[i], line=n.line), arms, line=n.line)
+        # Each union argument is copied to a temporary first, so narrowing one (`when` arms) cannot change the type another
+        # `when` sees when the same variable is passed twice, as in `collide(s, s)`.
+        tmps = {i: f"dispatch_src{i}" for i in upos}
         tree = build(0, {})
+        pre = [Assign(PBind(tmps[i], line=n.line), copy.deepcopy(args[i].expr), None, "=", None, line=n.line) for i in upos]
+        tree = Block(pre + [ExprStmt(tree, line=n.line)], line=n.line)
         n.dispatch = tree                       # the interpreter runs this instead of the call
         return self.ev(tree, sc)[0], None
 

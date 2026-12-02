@@ -206,4 +206,4 @@ Choose by what you do with the program. [Tagless final](40-tagless-final.html) r
 
 ---
 
-[← Tagless final: the expression problem](40-tagless-final.html) · [Contents](./) · [Programs with effects as data: the freer monad →](42-freer-monad.html)
+[← Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html) · [Contents](./) · [Programs with effects as data: the freer monad →](42-freer-monad.html)

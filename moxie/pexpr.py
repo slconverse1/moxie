@@ -339,6 +339,11 @@ class ExprParser(PBase):
         return left
 
     def hs_node(self, op, l, r, line):
+        if op in ("<$>", "<*>", ">>=", ">>"):     # the operators that take a function: `(_ + 1) <$> x` gets a function operand
+            if l.__class__ not in (Lambda, PH) and max_ph(l) >= 1:
+                l = ph_lambda(l, line, self.file)
+            if r.__class__ not in (Lambda, PH) and max_ph(r) >= 1:
+                r = ph_lambda(r, line, self.file)
         if op == ">>=":
             return Binary("|>>", l, r, line=line)
         if op == ">>":                             # m >> k is m >>= \_ -> k, so k is evaluated only when m has a value

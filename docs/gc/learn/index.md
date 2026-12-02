@@ -90,7 +90,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 49. [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)
 50. [`for` comprehensions](38-for-comprehensions.html)
 51. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
-52. [Tagless final: the expression problem](40-tagless-final.html)
+52. [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html)
 53. [A data type that grows: the expression problem revisited](41-open-data-types.html)
 54. [Programs with effects as data: the freer monad](42-freer-monad.html)
 55. [GADTs and typestate](43-gadts-and-typestate.html)
