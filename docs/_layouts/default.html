@@ -131,7 +131,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 </head>
 <body class="{% if page.toc or page.learn %}hastoc{% endif %}{% if page.refpage %} refpage{% endif %}{% if page.specpage %} specpage{% endif %}"{% if page.gcmarks %} data-gcmarks{% endif %}{% if page.learn or page.terms %} data-terms{% endif %}>
 <nav>
-  {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
+  {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/about' %}{% assign sect = 'about' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
   {% assign gc = false %}{% assign base = '' %}{% if page.dialect == 'gc' %}{% assign gc = true %}{% assign base = '/gc' %}{% endif %}
   <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ base | append: '/' | relative_url }}">{% if page.dialect == 'gc' %}moxie/gc{% else %}moxie{% endif %}</a>
   <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ base | append: '/learn/' | relative_url }}">Mixer’s Guide</a>
@@ -143,6 +143,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   {% if page.dialect == 'gc' %}<a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/gc/try.html' | relative_url }}">Try moxie/gc</a>{% else %}<a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/try.html' | relative_url }}">Try moxie</a>{% endif %}
   <a{% if sect == 'repl' %} class="here"{% endif %} href="{{ base | append: '/repl.html' | relative_url }}">REPL</a>
   <a{% if sect == 'help' %} class="here"{% endif %} href="{{ base | append: '/help.html' | relative_url }}">Help</a>
+  <a{% if sect == 'about' %} class="here"{% endif %} href="{{ '/about.html' | relative_url }}">About</a>
   <a{% if sect == 'fp' %} class="here"{% endif %} href="{{ '/fp.html' | relative_url }}">FP</a>
   <a href="https://github.com/slconverse1/moxie">Source</a>
 </nav>
@@ -614,5 +615,6 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 })();
 </script>
 <span id="mxend"></span>
+<footer class="siteversion" style="font-size:.75rem;opacity:.6;text-align:center;padding:1rem">moxie {{ site.version }}</footer>
 </body>
 </html>
