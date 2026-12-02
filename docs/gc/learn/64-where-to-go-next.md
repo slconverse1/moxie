@@ -17,7 +17,7 @@ You have now met the whole language, from `println("hello")` to session types an
 - **The Spec** is the reference. It defines the language section by section, including the rules this guide only describes: type checking, layout of values, what the compiler must reject, and the standard library. When this guide and the Spec seem to disagree, the Spec wins, and a report that they do is a bug worth filing.
 - **The Style guide** says how moxie code should look: names, layout, comments, and when to write a doc comment.
 - **Try moxie** and **the REPL** run programs in your browser, with nothing to install. Every example in this guide runs there too, except those that need a network or the file system.
-- **The Site Intro** is the long argument for why the language is shaped the way it is. It's the page to send a friend who asks what moxie is for.
+- **The [Site Intro](../index.html)** is the long argument for why the language is shaped the way it is. It's the page to send a friend who asks what moxie is for.
 
 ## The two dialects
 

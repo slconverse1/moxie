@@ -97,7 +97,7 @@ inside: 2
 outside: 1
 ```
 
-The inner `n = 2` made a new `n` that exists only inside the `if`. The outer `n` is untouched, and the compiler warns you that the name is hidden. The lesson on loops shows how to update an outer name on purpose (`n@1 = 2`, or a loop's own result), and the lesson on functions explains why a function sees only the names bound above it.
+The inner `n = 2` made a new `n` that exists only inside the `if`. The outer `n` is untouched, and the compiler warns you that the name is hidden. The [lesson on loops]({{L:loops}}) shows how to update an outer name on purpose (`n@1 = 2`, or a loop's own result), and the [lesson on functions]({{L:functions}}) explains why a function sees only the names bound above it.
 
 ## Several names at once
 

@@ -256,11 +256,11 @@ println("$x $y")
 1.5 2.0
 ```
 
-The lesson on patterns shows every shape a pattern can take, in `when`, in function parameters, and in `is` tests.
+The [lesson on patterns](19-patterns.html) shows every shape a pattern can take, in `when`, in function parameters, and in `is` tests.
 
 ## A tuple holding a resource
 
-A tuple that holds something that must be closed or handed over exactly once, such as a channel end, is itself such a resource. The lessons on resources and concurrency cover that.
+A tuple that holds something that must be closed or handed over exactly once, such as a channel end, is itself such a resource. The [lessons on resources and concurrency](22-fibers-and-channels.html) cover that.
 
 ---
 

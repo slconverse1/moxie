@@ -133,7 +133,7 @@ for s in shapes
 0.0 true
 ```
 
-`self is Empty` is a test that gives a `Bool`; the lesson on patterns shows `is` in full. The same `impl` form works for tuples. Methods live only inside `impl` blocks, never loose in the file.
+`self is Empty` is a test that gives a `Bool`; the [lesson on patterns](19-patterns.html) shows `is` in full. The same `impl` form works for tuples. Methods live only inside `impl` blocks, never loose in the file.
 
 ## Values shared by every case
 

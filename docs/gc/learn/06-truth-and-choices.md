@@ -250,7 +250,7 @@ when
 odd and positive
 ```
 
-A number is not text and text is not a number, so a pattern of the wrong kind is an error, not a silent non-match. Patterns can do much more, taking apart tuples, lists, and enums, and the lesson on patterns covers them.
+A number is not text and text is not a number, so a pattern of the wrong kind is an error, not a silent non-match. Patterns can do much more, taking apart tuples, lists, and enums, and the [lesson on patterns](19-patterns.html) covers them.
 
 ## Early exit
 
@@ -273,7 +273,7 @@ A
 B
 ```
 
-The last expression of a function is its result, so the final `if` needs no `return`. A `return` on the last line is redundant, and the compiler warns about it. The lesson on functions comes soon.
+The last expression of a function is its result, so the final `if` needs no `return`. A `return` on the last line is redundant, and the compiler warns about it. The [lesson on functions](08-functions.html) comes soon.
 
 ---
 

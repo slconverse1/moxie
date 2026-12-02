@@ -42,7 +42,7 @@ The interpreter takes a command and a file:
 |---|---|
 | `python3 -m moxie run hello.mxi` | checks the program, then runs it |
 | `python3 -m moxie check hello.mxi` | checks the program and stops: nothing runs |
-| `python3 -m moxie test hello.mxi` | runs the program's `test` blocks (lesson on testing) |
+| `python3 -m moxie test hello.mxi` | runs the program's `test` blocks ([lesson on testing](25-testing.html)) |
 | `python3 -m moxie repl` | an interactive session: type an expression, see its value and its type |
 
 "Checks" matters. Moxie finds most mistakes before the program starts: a name that doesn't exist, a number where text was expected, a function called with the wrong arguments. You will see many examples of those compile-time errors in this course, because they are how the language teaches you.

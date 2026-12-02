@@ -4,7 +4,7 @@ title: "FP Overview · Moxie"
 ---
 # FP Overview
 
-This page explains the functional terms that moxie uses, in general terms, and then says how moxie does each one. Each term has its own section, so the Intros and Guides can link to it. Every section links to the Mixer's Guide lessons that show it in code. Terms marked *(moxie/gc)* work only in the garbage-collected dialect.
+This page explains the functional terms that moxie uses, in general terms, and then says how moxie does each one. Each term has its own section, so the [Intros](index.html) and Guides can link to it. Every section links to the [Mixer's Guide](learn/) lessons that show it in code. Terms marked *(moxie/gc)* work only in the garbage-collected dialect.
 
 ## 1. Values and functions
 

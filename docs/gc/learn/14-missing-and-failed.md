@@ -106,7 +106,7 @@ quotient 5
 failed: division by zero (code 1)
 ```
 
-A lot of the language returns `Result`: reading a number from text, the file functions, the network. You met one in the lesson on text:
+A lot of the language returns `Result`: reading a number from text, the file functions, the network. You met one in the [lesson on text](05-text.html):
 
 ```moxie
 println(read[Int]("42"))
@@ -260,7 +260,7 @@ nothing to check
 bad character x
 ```
 
-When one function combines several error types, an `impl From[...] for ...` says how to convert one into another, and `?` applies it for you. The lesson on errors in larger programs shows that.
+When one function combines several error types, an `impl From[...] for ...` says how to convert one into another, and `?` applies it for you. The [lesson on errors in larger programs](26-errors-in-larger-programs.html) shows that.
 
 ## Option or Result?
 

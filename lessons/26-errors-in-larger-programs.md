@@ -1,6 +1,6 @@
 # Errors in larger programs
 
-The lesson on `Option` and `Result` covered the basics: a function that can fail returns a `Result`, and `?` passes a failure along. This lesson is about what changes when a program has many functions and several kinds of failure.
+The [lesson on `Option` and `Result`]({{L:missing-and-failed}}) covered the basics: a function that can fail returns a `Result`, and `?` passes a failure along. This lesson is about what changes when a program has many functions and several kinds of failure.
 
 ## Your own error types
 

@@ -39,7 +39,7 @@ List("Ann", "Bo", "Cy")
 false
 ```
 
-`primes` is a `List[Int]` and `names` is a `List[String]`. A list that mixes types is a compile error; the lesson on unions shows how to say "an `Int` or a `String`" on purpose.
+`primes` is a `List[Int]` and `names` is a `List[String]`. A list that mixes types is a compile error; the [lesson on unions](18-types-of-types.html) shows how to say "an `Int` or a `String`" on purpose.
 
 ## Reading elements
 
@@ -166,7 +166,7 @@ true
 
 ## Transforming a list
 
-`map` applies a function to each element, `filter` keeps the elements that pass a test, and `sum`, `max`, `count` and `reduce` boil a list down to one value. These are *stream* operations, joined with the pipe `|>` and ended with `collect()` when you want a list back. The lesson on streams explains them fully; here is the shape:
+`map` applies a function to each element, `filter` keeps the elements that pass a test, and `sum`, `max`, `count` and `reduce` boil a list down to one value. These are *stream* operations, joined with the pipe `|>` and ended with `collect()` when you want a list back. The [lesson on streams](21-streams-and-pipelines.html) explains them fully; here is the shape:
 
 ```moxie
 xs = List(1, 2, 3, 4, 5, 6)
@@ -205,7 +205,7 @@ List(1, 4, 9, 16, 25, 36)
 List(3, 6, 9, 12, 15, 18)
 ```
 
-Nested loops use the block form, `for` with `yield`, which gives a stream, so `collect()` turns it into a list. Each line before `yield` draws from a source, and `yield` says what each combination produces (the lesson on streams returns to this):
+Nested loops use the block form, `for` with `yield`, which gives a stream, so `collect()` turns it into a list. Each line before `yield` draws from a source, and `yield` says what each combination produces (the [lesson on streams](21-streams-and-pipelines.html) returns to this):
 
 ```moxie
 sums = for
@@ -238,7 +238,7 @@ for row in grid
 15
 ```
 
-When the grid is a real rectangle, the lesson on arrays shows a type that knows its shape.
+When the grid is a real rectangle, the [lesson on arrays](16-arrays.html) shows a type that knows its shape.
 
 ## Taking a list apart with a pattern
 

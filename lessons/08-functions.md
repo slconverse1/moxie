@@ -96,7 +96,7 @@ println(divmod(17, 5))
 (3, 2)
 ```
 
-A tuple field is read by position: `divmod(17, 5)(0)` is the first. The lesson on tuples shows named fields, which are clearer than positions.
+A tuple field is read by position: `divmod(17, 5)(0)` is the first. The [lesson on tuples]({{L:tuples}}) shows named fields, which are clearer than positions.
 
 ## Any number of arguments
 

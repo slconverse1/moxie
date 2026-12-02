@@ -100,7 +100,7 @@ List(2, 4, 6)
 List(2, 4)
 ```
 
-The element type is still checked: `evens(List("a"))` is a type error, because a `List[String]` is not a source of `Int`. You will rarely write `to_stream()` yourself. A type of your own becomes a pipeline source when it has a `to_stream` method, which the lesson on more stream tools shows.
+The element type is still checked: `evens(List("a"))` is a type error, because a `List[String]` is not a source of `Int`. You will rarely write `to_stream()` yourself. A type of your own becomes a pipeline source when it has a `to_stream` method, which the [lesson on more](61-more-stream-tools.html) stream tools shows.
 
 ---
 

@@ -109,7 +109,7 @@ List(9, 8, 7)
 List(5, 9)
 ```
 
-A lambda can also be written *after* a call, with its own parameter list, when that reads better than putting it inside the parentheses. That form, and the pipe `|>` that makes it natural, are in the lesson on pipelines.
+A lambda can also be written *after* a call, with its own parameter list, when that reads better than putting it inside the parentheses. That form, and the pipe `|>` that makes it natural, are in the [lesson on pipelines](21-streams-and-pipelines.html).
 
 ## Closures
 
@@ -147,7 +147,7 @@ println(add100(5))
 
 `make_adder(10)` returned a function that remembers `k = 10`. Calling `add10(5)` gives 15.
 
-Only plain data can be captured: numbers, text, tuples, lists, and similar. Something that owns a resource, such as an open file, can't be captured silently. The lessons on resources and concurrency cover how those are handled.
+Only plain data can be captured: numbers, text, tuples, lists, and similar. Something that owns a resource, such as an open file, can't be captured silently. The [lessons on resources and concurrency](22-fibers-and-channels.html) cover how those are handled.
 
 ## Pure lambdas and effects
 
@@ -221,7 +221,7 @@ println(op.apply(21))
 42
 ```
 
-A `Dict` of functions makes a dispatch table. Dictionaries have a lesson of their own, and the lesson on interfaces shows the more structured way to attach behavior to a type.
+A `Dict` of functions makes a dispatch table. Dictionaries have a lesson of their own, and the [lesson on interfaces](20-interfaces.html) shows the more structured way to attach behavior to a type.
 
 ---
 

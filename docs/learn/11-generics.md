@@ -125,7 +125,7 @@ Most of the built-in functions you have used are generic: `println` takes any `T
 
 ## Sizes as parameters
 
-A type parameter can also be a *size*, a number that sizes a fixed-size collection. The lesson on arrays shows that; the point to remember here is that a size in brackets is read as an `Int` inside the function, and a `where` clause can limit it (`N where N > 0`).
+A type parameter can also be a *size*, a number that sizes a fixed-size collection. The [lesson on arrays](16-arrays.html) shows that; the point to remember here is that a size in brackets is read as an `Int` inside the function, and a `where` clause can limit it (`N where N > 0`).
 
 ---
 

@@ -251,7 +251,7 @@ println(21.double())
 
 ## A method is a function
 
-Because `x.f(y)` is `f(x, y)`, you can use methods in pipelines, pass them as functions, and give a method a second name with an alias (`fn bump = incremented`). The lesson on pipelines shows the payoff.
+Because `x.f(y)` is `f(x, y)`, you can use methods in pipelines, pass them as functions, and give a method a second name with an alias (`fn bump = incremented`). The [lesson on pipelines](21-streams-and-pipelines.html) shows the payoff.
 
 ---
 

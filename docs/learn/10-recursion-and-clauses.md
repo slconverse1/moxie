@@ -153,7 +153,7 @@ println(total(List()))
 0
 ```
 
-`List(head, ...tail)` matches a non-empty list, binding its first element to `head` and the rest to `tail`. The lesson on patterns shows everything such a pattern can do, and a later lesson shows how this same sum is written with `reduce` when you don't need the explicit recursion.
+`List(head, ...tail)` matches a non-empty list, binding its first element to `head` and the rest to `tail`. The [lesson on patterns](19-patterns.html) shows everything such a pattern can do, and a later lesson shows how this same sum is written with `reduce` when you don't need the explicit recursion.
 
 ## A function that calls itself needs a bound
 
