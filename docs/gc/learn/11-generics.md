@@ -118,7 +118,7 @@ max is 9
 same
 ```
 
-The prelude bounds are `Equatable` (`==`), `Ordered` (order), `Hashable` (usable as a Dict key or in a Set), `Show` (can be printed), `Read` (can be parsed from text), `Addable` (`+`), and `Numeric` (arithmetic). You can define your own bounds with interfaces, which have their own lesson.
+The prelude bounds are `Equatable` (`==`), `Ordered` (order), `Hashable` (usable as a Dict key or in a Set), `Show` (can be printed), `Read` (can be parsed from text), `Addable` (`+`), and `Numeric` (arithmetic). You can define your own bounds with interfaces, which have [their own lesson](20-interfaces.html).
 
 ## Generic functions are everywhere
 

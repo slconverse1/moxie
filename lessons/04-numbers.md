@@ -219,7 +219,7 @@ Err(Error(code: 6, message: "overflow"))
 Ok(251)
 ```
 
-`wrapping_add` keeps the low bits (useful for hashes), `saturating_add` sticks at the limit, and `checked_add` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have their own lesson.
+`wrapping_add` keeps the low bits (useful for hashes), `saturating_add` sticks at the limit, and `checked_add` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have [their own lesson]({{L:missing-and-failed}}).
 
 ## Bounded integers
 

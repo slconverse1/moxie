@@ -209,7 +209,7 @@ This is **pipe style**: each step is a named function joined with `|>`. **Spec s
 
 ## Splitting and joining
 
-`split` cuts a string at a separator and gives a *stream* of pieces (streams have their own lesson); `collect()` turns the stream into a `List`. `join` goes the other way:
+`split` cuts a string at a separator and gives a *stream* of pieces (streams have [their own lesson](21-streams-and-pipelines.html)); `collect()` turns the stream into a `List`. `join` goes the other way:
 
 ```moxie
 words = "a,b,c".split(",").collect()

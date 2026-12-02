@@ -265,7 +265,7 @@ A name from `list_dir` is only a name, not a path: join it with its directory be
 
 ## Permissions
 
-Reading a file or directory needs the `fs.read` permission and changing one needs `fs.write`; the Spec has the details, and a later lesson shows how a program declares what it needs. A program that tries something it was not allowed to do gets the `DENIED` code, not a crash.
+Reading a file or directory needs the `fs.read` permission and changing one needs `fs.write`; the Spec has the details, and a [later lesson](44-the-system-around-your-program.html) shows how a program declares what it needs. A program that tries something it was not allowed to do gets the `DENIED` code, not a crash.
 
 ## What to remember
 

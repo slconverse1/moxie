@@ -140,7 +140,7 @@ println(total(100))
 100
 ```
 
-`reduce` combines a sequence into one value, and `_1 + _2` is a short form of a two-argument function. Both get lessons of their own.
+`reduce` combines a sequence into one value, and `_1 + _2` is a short form of a two-argument function. The first is covered in [its own lesson](21-streams-and-pipelines.html), and the second in [its own lesson](09-lambdas-and-closures.html).
 
 ## Changing a caller's variable: ref
 

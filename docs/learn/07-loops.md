@@ -26,7 +26,7 @@ I like pear
 I like plum
 ```
 
-`List(...)` builds a list, which has its own lesson. A *range* walks a run of integers: `1..5` includes the end, and `1..<5` stops before it:
+`List(...)` builds a list, which has [its own lesson](15-lists.html). A *range* walks a run of integers: `1..5` includes the end, and `1..<5` stops before it:
 
 ```moxie
 for i in 1..3
@@ -235,7 +235,7 @@ println("$total $count")
 245 3
 ```
 
-That is direct but a little mechanical. When the loop computes *one* value, it is usually better to let the value carry the state, with `reduce`, which a later lesson on streams covers:
+That is direct but a little mechanical. When the loop computes *one* value, it is usually better to let the value carry the state, with `reduce`, which [a later lesson on streams](21-streams-and-pipelines.html) covers:
 
 ```moxie
 total = List(70, 85, 90) |> reduce(0, (acc, s) -> acc + s)
@@ -318,7 +318,7 @@ println(first_square_over(50))
 error: `n` is changed inside the loop (line 4) only for the loop's own condition, so here it still has its old value: write `n@1` in the loop to change this one, or give it back with `else n`
 ```
 
-Moxie has no `forEach`, `map` loop statement, or `do ... while`. A plain `for` covers the first, streams cover the second, and a `for true` with a `break` covers the third. Streams and their pipelines get a lesson of their own.
+Moxie has no `forEach`, `map` loop statement, or `do ... while`. A plain `for` covers the first, streams cover the second, and a `for true` with a `break` covers the third. Streams and their pipelines get [a lesson of their own](21-streams-and-pipelines.html).
 
 ---
 

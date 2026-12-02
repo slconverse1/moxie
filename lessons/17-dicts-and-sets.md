@@ -19,7 +19,7 @@ Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 3
 ```
 
-All the keys have one type and all the values have one type, so this is a `Dict[String, Int]`. To mix types, name a union or an enum, which a later lesson shows.
+All the keys have one type and all the values have one type, so this is a `Dict[String, Int]`. To mix types, name a union or an enum, which [a later lesson]({{L:types-of-types}}) shows.
 
 @nogc
 In GC-free moxie a dict also has a *capacity*, the room reserved for its entries, written as `Dict[String, Int][10]()` for an empty one that can hold ten. A dict made from a literal has exactly the capacity of its literal, and the examples in this lesson sometimes write the capacity because they add entries. Adding to a full dict aborts, and `put` returns a `Result` that says `NO_SLOT` instead.

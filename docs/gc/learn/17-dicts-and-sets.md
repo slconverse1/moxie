@@ -30,7 +30,7 @@ Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 3
 ```
 
-All the keys have one type and all the values have one type, so this is a `Dict[String, Int]`. To mix types, name a union or an enum, which a later lesson shows.
+All the keys have one type and all the values have one type, so this is a `Dict[String, Int]`. To mix types, name a union or an enum, which [a later lesson](18-types-of-types.html) shows.
 
 In moxie/gc a dict grows as needed. A capacity, as in `Dict[String, Int][10]()`, is only an optional hint.
 

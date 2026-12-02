@@ -139,7 +139,7 @@ println("$a $b")
 2 1
 ```
 
-The right-hand side is worked out completely before either name is rebound, which is why the swap works. Tuples have their own lesson.
+The right-hand side is worked out completely before either name is rebound, which is why the swap works. Tuples have [their own lesson](12-tuples.html).
 
 ## Ignoring a value
 
