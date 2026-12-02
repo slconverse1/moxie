@@ -1,6 +1,7 @@
 ---
 layout: default
 specpage: true
+gcmarks: true
 title: "Moxie Spec"
 toc: true
 terms: true
