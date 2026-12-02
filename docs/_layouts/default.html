@@ -122,6 +122,11 @@ html,body{overscroll-behavior-x:none}
   body.hastoc #toc{display:block;position:sticky;top:var(--navh,48px);align-self:start;max-height:calc(100vh - var(--navh,48px));overflow:auto;padding:0 0 24px;font-size:14px;line-height:1.35}
   body.hastoc #toc-small,body.hastoc #tcbar{display:none}
 }
+:root{--target:#fff1a8}
+@media (prefers-color-scheme:dark){:root{--target:#5a4d10}}
+:root[data-theme="light"]{--target:#fff1a8}
+:root[data-theme="dark"]{--target:#5a4d10}
+h2:target,h3:target,dt:target{background:var(--target);scroll-margin-top:12px;border-radius:4px}
 </style>
 </head>
 <body class="{% if page.toc or page.learn %}hastoc{% endif %}{% if page.refpage %} refpage{% endif %}"{% if page.gcmarks %} data-gcmarks{% endif %}{% if page.learn or page.terms %} data-terms{% endif %}>
