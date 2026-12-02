@@ -1,5 +1,6 @@
 ---
 layout: default
+specpage: true
 title: "Moxie Spec"
 toc: true
 terms: true

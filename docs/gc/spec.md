@@ -1,5 +1,6 @@
 ---
 layout: default
+specpage: true
 dialect: gc
 title: "Moxie/gc Spec"
 toc: true

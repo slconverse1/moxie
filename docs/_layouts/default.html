@@ -126,10 +126,10 @@ html,body{overscroll-behavior-x:none}
 @media (prefers-color-scheme:dark){:root{--target:#5a4d10}}
 :root[data-theme="light"]{--target:#fff1a8}
 :root[data-theme="dark"]{--target:#5a4d10}
-h2:target,h3:target,dt:target{background:var(--target);scroll-margin-top:12px;border-radius:4px}
+body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-margin-top:12px;border-radius:4px}
 </style>
 </head>
-<body class="{% if page.toc or page.learn %}hastoc{% endif %}{% if page.refpage %} refpage{% endif %}"{% if page.gcmarks %} data-gcmarks{% endif %}{% if page.learn or page.terms %} data-terms{% endif %}>
+<body class="{% if page.toc or page.learn %}hastoc{% endif %}{% if page.refpage %} refpage{% endif %}{% if page.specpage %} specpage{% endif %}"{% if page.gcmarks %} data-gcmarks{% endif %}{% if page.learn or page.terms %} data-terms{% endif %}>
 <nav>
   {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
   {% assign gc = false %}{% assign base = '' %}{% if page.dialect == 'gc' %}{% assign gc = true %}{% assign base = '/gc' %}{% endif %}
