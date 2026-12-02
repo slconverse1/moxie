@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Atoms and futures · Moxie Mixer’s Guide"
 ---
-# 32. Atoms and futures
+# 24. Atoms and futures
 
 In the Spec: [Atoms, futures, channels, timers](../spec.html#s17)
 {: .specref}

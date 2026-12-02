@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Typeclasses · Moxie/gc Mixer’s Guide"
 ---
-# 59. Typeclasses
+# 46. Typeclasses
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}

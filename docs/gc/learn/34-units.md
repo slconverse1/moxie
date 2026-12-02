@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Units of measure · Moxie/gc Mixer’s Guide"
 ---
-# 46. Units of measure
+# 34. Units of measure
 
 In the Spec: [Units of measure](../spec.html#s23g)
 {: .specref}

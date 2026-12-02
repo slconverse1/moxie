@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Generic functions · Moxie/gc Mixer’s Guide"
 ---
-# 14. Generic functions
+# 11. Generic functions
 
 In the Spec: [Generics](../spec.html#s9a), [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}

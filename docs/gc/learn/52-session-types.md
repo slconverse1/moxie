@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Session types: a channel that remembers the conversation · Moxie/gc Mixer’s Guide"
 ---
-# 33. Session types: a channel that remembers the conversation
+# 52. Session types: a channel that remembers the conversation
 
 In the Spec: [Session types (the `session` package)](../spec.html#s23e)
 {: .specref}

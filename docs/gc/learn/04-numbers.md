@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Numbers · Moxie/gc Mixer’s Guide"
 ---
-# 6. Numbers
+# 4. Numbers
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [Operators](../spec.html#s10), [Prelude reference](../spec.html#s24)
 {: .specref}

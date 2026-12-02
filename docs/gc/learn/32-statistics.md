@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Statistics and prediction · Moxie/gc Mixer’s Guide"
 ---
-# 44. Statistics and prediction
+# 32. Statistics and prediction
 
 In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s23a)
 {: .specref}

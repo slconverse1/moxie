@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Errors in larger programs · Moxie Mixer’s Guide"
 ---
-# 37. Errors in larger programs
+# 26. Errors in larger programs
 
 In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Regular expressions · Moxie/gc Mixer’s Guide"
 ---
-# 43. Regular expressions
+# 31. Regular expressions
 
 In the Spec: [Regular expressions (the `regex` package)](../spec.html#s23f)
 {: .specref}

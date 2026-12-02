@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The system around your program · Moxie Mixer’s Guide"
 ---
-# 64. The system around your program
+# 44. The system around your program
 
 In the Spec: [Permissions](../spec.html#s19d), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s19e), [Program arguments and environment](../spec.html#s20)
 {: .specref}

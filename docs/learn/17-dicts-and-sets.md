@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Dicts and sets · Moxie Mixer’s Guide"
 ---
-# 21. Dicts and sets
+# 17. Dicts and sets
 
 In the Spec: [Collections](../spec.html#s7), [Operators](../spec.html#s10)
 {: .specref}

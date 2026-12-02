@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Binary patterns and taking a value apart by its type · Moxie/gc Mixer’s Guide"
 ---
-# 24. Binary patterns and taking a value apart by its type
+# 51. Binary patterns and taking a value apart by its type
 
 In the Spec: [Patterns and `when`](../spec.html#s8)
 {: .specref}

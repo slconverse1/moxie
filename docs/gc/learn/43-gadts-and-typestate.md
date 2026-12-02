@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "GADTs and typestate · Moxie/gc Mixer’s Guide"
 ---
-# 55. GADTs and typestate
+# 43. GADTs and typestate
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Functional programming support](../spec.html#s23)
 {: .specref}

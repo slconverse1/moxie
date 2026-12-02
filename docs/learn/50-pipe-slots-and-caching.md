@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Pipe slots, `seq`, and doing work once · Moxie Mixer’s Guide"
 ---
-# 29. Pipe slots, `seq`, and doing work once
+# 50. Pipe slots, `seq`, and doing work once
 
 In the Spec: [Pipelines and streams](../spec.html#s13), [Caching, memoization, and effects](../spec.html#s14)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Waiting on several things: select, timers, and cancelling · Moxie/gc Mixer’s Guide"
 ---
-# 31. Waiting on several things: select, timers, and cancelling
+# 23. Waiting on several things: select, timers, and cancelling
 
 In the Spec: [Atoms, futures, channels, timers](../spec.html#s17)
 {: .specref}

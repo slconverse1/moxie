@@ -76,6 +76,11 @@ def links_table():
     return out
 
 
+def num_of(s):
+    """A lesson's number is the number in its file name (`51-binary-patterns...` is lesson 51), not its place in the guide."""
+    return str(int(s.split("-", 1)[0]))
+
+
 def resolve(text, where, links, nums, titles):
     """Replace {{L:key}} (address), {{N:key}} (number) and {{T:key}} (title) with the table's values."""
     def sub(m):
@@ -129,7 +134,7 @@ def build(gc):
         nav.append(f'<li class="part">{p}</li>')
         for s, t, _ in ls:
             k += 1
-            nav.append(f'<li><a href="{s}.html">{k}. {t}</a></li>')
+            nav.append(f'<li><a href="{s}.html">{num_of(s)}. {t}</a></li>')
     nav.append("</ul>")
     inc = os.path.join(ROOT, "docs", "_includes")
     os.makedirs(inc, exist_ok=True)
@@ -141,11 +146,11 @@ def build(gc):
         idx.append(f"\n## {p}\n")
         for s, t, _ in ls:
             n += 1
-            idx.append(f"{n}. [{t}]({s}.html)")
+            idx.append(f"{num_of(s)}. [{t}]({s}.html)")
     open(os.path.join(base, "index.md"), "w", encoding="utf-8").write("\n".join(idx) + "\n")
     sl = spec_lines()
     links = links_table()
-    nums = {re.sub(r'^[0-9]+-', '', s): str(i + 1) for i, (p, s, t, txt) in enumerate(flat)}
+    nums = {re.sub(r'^[0-9]+-', '', s): num_of(s) for (p, s, t, txt) in flat}
     titles = {re.sub(r'^[0-9]+-', '', s): t for (p, s, t, txt) in flat}
     for s_ in flat:
         assert re.sub(r'^[0-9]+-', '', s_[1]) in links, "no _links.txt entry for " + s_[1]
@@ -155,7 +160,7 @@ def build(gc):
         if s in sl:
             refs = ", ".join(f"[{h[1]}](../spec.html#{sid})" for sid, h in sl[s])
             body = re.sub(r"^(# .+)$", lambda m: m.group(1) + f"\n\nIn the Spec: {refs}\n{{: .specref}}", body, 1, flags=re.M)
-        body = re.sub(r"^# (.+)$", lambda m: f"# {i + 1}. {m.group(1)}", body, 1, flags=re.M)
+        body = re.sub(r"^# (.+)$", lambda m: f"# {num_of(s)}. {m.group(1)}", body, 1, flags=re.M)
         nv = []
         if i > 0:
             nv.append(f"[← {flat[i - 1][2]}]({flat[i - 1][1]}.html)")

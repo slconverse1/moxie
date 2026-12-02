@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Moxie and moxie/gc side by side · Moxie/gc Mixer’s Guide"
 ---
-# 67. Moxie and moxie/gc side by side
+# 60. Moxie and moxie/gc side by side
 
 In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s24a)
 {: .specref}

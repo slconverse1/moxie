@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Multiple dispatch · Moxie Mixer’s Guide"
 ---
-# 77. Multiple dispatch
+# 78. Multiple dispatch
 
 In the Spec: [Multiple dispatch](../spec.html#s9e)
 {: .specref}

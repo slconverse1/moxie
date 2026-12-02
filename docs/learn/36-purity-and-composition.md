@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Values, purity, and composing functions · Moxie Mixer’s Guide"
 ---
-# 48. Values, purity, and composing functions
+# 36. Values, purity, and composing functions
 
 In the Spec: [Caching, memoization, and effects](../spec.html#s14), [Functional programming support](../spec.html#s23)
 {: .specref}

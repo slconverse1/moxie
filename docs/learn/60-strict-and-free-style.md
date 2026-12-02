@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Strict and free style · Moxie Mixer’s Guide"
 ---
-# 2. Strict and free style
+# 60. Strict and free style
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}

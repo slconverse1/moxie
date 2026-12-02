@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Limits, pools, and the memory budget · Moxie Mixer’s Guide"
 ---
-# 38. Limits, pools, and the memory budget
+# 53. Limits, pools, and the memory budget
 
 In the Spec: [The Moxie runtime](../spec.html#s3a), [Resources, pools, packages](../spec.html#s19)
 {: .specref}

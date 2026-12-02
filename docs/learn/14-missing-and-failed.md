@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Missing values and failures: Option and Result · Moxie Mixer’s Guide"
 ---
-# 17. Missing values and failures: Option and Result
+# 14. Missing values and failures: Option and Result
 
 In the Spec: [Principles](../spec.html#s0), [Errors and Results](../spec.html#s15), [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

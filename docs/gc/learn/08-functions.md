@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Functions · Moxie/gc Mixer’s Guide"
 ---
-# 11. Functions
+# 8. Functions
 
 In the Spec: [Functions](../spec.html#s9), [Closures and first-class functions](../spec.html#s11)
 {: .specref}
