@@ -1776,7 +1776,7 @@ A few things are going on here:
   tuple Dog
     name String
   impl Speaker for Dog
-    fn speak() String
+    override fn speak() String
       "${name} says woof"
   fn announce[S Speaker](s S) Unit
     println(s.speak())
@@ -1863,16 +1863,16 @@ tuple Dog deriving eq, ord
 tuple Car
   model String
 impl Speaker for Dog
-  fn speak(self) String
+  override fn speak(self) String
     "${self.name} says Woof"
 impl Describable for Dog
-  fn describe(self) String
+  override fn describe(self) String
     "a dog called ${self.name}"
 impl Describable for Car
-  fn describe(self) String
+  override fn describe(self) String
     "a ${self.model}"
 impl Describable for Int
-  fn describe(self) String
+  override fn describe(self) String
     "the number ${self}"
 fn describe_all[T Describable](items List[T]) String
   items |> map((x) -> x.describe()) |> join(", ")
