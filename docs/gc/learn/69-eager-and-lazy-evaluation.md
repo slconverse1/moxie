@@ -87,7 +87,7 @@ println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 List(2, 4)
 ```
 
-The filter ran only until `take` had its two items. [Naming types: aliases, opaque types, and unions](18-types-of-types.html) explains the pipeline shape, and [Builders: a DSL without macros](29-builders-and-blocks.html) covers infinite sequences.
+The filter ran only until `take` had its two items. [Pipelines and streams](21-streams-and-pipelines.html) explains the pipeline shape, and [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html) covers infinite sequences.
 
 ## Why bother
 

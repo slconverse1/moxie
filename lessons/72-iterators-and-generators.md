@@ -43,7 +43,7 @@ for x in List(3, 1, 4) |> filter((n) -> n > 1)
 4
 ```
 
-No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. [{{T:types-of-types}}]({{L:types-of-types}}) explains pipelines in full.
+No intermediate list is built. Each item goes through the filter, and the ones that pass go to the loop body. [{{T:streams-and-pipelines}}]({{L:streams-and-pipelines}}) explains pipelines in full.
 
 ## Building a new sequence with `for ... yield`
 
@@ -62,7 +62,7 @@ List(11, 21, 12, 22)
 
 ## Generators: a recipe that makes an iterator
 
-A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and [{{T:contracts}}]({{L:contracts}}) shows a complete generator for the Fibonacci numbers:
+A generator takes a starting state and a step, and produces items for as long as the step says there is one. Because the stream is lazy, an infinite generator costs nothing until something pulls from it. The `unfold` function builds one, and [{{T:more-stream-tools}}]({{L:more-stream-tools}}) shows a complete generator for the Fibonacci numbers:
 
 ```moxie
 evens = unfold(0)(n) -> Ok((n, n + 2))

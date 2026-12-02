@@ -6,7 +6,7 @@ title: "In-place algorithms: `mutable` blocks · Moxie/gc Mixer’s Guide"
 ---
 # 20. In-place algorithms: `mutable` blocks
 
-In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3)
+In the Spec: [Collections](../spec.html#s7)
 {: .specref}
 
 Moxie values never change, and a loop's rebindings don't leave the loop. For most code that is a gain. A few algorithms, though, are most naturally written as *loops that write into an array*: sorting, prefix sums, a sieve, union-find. A `mutable` block gives those algorithms the shape they want without giving up what moxie promises from outside.

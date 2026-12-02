@@ -96,7 +96,7 @@ For every keyword, type and prelude function with its signature, see the [refere
 ## 3. Memory model: S-space, T-space, and resets {#s3}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
 <!-- /guide -->
 
 **Why this exists.** A daemon is expected to run indefinitely. With no garbage collector, the strings a program builds at runtime and the temporaries of its functional transformations would grow without bound, and the program would eventually crash. S-space and T-space solve that: two stacks per fiber, released in bulk at fixed points, so a loop that runs forever uses a fixed amount of memory.
@@ -303,7 +303,7 @@ How S-space and T-space behave:
 ## 7. Collections {#s7}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
+*In the Mixer’s Guide: [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
 <!-- /guide -->
 
 - **Kinds.** `Array`, `List`, `Set`, `Dict`, and `MultiArray` have fixed capacity, and an array holds one concrete type. Access, slices, and updates use parentheses: `a(1)`, `a(1..3)`, `d(k) = v`. An update rebinds the name to a new value (in place when the old one is dead; [Memory model: S-space, T-space, and resets](#s3)).
@@ -917,7 +917,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 22. Tooling, tests, and checks {#s22}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [Testing, assertions, and checking](learn/25-testing.html), [Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html)*
+*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [Testing, assertions, and checking](learn/25-testing.html), [Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html), [Documentation and doctests](learn/80-documentation.html)*
 <!-- /guide -->
 
 - **Commands.** `moxie build`, `moxie run`, `moxie test`, with `--release` for the release profile and `moxie build --report` for the in-place update report (below). `moxie run` prints the compiler's warnings on stderr before the program starts, in the form `file:line: warning: message`, and they never change the exit code. `--quiet` and `--release` leave them out, and `moxie check` prints them with no run.

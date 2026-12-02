@@ -34,7 +34,7 @@ println(diagonal_squared(3.0, 4.0))
 25.0
 ```
 
-`square` is a helper, and `area` and `diagonal_squared` are the interface. [More stream tools: sources you build](61-more-stream-tools.html) shows how a program imports a module from another file, and how `import` selects names.
+`square` is a helper, and `area` and `diagonal_squared` are the interface. [Packages and imports](27-packages.html) shows how a program imports a module from another file, and how `import` selects names.
 
 ## Hiding state in a closure
 
@@ -63,7 +63,7 @@ println(next())
 3
 ```
 
-Each call to `make_counter` makes its own `hits`. The two counters don't share state, and the code outside can't read or change `hits` except by calling the function it was given. An `Atom` is used so the count is changed in one step; [Methods and interfaces](20-interfaces.html) covers atoms.
+Each call to `make_counter` makes its own `hits`. The two counters don't share state, and the code outside can't read or change `hits` except by calling the function it was given. An `Atom` is used so the count is changed in one step; [Atoms and futures](24-atoms-and-futures.html) covers atoms.
 
 ## Hiding a representation with an opaque type
 
@@ -98,7 +98,7 @@ when open_account(10.0)
 15.0
 ```
 
-[Arrays and grids](16-arrays.html) explains opaque types, and why they cost nothing at run time. Inside the file that declares `Account`, the representation is still visible, which is why `deposit` can see the balance. Outside, only the exported functions are available.
+[Naming types: aliases, opaque types, and unions](18-types-of-types.html) explains opaque types, and why they cost nothing at run time. Inside the file that declares `Account`, the representation is still visible, which is why `deposit` can see the balance. Outside, only the exported functions are available.
 
 ## Why this is enough
 
@@ -109,7 +109,7 @@ A module with exported functions and private helpers gives you the boundary a cl
 - A file is a module, and `export` marks its interface.
 - A closure holds private state that only the functions it returns can reach.
 - An opaque type hides its representation, so its rules can't be broken from outside.
-- [More stream tools: sources you build](61-more-stream-tools.html) covers packages of several files, and [Arrays and grids](16-arrays.html) covers opaque types in full.
+- [Packages and imports](27-packages.html) covers packages of several files, and [Naming types: aliases, opaque types, and unions](18-types-of-types.html) covers opaque types in full.
 
 ---
 

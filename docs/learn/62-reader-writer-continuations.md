@@ -16,7 +16,7 @@ The reference page for this library, with every function and its description, is
 - **Writer** collects a log alongside a result. Return a tuple `(value, log)`, or build the log with a `reduce`.
 - **[Continuations](../fp.html#continuation)** let a computation jump out early. Use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early.
 
-[Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) and [Tagless final: the expression problem](40-tagless-final.html) cover the monads that do exist in GC-free moxie.
+[Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) covers the monads that do exist in GC-free moxie.
 
 ---
 

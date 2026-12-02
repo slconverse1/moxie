@@ -126,7 +126,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 3. Memory model: one heap, short pauses** **[gc: rewritten] {#s3}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
 <!-- /guide -->
 
 **Why this is different.** GC-free moxie has no garbage collector, so it plans memory in advance: capacities are declared, resources are counted before the program starts, and strings and temporaries are released in bulk at fixed points. moxie/gc gives that up. It spends a little speed, and accepts short pauses, so that a program never sizes a collection, counts a resource, or asks where a string lives.
@@ -328,7 +328,7 @@ How the heap behaves:
 ## 7. Collections** **[gc: rewritten] {#s7}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
+*In the Mixer’s Guide: [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html), [Dicts and sets](learn/17-dicts-and-sets.html)*
 <!-- /guide -->
 
 - **Kinds.** `Array`, `List`, `Set`, `Dict`, and `MultiArray`, each holding one concrete element type. `Array` and `MultiArray` have a size that is part of the type, so "exactly N" is something the compiler can check. `List`, `Set`, and `Dict` grow as needed and carry no size. Access, slices, and updates use parentheses: `a(1)`, `a(1..3)`, `d(k) = v`. An update rebinds the name to a new value ([Memory model: one heap, short pauses** **[gc: rewritten]](#s3) gives the costs).
@@ -933,7 +933,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 22. Tooling, tests, and checks {#s22}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [Testing, assertions, and checking](learn/25-testing.html), [Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html)*
+*In the Mixer’s Guide: [Running moxie](learn/01-run.html), [Testing, assertions, and checking](learn/25-testing.html), [Formatting and checking: `moxie fmt` and `moxie check`](learn/57-formatting-and-checking.html), [Documentation and doctests](learn/80-documentation.html)*
 <!-- /guide -->
 
 - **Commands.** `moxie build`, `moxie run`, `moxie test`, with `--release` for the release profile and `moxie build --report` for the allocation report (below) **[gc]**. `moxie run` prints the compiler's warnings on stderr before the program starts, in the form `file:line: warning: message`, and they never change the exit code. `--quiet` and `--release` leave them out, and `moxie check` prints them with no run.

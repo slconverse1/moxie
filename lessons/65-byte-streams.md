@@ -96,7 +96,7 @@ println(len(io.contents(b)))
 
 ## Your own streams
 
-Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in [{{T:mutable-blocks}}]({{L:mutable-blocks}}):
+Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in [{{T:functions}}]({{L:functions}}):
 
 ```moxie
 import io

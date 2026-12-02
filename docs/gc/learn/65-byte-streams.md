@@ -115,7 +115,7 @@ println(len(io.contents(b)))
 
 ## Your own streams
 
-Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in [In-place algorithms: `mutable` blocks](56-mutable-blocks.html):
+Any type can join by implementing the interface. The method declares `ref self` and rebinds `self` to the updated value, as in [Functions](08-functions.html):
 
 ```moxie
 import io

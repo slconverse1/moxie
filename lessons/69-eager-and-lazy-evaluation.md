@@ -70,7 +70,7 @@ println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 List(2, 4)
 ```
 
-The filter ran only until `take` had its two items. [{{T:types-of-types}}]({{L:types-of-types}}) explains the pipeline shape, and [{{T:builders-and-blocks}}]({{L:builders-and-blocks}}) covers infinite sequences.
+The filter ran only until `take` had its two items. [{{T:streams-and-pipelines}}]({{L:streams-and-pipelines}}) explains the pipeline shape, and [{{T:state-lenses-monoids}}]({{L:state-lenses-monoids}}) covers infinite sequences.
 
 ## Why bother
 

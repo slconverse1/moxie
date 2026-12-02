@@ -205,7 +205,7 @@ List(1, 4, 9, 16, 25, 36)
 List(3, 6, 9, 12, 15, 18)
 ```
 
-Nested loops use the block form, `for` with `yield`, which gives a stream, so `collect()` turns it into a list. Each line before `yield` draws from a source, and `yield` says what each combination produces (the [lesson on streams](21-streams-and-pipelines.html) returns to this):
+Nested loops use the block form, `for` with `yield`, which gives a stream, so `collect()` turns it into a list. Each line before `yield` draws from a source, and `yield` says what each combination produces (the [lesson on `for` comprehensions](38-for-comprehensions.html) returns to this):
 
 ```moxie
 sums = for

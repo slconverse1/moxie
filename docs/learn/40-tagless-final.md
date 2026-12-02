@@ -209,7 +209,7 @@ println(prog[Show]().text)
 if (1 <= 2) then (10 + 5) else 0
 ```
 
-`cond` takes a `R[Bool]` for its test and two `R[A]` for its branches, so every interpreter has to give a boolean test and branches of one type, and each `impl` is checked against those signatures. A typed evaluator over a data type needs [GADTs](../fp.html#gadt) for this (a case that states its own result type, [Programs with effects as data: the freer monad](42-freer-monad.html)); in the tagless style the interface carries the types.
+`cond` takes a `R[Bool]` for its test and two `R[A]` for its branches, so every interpreter has to give a boolean test and branches of one type, and each `impl` is checked against those signatures. A typed evaluator over a data type needs [GADTs](../fp.html#gadt) for this, where each case states its own result type ([GADTs and typestate](43-gadts-and-typestate.html) covers them); in the tagless style the interface carries the types.
 
 The body of a generic program is checked against those signatures too: `R.add(R.lit(1), R.bool(true))` is a compile error, and so is a number as the test of `cond`.
 

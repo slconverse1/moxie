@@ -9,7 +9,7 @@ The reference page for this library, with every function and its description, is
 - **Writer** collects a log alongside a result. Return a tuple `(value, log)`, or build the log with a `reduce`.
 - **[Continuations]({{FP}}fp.html#continuation)** let a computation jump out early. Use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early.
 
-[{{T:functors-and-monads}}]({{L:functors-and-monads}}) and [{{T:tagless-final}}]({{L:tagless-final}}) cover the monads that do exist in GC-free moxie.
+[{{T:functors-and-monads}}]({{L:functors-and-monads}}) covers the monads that do exist in GC-free moxie.
 @end
 
 @gc

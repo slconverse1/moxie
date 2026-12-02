@@ -104,11 +104,11 @@ before
 after
 ```
 
-A comment that starts with three slashes, `///`, documents the declaration that follows it, and a later lesson shows how those become documentation.
+A comment that starts with three slashes, `///`, documents the declaration that follows it, and a [later lesson](80-documentation.html) shows how those become documentation.
 
 ## Statements and lines
 
-A moxie statement is one line, and there are no semicolons. A long statement can be split inside parentheses or after an operator; a [later lesson](60-strict-and-free-style.html) shows the rules. Blank lines are free. Indentation, two spaces per level, begins a block, as in `if` and `for`, covered soon.
+A moxie statement is one line, and there are no semicolons. A long statement can be split inside parentheses or after an operator; the [lesson on strict and free style](60-strict-and-free-style.html) shows the rules. Blank lines are free. Indentation, two spaces per level, begins a block, as in `if` and `for`, covered soon.
 
 ## When something is wrong
 

@@ -149,7 +149,7 @@ println("${letters} letters, ${len(read_file("notes.txt")?)} bytes")
 11 letters, 14 bytes
 ```
 
-Writes to a file are buffered until you call `flush` or `close`. A file left open when the program ends is closed by the runtime, but close it yourself: an open file is a *resource* that one fiber owns ([{{T:errors-in-larger-programs}}]({{L:errors-in-larger-programs}}) and the memory lesson come back to this).
+Writes to a file are buffered until you call `flush` or `close`. A file left open when the program ends is closed by the runtime, but close it yourself: an open file is a *resource* that one fiber owns ([{{T:fibers-and-channels}}]({{L:fibers-and-channels}}) explains how ownership passes between fibers).
 
 Paths use `/` on every system.
 
