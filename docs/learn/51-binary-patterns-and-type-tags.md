@@ -1,9 +1,9 @@
 ---
 layout: default
 learn: true
-title: "Binary patterns, and taking a value apart by its type · Moxie Mixer’s Guide"
+title: "Binary patterns and taking a value apart by its type · Moxie Mixer’s Guide"
 ---
-# 24. Binary patterns, and taking a value apart by its type
+# 24. Binary patterns and taking a value apart by its type
 
 In the Spec: [Patterns and `when`](../spec.html#s8)
 {: .specref}

@@ -44,7 +44,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 21. [Dicts and sets](17-dicts-and-sets.html)
 22. [Naming types: aliases, opaque types, and unions](18-types-of-types.html)
 23. [Patterns](19-patterns.html)
-24. [Binary patterns, and taking a value apart by its type](51-binary-patterns-and-type-tags.html)
+24. [Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html)
 25. [Methods and interfaces](20-interfaces.html)
 
 ## Pipelines and streams

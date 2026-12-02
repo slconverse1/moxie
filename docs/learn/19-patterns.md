@@ -294,4 +294,4 @@ A `when` on an enum or union must cover every case, and the compiler checks nest
 
 ---
 
-[← Naming types: aliases, opaque types, and unions](18-types-of-types.html) · [Contents](./) · [Binary patterns, and taking a value apart by its type →](51-binary-patterns-and-type-tags.html)
+[← Naming types: aliases, opaque types, and unions](18-types-of-types.html) · [Contents](./) · [Binary patterns and taking a value apart by its type →](51-binary-patterns-and-type-tags.html)
