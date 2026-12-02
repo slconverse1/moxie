@@ -42,6 +42,7 @@
 # Quality and larger programs
 25-testing
 57-formatting-and-checking
+80-documentation
 26-errors-in-larger-programs
 53-limits-pools-memory
 

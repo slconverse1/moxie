@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Limits, pools, and the memory budget · Moxie/gc Mixer’s Guide"
 ---
-# 37. Limits, pools, and the memory budget
+# 38. Limits, pools, and the memory budget
 
 In the Spec: [The Moxie runtime](../spec.html#s3a), [Resources, pools, packages](../spec.html#s19)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Where to go next · Moxie/gc Mixer’s Guide"
 ---
-# 78. Where to go next
+# 79. Where to go next
 
 In the Spec: [Still open](../spec.html#s25), [Grammar](../spec.html#s26)
 {: .specref}

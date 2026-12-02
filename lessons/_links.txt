@@ -38,6 +38,7 @@ atoms-and-futures: 24-atoms-and-futures.html
 session-types: 52-session-types.html
 testing: 25-testing.html
 formatting-and-checking: 57-formatting-and-checking.html
+documentation: 80-documentation.html
 errors-in-larger-programs: 26-errors-in-larger-programs.html
 limits-pools-memory: 53-limits-pools-memory.html
 packages: 27-packages.html

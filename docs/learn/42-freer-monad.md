@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Programs with effects as data: the freer monad · Moxie Mixer’s Guide"
 ---
-# 53. Programs with effects as data: the freer monad
+# 54. Programs with effects as data: the freer monad
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

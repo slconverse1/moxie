@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Contracts: where and invariant · Moxie/gc Mixer’s Guide"
 ---
-# 62. Contracts: where and invariant
+# 63. Contracts: where and invariant
 
 In the Spec: [Contracts](../spec.html#s9c)
 {: .specref}

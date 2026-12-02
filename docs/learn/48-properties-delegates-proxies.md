@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Properties, field delegates, and proxies · Moxie Mixer’s Guide"
 ---
-# 60. Properties, field delegates, and proxies
+# 61. Properties, field delegates, and proxies
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}

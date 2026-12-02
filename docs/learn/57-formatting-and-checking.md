@@ -90,4 +90,4 @@ Anything that depends on a value at run time (a `Dict` key that is present, an i
 
 ---
 
-[← Testing, assertions, and checking](25-testing.html) · [Contents](./) · [Errors in larger programs →](26-errors-in-larger-programs.html)
+[← Testing, assertions, and checking](25-testing.html) · [Contents](./) · [Documentation and doctests →](80-documentation.html)

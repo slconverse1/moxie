@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Errors in larger programs · Moxie Mixer’s Guide"
 ---
-# 36. Errors in larger programs
+# 37. Errors in larger programs
 
 In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}
@@ -196,4 +196,4 @@ An index out of range, an arithmetic overflow, a division by zero, a failed asse
 
 ---
 
-[← Formatting and checking: `moxie fmt` and `moxie check`](57-formatting-and-checking.html) · [Contents](./) · [Limits, pools, and the memory budget →](53-limits-pools-memory.html)
+[← Documentation and doctests](80-documentation.html) · [Contents](./) · [Limits, pools, and the memory budget →](53-limits-pools-memory.html)

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Unifying tuples and parameter lists · Moxie Mixer’s Guide"
 ---
-# 75. Unifying tuples and parameter lists
+# 76. Unifying tuples and parameter lists
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Functions](../spec.html#s9)
 {: .specref}

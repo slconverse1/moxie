@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Units of measure · Moxie Mixer’s Guide"
 ---
-# 45. Units of measure
+# 46. Units of measure
 
 In the Spec: [Units of measure](../spec.html#s23g)
 {: .specref}

@@ -64,72 +64,73 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 34. [Testing, assertions, and checking](25-testing.html)
 35. [Formatting and checking: `moxie fmt` and `moxie check`](57-formatting-and-checking.html)
-36. [Errors in larger programs](26-errors-in-larger-programs.html)
-37. [Limits, pools, and the memory budget](53-limits-pools-memory.html)
+36. [Documentation and doctests](80-documentation.html)
+37. [Errors in larger programs](26-errors-in-larger-programs.html)
+38. [Limits, pools, and the memory budget](53-limits-pools-memory.html)
 
 ## Packages
 
-38. [Packages and imports](27-packages.html)
-39. [Input, output, and files](28-input-output-files.html)
-40. [Builders: a DSL without macros](29-builders-and-blocks.html)
+39. [Packages and imports](27-packages.html)
+40. [Input, output, and files](28-input-output-files.html)
+41. [Builders: a DSL without macros](29-builders-and-blocks.html)
 
 ## Data from outside
 
-41. [JSON and data from outside](30-json.html)
-42. [Regular expressions](31-regex.html)
-43. [Statistics and prediction](32-statistics.html)
-44. [Networking, deadlines, and parallel work](33-networking.html)
-45. [Units of measure](34-units.html)
-46. [Databases with SQL](35-sql.html)
+42. [JSON and data from outside](30-json.html)
+43. [Regular expressions](31-regex.html)
+44. [Statistics and prediction](32-statistics.html)
+45. [Networking, deadlines, and parallel work](33-networking.html)
+46. [Units of measure](34-units.html)
+47. [Databases with SQL](35-sql.html)
 
 ## Functional programming
 
-47. [Values, purity, and composing functions](36-purity-and-composition.html)
-48. [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)
-49. [`for` comprehensions](38-for-comprehensions.html)
-50. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
-51. [Tagless final: the expression problem](40-tagless-final.html)
-52. [A data type that grows: the expression problem revisited](41-open-data-types.html)
-53. [Programs with effects as data: the freer monad](42-freer-monad.html)
-54. [GADTs and typestate](43-gadts-and-typestate.html)
-55. [Reader, writer, and continuations](62-reader-writer-continuations.html)
-56. [Transformers and the mtl classes](63-transformers.html)
+48. [Values, purity, and composing functions](36-purity-and-composition.html)
+49. [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)
+50. [`for` comprehensions](38-for-comprehensions.html)
+51. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
+52. [Tagless final: the expression problem](40-tagless-final.html)
+53. [A data type that grows: the expression problem revisited](41-open-data-types.html)
+54. [Programs with effects as data: the freer monad](42-freer-monad.html)
+55. [GADTs and typestate](43-gadts-and-typestate.html)
+56. [Reader, writer, and continuations](62-reader-writer-continuations.html)
+57. [Transformers and the mtl classes](63-transformers.html)
 
 ## Designing with interfaces
 
-57. [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)
-58. [Typeclasses](46-typeclasses.html)
-59. [Types that compute](47-types-that-compute.html)
+58. [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)
+59. [Typeclasses](46-typeclasses.html)
+60. [Types that compute](47-types-that-compute.html)
 
 ## Fields and promises
 
-60. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
-61. [Refined parameters: proofs in the signature](49-refined-parameters.html)
-62. [Contracts: where and invariant](55-contracts.html)
+61. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
+62. [Refined parameters: proofs in the signature](49-refined-parameters.html)
+63. [Contracts: where and invariant](55-contracts.html)
 
 ## Your program and its machine
 
-63. [The system around your program](44-the-system-around-your-program.html)
-64. [Calling C](54-calling-c.html)
-65. [Byte streams: Reader and Writer](65-byte-streams.html)
-66. [Moxie and moxie/gc side by side](60-the-two-dialects.html)
-67. […moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html)
+64. [The system around your program](44-the-system-around-your-program.html)
+65. [Calling C](54-calling-c.html)
+66. [Byte streams: Reader and Writer](65-byte-streams.html)
+67. [Moxie and moxie/gc side by side](60-the-two-dialects.html)
+68. […moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html)
 
 ## Ideas and applications
 
-68. [Side effects and referential transparency](68-side-effects-and-referential-transparency.html)
-69. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
-70. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
-71. [The pyramid of doom](71-the-pyramid-of-doom.html)
-72. [Iterators and generators](72-iterators-and-generators.html)
-73. [Existential types](73-existential-types.html)
-74. [Modularity and encapsulation without classes](74-modularity-and-encapsulation.html)
-75. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
-76. [Multiple dispatch](78-multiple-dispatch.html)
-77. [Machine learning, lite](76-machine-learning-lite.html)
-78. [Where to go next](64-where-to-go-next.html)
+69. [Side effects and referential transparency](68-side-effects-and-referential-transparency.html)
+70. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
+71. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
+72. [The pyramid of doom](71-the-pyramid-of-doom.html)
+73. [Iterators and generators](72-iterators-and-generators.html)
+74. [Existential types](73-existential-types.html)
+75. [Modularity and encapsulation without classes](74-modularity-and-encapsulation.html)
+76. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
+77. [Multiple dispatch](78-multiple-dispatch.html)
+78. [Machine learning, lite](76-machine-learning-lite.html)
+79. [Where to go next](64-where-to-go-next.html)
 
 ## Reference
 
-79. [Converting between number types](77-converting-number-types.html)
-80. [Algebraic data types](79-algebraic-data-types.html)
+80. [Converting between number types](77-converting-number-types.html)
+81. [Algebraic data types](79-algebraic-data-types.html)

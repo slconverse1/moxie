@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Converting between number types · Moxie Mixer’s Guide"
 ---
-# 79. Converting between number types
+# 80. Converting between number types
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5)
 {: .specref}

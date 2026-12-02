@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "…moxie: the rest of the moxie toolbox · Moxie Mixer’s Guide"
 ---
-# 67. …moxie: the rest of the moxie toolbox
+# 68. …moxie: the rest of the moxie toolbox
 
 In the Spec: [Prelude reference](../spec.html#s24)
 {: .specref}

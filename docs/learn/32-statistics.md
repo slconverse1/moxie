@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Statistics and prediction · Moxie Mixer’s Guide"
 ---
-# 43. Statistics and prediction
+# 44. Statistics and prediction
 
 In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s23a)
 {: .specref}
