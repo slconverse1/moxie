@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Values and names · Moxie/gc Mixer’s Guide"
 ---
-# 3. Values and names
+# 4. Values and names
 
 In the Spec: [Principles](../spec.html#s0), [Source, blocks, bindings](../spec.html#s1), [Names and keywords](../spec.html#s2), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Algebraic data types · Moxie/gc Mixer’s Guide"
 ---
-# 79. Algebraic data types
+# 81. Algebraic data types
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

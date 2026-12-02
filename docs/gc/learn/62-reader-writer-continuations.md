@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Reader, writer, and continuations · Moxie/gc Mixer’s Guide"
 ---
-# 62. Reader, writer, and continuations
+# 56. Reader, writer, and continuations
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

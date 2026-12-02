@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Text · Moxie Mixer’s Guide"
 ---
-# 5. Text
+# 7. Text
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [Prelude reference](../spec.html#s24)
 {: .specref}

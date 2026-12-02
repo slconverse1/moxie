@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Atoms and futures · Moxie/gc Mixer’s Guide"
 ---
-# 24. Atoms and futures
+# 32. Atoms and futures
 
 In the Spec: [Atoms, futures, channels, timers](../spec.html#s17)
 {: .specref}

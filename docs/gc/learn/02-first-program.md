@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Your first program · Moxie/gc Mixer’s Guide"
 ---
-# 2. Your first program
+# 3. Your first program
 
 In the Spec: [Source, blocks, bindings](../spec.html#s1)
 {: .specref}

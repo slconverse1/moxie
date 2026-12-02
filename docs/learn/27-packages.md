@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Packages and imports · Moxie Mixer’s Guide"
 ---
-# 27. Packages and imports
+# 39. Packages and imports
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s4), [Resources, pools, packages](../spec.html#s19)
 {: .specref}

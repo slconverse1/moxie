@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Templates and locales · Moxie/gc Mixer’s Guide"
 ---
-# 59. Templates and locales
+# 8. Templates and locales
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s19e)
 {: .specref}

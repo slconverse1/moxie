@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Refined parameters: proofs in the signature · Moxie/gc Mixer’s Guide"
 ---
-# 49. Refined parameters: proofs in the signature
+# 62. Refined parameters: proofs in the signature
 
 In the Spec: [Refined parameters](../spec.html#s9d)
 {: .specref}

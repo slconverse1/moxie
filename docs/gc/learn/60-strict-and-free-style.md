@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Strict and free style · Moxie/gc Mixer’s Guide"
 ---
-# 60. Strict and free style
+# 2. Strict and free style
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Input, output, and files · Moxie Mixer’s Guide"
 ---
-# 28. Input, output, and files
+# 40. Input, output, and files
 
 In the Spec: [Standard input and output](../spec.html#s19b), [Files and sockets](../spec.html#s19c), [Resources, pools, packages](../spec.html#s19)
 {: .specref}

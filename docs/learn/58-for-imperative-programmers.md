@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
-# 58. Moxie for imperative programmers
+# 5. Moxie for imperative programmers
 
 In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s18)
 {: .specref}

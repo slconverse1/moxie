@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Pipelines and streams · Moxie/gc Mixer’s Guide"
 ---
-# 21. Pipelines and streams
+# 26. Pipelines and streams
 
 In the Spec: [Pipelines and streams](../spec.html#s13), [Fibers, loops, streams](../spec.html#s18)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Loops · Moxie Mixer’s Guide"
 ---
-# 7. Loops
+# 10. Loops
 
 In the Spec: [Fibers, loops, streams](../spec.html#s18), [Labels and exits](../spec.html#s18a), [Scalars, numbers, text, ranges](../spec.html#s5), [Pipelines and streams](../spec.html#s13)
 {: .specref}

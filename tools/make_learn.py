@@ -76,9 +76,13 @@ def links_table():
     return out
 
 
+_POS = {}
+
+
 def num_of(s):
-    """A lesson's number is the number in its file name (`51-binary-patterns...` is lesson 51), not its place in the guide."""
-    return str(int(s.split("-", 1)[0]))
+    """A lesson's number is its place in the guide's table of contents (1, 2, 3, ...), the same in the nav, the index and the
+    lesson heading. The file-name prefix is only an id and is not shown."""
+    return str(_POS[s])
 
 
 def resolve(text, where, links, nums, titles):
@@ -129,6 +133,8 @@ def build(gc):
     # the sidebar: one list per dialect, in docs/_includes, shared by every lesson page
     nav = ["<ul>"]
     nav.append(f'<li class="back"><a href="index.html">{"MOXIE/GC" if gc else "MOXIE"} MIXER’S GUIDE</a></li>')
+    _POS.clear()
+    _POS.update({s_: i + 1 for i, (p_, s_, t_, txt_) in enumerate(flat)})
     k = 0
     for p, ls in parts:
         nav.append(f'<li class="part">{p}</li>')
