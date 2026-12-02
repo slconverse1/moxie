@@ -582,6 +582,7 @@ How S-space and T-space behave:
   - **Composition** embeds other interfaces by name: `interface Actor` with `Speaker` and `Mover` listed inside. One `impl` of the combined interface supplies every member and counts as implementing each part. Identical signatures from two parts merge; two parts that give one name different signatures are a conflict error.
   - An interface impl supplies exactly the interface's functions. Extras go in an inherent block.
   - **Default bodies.** A member may have a default body, which an `impl` can override. The default is specialized for each implementing type, so it costs nothing. An `impl` supplies every member that has no default.
+  - **Override.** In an `impl`, a member that corresponds to a member of its interface is written `override`, and `override` may name only a member the interface has; an interface itself never writes it, and an `impl` with no interface has no overrides. The modifiers go in this order: visibility, then `override`, then `static`, then `fn`, so `override static fn from(e E) Self` is valid. `static` is kept even with `override`, and it stays required in an inherent block, which has no interface to take it from.
   - Interfaces are compile-time only and specialized per use. An interface value is written `any I` (below).
 - **Prelude interface `From[E]`:** `static fn from(e E) Self`. The `?` operator uses a visible `From` impl to convert an error ([Errors and Results](#s15)).
 - **Calls.** `x.f(args)` resolves in this order: field, then method from any visible block, then extension, then free function (UFCS). A UFCS call passes the receiver as the function's first parameter, so `x.f(a)` is `f(x, a)`; a function that takes the data last is reached with `|>`, which tries the first and last parameters. Two impls that give the same name different bodies are an ambiguity error that asks for `Speaker.speak(x)`; aliases to the same function are not ambiguous. Static calls go through the type: `Box.pure(5)`, `M.pure(x)`, `Planet.values()`.
@@ -1201,7 +1202,7 @@ range : postfix [ ( '..' | '..=' | '..<' ) [ postfix ] [ 'step' unary ] ] ;
 postfix : primary { '(' [ args ] ')' | '(' [ params ] ')' '->' ( expr | block ) | '.' 'do' block | '.' 'update' updblock | '.' ident | '.' INT | '?' | '[' type_args ']' | '@' INT } ;
 args : arg { ',' arg } [ ',' ] ;
 arg : '...' | '..' | '..=' | '$' ident [ '->' expr ] | [ 'ref' | 'using' | 'move' ] [ ident ':' ] [ '...' ] expr [ ':' expr ] [ '->' expr ] [ 'for' pattern 'in' expr [ 'if' expr ] ] | 'using' ;
-primary : '(' 'in' expr ')' | '\\' ident [ '(' [ args ] ')' ] | '/' ident { '/' ident } | '{' expr { ',' expr } '}' | 'try_go' postfix | 'ref' postfix | 'when' expr armsx | 'sql' '(' expr ')' ':' SQL | 'for' NL INDENT { ( pattern 'in' expr | pattern '=' expr | 'if' expr | 'and' pattern 'in' expr | pattern '=' expr 'else' expr ) NL } 'yield' expr NL DEDENT | '(' binop ')' | '(' binop expr ')' | '(' expr binop ')' | 'go' [ 'fn' ] ( expr | lambda ) | '&' | '\\' ident '(' [ args ] ')' | '@' postfix | 'fn' [ tparams ] '(' [ params ] ')' [ type ] ( '=' expr | block ) | 'seq' armsx | 'todo' [ expr ] | HASH | ifexpr | lambda | tuplelit | ( INT | FLOAT ) [ unitexpr ] | STR | CHAR | DEC | DUR | BYTES | 'true' | 'false' | ident | '_' ;
+primary : 'hs' '{' expr '}' | '(' 'in' expr ')' | '\\' ident [ '(' [ args ] ')' ] | '/' ident { '/' ident } | '{' expr { ',' expr } '}' | 'try_go' postfix | 'ref' postfix | 'when' expr armsx | 'sql' '(' expr ')' ':' SQL | 'for' NL INDENT { ( pattern 'in' expr | pattern '=' expr | 'if' expr | 'and' pattern 'in' expr | pattern '=' expr 'else' expr ) NL } 'yield' expr NL DEDENT | '(' binop ')' | '(' binop expr ')' | '(' expr binop ')' | 'go' [ 'fn' ] ( expr | lambda ) | '&' | '\\' ident '(' [ args ] ')' | '@' postfix | 'fn' [ tparams ] '(' [ params ] ')' [ type ] ( '=' expr | block ) | 'seq' armsx | 'todo' [ expr ] | HASH | ifexpr | lambda | tuplelit | ( INT | FLOAT ) [ unitexpr ] | STR | CHAR | DEC | DUR | BYTES | 'true' | 'false' | ident | '_' ;
 tuplelit : '(' [ titem { ( ',' | ';' { ';' } ) titem } [ ',' ] ] ')' ;
 titem : '...' | [ ident ] ':' expr | [ ident ':' ] [ '...' ] expr ;
 
@@ -1245,7 +1246,7 @@ ifacedecl : 'interface' ident [ tparams ] NL INDENT { member { ',' member } [ ',
 member : fnsig | 'type' ident | field | 'property' ident type | { 'static' | 'dynamic' } fnsig ;
 fnsig : 'fn' [ '(' [ 'ref' ] ident ')' ] [ fname ] [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] ;
 fname : ident | '+' | '-' | '*' | '/' | '==' | '<' | '>' | '<=' | '>=' | '%' | '|>>' | '<$>' | '~>' | '++' | '<<' | '>>' | '&' | '|' | '^' | '~=' ;
-impldecl : 'impl' [ tparams ] type [ 'for' type ] [ 'proxy' '(' ident ')' ] NL [ INDENT { fndecl | 'type' ident '=' type NL | 'static' { 'dynamic' } fndecl | 'forward' fndecl } DEDENT ] ;
+impldecl : 'impl' [ tparams ] type [ 'for' type ] [ 'proxy' '(' ident ')' ] NL [ INDENT { [ 'override' ] [ 'static' { 'dynamic' } ] fndecl | 'type' ident '=' type NL | 'forward' fndecl } DEDENT ] ;
 unitdecl : 'unit' ident [ '=' [ INT | FLOAT ] unitexpr ] NL ;
 unitexpr : unitfactor { ( '*' | '/' ) unitfactor } ;
 unitfactor : ident [ '^' INT ] ;
