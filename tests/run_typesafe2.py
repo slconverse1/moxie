@@ -211,6 +211,12 @@ fn len(self) String = "x"
 fn size(s Sized) Int = s.len()
 println(size(Q(v: 1)))
 '''),
+ ("shape-dict-ok", "A", r'''
+shape Sized
+  fn len(self) Int
+fn size(s Sized) Int = s.len()
+println(size(Dict("a" -> 1, "b" -> 2)))
+'''),
  ("shape-impl-redundant", "R", r'''
 shape Sized
   fn len(self) Int

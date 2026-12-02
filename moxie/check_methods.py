@@ -282,7 +282,8 @@ class MethodsMixin:
                 continue
             i = 0 if pos == "first" else len(params) - 1
             recv = params[i]
-            if not (recv == tname or (recv.__class__ is tuple and recv[:2] == ("app", "Seq") and tname in self.SEQ_HEADS)):
+            if not (recv == tname or (recv.__class__ is tuple and recv[:2] == ("app", "Seq") and tname in self.SEQ_HEADS)
+                    or (recv.__class__ is tuple and recv[:2] == ("app", tname))):      # `len(d Dict[K, V])` receives a Dict
                 continue
             rest = params[:i] + params[i + 1:] + [ret]
             if tps and any(_mentions_param(t, tps) for t in rest):
