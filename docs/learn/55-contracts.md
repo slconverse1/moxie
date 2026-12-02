@@ -8,7 +8,7 @@ title: "Contracts: where and invariant · Moxie Mixer’s Guide"
 In the Spec: [Contracts](../spec.html#s9c)
 {: .specref}
 
-A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns a `Result` (see [Missing values and failures: Option and Result](14-missing-and-failed.html)). A contract failure ends the program with a message that says whose fault it was.
+A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns [a `Result`](14-missing-and-failed.html). A contract failure ends the program with a message that says whose fault it was.
 
 - A `where` after a parameter is a **precondition** that the caller must meet.
 - A `where` after the result type is a **postcondition** that the function guarantees.
@@ -141,9 +141,9 @@ The first line prints `tom`; the second `Cat` breaks the interface's promise, an
 
 ## Conditions are pure
 
-A condition may call only [pure functions](../fp.html#purity) (see [Values, purity, and composing functions](36-purity-and-composition.html)), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
+A condition may call only [pure functions](../fp.html#purity), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
 
-Because `moxie test` checks contracts, a property test (see [Testing, assertions, and checking](25-testing.html)) exercises them: the postconditions are the properties that its generated inputs try to break.
+Because `moxie test` checks contracts, [a property test](25-testing.html) exercises them: the postconditions are the properties that its generated inputs try to break.
 
 ## Conditions on fields, and between fields
 

@@ -14,7 +14,7 @@ The reference page for this library, with every function and its description, is
 
 ## Writing to anything
 
-`io.say` writes text to any `Writer`. The `ref` at the call is there because writing changes the stream, in the same way that `ref` marks any call that rebinds a variable (see [Functions](08-functions.html)):
+`io.say` writes text to any `Writer`. The `ref` at the call is there because writing changes the stream, in the same way that [`ref`](08-functions.html) marks any call that rebinds a variable:
 
 ```moxie
 import io

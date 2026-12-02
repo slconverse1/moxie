@@ -12,7 +12,7 @@ The [monads](../fp.html#monad) in this lesson and the next are packages that nee
 
 The reference page for this library, with every function and its description, is [fp.reader](../libraries/fp-reader.html).
 
-- **Reader** passes a read-only setting to every step. In GC-free moxie, pass the setting as a parameter, or use a receiver block (see [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)).
+- **Reader** passes a read-only setting to every step. In GC-free moxie, pass the setting as a parameter, or use a [receiver block](45-receiver-blocks-and-mocks.html).
 - **Writer** collects a log alongside a result. Return a tuple `(value, log)`, or build the log with a `reduce`.
 - **[Continuations](../fp.html#continuation)** let a computation jump out early. Use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early.
 

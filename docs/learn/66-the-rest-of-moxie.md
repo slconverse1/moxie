@@ -277,7 +277,7 @@ true
 4
 ```
 
-A property test (see [Testing, assertions, and checking](25-testing.html)) uses the same idea to make its inputs.
+[A property test](25-testing.html) uses the same idea to make its inputs.
 
 ## Dates
 
@@ -302,9 +302,9 @@ A few more things exist that need a network, a file system, or a permission, so 
 
 - Files and sockets ([Input, output, and files](28-input-output-files.html) and [Networking, deadlines, and parallel work](33-networking.html)): `read_bytes(io, n)` reads a number of bytes, `open_file` takes a `FileMode`, `connect_tls` is `connect` over TLS with no way to turn the check off, `bind_udp` with `send_to` and `receive` handles datagrams, and `listen_unix` and `connect_unix` talk to another program on the same machine through a file path.
 - Directories: `list_dir`, `file_info`, and `path_exists`, and `watch(path)`, which gives a channel of file changes.
-- Databases (see [Databases with SQL](35-sql.html)): `transaction(conn, f)` commits when `f` returns `Ok` and rolls back on `Err`, `?` included.
-- Permissions (see [The system around your program](44-the-system-around-your-program.html)): a program says what it may touch with flags such as `--allow-read` and `--allow-connect`, and a manifest can fix them.
-- Calling C (see [Calling C](54-calling-c.html)): `moxie bindgen` writes foreign declarations from a C header.
+- [Databases](35-sql.html): `transaction(conn, f)` commits when `f` returns `Ok` and rolls back on `Err`, `?` included.
+- [Permissions](44-the-system-around-your-program.html): a program says what it may touch with flags such as `--allow-read` and `--allow-connect`, and a manifest can fix them.
+- [Calling C](54-calling-c.html): `moxie bindgen` writes foreign declarations from a C header.
 
 The Spec has the rest, section by section.
 

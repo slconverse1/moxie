@@ -12,7 +12,7 @@ If you come from C, Java, Python, or JavaScript, most habits carry over, and a f
 
 ## Accumulate in a loop
 
-A loop's rebindings don't leave it (see [Loops](07-loops.html)), so fold with a stream:
+A loop's [rebindings](07-loops.html) don't leave it, so fold with a stream:
 
 ```moxie
 xs = List
@@ -123,7 +123,7 @@ Err(Error(code: 4, message: "no such element"))
 
 ## An outer variable from a nested block
 
-`x@1 += 1` reaches the name one block out (see [Loops](07-loops.html)):
+`x@1 += 1` reaches the name [one block out](07-loops.html):
 
 ```moxie
 count = 0
@@ -162,7 +162,7 @@ println(total(c))
 
 ## Exceptions
 
-Return a `Result` and use `?` (see [Missing values and failures: Option and Result](14-missing-and-failed.html)). There is no `try`.
+Return a `Result` and use [`?`](14-missing-and-failed.html). There is no `try`.
 
 ## The compiler teaches as it goes
 
@@ -203,7 +203,7 @@ error: undefined name `null`
 
 ## What to remember
 
-- Accumulate with `reduce`, or use `name@1` / `mutable` (see [In-place algorithms: `mutable` blocks](56-mutable-blocks.html)) when a loop must write outward.
+- Accumulate with `reduce`, or use `name@1` / [`mutable`](56-mutable-blocks.html) when a loop must write outward.
 - `p.field += 1` and `p.update` rebuild a tuple; `ref` lets a function change its caller's variable.
 - `a, b = b, a` swaps; `list += x` pushes; there is no `null`.
 - Recursive enums, `Dict`s of ids, and owning fibers replace pointers; `Result` and `?` replace exceptions.

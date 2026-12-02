@@ -12,7 +12,7 @@ Suppose you are writing a tiny language of sums (numbers, `+`, negation) and wan
 
 Tagless final is the answer to the **[expression problem](../fp.html#expression-problem)**. With an `enum`, a new operation is easy but a new variant means editing the type and every `when` over it; here the variants are methods of an interface, so a new operation is a new interpreter and no existing code changes. The price is that the program is a function, so you cannot look inside it. [A data type that grows: the expression problem revisited](41-open-data-types.html) keeps the data and pays a different price.
 
-This is an advanced lesson. It uses interfaces (see [Methods and interfaces](20-interfaces.html)) and generics (see [Generic functions](11-generics.html)) together, and it shows that a language with no macros can still describe a program once and run it in many ways.
+This is an advanced lesson. It uses [interfaces](20-interfaces.html) and [generics](11-generics.html) together, and it shows that a language with no macros can still describe a program once and run it in many ways.
 
 ## One program, two interpreters
 

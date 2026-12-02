@@ -108,7 +108,7 @@ A stream works in place over what it reads from, so it can be passed down but no
 ## Resources and fibers
 
 
-Atoms, channels, timers, and futures are counted resources: the compiler adds them up before the program starts (see [Limits, pools, and the memory budget](53-limits-pools-memory.html)), so they can't be created in a loop whose count it can't bound. Fibers have slots, one pool per fiber function.
+Atoms, channels, timers, and futures are [counted resources](53-limits-pools-memory.html): the compiler adds them up before the program starts, so they can't be created in a loop whose count it can't bound. Fibers have slots, one pool per fiber function.
 
 ## Pauses and failure
 

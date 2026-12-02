@@ -22,7 +22,7 @@ The examples in this lesson use a throwaway in-memory database, `Connection.memo
 
 ## Writing and reading
 
-A statement that changes data returns a `Result` with the number of rows affected. A `SELECT` returns a `Result` holding a *stream* of rows (see [Pipelines and streams](21-streams-and-pipelines.html)), and each row is a named tuple of the selected columns:
+A statement that changes data returns a `Result` with the number of rows affected. A `SELECT` returns a `Result` holding a [*stream*](21-streams-and-pipelines.html) of rows, and each row is a named tuple of the selected columns:
 
 ```moxie
 conn = Connection.memory()?
@@ -131,7 +131,7 @@ level = 3
 
 ## Rows and open types
 
-The rows of a query are labeled tuples, so a function written for an open type (see [Tuples](12-tuples.html)) takes them directly, whatever else the query selected:
+The rows of a query are labeled tuples, so a function written for an [open type](12-tuples.html) takes them directly, whatever else the query selected:
 
 ```moxie
 fn adult(r (age Int, ...)) Bool = r.age >= 18

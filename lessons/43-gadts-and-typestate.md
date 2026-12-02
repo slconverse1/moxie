@@ -91,7 +91,7 @@ A GADT and a header enum ([{{T:enums}}]({{L:enums}})'s shared fields) don't mix:
 
 ## Which of the three?
 
-Use **[tagless final]({{FP}}fp.html#tagless-final)** (see [{{T:tagless-final}}]({{L:tagless-final}})) when you only run the program and never look inside it. Use **open data types** (see [{{T:open-data-types}}]({{L:open-data-types}})) when you need to inspect and rewrite the data and also add cases without editing existing code. Use a **GADT** when the set of cases is fixed, you want one closed `when`, and you want the type to rule out ill-typed combinations. A GADT is closed like any enum: a new case means editing the enum.
+Use **[tagless final]({{FP}}fp.html#tagless-final)** when you only run the program and never look inside it. Use **[open data types]({{L:open-data-types}})** when you need to inspect and rewrite the data and also add cases without editing existing code. Use a **GADT** when the set of cases is fixed, you want one closed `when`, and you want the type to rule out ill-typed combinations. A GADT is closed like any enum: a new case means editing the enum.
 
 Haskell and Scala 3 have GADTs with a general type-equality solver, so a case may refine several parameters at once and a pattern match can introduce new type variables. Kotlin and Rust have no GADTs; the usual workaround is a sealed class or enum with an unchecked cast in each arm, which the compiler can't verify. Moxie's version is smaller: a case's result type names each parameter either as a plain type or as the enum's own parameter, and a `when` arm records one equation per parameter.
 

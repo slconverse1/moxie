@@ -141,7 +141,7 @@ The first is 9 + 36 + 81 + 144; the second counts the squares 1, 4, 9, 16, 25, 3
 
 ## Lenses: data paths
 
-A data path (see [Naming types: aliases, opaque types, and unions](18-types-of-types.html)) is an ordinary function, so paths compose, pass, and combine with `modify`:
+[A data path](39-state-lenses-monoids.html) is an ordinary function, so paths compose, pass, and combine with `modify`:
 
 ```moxie
 tuple Firm deriving show

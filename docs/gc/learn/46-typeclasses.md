@@ -85,7 +85,7 @@ A type has exactly one impl of each interface, so `C.Item` is never ambiguous. O
 
 A class over a type constructor takes `F[_]`, and an instance names the constructor itself. (`List` by itself is a type constructor, and a parameter that stands for one is what Haskell and Scala call a [higher-kinded type](../../fp.html#higher-kinded-types). Without it, `double_in` below would have to be written again for every container.)
 
-With the prelude's `Functor`, `Applicative`, and `Monad` interfaces and an `impl Monad[Box]` (see [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)), you can write code that works for *any* [monad](../../fp.html#monad):
+With the prelude's `Functor`, `Applicative`, and `Monad` interfaces and an [`impl Monad[Box]`](37-functors-and-monads.html), you can write code that works for *any* [monad](../../fp.html#monad):
 
 ```moxie
 enum Box[T] deriving show

@@ -30,7 +30,7 @@ close(c)
 hello from server
 ```
 
-The server reports its port through a channel (see [{{T:fibers-and-channels}}]({{L:fibers-and-channels}})), the client connects to it, and the line the server wrote comes out of `read_line`. `connect` returns a `Result`, since a connection can fail.
+The server reports its port through [a channel]({{L:fibers-and-channels}}), the client connects to it, and the line the server wrote comes out of `read_line`. `connect` returns a `Result`, since a connection can fail.
 
 Other kinds of connection exist, and they use the same `Io` functions:
 

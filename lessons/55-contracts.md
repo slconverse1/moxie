@@ -1,6 +1,6 @@
 # Contracts: where and invariant
 
-A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns a `Result` (see [{{T:missing-and-failed}}]({{L:missing-and-failed}})). A contract failure ends the program with a message that says whose fault it was.
+A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns [a `Result`]({{L:missing-and-failed}}). A contract failure ends the program with a message that says whose fault it was.
 
 - A `where` after a parameter is a **precondition** that the caller must meet.
 - A `where` after the result type is a **postcondition** that the function guarantees.
@@ -119,9 +119,9 @@ The first line prints `tom`; the second `Cat` breaks the interface's promise, an
 
 ## Conditions are pure
 
-A condition may call only [pure functions]({{FP}}fp.html#purity) (see [{{T:purity-and-composition}}]({{L:purity-and-composition}})), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
+A condition may call only [pure functions]({{FP}}fp.html#purity), as `debug_assert` may. Contracts are checked in debug builds and in `moxie test`. `moxie build --release` removes them, as it removes `debug_assert`, unless the manifest sets `[contracts]` `keep_in_release = true`.
 
-Because `moxie test` checks contracts, a property test (see [{{T:testing}}]({{L:testing}})) exercises them: the postconditions are the properties that its generated inputs try to break.
+Because `moxie test` checks contracts, [a property test]({{L:testing}}) exercises them: the postconditions are the properties that its generated inputs try to break.
 
 ## Conditions on fields, and between fields
 
