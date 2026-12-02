@@ -1999,7 +1999,7 @@ That works for `Box.Full(21)` and `Ok(21)` alike.
 
 - There's no IO monad. Effects are inferred, and `pure fn` lets you ask the compiler to enforce purity.
 - A [State monad](../fp.html#state-monad) can be defined, and **[gc]** it has none of GC-free moxie's limits. `ref` threading is still the simple way to carry state.
-- Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in superpower 28.
+- Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in [type-level programming](#28-type-level-programming).
 - Evaluation is eager, apart from `lazy` parameters and streams, and nothing is memoized for you.
 - The compiler doesn't check the monad laws.
 
