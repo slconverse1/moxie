@@ -136,11 +136,11 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 
 **Decided (2026-12-01, item 5): a shape type parameter can bind to a generic instance.** `shape Getter[T]` with `fn get(self) List[Int]` on a user type satisfies `Getter[List[Int]]`, and a bound `G Getter[T]` infers `T = List[Int]` (`tests/run_shapes.py`). For built-in types this has no effect yet: the built-in matcher still rejects shapes with type parameters, because no built-in method binds one.
 
-**Open for tests first (item 8): anonymous tuples in union arms.** `tests/run_anonymous.py` records the cases. Three fail today: an anonymous tuple passed to a union parameter (`who((name: "Rex"))` for `Pet = Dog | Cat`) compiles and aborts at run time, an anonymous union member with a missing field does the same, and a declared tuple accepts an extra field (`dog((name: "Rex", age: 3))`). The note's rules say each of these is a compile error. The decision is what to allow; the fix follows.
+**Decided and implemented (2026-12-01, item 8): anonymous tuples in union arms.** `tests/run_anonymous.py` records the cases. A union is judged one member at a time: an anonymous tuple converts to the one member it fits, is ambiguous (a compile error naming the members) when it fits several, and is an error when it fits none. A declared tuple accepts no extra fields. An untyped lambda field blocks conversion; typed lambdas and named functions convert. Compile-time checks decide all of this, so the run-time `type error in call` abort stays only as a backstop.
 
 **Open decisions** (not decided; the note records them so the next session doesn't guess):
 
 1. Should a shape match a built-in interface that the checker already knows, such as `Show` (its `show` for `String` and `Int`), or only the methods the prelude declares? The first is more useful; the second is simpler to explain.
 2. Should a built-in type with a method of the right name but a different result type be reported as "doesn't implement" (the user-type message), or with a note that the prelude method differs?
 3. Should `shape Firsty[T]` be allowed to bind `T` to a type that is itself a generic instance, such as `List[Int]`, or should that be an error until the feature has a use case?
-4. Where should the built-in table live? The prelude method names already come from `sigs.py`. Using them means a new built-in method is a shape match for free; it also means a change to the prelude can change which programs satisfy a shape.
+4. Decided with item 6: the built-in table is the prelude, read from `sigs.py`. A change to the prelude can change which programs satisfy a shape, and that is accepted.
