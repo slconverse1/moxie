@@ -155,11 +155,19 @@ def build(gc):
     idx = [f"---\nlayout: default\n{dia}title: \"{name.capitalize()} Mixer’s Guide\"\n---\n# {name.upper()} MIXER’S GUIDE\n"]
     idx.append(open(os.path.join(SRC, "_intro.md"), encoding="utf-8").read().strip().replace("{{name}}", name) + "\n")
     n = 0
+    import html as _html, re as _re
+    def _code(text):
+        # escape, then turn `code` spans into <code> so the HTML list reads the same as before
+        return _re.sub(r"`([^`]+)`", lambda m: "<code>" + _html.escape(m.group(1)) + "</code>", text) if "`" in text else _html.escape(text)
     for p, ls in parts:
         idx.append(f"\n## {p}\n")
+        # HTML list with an explicit start number, so numbering continues across sections
+        # and does not restart at 1 on small screens
+        idx.append(f'<ol class="lessons" start="{num_of(ls[0][0])}">')
         for s, t, _ in ls:
             n += 1
-            idx.append(f"{num_of(s)}. [{SHORT.get(s, t)}]({s}.html)")
+            idx.append(f'<li><a href="{s}.html">{_code(SHORT.get(s, t))}</a></li>')
+        idx.append("</ol>")
     open(os.path.join(base, "index.md"), "w", encoding="utf-8").write("\n".join(idx) + "\n")
     sl = spec_lines()
     links = links_table()

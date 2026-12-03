@@ -14,130 +14,160 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Getting started
 
-1. [Running moxie](01-run.html)
-2. [Your first program](02-first-program.html)
-3. [Indentation](81-indentation.html)
-4. [Strict and free style](60-strict-and-free-style.html)
-5. [Values and names](03-values-and-names.html)
-6. [Moxie for imperative programmers](58-for-imperative-programmers.html)
-7. [Numbers](04-numbers.html)
-8. [Units of measure](34-units.html)
-9. [Text](05-text.html)
-10. [Templates and locales](59-fmt-and-locales.html)
-11. [Truth and choices](06-truth-and-choices.html)
-12. [Loops](07-loops.html)
+<ol class="lessons" start="1">
+<li><a href="01-run.html">Running moxie</a></li>
+<li><a href="02-first-program.html">Your first program</a></li>
+<li><a href="81-indentation.html">Indentation</a></li>
+<li><a href="60-strict-and-free-style.html">Strict and free style</a></li>
+<li><a href="03-values-and-names.html">Values and names</a></li>
+<li><a href="58-for-imperative-programmers.html">Moxie for imperative programmers</a></li>
+<li><a href="04-numbers.html">Numbers</a></li>
+<li><a href="34-units.html">Units of measure</a></li>
+<li><a href="05-text.html">Text</a></li>
+<li><a href="59-fmt-and-locales.html">Templates and locales</a></li>
+<li><a href="06-truth-and-choices.html">Truth and choices</a></li>
+<li><a href="07-loops.html">Loops</a></li>
+</ol>
 
 ## Functions
 
-13. [Functions](08-functions.html)
-14. [Modifiers and their order](83-modifiers-and-their-order.html)
-15. [Anonymous functions and closures](09-lambdas-and-closures.html)
-16. [Recursion and function clauses](10-recursion-and-clauses.html)
-17. [Generic functions](11-generics.html)
-18. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
+<ol class="lessons" start="13">
+<li><a href="08-functions.html">Functions</a></li>
+<li><a href="83-modifiers-and-their-order.html">Modifiers and their order</a></li>
+<li><a href="09-lambdas-and-closures.html">Anonymous functions and closures</a></li>
+<li><a href="10-recursion-and-clauses.html">Recursion and function clauses</a></li>
+<li><a href="11-generics.html">Generic functions</a></li>
+<li><a href="70-call-by-value-reference-name-and-need.html">Call by value, reference, name, and need</a></li>
+</ol>
 
 ## Data
 
-19. [Tuples](12-tuples.html)
-20. [Enums](13-enums.html)
-21. [Missing values and failures: Option and Result](14-missing-and-failed.html)
-22. [Lists](15-lists.html)
-23. [Arrays and grids](16-arrays.html)
-24. [In-place algorithms: `mutable` blocks](56-mutable-blocks.html)
-25. [Dicts and sets](17-dicts-and-sets.html)
-26. [Naming types: aliases, opaque types, and unions](18-types-of-types.html)
-27. [Patterns](19-patterns.html)
-28. [Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html)
-29. [Methods and interfaces](20-interfaces.html)
-30. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
+<ol class="lessons" start="19">
+<li><a href="12-tuples.html">Tuples</a></li>
+<li><a href="13-enums.html">Enums</a></li>
+<li><a href="14-missing-and-failed.html">Missing values and failures: Option and Result</a></li>
+<li><a href="15-lists.html">Lists</a></li>
+<li><a href="16-arrays.html">Arrays and grids</a></li>
+<li><a href="56-mutable-blocks.html">In-place algorithms: <code>mutable</code> blocks</a></li>
+<li><a href="17-dicts-and-sets.html">Dicts and sets</a></li>
+<li><a href="18-types-of-types.html">Naming types: aliases, opaque types, and unions</a></li>
+<li><a href="19-patterns.html">Patterns</a></li>
+<li><a href="51-binary-patterns-and-type-tags.html">Binary patterns and taking a value apart by its type</a></li>
+<li><a href="20-interfaces.html">Methods and interfaces</a></li>
+<li><a href="69-eager-and-lazy-evaluation.html">Eager and lazy evaluation</a></li>
+</ol>
 
 ## Pipelines and streams
 
-31. [Pipelines and streams](21-streams-and-pipelines.html)
-32. [One pipeline, one collect](67-one-pipeline-one-collect.html)
-33. [More stream tools: sources you build](61-more-stream-tools.html)
-34. [Pipe slots, `seq`, and doing work once](50-pipe-slots-and-caching.html)
+<ol class="lessons" start="31">
+<li><a href="21-streams-and-pipelines.html">Pipelines and streams</a></li>
+<li><a href="67-one-pipeline-one-collect.html">One pipeline, one collect</a></li>
+<li><a href="61-more-stream-tools.html">More stream tools: sources you build</a></li>
+<li><a href="50-pipe-slots-and-caching.html">Pipe slots, <code>seq</code>, and doing work once</a></li>
+</ol>
 
 ## Concurrency
 
-35. [Fibers and channels](22-fibers-and-channels.html)
-36. [Waiting on several things: select, timers, and cancelling](23-select-timers-cancel.html)
-37. [Atoms and futures](24-atoms-and-futures.html)
-38. [Session types: a channel that remembers the conversation](52-session-types.html)
+<ol class="lessons" start="35">
+<li><a href="22-fibers-and-channels.html">Fibers and channels</a></li>
+<li><a href="23-select-timers-cancel.html">Waiting on several things: select, timers, and cancelling</a></li>
+<li><a href="24-atoms-and-futures.html">Atoms and futures</a></li>
+<li><a href="52-session-types.html">Session types: a channel that remembers the conversation</a></li>
+</ol>
 
 ## Quality and larger programs
 
-39. [Testing, assertions, and checking](25-testing.html)
-40. [Formatting and checking: `moxie fmt` and `moxie check`](57-formatting-and-checking.html)
-41. [Documentation and doctests](80-documentation.html)
-42. [Errors in larger programs](26-errors-in-larger-programs.html)
-43. [Limits, pools, and the memory budget](53-limits-pools-memory.html)
+<ol class="lessons" start="39">
+<li><a href="25-testing.html">Testing, assertions, and checking</a></li>
+<li><a href="57-formatting-and-checking.html">Formatting and checking: <code>moxie fmt</code> and <code>moxie check</code></a></li>
+<li><a href="80-documentation.html">Documentation and doctests</a></li>
+<li><a href="26-errors-in-larger-programs.html">Errors in larger programs</a></li>
+<li><a href="53-limits-pools-memory.html">Limits, pools, and the memory budget</a></li>
+</ol>
 
 ## Packages
 
-44. [Packages and imports](27-packages.html)
-45. [Input, output, and files](28-input-output-files.html)
-46. [Builders: a DSL without macros](29-builders-and-blocks.html)
+<ol class="lessons" start="44">
+<li><a href="27-packages.html">Packages and imports</a></li>
+<li><a href="28-input-output-files.html">Input, output, and files</a></li>
+<li><a href="29-builders-and-blocks.html">Builders: a DSL without macros</a></li>
+</ol>
 
 ## Data from outside
 
-47. [JSON](30-json.html)
-48. [Networking, deadlines, and parallel work](33-networking.html)
-49. [Databases with SQL](35-sql.html)
+<ol class="lessons" start="47">
+<li><a href="30-json.html">JSON</a></li>
+<li><a href="33-networking.html">Networking, deadlines, and parallel work</a></li>
+<li><a href="35-sql.html">Databases with SQL</a></li>
+</ol>
 
 ## Libraries
 
-50. [Overview](82-libraries-overview.html)
-51. [Regular expressions](31-regex.html)
-52. [Data science](32-statistics.html)
-53. [Machine learning, lite](76-machine-learning-lite.html)
+<ol class="lessons" start="50">
+<li><a href="82-libraries-overview.html">Overview</a></li>
+<li><a href="31-regex.html">Regular expressions</a></li>
+<li><a href="32-statistics.html">Data science</a></li>
+<li><a href="76-machine-learning-lite.html">Machine learning, lite</a></li>
+</ol>
 
 ## Functional programming
 
-54. [Values, purity, and composing functions](36-purity-and-composition.html)
-55. [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)
-56. [Comprehensions](84-comprehensions.html)
-57. [`for` blocks: chaining `Result` and `Option`](38-for-comprehensions.html)
-58. [Iterators and generators](72-iterators-and-generators.html)
-59. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
-60. [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html)
-61. [A data type that grows in 2D: the expression problem revisited](41-open-data-types.html)
-62. [Programs with effects as data: the freer monad](42-freer-monad.html)
-63. [GADTs and typestate](43-gadts-and-typestate.html)
-64. [Reader, writer, and continuations](62-reader-writer-continuations.html)
-65. [Transformers and the mtl classes](63-transformers.html)
+<ol class="lessons" start="54">
+<li><a href="36-purity-and-composition.html">Values, purity, and composing functions</a></li>
+<li><a href="37-functors-and-monads.html">Mapping, sequencing, and combining: functors, applicatives, and monads</a></li>
+<li><a href="84-comprehensions.html">Comprehensions</a></li>
+<li><a href="38-for-comprehensions.html"><code>for</code> blocks: chaining <code>Result</code> and <code>Option</code></a></li>
+<li><a href="72-iterators-and-generators.html">Iterators and generators</a></li>
+<li><a href="39-state-lenses-monoids.html">State, lenses, lazy sequences, and monoids</a></li>
+<li><a href="40-tagless-final.html">Tagless final: the expression problem, or one program, many interpreters</a></li>
+<li><a href="41-open-data-types.html">A data type that grows in 2D: the expression problem revisited</a></li>
+<li><a href="42-freer-monad.html">Programs with effects as data: the freer monad</a></li>
+<li><a href="43-gadts-and-typestate.html">GADTs and typestate</a></li>
+<li><a href="62-reader-writer-continuations.html">Reader, writer, and continuations</a></li>
+<li><a href="63-transformers.html">Transformers and the mtl classes</a></li>
+</ol>
 
 ## Designing with interfaces
 
-66. [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)
-67. [Typeclasses](46-typeclasses.html)
-68. [Existential types](73-existential-types.html)
-69. [Types that compute](47-types-that-compute.html)
+<ol class="lessons" start="66">
+<li><a href="45-receiver-blocks-and-mocks.html">Receiver blocks, interface composition, and mocks</a></li>
+<li><a href="46-typeclasses.html">Typeclasses</a></li>
+<li><a href="73-existential-types.html">Existential types</a></li>
+<li><a href="47-types-that-compute.html">Types that compute</a></li>
+</ol>
 
 ## Fields, functions, and promises
 
-70. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
-71. [Refined parameters: proofs in the signature](49-refined-parameters.html)
-72. [Contracts: where and invariant](55-contracts.html)
+<ol class="lessons" start="70">
+<li><a href="48-properties-delegates-proxies.html">Properties, field delegates, and proxies</a></li>
+<li><a href="49-refined-parameters.html">Refined parameters: proofs in the signature</a></li>
+<li><a href="55-contracts.html">Contracts: where and invariant</a></li>
+</ol>
 
 ## Your program and its machine
 
-73. [The system around your program](44-the-system-around-your-program.html)
-74. [Calling C](54-calling-c.html)
-75. [Byte streams: Reader and Writer](65-byte-streams.html)
-76. [Moxie and moxie/gc side by side](60-the-two-dialects.html)
-77. […moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html)
+<ol class="lessons" start="73">
+<li><a href="44-the-system-around-your-program.html">The system around your program</a></li>
+<li><a href="54-calling-c.html">Calling C</a></li>
+<li><a href="65-byte-streams.html">Byte streams: Reader and Writer</a></li>
+<li><a href="60-the-two-dialects.html">Moxie and moxie/gc side by side</a></li>
+<li><a href="66-the-rest-of-moxie.html">…moxie: the rest of the moxie toolbox</a></li>
+</ol>
 
 ## Bringing it home
 
-78. [Side effects and referential transparency](68-side-effects-and-referential-transparency.html)
-79. [The pyramid of doom](71-the-pyramid-of-doom.html)
-80. [Modularity and encapsulation without classes](74-modularity-and-encapsulation.html)
-81. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
-82. [Multiple dispatch](78-multiple-dispatch.html)
-83. [Where to go next](64-where-to-go-next.html)
+<ol class="lessons" start="78">
+<li><a href="68-side-effects-and-referential-transparency.html">Side effects and referential transparency</a></li>
+<li><a href="71-the-pyramid-of-doom.html">The pyramid of doom</a></li>
+<li><a href="74-modularity-and-encapsulation.html">Modularity and encapsulation without classes</a></li>
+<li><a href="75-unifying-tuples-and-parameters.html">Unifying tuples and parameter lists</a></li>
+<li><a href="78-multiple-dispatch.html">Multiple dispatch</a></li>
+<li><a href="64-where-to-go-next.html">Where to go next</a></li>
+</ol>
 
 ## Reference
 
-84. [Converting between number types](77-converting-number-types.html)
-85. [Algebraic data types](79-algebraic-data-types.html)
+<ol class="lessons" start="84">
+<li><a href="77-converting-number-types.html">Converting between number types</a></li>
+<li><a href="79-algebraic-data-types.html">Algebraic data types</a></li>
+</ol>
