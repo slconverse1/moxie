@@ -1,9 +1,9 @@
 ---
 layout: default
 learn: true
-title: "A data type that grows: the expression problem revisited · Moxie Mixer’s Guide"
+title: "A data type that grows in 2D: the expression problem revisited · Moxie Mixer’s Guide"
 ---
-# 61. A data type that grows: the expression problem revisited
+# 61. A data type that grows in 2D: the expression problem revisited
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

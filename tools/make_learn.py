@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "lessons")
 
 
+SHORT = {}   # lesson slug -> the shorter label the TOC, sidebar and index show ("file | Label" in _toc.txt)
+
+
 def toc():
     parts, cur = [], None
     for line in open(os.path.join(SRC, "_toc.txt"), encoding="utf-8").read().split("\n"):
@@ -26,7 +29,11 @@ def toc():
             cur = (line[2:].strip(), [])
             parts.append(cur)
         else:
-            cur[1].append(line)
+            name, _, short = line.partition("|")
+            name, short = name.strip(), short.strip()
+            if short:
+                SHORT[name] = short
+            cur[1].append(name)
     return parts
 
 
@@ -140,7 +147,7 @@ def build(gc):
         nav.append(f'<li class="part">{p}</li>')
         for s, t, _ in ls:
             k += 1
-            nav.append(f'<li><a href="{s}.html">{num_of(s)}. {t}</a></li>')
+            nav.append(f'<li><a href="{s}.html">{num_of(s)}. {SHORT.get(s, t)}</a></li>')
     nav.append("</ul>")
     inc = os.path.join(ROOT, "docs", "_includes")
     os.makedirs(inc, exist_ok=True)
@@ -152,7 +159,7 @@ def build(gc):
         idx.append(f"\n## {p}\n")
         for s, t, _ in ls:
             n += 1
-            idx.append(f"{num_of(s)}. [{t}]({s}.html)")
+            idx.append(f"{num_of(s)}. [{SHORT.get(s, t)}]({s}.html)")
     open(os.path.join(base, "index.md"), "w", encoding="utf-8").write("\n".join(idx) + "\n")
     sl = spec_lines()
     links = links_table()

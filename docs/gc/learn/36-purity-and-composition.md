@@ -37,7 +37,7 @@ When the old value is dead afterwards, the compiler updates in place, so [immuta
 
 ## Why a mutable block doesn't break this
 
-A [`mutable` block](56-mutable-blocks.html) lets a loop write into an array, which looks like mutation. It is not, for three reasons:
+A [`mutable` block](56-mutable-blocks.html) lets a loop update variables in place, which looks like mutation. It is not, for three reasons:
 
 - **The writes stay inside the block.** Names declared inside the block are dead when it ends, and nothing outside can reach them.
 - **Values enter and leave by copy or move.** An outer value is copied in, or moved in when the old one is dead, and the block hands back an ordinary immutable value.

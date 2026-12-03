@@ -9,7 +9,7 @@ title: "In-place algorithms: `mutable` blocks · Moxie/gc Mixer’s Guide"
 In the Spec: [Collections](../spec.html#s7)
 {: .specref}
 
-Moxie values never change, and a loop's rebindings don't leave the loop. For most code that is a gain. A few algorithms, though, are most naturally written as *loops that write into an array*: sorting, prefix sums, a sieve, union-find. A `mutable` block gives those algorithms the shape they want without giving up what moxie promises from outside.
+Moxie values never change, and a loop's rebindings don't leave the loop. For most code that is a gain. A few algorithms, though, are most naturally written as *loops that update variables in place*: sorting, prefix sums, a sieve, union-find. A `mutable` block gives those algorithms the shape they want without giving up what moxie promises from outside.
 
 The reference page for this library, with every function and its description, is [Algorithms](../../libraries/algo.html).
 
@@ -156,7 +156,7 @@ The call must say `ref`, and `ref` on a method that does not take `ref self` is 
 
 - `mutable` makes `x = e` declare or assign, and `x(i) = e` write in place, from any depth of loops and branches.
 - Values enter by copy and leave as plain immutable values, so the block is pure from outside.
-- Use it for sorting, sieves, and other loops that write arrays; use streams and `reduce` for everything else.
+- Use it for sorting, sieves, and other loops that update variables in place; use streams and `reduce` for everything else.
 - `import algo` has ready-made in-place algorithms behind pure signatures.
 - A method that takes `ref self` rebinds its receiver, and the call is written `ref c.hit(2)`.
 

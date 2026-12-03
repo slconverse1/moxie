@@ -147,7 +147,7 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 
 **`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. Since each fiber function has a fixed number of slots, `go` waits for a free slot if all of that function's slots are in use. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
 
-**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
+**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. (Multi-core scheduling is an open question.) [One thread](learn/22-fibers-and-channels.html#one-thread) in the guide explains what that means for shared state and for long computations.
 
 **What other languages call them.** If you know one of these, you already know the idea:
 - **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, which moxie fibers don't need.
@@ -2094,7 +2094,7 @@ worker: done
 
 The worker doesn't start until the main fiber reaches `read` and parks. Fibers interleave at park points like goroutines do, but only one runs at any moment, so a long calculation in one fiber holds up the rest until it parks. Running fibers truly in parallel would take a multi-core scheduler, which moxie doesn't have yet.
 
-**No race conditions.** Because only one fiber runs at any moment, moxie has no race conditions. Values are immutable and resources have one owner, so there's nothing for fibers to fight over, and the Atom is the only shared state, which changes only by swapping in a new value.
+**No data races.** Because only one fiber runs at any moment, two fibers never write the same memory at once. Values are immutable and resources have one owner, and the Atom is the only shared state. Order-dependent bugs can still happen at park points; [One thread](learn/22-fibers-and-channels.html#one-thread) explains where.
 
 **Futures.** A channel carries a stream of values. A future carries exactly one, delivered at some point. `Future[T]()` returns two handles, a read end and a write end, just as a channel does. One fiber completes the future through the write end, and anyone holding the read end can look at it.
 
@@ -2229,7 +2229,7 @@ Here's what you don't need: no `async`/`await` keywords, no IO monad to thread t
 - **A `wait` block keeps fibers from outliving it.** Everything started inside `wait` (and everything those start) is waited for before the block ends, and leaving early, with `?`, `return`, or `break`, cancels first and then waits. Write `wait stop` to name the block's `Cancel` token, which the fibers watch with `is_canceled(stop)` or a `canceled(stop) ->` arm. Cancelling is a request, not a kill, and a fiber that never looks at the token runs on.
 - **Arguments are copied or moved.** Plain values, `readonly` strings, Atoms, channel ends, and non-capturing functions are fine. Capturing closures, `ref` arguments, Timers, and run-time strings aren't.
 - **Cancelling is a request.** A `Cancel` token is passed to the fiber, which ends itself when it sees the token in a `select` arm or a check. Nothing is killed mid-statement, and a fiber that never looks keeps running.
-- **Everything shares one thread.** A long computation in one fiber holds up the others until it parks.
+- **Everything shares one thread.** A long computation holds up the others. See [One thread](learn/22-fibers-and-channels.html#one-thread).
 
 </details>
 

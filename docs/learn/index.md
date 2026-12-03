@@ -81,7 +81,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Data from outside
 
-47. [JSON and data from outside](30-json.html)
+47. [JSON](30-json.html)
 48. [Networking, deadlines, and parallel work](33-networking.html)
 49. [Databases with SQL](35-sql.html)
 
@@ -101,7 +101,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 58. [Iterators and generators](72-iterators-and-generators.html)
 59. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
 60. [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html)
-61. [A data type that grows: the expression problem revisited](41-open-data-types.html)
+61. [A data type that grows in 2D: the expression problem revisited](41-open-data-types.html)
 62. [Programs with effects as data: the freer monad](42-freer-monad.html)
 63. [GADTs and typestate](43-gadts-and-typestate.html)
 64. [Reader, writer, and continuations](62-reader-writer-continuations.html)
@@ -114,7 +114,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 68. [Existential types](73-existential-types.html)
 69. [Types that compute](47-types-that-compute.html)
 
-## Fields and promises
+## Fields, functions, and promises
 
 70. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
 71. [Refined parameters: proofs in the signature](49-refined-parameters.html)

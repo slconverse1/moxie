@@ -57,7 +57,7 @@
 29-builders-and-blocks
 
 # Data from outside
-30-json
+30-json | JSON
 33-networking
 35-sql
 
@@ -87,7 +87,7 @@
 73-existential-types
 47-types-that-compute
 
-# Fields and promises
+# Fields, functions, and promises
 48-properties-delegates-proxies
 49-refined-parameters
 55-contracts

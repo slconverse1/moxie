@@ -4,6 +4,18 @@ A program can do several things at once. In moxie the unit of concurrency is the
 
 Fibers take turns on one operating-system thread. They are cheap, so a program can run thousands of them, and a fiber gives way to another whenever it waits for something.
 
+## One thread
+
+Fibers take turns on one operating-system thread, and that has three consequences.
+
+**Nothing preempts a fiber.** A fiber keeps running until it parks, which happens at `read`, `write`, `sleep`, `select`, a database query, or the end of the fiber. The runtime never interrupts it to run another. So a long computation with no park point holds up every other fiber until it finishes.
+
+**Data races can't happen.** Two fibers never run at the same instant, so no two of them write the same memory at once. An update that runs between park points is never interrupted, and shared state is only the Atom, which changes only by swapping in a new value.
+
+**Order-dependent bugs still can.** A fiber can park in the middle of a multi-step logic update, and another fiber can then run and see the state half done. Those are race conditions in the wider sense, and they depend on where the park points are. Keep each update between two park points, or pass the change along a channel, and the problem goes away.
+
+Atoms depend on the same rule. `swap` reads the old value, applies a pure function that cannot park, and stores the result, with no point where another fiber can run in between. On several threads at once, two swaps could read the same old value, so the single thread is what makes an atom safe.
+
 ## A channel
 
 A channel carries values of one type from one place to another. `Chan[T][n]()` makes one and gives you its two ends: the receiving end and the sending end. `n` is the capacity, how many values can wait in the channel:

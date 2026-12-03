@@ -132,4 +132,4 @@ Handlers that run for a long program should be `tailrec fn`: a `tailrec fn` runs
 
 ---
 
-[← A data type that grows: the expression problem revisited](41-open-data-types.html) · [Contents](./) · [GADTs and typestate →](43-gadts-and-typestate.html)
+[← A data type that grows in 2D: the expression problem revisited](41-open-data-types.html) · [Contents](./) · [GADTs and typestate →](43-gadts-and-typestate.html)

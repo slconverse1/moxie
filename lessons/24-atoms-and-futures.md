@@ -16,7 +16,7 @@ println(@counter)
 2
 ```
 
-An atom is the one kind of shared, changeable thing in moxie. It is safe because the update is a single step: `swap` takes the old value and a *pure* function, stores the new value, and returns it. The function must not wait or have effects, so nothing else can slip in between reading the old value and writing the new one.
+An atom is the one kind of shared, changeable thing in moxie. It is safe because the update is a single step: `swap` takes the old value and a *pure* function, stores the new value, and returns it. The function must not wait or have effects, so nothing else can slip in between reading the old value and writing the new one. That safety depends on fibers taking turns on one thread: with two threads running at once, two swaps could read the same old value and one update would be lost. Moxie has one thread, so the step is never interrupted (see Fibers and channels, One thread).
 
 `swap` returns the new value, and extra arguments go in with a [placeholder]({{FP}}fp.html#placeholder) call:
 
