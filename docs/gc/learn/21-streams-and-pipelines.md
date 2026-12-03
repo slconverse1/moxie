@@ -121,6 +121,36 @@ List(1, 10, 2, 20)
 
 A stage that needs to see every element before it can produce the first, like `sort`, is *vertical*. A plain stage like `map` passes one element at a time through the whole chain, and nothing is computed for an element that a later `take` throws away.
 
+## Horizontal and vertical stages
+
+Stages come in two kinds, and the difference decides how much work a pipeline does at a time.
+
+A **horizontal** stage works on one element at a time, so each element passes through the whole chain before the next one starts. `map`, `filter`, `take`, `flat_map`, and `scan` are horizontal. Because nothing waits for the other elements, the chain needs no buffer, and an element that a later `take` discards is never computed:
+
+```moxie
+xs = List(3, 1, 2, 5)
+println(xs |> map((x) -> x * 2) |> take(2) |> collect())
+```
+**Output:**
+
+```
+List(6, 2)
+```
+
+A **vertical** stage must see every element before it can produce its first result. `sort` and `reverse` are vertical, because the smallest element could be the last one that arrives. The elements are collected in a temporary buffer between the stages on either side:
+
+```moxie
+xs = List(3, 1, 2, 5)
+println(xs |> sort() |> take(2) |> collect())
+```
+**Output:**
+
+```
+List(1, 2)
+```
+
+The `sort` here has to read all four elements before `take(2)` can see any of them, so a long pipeline with a vertical stage in it holds that buffer until the end. Put a vertical stage late in the chain when you can, and after the horizontal stages that cut the number of elements down.
+
 ## Terminals
 
 A terminal ends the pipeline and gives a value:
