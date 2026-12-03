@@ -134,7 +134,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/about' %}{% assign sect = 'about' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
   {% assign gc = false %}{% assign base = '' %}{% if page.dialect == 'gc' %}{% assign gc = true %}{% assign base = '/gc' %}{% endif %}
   <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ base | append: '/' | relative_url }}">{% if page.dialect == 'gc' %}moxie/gc{% else %}moxie{% endif %}</a>
-  <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ base | append: '/learn/' | relative_url }}">Mixer’s Guide</a>
+  <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ base | append: '/learn/' | relative_url }}">Guide</a>
   <a{% if sect == 'spec' %} class="here"{% endif %} href="{{ base | append: '/spec.html' | relative_url }}">Spec</a>
   <span class="sep" aria-hidden="true"></span>
   <a{% if sect == 'ref' %} class="here"{% endif %} href="{{ base | append: '/reference.html' | relative_url }}">Ref</a>
