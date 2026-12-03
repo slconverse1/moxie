@@ -388,7 +388,7 @@ def effect_line(name):
     return " · ".join(bits)
 
 HIT_BLOCK = """<style>
-dl.ref dt.hit code { background: #fff3b0; outline: 2px solid #e0b800; border-radius: 4px; padding: 0 0.15em; }
+dl.ref dt.hit code { background: #fff3b0; color: #1a1a1a; outline: 2px solid #e0b800; border-radius: 4px; padding: 0 0.15em; }
 </style>
 <script>
 (function () {
