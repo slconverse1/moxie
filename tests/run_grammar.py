@@ -14,7 +14,7 @@ def spec_has_grammar(path):
 
 stale = [p for p in ("spec.md", os.path.join("gc", "spec.md")) if not spec_has_grammar(p)]
 for p in stale:
-    print(f"docs/{p} does not contain the current docs/grammar.ebnf in section 26")
+    print(f"docs/{p} does not contain the current docs/grammar.ebnf in section 30")
 if stale:
     sys.exit(1)
 verbose = "-v" in sys.argv

@@ -6,8 +6,8 @@
 02-first-program: s1
 03-values-and-names: s0, s1, s2, s3
 58-for-imperative-programmers: s3, s19
-04-numbers: s6, s11, s26
-05-text: s6, s26
+04-numbers: s6, s11, s27
+05-text: s6, s27
 59-fmt-and-locales: s6, s21e
 06-truth-and-choices: s9, s11
 07-loops: s19, s20, s6, s14
@@ -33,7 +33,7 @@
 22-fibers-and-channels: s17, s18, s19
 23-select-timers-cancel: s18
 24-atoms-and-futures: s18
-52-session-types: s25e
+52-session-types: s18a
 25-testing: s24, s10c
 57-formatting-and-checking: s24
 26-errors-in-larger-programs: s16
@@ -41,11 +41,11 @@
 27-packages: s5, s21
 28-input-output-files: s21b, s21c, s21
 29-builders-and-blocks: s10b
-30-json: s25c, s16
-31-regex: s25f
-32-statistics: s25a
-33-networking: s21c, s25b
-34-units: s25g
+30-json: s26c, s16
+31-regex: s26d
+32-statistics: s26a
+33-networking: s21c, s26b
+34-units: s6a
 35-sql: s23, s21d
 36-purity-and-composition: s15, s25
 37-functors-and-monads: s25
@@ -59,16 +59,16 @@
 63-transformers: s25
 45-receiver-blocks-and-mocks: s10b, s13
 46-typeclasses: s13
-47-types-that-compute: s7, s25d
+47-types-that-compute: s7, s10f
 48-properties-delegates-proxies: s13
 49-refined-parameters: s10d
 55-contracts: s10c
 44-the-system-around-your-program: s21d, s21e, s22
 54-calling-c: s21a
 65-byte-streams: s21c
-60-the-two-dialects: s3, s27
-66-the-rest-of-moxie: s26
-64-where-to-go-next: s28, s29
+60-the-two-dialects: s3, s28
+66-the-rest-of-moxie: s27
+64-where-to-go-next: s29, s30
 68-side-effects-and-referential-transparency: s10, s15
 69-eager-and-lazy-evaluation: s10
 70-call-by-value-reference-name-and-need: s10
@@ -77,8 +77,8 @@
 73-existential-types: s13
 74-modularity-and-encapsulation: s5
 75-unifying-tuples-and-parameters: s7, s10
-76-machine-learning-lite: s25h
-82-libraries-overview: s5
+76-machine-learning-lite: s26e
+82-libraries-overview: s26
 77-converting-number-types: s6
 78-multiple-dispatch: s10e
 79-algebraic-data-types: s7

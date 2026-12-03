@@ -509,16 +509,24 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
       li.appendChild(a); ul.appendChild(li);
     });
     side.appendChild(ul);
-    if ('IntersectionObserver' in window) {
-      var links = {}; ul.querySelectorAll('a').forEach(function (a) { links[a.getAttribute('href').slice(1)] = a; });
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (e) { if (e.isIntersecting) {
-          Object.keys(links).forEach(function (k) { links[k].classList.remove('here'); });
-          links[e.target.id].classList.add('here');
-        } });
-      }, { rootMargin: '0px 0px -75% 0px' });
-      hs.forEach(function (h) { io.observe(h); });
-    }
+    // mark the last heading above the reading line; above the first heading, mark Top.
+    // Checked on every scroll (not by an observer), so scrolling back to the top clears the mark.
+    var backA = ul.querySelector('li.back a'), pending = false;
+    var mark = function () {
+      pending = false;
+      var line = Math.min(window.innerHeight * 0.3, 240), cur = null;
+      for (var i = 0; i < hs.length; i++) {
+        if (hs[i].getBoundingClientRect().top <= line) cur = hs[i]; else break;
+      }
+      ul.querySelectorAll('a').forEach(function (a) { a.classList.remove('here'); });
+      var target = cur ? ul.querySelector('a[href="#' + cur.id + '"]') : backA;
+      if (target) target.classList.add('here');
+    };
+    var schedule = function () { if (!pending) { pending = true; requestAnimationFrame(mark); } };
+    window.addEventListener('scroll', schedule, { passive: true, capture: true });
+    window.addEventListener('hashchange', schedule);
+    window.addEventListener('resize', schedule);
+    mark();
   } else {                                    // the lesson list: mark the current page and centre it in the list (without moving the page)
     var here = location.pathname.replace(/\/$/, '').split('/').pop();
     ul.querySelectorAll('a').forEach(function (a) {

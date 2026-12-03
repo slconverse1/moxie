@@ -980,7 +980,7 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code></dd>
 <dt id="kw-union"><code>union</code> <span class="tag">soft keyword</span></dt>
 <dd>Follows <code>type</code> to declare a type that is any one of several types. <a href="spec.html#s7">Tuples, enums, aliases, unions</a></dd>
 <dt id="kw-unit"><code>unit</code> <span class="tag">soft keyword</span></dt>
-<dd>Declares a unit of measure: <code>unit m</code>, or a multiple of other units, <code>unit km = 1000 m</code>. <a href="spec.html#s25g">Units of measure</a></dd>
+<dd>Declares a unit of measure: <code>unit m</code>, or a multiple of other units, <code>unit km = 1000 m</code>. <a href="spec.html#s6a">Units of measure</a></dd>
 <dt id="ty-Unit"><code>Unit</code> <span class="tag">type</span></dt>
 <dd>The type with one value, <code>()</code>, for a function that gives nothing back.</dd>
 <dt id="fn-unwrap"><a href="ref/unwrap.html"><code>unwrap</code></a> <span class="tag">function</span></dt>

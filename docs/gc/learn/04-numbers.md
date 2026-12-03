@@ -6,7 +6,7 @@ title: "Numbers · Moxie/gc Mixer’s Guide"
 ---
 # 7. Numbers
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Operators](../spec.html#s11), [Prelude reference](../spec.html#s26)
+In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Operators](../spec.html#s11), [Prelude reference](../spec.html#s27)
 {: .specref}
 
 Moxie has several number types. Most programs use two of them, `Int` for whole numbers and `Double` for numbers with a fraction, and meet the others only when they need exact sizes, very large numbers, or exact decimals.

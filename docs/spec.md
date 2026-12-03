@@ -8,7 +8,7 @@ terms: true
 ---
 # MOXIE SPEC
 
-The reference for the moxie language, a design language (a specification and a reference interpreter, not yet a production compiler), in the dialect with no garbage collector. A second dialect, moxie/gc, has a collector and its own Spec; the two are kept apart because they make different promises. This Spec folds in everything decided through Sunday 2026-11-01. Items marked *(planned)*, *(sketch)*, *(design)*, or *(a starting rule)* are not final; [Still open](#s28) lists what is still open. Indentation inside inline code is shown with blank braille characters.
+The reference for the moxie language, a design language (a specification and a reference interpreter, not yet a production compiler), in the dialect with no garbage collector. A second dialect, moxie/gc, has a collector and its own Spec; the two are kept apart because they make different promises. This Spec folds in everything decided through Sunday 2026-11-01. Items marked *(planned)*, *(sketch)*, *(design)*, or *(a starting rule)* are not final; [Still open](#s29) lists what is still open. Indentation inside inline code is shown with blank braille characters.
 
 For every keyword, type and prelude function with its signature, see the [reference of keywords, types, and functions](reference.html).
 
@@ -148,7 +148,7 @@ How S-space and T-space behave:
 ## 5. Packages, modules, imports, exports, linking {#s5}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Packages and imports](learn/27-packages.html), [Overview](learn/82-libraries-overview.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
+*In the Mixer’s Guide: [Packages and imports](learn/27-packages.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
 <!-- /guide -->
 
 - **Packages.** A package is a directory of `.mxi` files ordered in `Moxie.toml` (`name`, `files`). The entry package's manifest also holds `entry`, `[fibers]` (`limit`, the default per-function fiber limit; `memory`; `strings` and `temps`, which divide `memory`; `stack`), `[pools]` (`warn_threshold`, `header`), `[program]` (`memory`, the total budget; [The Moxie runtime](#s4); `key_warning`, the size above which a Dict key or Set element gets a warning, 64 bytes by default), and `[database]` (`schema`, `driver`; [Database access](#s23)). Sizes like `"64KiB"` are 1024-based and `"64KB"` is 1000-based. Files carry no `package` line, since the manifest names the package. A lockfile in the manifest pins every dependency by version and content hash.
@@ -239,6 +239,22 @@ How S-space and T-space behave:
 - `a..<b` excludes `b`, `a..b` includes it, `1..` has no end (and may be followed by `|>`, on the same line or the next), and `..` alone means a whole axis. A step is written after the range, `a..b step s`: positive counts up, negative counts down (`10..<1 step -3` is `10, 7, 4`), and `step` is a keyword only directly after a range. `-1..` counts upward. A range walks integers and `Char`s (`'a'..'z'`). Over any other ordered type (`Float`, `Decimal`, `String`, durations) it is only a membership test, `x in 1.0..5.0` or `s in "a".."m"`, and it takes no `step`. `is_empty(r)` is true for a range with no values.
 - **A range literal is a value** of the opaque type `Range`, which is `(first, limit, step)`. It can be bound, stored in a tuple, and passed. Accessors: `first(r)` and `last(r)` (the first and last values it reaches, a `Result` that is an error for an empty range), `limit(r)`, `step(r)`. Infinite ranges use a limit of `MAX` or `MIN`.
 - **Default step.** The step is inferred from direction only when both bounds are written as number literals: `1..<10` steps by 1, and `5..<1` and `-1..<-10` step by -1 (the compiler warns when a literal range flips direction by itself). In every other case the default step is 1, and a range is empty when `start` is past `limit`. **A written step is signed, and its sign decides the direction in every case**: `a..<b step s` counts up for a positive `s` and down for a negative one, so `10..<1 step -3` is `10, 7, 4` and `hi..<lo step -1` counts down with variable bounds. A step of 0 is an error. Where both bounds and the step are number literals, a step that disagrees with the direction (`10..<1 step 3`) is a compile error that says which sign to write; with variable bounds it gives an empty range, as an unstepped range does. `step` is a soft keyword, meaningful only directly after a range, and the only spelling of a step: `Range(a..<b, s)` is an error that points here.
+
+## 6a. Units of measure {#s6a}
+
+<!-- guide -->
+*In the Mixer’s Guide: [Units of measure](learn/34-units.html)*
+<!-- /guide -->
+
+(checker only; units are erased at run time)
+- **Declarations.** `unit m` declares a base unit; `unit N = kg * m / s^2` a unit derived from earlier ones; `unit km = 1000 m` (a number, then units) a scaled unit, a multiple of units declared before it. Each unit has a dimension, a set of base units with whole exponents; a derived unit is the same type as its definition. A unit declared twice, or defined from an undeclared unit, is an error.
+- **Quantities.** `5.0 m` and `3 m` (a number, a space, a declared unit; `*`, `/` and `^n` may follow: `9.8 m/s^2`). Types are `Double[m]`, `Int[m/s]`, `Double[(m/s)^2]`; `Double[meter]` with an undeclared name is an error. A unit with no space (`5s`) is still a Duration literal.
+- **Arithmetic.** `+`, `-`, `%` and the comparisons need equal dimensions (a plain number has none, so `1.0 m + 2.0` is an error). `*` and `/` add and subtract exponents; an empty dimension is a plain number. A quantity times or divided by a plain number keeps its unit.
+- **Built-ins.** `abs`, `min`, `max`, `sum`, `clamp` keep the unit; `floor`, `ceil`, `round` give an `Int` of it; `sqrt` halves every exponent (an odd one is an error); `pow(x, k)` multiplies them (`k` a constant `Int`); `product` of quantities is an error; `magnitude(q)` is the bare number.
+- **Scaled units.** A scaled unit has the dimension of what it scales, so `Double[km]` is `Double[m]`. Quantities are stored in the base unit: `5.0 km` is `5000.0`, which is also what prints. `d in km` is the number of kilometers in a quantity (a plain number; `d / 1.0 km` is the same): `in` followed by a declared unit (`v in km/h`) is a conversion, and `in` followed by anything else is membership. The unit must have the quantity's dimension, so `d in s` is a compile error; the result is a `Double`, or an `Int` for an `Int` quantity written in its base unit. An `Int` amount must be a whole number of base units (`3 km` is fine; `3 mile`, with `mile = 1609.344 m`, and `Int[mile]` are errors). Offset scales (Celsius, Fahrenheit) are not units.
+- **Unit parameters.** A type parameter written as a unit, `fn twice[U](x Double[U]) Double[U]`, stands for a dimension. A call binds it from the arguments (`U` is `m/s` for a `Double[m/s]`; a plain number binds it to no unit), and the result substitutes it, so `Double[A/B]` and `Double[U^2]` work. A parameter used twice must get one dimension. In the body `U` behaves as a base unit nobody else has, so `x + x` is a `Double[U]` and `x * x` a `Double[U^2]`.
+- **Packages.** `export unit m` makes a unit part of a package's interface. `import phys` brings its exported units into scope unqualified, so `5.0 m`, `Double[m/s]` and `d in km` work, and the signatures of its exported functions are checked in those units (a scaled unit keeps its factor). A unit the package does not export cannot be written as a literal. A unit declared twice (here and in a package) is an error. The files of a multi-file package share its units: a unit declared in one file is in scope in the others (a derived unit must come after the units it is built from, in the manifest's file order).
+- **Not yet.** Nothing is planned beyond this.
 
 ## 7. Tuples, enums, aliases, unions {#s7}
 
@@ -499,6 +515,19 @@ How S-space and T-space behave:
 - **Overloads as values.** An overloaded name used as a value becomes the one method whose parameter types and result type match the function type that it is used at, such as the type of a function parameter. Without such a type it is an error.
 - **Fixed at compile time.** No method can be added at run time, so every call's method is known, or checked, when the program compiles. The only run-time step is the tag that a union or `any` value already carries, which picks the member's method.
 
+## 10f. `dynamic fn` and `unsafe fn` {#s10f}
+
+<!-- guide -->
+*In the Mixer’s Guide: [Types that compute](learn/47-types-that-compute.html)*
+<!-- /guide -->
+
+*(built)*
+Two declared markers, written before `fn` like an effect, that say where compile-time guarantees stop. They are soft keywords (a variable may be called `dynamic` or `unsafe`).
+- **`dynamic fn`** is required of a function that, in its own body (a lambda counts as part of the enclosing function), calls `field`, `at`, `as_bool`, `as_int`, `as_float`, `as_text` or `as_list` on a `Dyn`, or calls `from_dyn`. Top-level statements are not functions and need no marker.
+- **`unsafe fn`** is required of a function that calls a foreign function ([Foreign functions and `moxie bindgen`](#s21a)) declared `unsafe fn`, or one whose declaration mentions `Ptr[T]`. The declaration of a foreign function may carry `unsafe` together with its effect (`unsafe pure fn cos(...)`). `moxie bindgen --wrap` marks the wrappers it writes over such a function `unsafe`.
+- **Direct use must be marked; callers need not be.** A marked wrapper that checks its data or arguments can be called from unmarked code, as a wrapper over a foreign call is ([Foreign functions and `moxie bindgen`](#s21a)).
+- **`safety = "strict"`** under `[program]` in `Moxie.toml` (the other value is `"normal"`, the default) makes the marks travel: a function that calls a `dynamic` or `unsafe` function must be marked too, so every path from `main` to the risk is visible. A function is not required to call anything it is marked for.
+
 ## 11. Operators {#s11}
 
 <!-- guide -->
@@ -702,6 +731,18 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 - **Timers.** `Timer()` has `arm`, `arm_every`, `disarm`, and `read`. Arming clears an unread fire. A Timer has one owner and never goes to `go`. `after(d)` creates and arms one, and `sleep(d)` uses no timer. Durations are literals such as `5s` or `250ms`.
 
 - **Wires.** `wire_pair()` makes two connected `Wire` ends that carry whole plain values (numbers, text, tuples, lists) between programs, or between a program and a foreign library; what is written to one end is read from the other. `wire_send(w, x)` gives `Ok(())`, or `Err` once the wire is closed, `wire_recv[T](w)` waits for a value of the type written in brackets, and `wire_close(w)` closes an end.
+
+## 18a. Session types (the `session` package) {#s18a}
+
+<!-- guide -->
+*In the Mixer’s Guide: [Session types: a channel that remembers the conversation](learn/52-session-types.html)*
+<!-- /guide -->
+
+*(built)* (a built-in package written in moxie, `moxie/std/session.mxi`; `import session`)
+- **What it is.** A conversation between two fibers whose type says what is sent and received, in order. Types: `Send[T, S]` (send a `T`, go on as `S`), `Recv[T, S]`, `Pick[A, B]` (this side chooses), `Offer[A, B]` (the other side chooses), `End`, and the endpoint `Endpoint[S]`. `Peer[S]` is the dual of `S`: `Send` and `Recv` swap, `Pick` and `Offer` swap, `End` stays. `connect[S]()` returns `(Endpoint[S], Endpoint[Peer[S]])`.
+- **Steps.** `send(e, x)`, `recv(e)`, `pick_left(e)`, `pick_right(e)`, `offer(e)` (a `Branch[A, B]` with cases `Left` and `Right`), and `finish(e)`. Each returns a `Result` and, except `finish`, the endpoint for the next state. A cycle in the conversation is a type alias that names itself (`type Echo = Recv[Int, Send[Int, Echo]]`). An endpoint may be sent as a payload (delegation).
+- **Checks.** A step uses up the endpoint it is given, without `move`: using the name afterwards is an error. Every endpoint must end its scope used up, handed on (passed to a function with `move`, sent, returned, or given to `go`), or finished; one that is dropped with steps left, or that reaches `End` and is never `finish`ed, is an error. A step on an endpoint of the wrong state, or with a value of the wrong type, is a compile error where the endpoint's type is known. `Peer[X]` is worked out by the checker wherever `X` is written out; a part that is not known stays unknown.
+- **Runtime.** An endpoint holds one channel for each direction (capacity one), so the protocol types cost nothing at run time. If the other end is gone, a step returns `Err` (CLOSED). A program that does not import `session` pays nothing. Two parties only; no timeouts or labels beyond the two branches of `Pick` and `Offer`.
 
 ## 19. Fibers, loops, streams {#s19}
 
@@ -959,7 +1000,15 @@ Files and network connections are resources of one type, `Io`, so code that read
 - **Reader** is `using`. **Writer** is a convention (return the log with the value).
 - **`Locale`** (2026-11-05): a tuple of separators, date order, and names, passed by `using`. The `n` format type and the date names read it.
 
-## 25a. Statistics and prediction (the `stats` package) {#s25a}
+## 26. Standard libraries {#s26}
+
+<!-- guide -->
+*In the Mixer’s Guide: [Overview](learn/82-libraries-overview.html)*
+<!-- /guide -->
+
+The standard libraries come with the language, so there is nothing to install. Each one is reached with `import`. Each is written in moxie under `moxie/std/`, so it works in both dialects unless its subsection says otherwise.
+
+## 26a. Statistics and prediction (the `stats` package) {#s26a}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Data science](learn/32-statistics.html)*
@@ -972,9 +1021,9 @@ A small library for learning statistics and simple prediction, in both dialects.
 - **Prediction:** `tuple Line` with the fields `slope Double`, `intercept Double`, and `r_squared Double`. `fit_line(xs, ys) Result[Line, Error]` is the least-squares line (an `Err` when every `x` is the same), `predict(line, x)` is `slope * x + intercept`, and `predict_all(line, xs)` predicts each value of an array. `r_squared` is the share of the variation in `y` that the line explains.
 - **Error measures:** `rmse(actual, predicted)` and `mean_absolute_error(actual, predicted)`, with arrays of the same length.
 - **A series:** `moving_average(xs, window) List[Double]` averages each `window` values in a row, and `smooth(xs, alpha) Double` is exponential smoothing (`alpha` from 0.0 to 1.0): the level after the last value, which is also the forecast for the next one.
-- **Not included:** regression on several variables, classifiers on several variables (the `ml` package, [Machine learning, lite (the `ml` package)](#s25h), has a one-variable classifier), and anything that needs matrix inversion.
+- **Not included:** regression on several variables, classifiers on several variables (the `ml` package, [Machine learning, lite (the `ml` package)](#s26e), has a one-variable classifier), and anything that needs matrix inversion.
 
-## 25b. Networking (the `http` package) {#s25b}
+## 26b. Networking (the `http` package) {#s26b}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Networking, deadlines, and parallel work](learn/33-networking.html)*
@@ -988,7 +1037,7 @@ A small HTTP/1.1 client and server over the language's own sockets, in both dial
 - **Helpers:** `text(status, body)` makes a plain-text `Response`, `header_value(headers, name)` looks up a header without regard to case (`Err` with `MISSING` when absent), `reason(status)` is the status text, and `read_request(io)` and `write_response(io, response)` are the pieces `serve_one` uses.
 - **Bodies are text.** A body is a `String` in UTF-8, and `Content-Length` counts bytes, not characters. Binary bodies are not supported yet.
 
-## 25c. JSON and data from outside (the `json` package) {#s25c}
+## 26c. JSON and data from outside (the `json` package) {#s26c}
 
 <!-- guide -->
 *In the Mixer’s Guide: [JSON and data from outside](learn/30-json.html)*
@@ -1002,32 +1051,7 @@ A closed data type for data whose shape is not known until it arrives, in both d
 - **`deriving dyn`** *(built)* on a tuple declaration generates, at compile time and from the field types alone, an inherent `to_dyn(self) json.Dyn` (a `DMap` with one entry per field, in order) and `static dynamic fn from_dyn(d json.Dyn) Result[T, Error]`. A field is `Int`, `Float`, `Bool`, `String`, `List[F]` for such an `F`, or a tuple or enum that derives `dyn`; anything else (`Dict`, `Set`, `Array`, an unnamed or function type) is a compile error at the declaration. **A generic type** may derive `dyn` too: a field of a type parameter is written and read through `json.Dynable` (`to_dyn(self)` and `static from_dyn(d)`), so the generated impl is `impl[T json.Dynable] json.Dynable for Box[T]`, and `Int`, `Float`, `Bool`, `String`, `List` of a `Dynable` and every type that derives `dyn` are `Dynable`. Read it with the arguments named: `Box[Int].from_dyn(d)`. A type parameter that takes type arguments has no `Dyn` form. `from_dyn` returns the first `Err` (missing key, code 4; wrong kind, code 1). **On an enum** the same two functions are written from its cases: `to_dyn` gives a `DMap` whose first entry is `"case"` with the case name as text, followed by one entry per field of that case (`{"case":"Rect","w":2.0,"h":3.0}`), and `from_dyn` reads `"case"` first, then that case's fields, and gives an `Err` (code 1) for a case it doesn't have. Every case field must be named, and a generic enum follows the same rule as a generic tuple. The file must `import json`. `json.list_of(d, f)` is the helper it uses for lists.
 - **Not included:** `\uXXXX` escapes, pretty printing, and anything that looks at a type at run time.
 
-## 25d. `dynamic fn` and `unsafe fn` {#s25d}
-
-<!-- guide -->
-*In the Mixer’s Guide: [Types that compute](learn/47-types-that-compute.html)*
-<!-- /guide -->
-
-*(built)*
-Two declared markers, written before `fn` like an effect, that say where compile-time guarantees stop. They are soft keywords (a variable may be called `dynamic` or `unsafe`).
-- **`dynamic fn`** is required of a function that, in its own body (a lambda counts as part of the enclosing function), calls `field`, `at`, `as_bool`, `as_int`, `as_float`, `as_text` or `as_list` on a `Dyn`, or calls `from_dyn`. Top-level statements are not functions and need no marker.
-- **`unsafe fn`** is required of a function that calls a foreign function ([Foreign functions and `moxie bindgen`](#s21a)) declared `unsafe fn`, or one whose declaration mentions `Ptr[T]`. The declaration of a foreign function may carry `unsafe` together with its effect (`unsafe pure fn cos(...)`). `moxie bindgen --wrap` marks the wrappers it writes over such a function `unsafe`.
-- **Direct use must be marked; callers need not be.** A marked wrapper that checks its data or arguments can be called from unmarked code, as a wrapper over a foreign call is ([Foreign functions and `moxie bindgen`](#s21a)).
-- **`safety = "strict"`** under `[program]` in `Moxie.toml` (the other value is `"normal"`, the default) makes the marks travel: a function that calls a `dynamic` or `unsafe` function must be marked too, so every path from `main` to the risk is visible. A function is not required to call anything it is marked for.
-
-## 25e. Session types (the `session` package) {#s25e}
-
-<!-- guide -->
-*In the Mixer’s Guide: [Session types: a channel that remembers the conversation](learn/52-session-types.html)*
-<!-- /guide -->
-
-*(built)* (a built-in package written in moxie, `moxie/std/session.mxi`; `import session`)
-- **What it is.** A conversation between two fibers whose type says what is sent and received, in order. Types: `Send[T, S]` (send a `T`, go on as `S`), `Recv[T, S]`, `Pick[A, B]` (this side chooses), `Offer[A, B]` (the other side chooses), `End`, and the endpoint `Endpoint[S]`. `Peer[S]` is the dual of `S`: `Send` and `Recv` swap, `Pick` and `Offer` swap, `End` stays. `connect[S]()` returns `(Endpoint[S], Endpoint[Peer[S]])`.
-- **Steps.** `send(e, x)`, `recv(e)`, `pick_left(e)`, `pick_right(e)`, `offer(e)` (a `Branch[A, B]` with cases `Left` and `Right`), and `finish(e)`. Each returns a `Result` and, except `finish`, the endpoint for the next state. A cycle in the conversation is a type alias that names itself (`type Echo = Recv[Int, Send[Int, Echo]]`). An endpoint may be sent as a payload (delegation).
-- **Checks.** A step uses up the endpoint it is given, without `move`: using the name afterwards is an error. Every endpoint must end its scope used up, handed on (passed to a function with `move`, sent, returned, or given to `go`), or finished; one that is dropped with steps left, or that reaches `End` and is never `finish`ed, is an error. A step on an endpoint of the wrong state, or with a value of the wrong type, is a compile error where the endpoint's type is known. `Peer[X]` is worked out by the checker wherever `X` is written out; a part that is not known stays unknown.
-- **Runtime.** An endpoint holds one channel for each direction (capacity one), so the protocol types cost nothing at run time. If the other end is gone, a step returns `Err` (CLOSED). A program that does not import `session` pays nothing. Two parties only; no timeouts or labels beyond the two branches of `Pick` and `Offer`.
-
-## 25f. Regular expressions (the `regex` package) {#s25f}
+## 26d. Regular expressions (the `regex` package) {#s26d}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Regular expressions](learn/31-regex.html)*
@@ -1040,23 +1064,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 - **Patterns.** `Matches(re, ...)` (whole text) and `Finds(re, ...)` (first match) are `pattern fn`s, imported by bare name. With a pinned regex, `Matches(^re, List(CInt(n)))`, the payload is the `List[Cap]`. With a string literal, `Matches("(?<y:Int>\\d+)-(\\w+)", (y, w))`, the checker reads the regex (`moxie/rxtype.py`) and types the names: `Int`/`Float`/`Bool`/`String` by group, `Option` of that for a group under `?`, `*` or `{0,n}` or in one side of a `|`; one group is the value itself, several are a tuple, none take no names. A regex that does not parse, a wrong number of names, or a misused type is a compile error.
 - **Not done.** A regex built at run time cannot have typed names (its payload is the `Cap` list). When the repeated part of a group may match nothing (`(a*)*`), the final empty repetition is not recorded: the group keeps the text of its last non-empty repetition where Perl and Python give an empty string. The match itself is the same.
 
-## 25g. Units of measure {#s25g}
-
-<!-- guide -->
-*In the Mixer’s Guide: [Units of measure](learn/34-units.html)*
-<!-- /guide -->
-
-(checker only; units are erased at run time)
-- **Declarations.** `unit m` declares a base unit; `unit N = kg * m / s^2` a unit derived from earlier ones; `unit km = 1000 m` (a number, then units) a scaled unit, a multiple of units declared before it. Each unit has a dimension, a set of base units with whole exponents; a derived unit is the same type as its definition. A unit declared twice, or defined from an undeclared unit, is an error.
-- **Quantities.** `5.0 m` and `3 m` (a number, a space, a declared unit; `*`, `/` and `^n` may follow: `9.8 m/s^2`). Types are `Double[m]`, `Int[m/s]`, `Double[(m/s)^2]`; `Double[meter]` with an undeclared name is an error. A unit with no space (`5s`) is still a Duration literal.
-- **Arithmetic.** `+`, `-`, `%` and the comparisons need equal dimensions (a plain number has none, so `1.0 m + 2.0` is an error). `*` and `/` add and subtract exponents; an empty dimension is a plain number. A quantity times or divided by a plain number keeps its unit.
-- **Built-ins.** `abs`, `min`, `max`, `sum`, `clamp` keep the unit; `floor`, `ceil`, `round` give an `Int` of it; `sqrt` halves every exponent (an odd one is an error); `pow(x, k)` multiplies them (`k` a constant `Int`); `product` of quantities is an error; `magnitude(q)` is the bare number.
-- **Scaled units.** A scaled unit has the dimension of what it scales, so `Double[km]` is `Double[m]`. Quantities are stored in the base unit: `5.0 km` is `5000.0`, which is also what prints. `d in km` is the number of kilometers in a quantity (a plain number; `d / 1.0 km` is the same): `in` followed by a declared unit (`v in km/h`) is a conversion, and `in` followed by anything else is membership. The unit must have the quantity's dimension, so `d in s` is a compile error; the result is a `Double`, or an `Int` for an `Int` quantity written in its base unit. An `Int` amount must be a whole number of base units (`3 km` is fine; `3 mile`, with `mile = 1609.344 m`, and `Int[mile]` are errors). Offset scales (Celsius, Fahrenheit) are not units.
-- **Unit parameters.** A type parameter written as a unit, `fn twice[U](x Double[U]) Double[U]`, stands for a dimension. A call binds it from the arguments (`U` is `m/s` for a `Double[m/s]`; a plain number binds it to no unit), and the result substitutes it, so `Double[A/B]` and `Double[U^2]` work. A parameter used twice must get one dimension. In the body `U` behaves as a base unit nobody else has, so `x + x` is a `Double[U]` and `x * x` a `Double[U^2]`.
-- **Packages.** `export unit m` makes a unit part of a package's interface. `import phys` brings its exported units into scope unqualified, so `5.0 m`, `Double[m/s]` and `d in km` work, and the signatures of its exported functions are checked in those units (a scaled unit keeps its factor). A unit the package does not export cannot be written as a literal. A unit declared twice (here and in a package) is an error. The files of a multi-file package share its units: a unit declared in one file is in scope in the others (a derived unit must come after the units it is built from, in the manifest's file order).
-- **Not yet.** Nothing is planned beyond this.
-
-## 25h. Machine learning, lite (the `ml` package) {#s25h}
+## 26e. Machine learning, lite (the `ml` package) {#s26e}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Machine learning, lite](learn/76-machine-learning-lite.html)*
@@ -1070,7 +1078,7 @@ A small library for learning the ideas of machine learning, in both dialects. It
 - **Errors:** bad input is an `Err`, and known, different array sizes are a compile error.
 - **Not included:** deep networks, several features at once, and anything that needs matrix inversion.
 
-## 26. Prelude reference {#s26}
+## 27. Prelude reference {#s27}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Text](learn/05-text.html), […moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
@@ -1087,7 +1095,7 @@ Signatures only, grouped. Names with an asterisk are planned.
 - **Control and testing:** `fail`, `assert`, `assert_eq`, `assert_ne`, `debug_assert`, `dbg`, `trace`, `transaction`, `todo`.
 - **Interfaces and operators:** `Equatable`, `Ordered`, `Hashable`, `Show`, `Read`, `Addable`, `Numeric`, `From[E]`, `Functor`, `Applicative`, `Monad`, `|>`, `|>>`, `~>`, `<$>`, `<*>`.
 
-## 27. Departures from compile-time type safety {#s27}
+## 28. Departures from compile-time type safety {#s28}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
@@ -1105,7 +1113,7 @@ Moxie's rule is that a type error is a compile error. There are two kinds of exc
   5. **`any` values the checker does not track** (an element of a `List[any I]`, say): a call of a member that takes `Self` is checked when it runs, and it aborts with a clear message when the two types differ.
   6. **Ownership through containers and type parameters** is built. A generic tuple holding a resource (`Box[ChanW[Int]]`) is a resource; a resource copied into a tuple literal needs `move`; a generic function called with a resource for a type parameter is checked as written for that type (so `fn dup[A](x A) (A, A)` with a channel end is an error, as is `F[_]` code that maps a resource container twice); and a function or method that passes its resource parameter, or a field of it, to a function-typed parameter (`f(self.value)`) is assumed to hand it over, since the checker cannot see what `f` does, so the caller writes `move` and the value is gone afterward. A body that only reads a field through a function parameter needs the mixer to say so with `move`; there is no borrow marker yet.
 
-## 28. Still open {#s28}
+## 29. Still open {#s29}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Where to go next](learn/64-where-to-go-next.html)*
@@ -1117,10 +1125,10 @@ Everything else in this Spec is settled, including every call that earlier draft
 2. **Tooling designs** ([Tooling, tests, and checks](#s24)): the doctest example syntax, and the Markdown subset and page layout for `moxie doc`, are sketches.
 3. **Currying** ([Functional programming support](#s25)): `curry` for any arity is settled. The checker's rules for `curry` and `uncurry[n]` are built as shape rules (parameter counts, the excluded parameter kinds, the number of arguments in each call of the result); full function types in the checker are not.
 4. **`clone` in loops** ([Atoms, futures, channels, timers](#s18)) is a starting rule, to be revisited when real programs need it.
-5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts), and not everything that [Departures from compile-time type safety](#s27) lists.
+5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts), and not everything that [Departures from compile-time type safety](#s28) lists.
 
 
-## 29. Grammar {#s29}
+## 30. Grammar {#s30}
 
 <!-- guide -->
 *In the Mixer’s Guide: [Where to go next](learn/64-where-to-go-next.html)*

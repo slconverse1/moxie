@@ -5,7 +5,7 @@ title: "Session types: a channel that remembers the conversation Â· Moxie Mixerâ
 ---
 # 38. Session types: a channel that remembers the conversation
 
-In the Spec: [Session types (the `session` package)](../spec.html#s25e)
+In the Spec: [Session types (the `session` package)](../spec.html#s18a)
 {: .specref}
 
 When two fibers talk in a fixed pattern ("you send a request, I send a reply"), an ordinary channel can't tell you if someone gets the order wrong. A **session** is a pair of channel ends whose *type* is the conversation, so the compiler checks that each side follows it. You write the conversation once, as a type. This lesson builds on [channels and fibers](22-fibers-and-channels.html) and uses the standard `session` package.

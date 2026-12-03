@@ -5,7 +5,7 @@ title: "Data science · Moxie Mixer’s Guide"
 ---
 # 52. Data science
 
-In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s25a)
+In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s26a)
 {: .specref}
 
 The standard `stats` package is a small library for learning how data turns into numbers, and how those numbers turn into predictions. Every function in it is short enough to read (it is `moxie/std/stats.mxi`), and it works on an `Array[Double]`. Write `import stats` and call `stats.mean(xs)`.

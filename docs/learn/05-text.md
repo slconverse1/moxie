@@ -5,7 +5,7 @@ title: "Text · Moxie Mixer’s Guide"
 ---
 # 9. Text
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Prelude reference](../spec.html#s26)
+In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Prelude reference](../spec.html#s27)
 {: .specref}
 
 Text in moxie is a `String`: a sequence of Unicode characters stored as UTF-8. You have already used strings for printing. This lesson covers what else you can do with them.

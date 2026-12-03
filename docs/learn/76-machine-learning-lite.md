@@ -5,7 +5,7 @@ title: "Machine learning, lite · Moxie Mixer’s Guide"
 ---
 # 53. Machine learning, lite
 
-In the Spec: [Machine learning, lite (the `ml` package)](../spec.html#s25h)
+In the Spec: [Machine learning, lite (the `ml` package)](../spec.html#s26e)
 {: .specref}
 
 The `ml` package is a small set of machine-learning methods that you can read in an afternoon. It works on one number per example, so it teaches the ideas: a model learns a rule from examples, and then it predicts a label for something new. It is not a deep-learning toolkit, and it isn't meant for large data. Import it with `import ml`.

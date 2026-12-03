@@ -5,7 +5,7 @@ title: "Types that compute · Moxie Mixer’s Guide"
 ---
 # 69. Types that compute
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [`dynamic fn` and `unsafe fn`](../spec.html#s25d)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [`dynamic fn` and `unsafe fn`](../spec.html#s10f)
 {: .specref}
 
 Types in moxie can be built and taken apart by small programs of their own. This is an advanced lesson. You don't need any of it to write ordinary programs, but it explains how the language's generic library is typed, and it lets you write functions whose result type depends on their arguments.

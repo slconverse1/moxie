@@ -5,7 +5,7 @@ title: "Where to go next · Moxie Mixer’s Guide"
 ---
 # 83. Where to go next
 
-In the Spec: [Still open](../spec.html#s28), [Grammar](../spec.html#s29)
+In the Spec: [Still open](../spec.html#s29), [Grammar](../spec.html#s30)
 {: .specref}
 
 You have now met the whole language, from `println("hello")` to session types and calling C. This last page is a map of the other things on this site and in the repository, and a short list of habits that make moxie programs good ones.
