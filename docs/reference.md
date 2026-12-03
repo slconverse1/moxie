@@ -6,6 +6,24 @@ refpage: true
 title: "Moxie Spec · keywords, types, and functions"
 ---
 
+<style>
+dl.ref dt.hit { background: #fff3b0; outline: 2px solid #e0b800; border-radius: 4px; }
+dl.ref dt.hit + dd { background: #fff8d6; }
+</style>
+<script>
+(function () {
+  function mark() {
+    var old = document.querySelectorAll("dl.ref dt.hit");
+    for (var i = 0; i < old.length; i++) old[i].classList.remove("hit");
+    var id = decodeURIComponent(location.hash.slice(1));
+    var el = id ? document.getElementById(id) : null;
+    if (el && el.tagName === "DT" && el.parentNode && el.parentNode.classList.contains("ref")) el.classList.add("hit");
+  }
+  window.addEventListener("hashchange", mark);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", mark); else mark();
+})();
+</script>
+
 # Spec reference: keywords, types, and functions
 
 This is part of the [moxie Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
