@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Transformers and the mtl classes · Moxie Mixer’s Guide"
 ---
-# 61. Transformers and the mtl classes
+# 63. Transformers and the mtl classes
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

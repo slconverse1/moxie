@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Side effects and referential transparency · Moxie Mixer’s Guide"
 ---
-# 73. Side effects and referential transparency
+# 75. Side effects and referential transparency
 
 In the Spec: [Functions](../spec.html#s9), [Caching, memoization, and effects](../spec.html#s14)
 {: .specref}

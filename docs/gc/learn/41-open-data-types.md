@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "A data type that grows: the expression problem revisited · Moxie/gc Mixer’s Guide"
 ---
-# 57. A data type that grows: the expression problem revisited
+# 59. A data type that grows: the expression problem revisited
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

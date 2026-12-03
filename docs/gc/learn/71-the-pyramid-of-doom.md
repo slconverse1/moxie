@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "The pyramid of doom · Moxie/gc Mixer’s Guide"
 ---
-# 76. The pyramid of doom
+# 78. The pyramid of doom
 
 In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}
@@ -139,4 +139,4 @@ many
 
 ---
 
-[← Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html) · [Contents](./) · [Iterators and generators →](72-iterators-and-generators.html)
+[← Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html) · [Contents](./) · [Existential types →](73-existential-types.html)

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "State, lenses, lazy sequences, and monoids · Moxie/gc Mixer’s Guide"
 ---
-# 55. State, lenses, lazy sequences, and monoids
+# 57. State, lenses, lazy sequences, and monoids
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
@@ -241,4 +241,4 @@ An empty input gives `empty()`, so name the type when nothing else says which on
 
 ---
 
-[← `for` comprehensions](38-for-comprehensions.html) · [Contents](./) · [Tagless final: the expression problem, or one program, many interpreters →](40-tagless-final.html)
+[← Iterators and generators](72-iterators-and-generators.html) · [Contents](./) · [Tagless final: the expression problem, or one program, many interpreters →](40-tagless-final.html)

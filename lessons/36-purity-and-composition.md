@@ -24,6 +24,16 @@ List(1, 2, 3, 4)
 
 When the old value is dead afterwards, the compiler updates in place, so [immutability]({{FP}}fp.html#immutability) costs no copying in the common case. `moxie build --report` lists the exceptions.
 
+## Why a mutable block doesn't break this
+
+A [`mutable` block]({{L:mutable-blocks}}) lets a loop write into an array, which looks like mutation. It is not, for three reasons:
+
+- **The writes stay inside the block.** Names declared inside the block are dead when it ends, and nothing outside can reach them.
+- **Values enter and leave by copy or move.** An outer value is copied in, or moved in when the old one is dead, and the block hands back an ordinary immutable value.
+- **Closures capture values, not variables.** A closure made inside the block takes the current values, so no mutable variable can be reached from outside.
+
+From the outside, a block is a pure expression: the same inputs give the same result, and the caller never sees a write. That is why a `pure fn` may contain a `mutable` block.
+
 ## Pure functions, and what a function does
 
 The compiler works out for itself which functions can park, print, or use a resource. You are never required to write that, and you never pass it up the call chain: a caller of a function that prints is inferred to print, and you change nothing in the callers when you add a `println` while debugging.

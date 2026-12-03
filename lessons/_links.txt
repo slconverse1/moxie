@@ -56,6 +56,7 @@ sql: 35-sql.html
 purity-and-composition: 36-purity-and-composition.html
 functors-and-monads: 37-functors-and-monads.html
 for-comprehensions: 38-for-comprehensions.html
+comprehensions: 84-comprehensions.html
 state-lenses-monoids: 39-state-lenses-monoids.html
 tagless-final: 40-tagless-final.html
 open-data-types: 41-open-data-types.html

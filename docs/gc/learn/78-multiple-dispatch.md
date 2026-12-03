@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Multiple dispatch · Moxie/gc Mixer’s Guide"
 ---
-# 81. Multiple dispatch
+# 82. Multiple dispatch
 
 In the Spec: [Multiple dispatch](../spec.html#s9e)
 {: .specref}

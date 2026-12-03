@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Call by value, reference, name, and need · Moxie/gc Mixer’s Guide"
 ---
-# 75. Call by value, reference, name, and need
+# 77. Call by value, reference, name, and need
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Calling C · Moxie/gc Mixer’s Guide"
 ---
-# 69. Calling C
+# 71. Calling C
 
 In the Spec: [Foreign functions and `moxie bindgen`](../spec.html#s19a)
 {: .specref}

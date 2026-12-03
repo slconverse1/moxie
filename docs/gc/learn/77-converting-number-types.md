@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Converting between number types · Moxie/gc Mixer’s Guide"
 ---
-# 83. Converting between number types
+# 84. Converting between number types
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5)
 {: .specref}

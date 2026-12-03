@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Iterators and generators · Moxie/gc Mixer’s Guide"
 ---
-# 77. Iterators and generators
+# 56. Iterators and generators
 
 In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}
@@ -120,4 +120,4 @@ for n in evens |> take_while(_ < 10)
 
 ---
 
-[← The pyramid of doom](71-the-pyramid-of-doom.html) · [Contents](./) · [Existential types →](73-existential-types.html)
+[← Comprehensions](84-comprehensions.html) · [Contents](./) · [State, lenses, lazy sequences, and monoids →](39-state-lenses-monoids.html)

@@ -183,4 +183,4 @@ For more than one generator, use the block form with `yield`, which is the gener
 
 ---
 
-[← Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) · [Contents](./) · [State, lenses, lazy sequences, and monoids →](39-state-lenses-monoids.html)
+[← Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) · [Contents](./) · [Comprehensions →](84-comprehensions.html)

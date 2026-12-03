@@ -5,4 +5,4 @@ markdown: kramdown
 kramdown:
   input: GFM
   syntax_highlighter: rouge
-version: 1.0.0003
+version: 1.0.0004

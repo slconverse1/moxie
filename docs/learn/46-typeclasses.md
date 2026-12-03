@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Typeclasses · Moxie Mixer’s Guide"
 ---
-# 63. Typeclasses
+# 65. Typeclasses
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Types that compute · Moxie/gc Mixer’s Guide"
 ---
-# 64. Types that compute
+# 66. Types that compute
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [`dynamic fn` and `unsafe fn`](../spec.html#s23d)
 {: .specref}

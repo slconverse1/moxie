@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Tagless final: the expression problem, or one program, many interpreters · Moxie Mixer’s Guide"
 ---
-# 56. Tagless final: the expression problem, or one program, many interpreters
+# 58. Tagless final: the expression problem, or one program, many interpreters
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12), [Functional programming support](../spec.html#s23)
 {: .specref}

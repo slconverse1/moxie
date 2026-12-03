@@ -95,48 +95,49 @@ You don't need to know any functional programming. If you do, the lessons point 
 52. [Values, purity, and composing functions](36-purity-and-composition.html)
 53. [Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html)
 54. [`for` comprehensions](38-for-comprehensions.html)
-55. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
-56. [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html)
-57. [A data type that grows: the expression problem revisited](41-open-data-types.html)
-58. [Programs with effects as data: the freer monad](42-freer-monad.html)
-59. [GADTs and typestate](43-gadts-and-typestate.html)
-60. [Reader, writer, and continuations](62-reader-writer-continuations.html)
-61. [Transformers and the mtl classes](63-transformers.html)
+55. [Comprehensions](84-comprehensions.html)
+56. [Iterators and generators](72-iterators-and-generators.html)
+57. [State, lenses, lazy sequences, and monoids](39-state-lenses-monoids.html)
+58. [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html)
+59. [A data type that grows: the expression problem revisited](41-open-data-types.html)
+60. [Programs with effects as data: the freer monad](42-freer-monad.html)
+61. [GADTs and typestate](43-gadts-and-typestate.html)
+62. [Reader, writer, and continuations](62-reader-writer-continuations.html)
+63. [Transformers and the mtl classes](63-transformers.html)
 
 ## Designing with interfaces
 
-62. [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)
-63. [Typeclasses](46-typeclasses.html)
-64. [Types that compute](47-types-that-compute.html)
+64. [Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html)
+65. [Typeclasses](46-typeclasses.html)
+66. [Types that compute](47-types-that-compute.html)
 
 ## Fields and promises
 
-65. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
-66. [Refined parameters: proofs in the signature](49-refined-parameters.html)
-67. [Contracts: where and invariant](55-contracts.html)
+67. [Properties, field delegates, and proxies](48-properties-delegates-proxies.html)
+68. [Refined parameters: proofs in the signature](49-refined-parameters.html)
+69. [Contracts: where and invariant](55-contracts.html)
 
 ## Your program and its machine
 
-68. [The system around your program](44-the-system-around-your-program.html)
-69. [Calling C](54-calling-c.html)
-70. [Byte streams: Reader and Writer](65-byte-streams.html)
-71. [Moxie and moxie/gc side by side](60-the-two-dialects.html)
-72. […moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html)
+70. [The system around your program](44-the-system-around-your-program.html)
+71. [Calling C](54-calling-c.html)
+72. [Byte streams: Reader and Writer](65-byte-streams.html)
+73. [Moxie and moxie/gc side by side](60-the-two-dialects.html)
+74. […moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html)
 
-## Ideas and applications
+## Bringing it home
 
-73. [Side effects and referential transparency](68-side-effects-and-referential-transparency.html)
-74. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
-75. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
-76. [The pyramid of doom](71-the-pyramid-of-doom.html)
-77. [Iterators and generators](72-iterators-and-generators.html)
-78. [Existential types](73-existential-types.html)
-79. [Modularity and encapsulation without classes](74-modularity-and-encapsulation.html)
-80. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
-81. [Multiple dispatch](78-multiple-dispatch.html)
-82. [Where to go next](64-where-to-go-next.html)
+75. [Side effects and referential transparency](68-side-effects-and-referential-transparency.html)
+76. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
+77. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
+78. [The pyramid of doom](71-the-pyramid-of-doom.html)
+79. [Existential types](73-existential-types.html)
+80. [Modularity and encapsulation without classes](74-modularity-and-encapsulation.html)
+81. [Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html)
+82. [Multiple dispatch](78-multiple-dispatch.html)
+83. [Where to go next](64-where-to-go-next.html)
 
 ## Reference
 
-83. [Converting between number types](77-converting-number-types.html)
-84. [Algebraic data types](79-algebraic-data-types.html)
+84. [Converting between number types](77-converting-number-types.html)
+85. [Algebraic data types](79-algebraic-data-types.html)
