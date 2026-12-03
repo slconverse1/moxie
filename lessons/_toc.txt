@@ -11,12 +11,14 @@
 59-fmt-and-locales
 06-truth-and-choices
 07-loops
+69-eager-and-lazy-evaluation
 # Functions
 08-functions
 83-modifiers-and-their-order
 09-lambdas-and-closures
 10-recursion-and-clauses
 11-generics
+70-call-by-value-reference-name-and-need
 # Data
 12-tuples
 13-enums
@@ -68,8 +70,8 @@
 # Functional programming
 36-purity-and-composition
 37-functors-and-monads
-38-for-comprehensions
 84-comprehensions
+38-for-comprehensions
 72-iterators-and-generators
 39-state-lenses-monoids
 40-tagless-final
@@ -82,6 +84,7 @@
 # Designing with interfaces
 45-receiver-blocks-and-mocks
 46-typeclasses
+73-existential-types
 47-types-that-compute
 
 # Fields and promises
@@ -98,10 +101,7 @@
 
 # Bringing it home
 68-side-effects-and-referential-transparency
-69-eager-and-lazy-evaluation
-70-call-by-value-reference-name-and-need
 71-the-pyramid-of-doom
-73-existential-types
 74-modularity-and-encapsulation
 75-unifying-tuples-and-parameters
 78-multiple-dispatch

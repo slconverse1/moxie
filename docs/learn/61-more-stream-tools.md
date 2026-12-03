@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "More stream tools: sources you build · Moxie Mixer’s Guide"
 ---
-# 31. More stream tools: sources you build
+# 33. More stream tools: sources you build
 
 In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}

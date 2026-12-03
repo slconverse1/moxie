@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Fibers and channels · Moxie Mixer’s Guide"
 ---
-# 33. Fibers and channels
+# 35. Fibers and channels
 
 In the Spec: [Concurrency overview](../spec.html#s16), [Atoms, futures, channels, timers](../spec.html#s17), [Fibers, loops, streams](../spec.html#s18)
 {: .specref}

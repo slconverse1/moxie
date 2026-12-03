@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Eager and lazy evaluation · Moxie Mixer’s Guide"
 ---
-# 76. Eager and lazy evaluation
+# 13. Eager and lazy evaluation
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}
@@ -103,4 +103,4 @@ The filter ran only until `take` had its two items. [Pipelines and streams](21-s
 
 ---
 
-[← Side effects and referential transparency](68-side-effects-and-referential-transparency.html) · [Contents](./) · [Call by value, reference, name, and need →](70-call-by-value-reference-name-and-need.html)
+[← Loops](07-loops.html) · [Contents](./) · [Functions →](08-functions.html)

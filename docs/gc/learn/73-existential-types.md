@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Existential types · Moxie/gc Mixer’s Guide"
 ---
-# 79. Existential types
+# 68. Existential types
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
@@ -82,4 +82,4 @@ This is the trade. The interface says what matters, and everything else is hidde
 
 ---
 
-[← The pyramid of doom](71-the-pyramid-of-doom.html) · [Contents](./) · [Modularity and encapsulation without classes →](74-modularity-and-encapsulation.html)
+[← Typeclasses](46-typeclasses.html) · [Contents](./) · [Types that compute →](47-types-that-compute.html)

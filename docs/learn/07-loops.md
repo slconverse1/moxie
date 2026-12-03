@@ -322,4 +322,4 @@ Moxie has no `forEach`, `map` loop statement, or `do ... while`. A plain `for` c
 
 ---
 
-[← Truth and choices](06-truth-and-choices.html) · [Contents](./) · [Functions →](08-functions.html)
+[← Truth and choices](06-truth-and-choices.html) · [Contents](./) · [Eager and lazy evaluation →](69-eager-and-lazy-evaluation.html)

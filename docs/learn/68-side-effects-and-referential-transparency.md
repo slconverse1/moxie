@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Side effects and referential transparency · Moxie Mixer’s Guide"
 ---
-# 75. Side effects and referential transparency
+# 78. Side effects and referential transparency
 
 In the Spec: [Functions](../spec.html#s9), [Caching, memoization, and effects](../spec.html#s14)
 {: .specref}
@@ -88,4 +88,4 @@ Because a pure call can be replaced, the compiler and the reader can both reason
 
 ---
 
-[← …moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html) · [Contents](./) · [Eager and lazy evaluation →](69-eager-and-lazy-evaluation.html)
+[← …moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html) · [Contents](./) · [The pyramid of doom →](71-the-pyramid-of-doom.html)

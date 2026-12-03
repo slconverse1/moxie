@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Documentation and doctests · Moxie/gc Mixer’s Guide"
 ---
-# 39. Documentation and doctests
+# 41. Documentation and doctests
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s22)
 {: .specref}

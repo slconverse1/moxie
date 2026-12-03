@@ -56,4 +56,4 @@ List(1, 4)
 
 Use the one-line form when you want a collection you can index, count, or store. Use the block form when you want a stream: it is lazy, so you pay only for the items you take. The two forms share the same source and filter rules, so switching from one to the other is usually a matter of adding or removing `List(...)`.
 
-The block form also works with monads, so one `for` block can chain `Result` or `Option` steps; that form is covered in [`for` comprehensions]({{L:for-comprehensions}}).
+The block form also works with monads, so one `for` block can chain `Result` or `Option` steps; that form is covered in [`for` blocks: chaining `Result` and `Option`]({{L:for-comprehensions}}).

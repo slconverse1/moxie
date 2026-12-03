@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Comprehensions · Moxie/gc Mixer’s Guide"
 ---
-# 55. Comprehensions
+# 56. Comprehensions
 
 In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}
@@ -73,8 +73,8 @@ List(1, 4)
 
 Use the one-line form when you want a collection you can index, count, or store. Use the block form when you want a stream: it is lazy, so you pay only for the items you take. The two forms share the same source and filter rules, so switching from one to the other is usually a matter of adding or removing `List(...)`.
 
-The block form also works with monads, so one `for` block can chain `Result` or `Option` steps; that form is covered in [`for` comprehensions](38-for-comprehensions.html).
+The block form also works with monads, so one `for` block can chain `Result` or `Option` steps; that form is covered in [`for` blocks: chaining `Result` and `Option`](38-for-comprehensions.html).
 
 ---
 
-[← `for` comprehensions](38-for-comprehensions.html) · [Contents](./) · [Iterators and generators →](72-iterators-and-generators.html)
+[← Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) · [Contents](./) · [`for` blocks: chaining `Result` and `Option` →](38-for-comprehensions.html)

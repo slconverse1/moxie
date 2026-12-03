@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Generic functions · Moxie Mixer’s Guide"
 ---
-# 17. Generic functions
+# 18. Generic functions
 
 In the Spec: [Generics](../spec.html#s9a), [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
@@ -129,4 +129,4 @@ A type parameter can also be a *size*, a number that sizes a fixed-size collecti
 
 ---
 
-[← Recursion and function clauses](10-recursion-and-clauses.html) · [Contents](./) · [Tuples →](12-tuples.html)
+[← Recursion and function clauses](10-recursion-and-clauses.html) · [Contents](./) · [Call by value, reference, name, and need →](70-call-by-value-reference-name-and-need.html)

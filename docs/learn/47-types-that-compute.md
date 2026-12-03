@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Types that compute · Moxie Mixer’s Guide"
 ---
-# 66. Types that compute
+# 69. Types that compute
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [`dynamic fn` and `unsafe fn`](../spec.html#s23d)
 {: .specref}
@@ -136,4 +136,4 @@ Nothing special is written: there's no keyword, and a function with a print or o
 
 ---
 
-[← Typeclasses](46-typeclasses.html) · [Contents](./) · [Properties, field delegates, and proxies →](48-properties-delegates-proxies.html)
+[← Existential types](73-existential-types.html) · [Contents](./) · [Properties, field delegates, and proxies →](48-properties-delegates-proxies.html)

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The pyramid of doom · Moxie Mixer’s Guide"
 ---
-# 78. The pyramid of doom
+# 79. The pyramid of doom
 
 In the Spec: [Errors and Results](../spec.html#s15)
 {: .specref}
@@ -138,4 +138,4 @@ many
 
 ---
 
-[← Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html) · [Contents](./) · [Existential types →](73-existential-types.html)
+[← Side effects and referential transparency](68-side-effects-and-referential-transparency.html) · [Contents](./) · [Modularity and encapsulation without classes →](74-modularity-and-encapsulation.html)

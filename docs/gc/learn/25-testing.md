@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Testing, assertions, and checking · Moxie/gc Mixer’s Guide"
 ---
-# 37. Testing, assertions, and checking
+# 39. Testing, assertions, and checking
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s22), [Contracts](../spec.html#s9c)
 {: .specref}

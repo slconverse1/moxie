@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "In-place algorithms: `mutable` blocks · Moxie Mixer’s Guide"
 ---
-# 23. In-place algorithms: `mutable` blocks
+# 25. In-place algorithms: `mutable` blocks
 
 In the Spec: [Collections](../spec.html#s7)
 {: .specref}

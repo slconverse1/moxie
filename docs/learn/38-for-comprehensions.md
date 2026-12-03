@@ -1,9 +1,9 @@
 ---
 layout: default
 learn: true
-title: "`for` comprehensions · Moxie Mixer’s Guide"
+title: "`for` blocks: chaining `Result` and `Option` · Moxie Mixer’s Guide"
 ---
-# 54. `for` comprehensions
+# 57. `for` blocks: chaining `Result` and `Option`
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
@@ -183,4 +183,4 @@ For more than one generator, use the block form with `yield`, which is the gener
 
 ---
 
-[← Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) · [Contents](./) · [Comprehensions →](84-comprehensions.html)
+[← Comprehensions](84-comprehensions.html) · [Contents](./) · [Iterators and generators →](72-iterators-and-generators.html)

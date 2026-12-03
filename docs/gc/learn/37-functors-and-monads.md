@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Mapping, sequencing, and combining: functors, applicatives, and monads · Moxie/gc Mixer’s Guide"
 ---
-# 53. Mapping, sequencing, and combining: functors, applicatives, and monads
+# 55. Mapping, sequencing, and combining: functors, applicatives, and monads
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}
@@ -240,4 +240,4 @@ The checks run one after another. When each one is slow, `par_map_all(f, c1, c2,
 
 ---
 
-[← Values, purity, and composing functions](36-purity-and-composition.html) · [Contents](./) · [`for` comprehensions →](38-for-comprehensions.html)
+[← Values, purity, and composing functions](36-purity-and-composition.html) · [Contents](./) · [Comprehensions →](84-comprehensions.html)

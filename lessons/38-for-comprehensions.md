@@ -1,4 +1,4 @@
-# `for` comprehensions
+# `for` blocks: chaining `Result` and `Option`
 
 [{{T:missing-and-failed}}]({{L:missing-and-failed}}) chained dependent steps with `|>>`. When there are several steps, the chain gets hard to read, and a `for` block does the same job in a shape that reads top to bottom. A `for` block is a chain of *[generators]({{FP}}fp.html#generator)* ending in `yield`, and it works for any type that has a `Monad` instance: `Result`, `List`, `Stream`, and your own types.
 

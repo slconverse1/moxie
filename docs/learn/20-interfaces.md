@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Methods and interfaces · Moxie Mixer’s Guide"
 ---
-# 28. Methods and interfaces
+# 30. Methods and interfaces
 
 In the Spec: [Principles](../spec.html#s0), [Interfaces and `impl` blocks](../spec.html#s12), [Generics](../spec.html#s9a)
 {: .specref}

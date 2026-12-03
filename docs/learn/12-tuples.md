@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Tuples · Moxie Mixer’s Guide"
 ---
-# 18. Tuples
+# 20. Tuples
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Patterns and `when`](../spec.html#s8)
 {: .specref}
@@ -263,4 +263,4 @@ A tuple that holds something that must be closed or handed over exactly once, su
 
 ---
 
-[← Generic functions](11-generics.html) · [Contents](./) · [Enums →](13-enums.html)
+[← Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html) · [Contents](./) · [Enums →](13-enums.html)

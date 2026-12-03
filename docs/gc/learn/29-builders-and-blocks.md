@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Builders: a DSL without macros · Moxie/gc Mixer’s Guide"
 ---
-# 44. Builders: a DSL without macros
+# 46. Builders: a DSL without macros
 
 In the Spec: [Receiver blocks](../spec.html#s9b)
 {: .specref}

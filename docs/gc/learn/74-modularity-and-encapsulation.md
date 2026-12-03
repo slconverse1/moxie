@@ -114,4 +114,4 @@ A module with exported functions and private helpers gives you the boundary a cl
 
 ---
 
-[← Existential types](73-existential-types.html) · [Contents](./) · [Unifying tuples and parameter lists →](75-unifying-tuples-and-parameters.html)
+[← The pyramid of doom](71-the-pyramid-of-doom.html) · [Contents](./) · [Unifying tuples and parameter lists →](75-unifying-tuples-and-parameters.html)

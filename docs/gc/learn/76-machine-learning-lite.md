@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Machine learning, lite · Moxie/gc Mixer’s Guide"
 ---
-# 51. Machine learning, lite
+# 53. Machine learning, lite
 
 In the Spec: [Machine learning, lite (the `ml` package)](../spec.html#s23h)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Functions · Moxie Mixer’s Guide"
 ---
-# 13. Functions
+# 14. Functions
 
 In the Spec: [Functions](../spec.html#s9), [Closures and first-class functions](../spec.html#s11)
 {: .specref}
@@ -246,4 +246,4 @@ A function that only computes from its arguments is *pure*: given the same argum
 
 ---
 
-[← Loops](07-loops.html) · [Contents](./) · [Modifiers and their order →](83-modifiers-and-their-order.html)
+[← Eager and lazy evaluation](69-eager-and-lazy-evaluation.html) · [Contents](./) · [Modifiers and their order →](83-modifiers-and-their-order.html)

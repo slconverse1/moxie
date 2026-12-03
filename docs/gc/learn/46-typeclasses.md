@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Typeclasses · Moxie/gc Mixer’s Guide"
 ---
-# 65. Typeclasses
+# 67. Typeclasses
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}
@@ -269,4 +269,4 @@ The default is specialized for each implementing type.
 
 ---
 
-[← Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html) · [Contents](./) · [Types that compute →](47-types-that-compute.html)
+[← Receiver blocks, interface composition, and mocks](45-receiver-blocks-and-mocks.html) · [Contents](./) · [Existential types →](73-existential-types.html)

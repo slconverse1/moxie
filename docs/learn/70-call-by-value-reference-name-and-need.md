@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Call by value, reference, name, and need · Moxie Mixer’s Guide"
 ---
-# 77. Call by value, reference, name, and need
+# 19. Call by value, reference, name, and need
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}
@@ -113,4 +113,4 @@ The division runs once, and both reads use its result. Call by name would comput
 
 ---
 
-[← Eager and lazy evaluation](69-eager-and-lazy-evaluation.html) · [Contents](./) · [The pyramid of doom →](71-the-pyramid-of-doom.html)
+[← Generic functions](11-generics.html) · [Contents](./) · [Tuples →](12-tuples.html)

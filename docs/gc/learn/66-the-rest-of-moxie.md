@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "…moxie: the rest of the moxie toolbox · Moxie/gc Mixer’s Guide"
 ---
-# 74. …moxie: the rest of the moxie toolbox
+# 77. …moxie: the rest of the moxie toolbox
 
 In the Spec: [Prelude reference](../spec.html#s24)
 {: .specref}

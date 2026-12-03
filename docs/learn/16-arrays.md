@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Arrays and grids · Moxie Mixer’s Guide"
 ---
-# 22. Arrays and grids
+# 24. Arrays and grids
 
 In the Spec: [Collections](../spec.html#s7), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
