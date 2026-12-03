@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Enums · Moxie/gc Mixer’s Guide"
 ---
-# 21. Enums
+# 20. Enums
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

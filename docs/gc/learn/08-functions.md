@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Functions · Moxie/gc Mixer’s Guide"
 ---
-# 14. Functions
+# 13. Functions
 
 In the Spec: [Functions](../spec.html#s9), [Closures and first-class functions](../spec.html#s11)
 {: .specref}
@@ -247,4 +247,4 @@ A function that only computes from its arguments is *pure*: given the same argum
 
 ---
 
-[← Eager and lazy evaluation](69-eager-and-lazy-evaluation.html) · [Contents](./) · [Modifiers and their order →](83-modifiers-and-their-order.html)
+[← Loops](07-loops.html) · [Contents](./) · [Modifiers and their order →](83-modifiers-and-their-order.html)

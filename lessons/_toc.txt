@@ -11,7 +11,6 @@
 59-fmt-and-locales
 06-truth-and-choices
 07-loops
-69-eager-and-lazy-evaluation
 # Functions
 08-functions
 83-modifiers-and-their-order
@@ -32,6 +31,7 @@
 51-binary-patterns-and-type-tags
 20-interfaces
 
+69-eager-and-lazy-evaluation
 # Pipelines and streams
 21-streams-and-pipelines
 67-one-pipeline-one-collect

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Anonymous functions and closures · Moxie/gc Mixer’s Guide"
 ---
-# 16. Anonymous functions and closures
+# 15. Anonymous functions and closures
 
 In the Spec: [Closures and first-class functions](../spec.html#s11)
 {: .specref}

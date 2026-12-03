@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Eager and lazy evaluation · Moxie/gc Mixer’s Guide"
 ---
-# 13. Eager and lazy evaluation
+# 30. Eager and lazy evaluation
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}
@@ -104,4 +104,4 @@ The filter ran only until `take` had its two items. [Pipelines and streams](21-s
 
 ---
 
-[← Loops](07-loops.html) · [Contents](./) · [Functions →](08-functions.html)
+[← Methods and interfaces](20-interfaces.html) · [Contents](./) · [Pipelines and streams →](21-streams-and-pipelines.html)

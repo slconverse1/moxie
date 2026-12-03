@@ -297,4 +297,4 @@ A loop says *how*: keep a counter, update a total, remember to stop. A pipeline 
 
 ---
 
-[← Methods and interfaces](20-interfaces.html) · [Contents](./) · [One pipeline, one collect →](67-one-pipeline-one-collect.html)
+[← Eager and lazy evaluation](69-eager-and-lazy-evaluation.html) · [Contents](./) · [One pipeline, one collect →](67-one-pipeline-one-collect.html)

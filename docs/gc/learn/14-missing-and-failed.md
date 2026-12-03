@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Missing values and failures: Option and Result · Moxie/gc Mixer’s Guide"
 ---
-# 22. Missing values and failures: Option and Result
+# 21. Missing values and failures: Option and Result
 
 In the Spec: [Principles](../spec.html#s0), [Errors and Results](../spec.html#s15), [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

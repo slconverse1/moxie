@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Recursion and function clauses · Moxie Mixer’s Guide"
 ---
-# 17. Recursion and function clauses
+# 16. Recursion and function clauses
 
 In the Spec: [Patterns and `when`](../spec.html#s8), [Functions](../spec.html#s9)
 {: .specref}

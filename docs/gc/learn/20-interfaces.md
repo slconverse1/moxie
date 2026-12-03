@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Methods and interfaces · Moxie/gc Mixer’s Guide"
 ---
-# 30. Methods and interfaces
+# 29. Methods and interfaces
 
 In the Spec: [Principles](../spec.html#s0), [Interfaces and `impl` blocks](../spec.html#s12), [Generics](../spec.html#s9a)
 {: .specref}
@@ -255,4 +255,4 @@ Because `x.f(y)` is `f(x, y)`, you can use methods in pipelines, pass them as fu
 
 ---
 
-[← Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html) · [Contents](./) · [Pipelines and streams →](21-streams-and-pipelines.html)
+[← Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html) · [Contents](./) · [Eager and lazy evaluation →](69-eager-and-lazy-evaluation.html)

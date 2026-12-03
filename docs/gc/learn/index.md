@@ -27,30 +27,30 @@ You don't need to know any functional programming. If you do, the lessons point 
 10. [Templates and locales](59-fmt-and-locales.html)
 11. [Truth and choices](06-truth-and-choices.html)
 12. [Loops](07-loops.html)
-13. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
 
 ## Functions
 
-14. [Functions](08-functions.html)
-15. [Modifiers and their order](83-modifiers-and-their-order.html)
-16. [Anonymous functions and closures](09-lambdas-and-closures.html)
-17. [Recursion and function clauses](10-recursion-and-clauses.html)
-18. [Generic functions](11-generics.html)
-19. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
+13. [Functions](08-functions.html)
+14. [Modifiers and their order](83-modifiers-and-their-order.html)
+15. [Anonymous functions and closures](09-lambdas-and-closures.html)
+16. [Recursion and function clauses](10-recursion-and-clauses.html)
+17. [Generic functions](11-generics.html)
+18. [Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html)
 
 ## Data
 
-20. [Tuples](12-tuples.html)
-21. [Enums](13-enums.html)
-22. [Missing values and failures: Option and Result](14-missing-and-failed.html)
-23. [Lists](15-lists.html)
-24. [Arrays and grids](16-arrays.html)
-25. [In-place algorithms: `mutable` blocks](56-mutable-blocks.html)
-26. [Dicts and sets](17-dicts-and-sets.html)
-27. [Naming types: aliases, opaque types, and unions](18-types-of-types.html)
-28. [Patterns](19-patterns.html)
-29. [Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html)
-30. [Methods and interfaces](20-interfaces.html)
+19. [Tuples](12-tuples.html)
+20. [Enums](13-enums.html)
+21. [Missing values and failures: Option and Result](14-missing-and-failed.html)
+22. [Lists](15-lists.html)
+23. [Arrays and grids](16-arrays.html)
+24. [In-place algorithms: `mutable` blocks](56-mutable-blocks.html)
+25. [Dicts and sets](17-dicts-and-sets.html)
+26. [Naming types: aliases, opaque types, and unions](18-types-of-types.html)
+27. [Patterns](19-patterns.html)
+28. [Binary patterns and taking a value apart by its type](51-binary-patterns-and-type-tags.html)
+29. [Methods and interfaces](20-interfaces.html)
+30. [Eager and lazy evaluation](69-eager-and-lazy-evaluation.html)
 
 ## Pipelines and streams
 

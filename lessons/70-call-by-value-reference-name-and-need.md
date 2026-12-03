@@ -2,6 +2,10 @@
 
 A function receives its arguments in one of several ways, and the choice decides what the caller sees and when the work happens. The four ways have names, and moxie has all of them: *call by value* is the default, *call by reference* is the `ref` parameter, *call by name* is the `lazy` parameter, and *call by need* is a `lazy` value that is computed once. Each one is a different answer to two questions: whose variable does the function change, and how often is the argument computed?
 
+## Eager and lazy, in general
+
+Most arguments are evaluated before the call: that is eager. Some are left unevaluated until the function needs them: that is lazy. The rest of this lesson shows where each choice comes from. The detailed rules for when work happens are in [Eager and lazy evaluation]({{L:eager-and-lazy-evaluation}}), which comes before the pipelines that depend on them.
+
 ## Call by value
 
 The default. The argument is computed once, before the call, and the function gets its own copy. Nothing the function does can change the caller's variable.
