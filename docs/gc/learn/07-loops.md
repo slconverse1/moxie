@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Loops · Moxie/gc Mixer’s Guide"
 ---
-# 10. Loops
+# 12. Loops
 
 In the Spec: [Fibers, loops, streams](../spec.html#s18), [Labels and exits](../spec.html#s18a), [Scalars, numbers, text, ranges](../spec.html#s5), [Pipelines and streams](../spec.html#s13)
 {: .specref}

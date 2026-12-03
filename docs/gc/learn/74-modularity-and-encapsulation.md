@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Modularity and encapsulation without classes · Moxie/gc Mixer’s Guide"
 ---
-# 75. Modularity and encapsulation without classes
+# 79. Modularity and encapsulation without classes
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s4)
 {: .specref}

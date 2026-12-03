@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Values and names · Moxie/gc Mixer’s Guide"
 ---
-# 4. Values and names
+# 5. Values and names
 
 In the Spec: [Principles](../spec.html#s0), [Source, blocks, bindings](../spec.html#s1), [Names and keywords](../spec.html#s2), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
@@ -161,4 +161,4 @@ Most things in moxie produce a value, including `if`, `when`, `for`, and a block
 
 ---
 
-[← Your first program](02-first-program.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)
+[← Strict and free style](60-strict-and-free-style.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)

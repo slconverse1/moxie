@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Byte streams: Reader and Writer · Moxie/gc Mixer’s Guide"
 ---
-# 66. Byte streams: Reader and Writer
+# 70. Byte streams: Reader and Writer
 
 In the Spec: [Files and sockets](../spec.html#s19c)
 {: .specref}

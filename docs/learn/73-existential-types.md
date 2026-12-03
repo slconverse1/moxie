@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Existential types · Moxie Mixer’s Guide"
 ---
-# 74. Existential types
+# 78. Existential types
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
 {: .specref}

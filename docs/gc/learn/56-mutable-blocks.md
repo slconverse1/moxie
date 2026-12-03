@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "In-place algorithms: `mutable` blocks · Moxie/gc Mixer’s Guide"
 ---
-# 20. In-place algorithms: `mutable` blocks
+# 23. In-place algorithms: `mutable` blocks
 
 In the Spec: [Collections](../spec.html#s7)
 {: .specref}

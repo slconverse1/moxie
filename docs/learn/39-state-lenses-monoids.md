@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "State, lenses, lazy sequences, and monoids · Moxie Mixer’s Guide"
 ---
-# 51. State, lenses, lazy sequences, and monoids
+# 55. State, lenses, lazy sequences, and monoids
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

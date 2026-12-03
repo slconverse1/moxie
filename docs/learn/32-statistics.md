@@ -1,16 +1,16 @@
 ---
 layout: default
 learn: true
-title: "Statistics and prediction · Moxie Mixer’s Guide"
+title: "Data science · Moxie Mixer’s Guide"
 ---
-# 44. Statistics and prediction
+# 50. Data science
 
 In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s23a)
 {: .specref}
 
 The standard `stats` package is a small library for learning how data turns into numbers, and how those numbers turn into predictions. Every function in it is short enough to read (it is `moxie/std/stats.mxi`), and it works on an `Array[Double]`. Write `import stats` and call `stats.mean(xs)`.
 
-The reference page for this library, with every function and its description, is [Statistics and prediction](../libraries/stats.html).
+The reference page for this library, with every function and its description, is [Data science](../libraries/stats.html).
 
 It is a teaching library, not a replacement for a numeric toolkit, and being written in moxie it is slow on large data.
 
@@ -138,4 +138,4 @@ The slow forecast lags behind a series that is climbing, and that is the trade-o
 
 ---
 
-[← Regular expressions](31-regex.html) · [Contents](./) · [Networking, deadlines, and parallel work →](33-networking.html)
+[← Regular expressions](31-regex.html) · [Contents](./) · [Machine learning, lite →](76-machine-learning-lite.html)

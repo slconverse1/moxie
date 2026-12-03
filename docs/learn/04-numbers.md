@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Numbers · Moxie Mixer’s Guide"
 ---
-# 6. Numbers
+# 7. Numbers
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [Operators](../spec.html#s10), [Prelude reference](../spec.html#s24)
 {: .specref}
@@ -308,4 +308,4 @@ A `Decimal` prints with exactly its scale, and compares exactly. The ordinary `D
 
 ---
 
-[← Moxie for imperative programmers](58-for-imperative-programmers.html) · [Contents](./) · [Text →](05-text.html)
+[← Moxie for imperative programmers](58-for-imperative-programmers.html) · [Contents](./) · [Units of measure →](34-units.html)

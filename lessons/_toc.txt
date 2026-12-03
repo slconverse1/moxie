@@ -1,16 +1,19 @@
 # Getting started
 01-run
-60-strict-and-free-style
 02-first-program
+81-indentation
+60-strict-and-free-style
 03-values-and-names
 58-for-imperative-programmers
 04-numbers
+34-units
 05-text
 59-fmt-and-locales
 06-truth-and-choices
 07-loops
 # Functions
 08-functions
+83-modifiers-and-their-order
 09-lambdas-and-closures
 10-recursion-and-clauses
 11-generics
@@ -53,11 +56,14 @@
 
 # Data from outside
 30-json
+33-networking
+35-sql
+
+# Libraries
+82-libraries-overview
 31-regex
 32-statistics
-33-networking
-34-units
-35-sql
+76-machine-learning-lite
 
 # Functional programming
 36-purity-and-composition
@@ -98,7 +104,6 @@
 74-modularity-and-encapsulation
 75-unifying-tuples-and-parameters
 78-multiple-dispatch
-76-machine-learning-lite
 64-where-to-go-next
 
 # Reference

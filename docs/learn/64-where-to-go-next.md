@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Where to go next · Moxie Mixer’s Guide"
 ---
-# 79. Where to go next
+# 82. Where to go next
 
 In the Spec: [Still open](../spec.html#s25), [Grammar](../spec.html#s26)
 {: .specref}
@@ -46,4 +46,4 @@ That is the whole tour. Write something small, run it, and let it grow.
 
 ---
 
-[← Machine learning, lite](76-machine-learning-lite.html) · [Contents](./) · [Converting between number types →](77-converting-number-types.html)
+[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Converting between number types →](77-converting-number-types.html)

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Your first program · Moxie/gc Mixer’s Guide"
 ---
-# 3. Your first program
+# 2. Your first program
 
 In the Spec: [Source, blocks, bindings](../spec.html#s1)
 {: .specref}
@@ -127,4 +127,4 @@ The message is the reference interpreter's. Reading it is a skill worth building
 
 ---
 
-[← Strict and free style](60-strict-and-free-style.html) · [Contents](./) · [Values and names →](03-values-and-names.html)
+[← Running moxie](01-run.html) · [Contents](./) · [Indentation →](81-indentation.html)

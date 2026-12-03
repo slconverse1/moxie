@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Tuples · Moxie Mixer’s Guide"
 ---
-# 15. Tuples
+# 18. Tuples
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Patterns and `when`](../spec.html#s8)
 {: .specref}

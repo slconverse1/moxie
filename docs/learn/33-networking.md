@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Networking, deadlines, and parallel work · Moxie Mixer’s Guide"
 ---
-# 45. Networking, deadlines, and parallel work
+# 46. Networking, deadlines, and parallel work
 
 In the Spec: [Files and sockets](../spec.html#s19c), [Networking (the `http` package)](../spec.html#s23b)
 {: .specref}
@@ -221,4 +221,4 @@ The order of any output the calls themselves print is up to the scheduler, but t
 
 ---
 
-[← Statistics and prediction](32-statistics.html) · [Contents](./) · [Units of measure →](34-units.html)
+[← JSON and data from outside](30-json.html) · [Contents](./) · [Databases with SQL →](35-sql.html)

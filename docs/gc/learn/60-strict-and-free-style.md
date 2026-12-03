@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Strict and free style · Moxie/gc Mixer’s Guide"
 ---
-# 2. Strict and free style
+# 4. Strict and free style
 
 In the Spec: [Functions](../spec.html#s9)
 {: .specref}
@@ -103,4 +103,4 @@ Free style does not apply everywhere. A call with no arguments keeps its parenth
 
 ---
 
-[← Running moxie](01-run.html) · [Contents](./) · [Your first program →](02-first-program.html)
+[← Indentation](81-indentation.html) · [Contents](./) · [Values and names →](03-values-and-names.html)

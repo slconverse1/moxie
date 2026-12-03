@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Values, purity, and composing functions · Moxie/gc Mixer’s Guide"
 ---
-# 48. Values, purity, and composing functions
+# 52. Values, purity, and composing functions
 
 In the Spec: [Caching, memoization, and effects](../spec.html#s14), [Functional programming support](../spec.html#s23)
 {: .specref}
@@ -165,4 +165,4 @@ List(11, 22, 33)
 
 ---
 
-[← Databases with SQL](35-sql.html) · [Contents](./) · [Mapping, sequencing, and combining: functors, applicatives, and monads →](37-functors-and-monads.html)
+[← Machine learning, lite](76-machine-learning-lite.html) · [Contents](./) · [Mapping, sequencing, and combining: functors, applicatives, and monads →](37-functors-and-monads.html)

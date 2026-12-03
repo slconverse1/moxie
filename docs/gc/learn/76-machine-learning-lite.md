@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Machine learning, lite · Moxie/gc Mixer’s Guide"
 ---
-# 78. Machine learning, lite
+# 51. Machine learning, lite
 
 In the Spec: [Machine learning, lite (the `ml` package)](../spec.html#s23h)
 {: .specref}
@@ -117,4 +117,4 @@ when ml.two_means((1.0, 2.0, 10.0, 11.0), 5)
 
 ---
 
-[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)
+[← Data science](32-statistics.html) · [Contents](./) · [Values, purity, and composing functions →](36-purity-and-composition.html)

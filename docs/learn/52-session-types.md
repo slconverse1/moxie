@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Session types: a channel that remembers the conversation · Moxie Mixer’s Guide"
 ---
-# 33. Session types: a channel that remembers the conversation
+# 36. Session types: a channel that remembers the conversation
 
 In the Spec: [Session types (the `session` package)](../spec.html#s23e)
 {: .specref}

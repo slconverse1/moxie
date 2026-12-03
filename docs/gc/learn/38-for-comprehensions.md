@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "`for` comprehensions · Moxie/gc Mixer’s Guide"
 ---
-# 50. `for` comprehensions
+# 54. `for` comprehensions
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

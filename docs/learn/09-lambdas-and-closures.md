@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Anonymous functions and closures · Moxie Mixer’s Guide"
 ---
-# 12. Anonymous functions and closures
+# 15. Anonymous functions and closures
 
 In the Spec: [Closures and first-class functions](../spec.html#s11)
 {: .specref}
@@ -225,4 +225,4 @@ A `Dict` of functions makes a dispatch table. Dictionaries have a lesson of thei
 
 ---
 
-[← Functions](08-functions.html) · [Contents](./) · [Recursion and function clauses →](10-recursion-and-clauses.html)
+[← Modifiers and their order](83-modifiers-and-their-order.html) · [Contents](./) · [Recursion and function clauses →](10-recursion-and-clauses.html)

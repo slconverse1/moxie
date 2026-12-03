@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Units of measure · Moxie Mixer’s Guide"
 ---
-# 46. Units of measure
+# 8. Units of measure
 
 In the Spec: [Units of measure](../spec.html#s23g)
 {: .specref}
@@ -172,4 +172,4 @@ A dictionary key of `Int[m]` works like any `Int`; a `Double[m]` is not hashable
 
 ---
 
-[← Networking, deadlines, and parallel work](33-networking.html) · [Contents](./) · [Databases with SQL →](35-sql.html)
+[← Numbers](04-numbers.html) · [Contents](./) · [Text →](05-text.html)

@@ -85,4 +85,4 @@ Any text editor works. A [VS Code extension](https://github.com/slconverse1/moxi
 
 ---
 
-[Contents](./) · [Strict and free style →](60-strict-and-free-style.html)
+[Contents](./) · [Your first program →](02-first-program.html)

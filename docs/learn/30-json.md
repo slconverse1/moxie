@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "JSON and data from outside · Moxie Mixer’s Guide"
 ---
-# 42. JSON and data from outside
+# 45. JSON and data from outside
 
 In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s23c), [Errors and Results](../spec.html#s15)
 {: .specref}
@@ -184,4 +184,4 @@ By default only the function that does the thing is marked, so a wrapper that ch
 
 ---
 
-[← Builders: a DSL without macros](29-builders-and-blocks.html) · [Contents](./) · [Regular expressions →](31-regex.html)
+[← Builders: a DSL without macros](29-builders-and-blocks.html) · [Contents](./) · [Networking, deadlines, and parallel work →](33-networking.html)

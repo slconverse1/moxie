@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Naming types: aliases, opaque types, and unions · Moxie Mixer’s Guide"
 ---
-# 22. Naming types: aliases, opaque types, and unions
+# 25. Naming types: aliases, opaque types, and unions
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "One pipeline, one collect · Moxie Mixer’s Guide"
 ---
-# 27. One pipeline, one collect
+# 30. One pipeline, one collect
 
 In the Spec: [Pipelines and streams](../spec.html#s13)
 {: .specref}

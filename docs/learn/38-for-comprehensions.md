@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "`for` comprehensions · Moxie Mixer’s Guide"
 ---
-# 50. `for` comprehensions
+# 54. `for` comprehensions
 
 In the Spec: [Functional programming support](../spec.html#s23)
 {: .specref}

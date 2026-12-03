@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Regular expressions · Moxie Mixer’s Guide"
 ---
-# 43. Regular expressions
+# 49. Regular expressions
 
 In the Spec: [Regular expressions (the `regex` package)](../spec.html#s23f)
 {: .specref}
@@ -199,4 +199,4 @@ false
 
 ---
 
-[← JSON and data from outside](30-json.html) · [Contents](./) · [Statistics and prediction →](32-statistics.html)
+[← Overview](82-libraries-overview.html) · [Contents](./) · [Data science →](32-statistics.html)

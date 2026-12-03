@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Multiple dispatch · Moxie/gc Mixer’s Guide"
 ---
-# 77. Multiple dispatch
+# 81. Multiple dispatch
 
 In the Spec: [Multiple dispatch](../spec.html#s9e)
 {: .specref}
@@ -119,4 +119,4 @@ If one combination had no function, the program would not compile, and the error
 
 ---
 
-[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Machine learning, lite →](76-machine-learning-lite.html)
+[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)

@@ -64,7 +64,7 @@ Gone altogether: `String[n]`, `readonly` strings, S-space and T-space, daemon-sa
 ## 1. Source, blocks, bindings {#s1}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Your first program](learn/02-first-program.html), [Values and names](learn/03-values-and-names.html)*
+*In the Mixer’s Guide: [Your first program](learn/02-first-program.html), [Indentation](learn/81-indentation.html), [Values and names](learn/03-values-and-names.html), [Modifiers and their order](learn/83-modifiers-and-their-order.html)*
 <!-- /guide -->
 
 - **Blocks.** A block is opened by a header (a line that starts an `if`, `elif`, `else`, `for`, `when`, `do`, a declaration such as `fn`, `tuple`, `enum`, `impl`, `interface`, and the other block keywords) and holds the lines indented below it. There is no colon: the keyword says a block may follow, and the indented lines are the block. A block header ends at the end of its line unless a bracket is open, so a long header is wrapped inside parentheses. Where a body fits on the header's line, a one-line form joins them with a word: `then` after an `if` or `elif` condition, `do` after a `for` header, `=` after a `fn` header, and `->` after a lambda's parameters. Indentation may differ between blocks but must be consistent within one. A deeper indent anywhere else is an error, and a dedent must match an indentation already on the stack. Every block is a scope, including each arm of `when`, `seq`, and `select`. An optional `end <keyword>` line may follow any block and must match it.
@@ -174,7 +174,7 @@ How the heap behaves:
 ## 4. Packages, modules, imports, exports, linking {#s4}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Packages and imports](learn/27-packages.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
+*In the Mixer’s Guide: [Packages and imports](learn/27-packages.html), [Overview](learn/82-libraries-overview.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
 <!-- /guide -->
 
 - **Packages.** A package is a directory of `.mxi` files ordered in `Moxie.toml` (`name`, `files`). The entry package's manifest also holds `entry`, `[fibers]` (`limit`, an optional default cap per fiber function; `stack`), `[memory]` (`heap`, `slice`) **[gc]**, and `[database]` (`schema`, `driver`; [Database access](#s21)). Sizes like `"64KiB"` are 1024-based and `"64KB"` is 1000-based. Files carry no `package` line, since the manifest names the package. A lockfile in the manifest pins every dependency by version and content hash.
@@ -978,7 +978,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 23a. Statistics and prediction (the `stats` package) {#s23a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Statistics and prediction](learn/32-statistics.html)*
+*In the Mixer’s Guide: [Data science](learn/32-statistics.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/stats.mxi`; `import stats`)
