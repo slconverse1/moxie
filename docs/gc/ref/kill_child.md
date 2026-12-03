@@ -8,7 +8,7 @@ title: "kill_child · moxie/gc function"
 
 # `kill_child`
 
-<p class="specref"><a href="../reference.html#fn-kill_child">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-kill_child">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

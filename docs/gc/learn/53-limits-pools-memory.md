@@ -6,7 +6,7 @@ title: "Limits, pools, and the memory budget · Moxie/gc Mixer’s Guide"
 ---
 # 43. Limits, pools, and the memory budget
 
-In the Spec: [The Moxie runtime](../spec.html#s3a), [Resources, pools, packages](../spec.html#s19)
+In the Spec: [The Moxie runtime](../spec.html#s4), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
 
 

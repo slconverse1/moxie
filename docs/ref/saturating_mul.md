@@ -7,7 +7,7 @@ title: "saturating_mul · moxie function"
 
 # `saturating_mul`
 
-<p class="specref"><a href="../reference.html#fn-saturating_mul">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-saturating_mul">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

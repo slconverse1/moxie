@@ -5,7 +5,7 @@ title: "Calling C · Moxie Mixer’s Guide"
 ---
 # 74. Calling C
 
-In the Spec: [Foreign functions and `moxie bindgen`](../spec.html#s19a)
+In the Spec: [Foreign functions and `moxie bindgen`](../spec.html#s21a)
 {: .specref}
 
 Most programs never need this lesson. When one does, a library written in C already exists and rewriting it would be a waste, so moxie lets you declare its functions and call them. Because the compiler can't look inside C, a foreign declaration is something *you* promise, and the rest of the language keeps its checks around it.

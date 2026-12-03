@@ -8,7 +8,7 @@ title: "split_once · moxie/gc function"
 
 # `split_once`
 
-<p class="specref"><a href="../reference.html#fn-split_once">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-split_once">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

@@ -7,7 +7,7 @@ title: "gen_pick · moxie function"
 
 # `gen_pick`
 
-<p class="specref"><a href="../reference.html#fn-gen_pick">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
+<p class="specref"><a href="../reference.html#fn-gen_pick">The alphabetical list</a> · <a href="../spec.html#s24">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

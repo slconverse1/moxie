@@ -5,7 +5,7 @@ title: "Anonymous functions and closures · Moxie Mixer’s Guide"
 ---
 # 15. Anonymous functions and closures
 
-In the Spec: [Closures and first-class functions](../spec.html#s11)
+In the Spec: [Closures and first-class functions](../spec.html#s12)
 {: .specref}
 
 A function doesn't need a name. An *anonymous function*, which many languages call a lambda, is written `(parameters) -> body`. In these lessons the two words mean the same thing. What makes it anonymous is the missing name, not its size.

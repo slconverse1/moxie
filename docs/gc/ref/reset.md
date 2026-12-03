@@ -8,7 +8,7 @@ title: "reset · moxie/gc function"
 
 # `reset`
 
-<p class="specref"><a href="../reference.html#fn-reset">The alphabetical list</a> · <a href="../spec.html#s17">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-reset">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 

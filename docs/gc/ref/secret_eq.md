@@ -8,7 +8,7 @@ title: "secret_eq · moxie/gc function"
 
 # `secret_eq`
 
-<p class="specref"><a href="../reference.html#fn-secret_eq">The alphabetical list</a> · <a href="../spec.html#s23">Functional programming support</a></p>
+<p class="specref"><a href="../reference.html#fn-secret_eq">The alphabetical list</a> · <a href="../spec.html#s25">Functional programming support</a></p>
 
 ## Signature {#signature}
 

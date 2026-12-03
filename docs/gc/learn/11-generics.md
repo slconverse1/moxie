@@ -6,7 +6,7 @@ title: "Generic functions · Moxie/gc Mixer’s Guide"
 ---
 # 17. Generic functions
 
-In the Spec: [Generics](../spec.html#s9a), [Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Generics](../spec.html#s10a), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
 A function that works the same way whatever the type of its argument can be written once. Such a function is *generic*, and it lists *type parameters* in square brackets after its name.

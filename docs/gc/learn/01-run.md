@@ -6,7 +6,7 @@ title: "Running moxie · Moxie/gc Mixer’s Guide"
 ---
 # 1. Running moxie
 
-In the Spec: [Tooling, tests, and checks](../spec.html#s22), [Program arguments and environment](../spec.html#s20)
+In the Spec: [Tooling, tests, and checks](../spec.html#s24), [Program arguments and environment](../spec.html#s22)
 {: .specref}
 
 Before any language, you need a way to run programs. There are three, from least to most effort.

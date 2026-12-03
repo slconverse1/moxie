@@ -6,7 +6,7 @@ title: "Contracts: where and invariant · Moxie/gc Mixer’s Guide"
 ---
 # 72. Contracts: where and invariant
 
-In the Spec: [Contracts](../spec.html#s9c)
+In the Spec: [Contracts](../spec.html#s10c)
 {: .specref}
 
 A contract states what a function needs and what it promises, in the code and not in a comment. It is for faults that are *bugs*: an expected failure, such as a missing file, still returns [a `Result`](14-missing-and-failed.html). A contract failure ends the program with a message that says whose fault it was.

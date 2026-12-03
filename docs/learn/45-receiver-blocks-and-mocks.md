@@ -5,7 +5,7 @@ title: "Receiver blocks, interface composition, and mocks · Moxie Mixer’s Gui
 ---
 # 66. Receiver blocks, interface composition, and mocks
 
-In the Spec: [Receiver blocks](../spec.html#s9b), [Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Receiver blocks](../spec.html#s10b), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
 [Methods and interfaces](20-interfaces.html) introduced methods and interfaces. This lesson adds the tools you reach for as programs grow: blocks that run with a value as their receiver, interfaces built from other interfaces, interfaces that require a field, and swapping a real service for a fake one in a test.

@@ -8,7 +8,7 @@ title: "zip3 · moxie/gc function"
 
 # `zip3`
 
-<p class="specref"><a href="../reference.html#fn-zip3">The alphabetical list</a> · <a href="../spec.html#s13">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-zip3">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 

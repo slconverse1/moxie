@@ -8,7 +8,7 @@ title: "dbg · moxie/gc function"
 
 # `dbg`
 
-<p class="specref"><a href="../reference.html#fn-dbg">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
+<p class="specref"><a href="../reference.html#fn-dbg">The alphabetical list</a> · <a href="../spec.html#s24">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

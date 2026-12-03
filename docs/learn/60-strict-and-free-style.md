@@ -5,7 +5,7 @@ title: "Strict and free style · Moxie Mixer’s Guide"
 ---
 # 4. Strict and free style
 
-In the Spec: [Functions](../spec.html#s9)
+In the Spec: [Functions](../spec.html#s10)
 {: .specref}
 
 [Running moxie](01-run.html) wrote calls in strict style. This lesson covers the two styles for calls, collections, and declarations, and when each one reads best.

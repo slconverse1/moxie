@@ -7,7 +7,7 @@ title: "hostname · moxie function"
 
 # `hostname`
 
-<p class="specref"><a href="../reference.html#fn-hostname">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-hostname">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

@@ -5,7 +5,7 @@ title: "Call by value, reference, name, and need · Moxie Mixer’s Guide"
 ---
 # 18. Call by value, reference, name, and need
 
-In the Spec: [Functions](../spec.html#s9)
+In the Spec: [Functions](../spec.html#s10)
 {: .specref}
 
 A function receives its arguments in one of several ways, and the choice decides what the caller sees and when the work happens. The four ways have names, and moxie has all of them: *call by value* is the default, *call by reference* is the `ref` parameter, *call by name* is the `lazy` parameter, and *call by need* is a `lazy` value that is computed once. Each one is a different answer to two questions: whose variable does the function change, and how often is the argument computed?

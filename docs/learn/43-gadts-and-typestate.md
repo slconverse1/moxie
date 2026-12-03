@@ -5,7 +5,7 @@ title: "GADTs and typestate · Moxie Mixer’s Guide"
 ---
 # 63. GADTs and typestate
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Functional programming support](../spec.html#s23)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [Functional programming support](../spec.html#s25)
 {: .specref}
 
 [Tagless final: the expression problem, or one program, many interpreters](40-tagless-final.html) got a typed evaluator by making the interpreters types, and [A data type that grows in 2D: the expression problem revisited](41-open-data-types.html) got one by making the nodes generic. A third way keeps one ordinary `enum` and lets each case state its own *result type* after its parameters. That is a [GADT](../fp.html#gadt), a generalized [algebraic data type](../fp.html#algebraic-data-types).

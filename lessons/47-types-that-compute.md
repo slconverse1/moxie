@@ -4,7 +4,7 @@ Types in moxie can be built and taken apart by small programs of their own. This
 
 ## Type lambdas
 
-A hole fixes only the first argument of a type, so `Result[_, String]` can't say "a `Result` whose error comes first". A **type lambda** can: `[A] -> Result[String, A]` is a function from a type to a type, written with the brackets, the arrow, and the result. Hand one to a constructor parameter and it becomes the constructor it names:
+A hole fixes only the first argument of a type, so `Result[_, String]` can't say "a `Result` whose error comes first". A **type lambda** can: `[A] -> Result[String, A]` is a compile-time function from a type to a type, written with the brackets, the arrow, and the result. Hand one to a constructor parameter and it becomes the constructor it names:
 
 ```moxie
 fn one[M[_] Monad]() M[Int]
@@ -25,7 +25,7 @@ Mistakes: giving a two-parameter lambda where `F[_]` wants one (the compiler rep
 
 ## Type functions
 
-A type lambda only substitutes. When a type has to be *taken apart*, write a type alias whose body is a `when`, with an arm for each shape:
+A type lambda only substitutes. Moxie’s compile-time type functions can do more. When a type has to be *taken apart*, write a type alias whose body is a `when`, with an arm for each shape:
 
 ```moxie
 type Elem[T] = when T

@@ -198,7 +198,7 @@ println(c)
 1100
 ```
 
-When it doesn't fit (`Int8 + UInt8`, or `Int64 + UInt64`), you say what you want with `cast`. The full table of rules is in the [Spec](../spec.html#s5).
+When it doesn't fit (`Int8 + UInt8`, or `Int64 + UInt64`), you say what you want with `cast`. The full table of rules is in the [Spec](../spec.html#s6).
 
 ## Wrapping, saturating, and checked arithmetic
 

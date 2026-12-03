@@ -8,7 +8,7 @@ title: "par_map · moxie/gc function"
 
 # `par_map`
 
-<p class="specref"><a href="../reference.html#fn-par_map">The alphabetical list</a> · <a href="../spec.html#s17">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-par_map">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 

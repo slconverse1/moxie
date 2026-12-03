@@ -65,4 +65,4 @@ Some of these modules exist only in the garbage-collected dialect, which you sel
 
 ## Where to go next
 
-Start with whichever library your program needs. Each library lesson links to a full reference page with every function and its description. The reference for the whole language is the [Spec](../spec.html#s4), and its packages section is the place to read about imports in full.
+Start with whichever library your program needs. Each library lesson links to a full reference page with every function and its description. The reference for the whole language is the [Spec](../spec.html#s5), and its packages section is the place to read about imports in full.

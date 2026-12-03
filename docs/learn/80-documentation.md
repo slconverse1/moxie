@@ -5,7 +5,7 @@ title: "Documentation and doctests · Moxie Mixer’s Guide"
 ---
 # 41. Documentation and doctests
 
-In the Spec: [Tooling, tests, and checks](../spec.html#s22)
+In the Spec: [Tooling, tests, and checks](../spec.html#s24)
 {: .specref}
 
 Moxie keeps documentation next to the code it describes. Two kinds of comment do two jobs: `//` tells a reader of the code why a line is there, and `///` documents the declaration below it. A `///` line can also hold an example, and `moxie test` checks that the example is still true. `moxie doc` turns the same comments into a documentation page. This lesson covers the two comments, the checked examples, and the page.

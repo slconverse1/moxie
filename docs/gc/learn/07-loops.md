@@ -6,7 +6,7 @@ title: "Loops · Moxie/gc Mixer’s Guide"
 ---
 # 12. Loops
 
-In the Spec: [Fibers, loops, streams](../spec.html#s18), [Labels and exits](../spec.html#s18a), [Scalars, numbers, text, ranges](../spec.html#s5), [Pipelines and streams](../spec.html#s13)
+In the Spec: [Fibers, loops, streams](../spec.html#s19), [Labels and exits](../spec.html#s20), [Scalars, numbers, text, ranges](../spec.html#s6), [Pipelines and streams](../spec.html#s14)
 {: .specref}
 
 To do something many times, use a loop. Moxie has one loop keyword, `for`. It walks over a collection or a range, and it repeats until a condition fails. A loop is an expression, so a loop can produce a value, which this lesson gets to after the basics.

@@ -6,7 +6,7 @@ title: "Values, purity, and composing functions · Moxie/gc Mixer’s Guide"
 ---
 # 54. Values, purity, and composing functions
 
-In the Spec: [Caching, memoization, and effects](../spec.html#s14), [Functional programming support](../spec.html#s23)
+In the Spec: [Caching, memoization, and effects](../spec.html#s15), [Functional programming support](../spec.html#s25)
 {: .specref}
 
 Moxie's functional features are ordinary code on top of a few language features: immutable values, [higher-order functions](../../fp.html#higher-order), pipelines, and interfaces over type constructors. This lesson covers the first and the oldest ideas: values that never change, functions that say what they do, and functions built out of functions.

@@ -7,7 +7,7 @@ title: "remove_at · moxie function"
 
 # `remove_at`
 
-<p class="specref"><a href="../reference.html#fn-remove_at">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
+<p class="specref"><a href="../reference.html#fn-remove_at">The alphabetical list</a> · <a href="../spec.html#s8">Collections</a></p>
 
 ## Signature {#signature}
 

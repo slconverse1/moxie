@@ -5,7 +5,7 @@ title: "Overview · Moxie Mixer’s Guide"
 ---
 # 50. Overview
 
-In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s4)
+In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5)
 {: .specref}
 
 A library is a package that someone else wrote and you use without changing it. Moxie's standard libraries come with the language, so there is nothing to install. Each one is a set of functions, types, and patterns you reach through an `import`. The lessons in this section cover the libraries you are most likely to use first.
@@ -81,7 +81,7 @@ Some of these modules exist only in the garbage-collected dialect, which you sel
 
 ## Where to go next
 
-Start with whichever library your program needs. Each library lesson links to a full reference page with every function and its description. The reference for the whole language is the [Spec](../spec.html#s4), and its packages section is the place to read about imports in full.
+Start with whichever library your program needs. Each library lesson links to a full reference page with every function and its description. The reference for the whole language is the [Spec](../spec.html#s5), and its packages section is the place to read about imports in full.
 
 ---
 

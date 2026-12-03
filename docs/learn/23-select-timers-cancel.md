@@ -5,7 +5,7 @@ title: "Waiting on several things: select, timers, and cancelling · Moxie Mixer
 ---
 # 36. Waiting on several things: select, timers, and cancelling
 
-In the Spec: [Atoms, futures, channels, timers](../spec.html#s17)
+In the Spec: [Atoms, futures, channels, timers](../spec.html#s18)
 {: .specref}
 
 A fiber often has to wait for more than one thing: a message from a worker, or a timeout; input from one channel or another. `select` waits on several at once and runs the arm for whichever is ready.

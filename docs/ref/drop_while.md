@@ -7,7 +7,7 @@ title: "drop_while · moxie function"
 
 # `drop_while`
 
-<p class="specref"><a href="../reference.html#fn-drop_while">The alphabetical list</a> · <a href="../spec.html#s13">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-drop_while">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 

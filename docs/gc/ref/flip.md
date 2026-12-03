@@ -8,7 +8,7 @@ title: "flip · moxie/gc function"
 
 # `flip`
 
-<p class="specref"><a href="../reference.html#fn-flip">The alphabetical list</a> · <a href="../spec.html#s23">Functional programming support</a></p>
+<p class="specref"><a href="../reference.html#fn-flip">The alphabetical list</a> · <a href="../spec.html#s25">Functional programming support</a></p>
 
 ## Signature {#signature}
 

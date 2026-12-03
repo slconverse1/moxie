@@ -6,7 +6,7 @@ title: "Algebraic data types · Moxie/gc Mixer’s Guide"
 ---
 # 85. Algebraic data types
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}
 
 "Algebraic data type" and "abstract data type" sound alike, and they mean different things. An **algebraic data type** is a type built from other types by two operations: combining them, and choosing one of them. An **abstract data type** is a type that you know only by the operations on it, and whose representation is hidden. This lesson is about the first kind, and then the second.

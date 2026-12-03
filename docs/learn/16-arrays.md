@@ -5,7 +5,7 @@ title: "Arrays and grids · Moxie Mixer’s Guide"
 ---
 # 23. Arrays and grids
 
-In the Spec: [Collections](../spec.html#s7), [Memory model: S-space, T-space, and resets](../spec.html#s3)
+In the Spec: [Collections](../spec.html#s8), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}
 
 A `List` can be any length and can change length when you add to it. An `Array` has a size that is part of its type, fixed when the array is made. That makes arrays the right tool when the size is part of the meaning: three color channels, eight bytes, a 3 by 3 board. It also lets the compiler catch mistakes about size before the program runs.

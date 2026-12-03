@@ -8,7 +8,7 @@ title: "wrapping_mul · moxie/gc function"
 
 # `wrapping_mul`
 
-<p class="specref"><a href="../reference.html#fn-wrapping_mul">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-wrapping_mul">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

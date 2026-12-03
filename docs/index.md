@@ -18,7 +18,7 @@ Moxie compiles straight to machine code, so there's no bytecode standing between
 
 <div data-noterms markdown="1">
 
-Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), [lambdas](spec.html#s11), [monads](fp.html#monad), [pipes](spec.html#s13), [laziness](spec.html#s14), [generics](spec.html#s9a), you name it. For data, it has the usual suspects: primitive types ([numbers](spec.html#s5) and [String](reference.html#ty-String)), structure types ([tuple](reference.html#kw-tuple) and [enum](reference.html#kw-enum)), collection types (Array, MultiArray, List, Set, and Dict), [slices](spec.html#s7), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
+Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), [lambdas](spec.html#s12), [monads](fp.html#monad), [pipes](spec.html#s14), [laziness](spec.html#s15), [generics](spec.html#s10a), you name it. For data, it has the usual suspects: primitive types ([numbers](spec.html#s6) and [String](reference.html#ty-String)), structure types ([tuple](reference.html#kw-tuple) and [enum](reference.html#kw-enum)), collection types (Array, MultiArray, List, Set, and Dict), [slices](spec.html#s8), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
 
 </div>
 
@@ -470,7 +470,7 @@ Because the error is an enum, the compiler checks that your `when` covers every 
 
 ## Data types
 
-Every value in moxie has a type. Numbers, [strings](spec.html#s5), [tuples](reference.html#kw-tuple), [enums](reference.html#kw-enum) and [collections](spec.html#s7) are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
+Every value in moxie has a type. Numbers, [strings](spec.html#s6), [tuples](reference.html#kw-tuple), [enums](reference.html#kw-enum) and [collections](spec.html#s8) are the everyday ones, and a few more are built in: units of measure, keyword literals, and durations and ranges.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -1806,13 +1806,13 @@ One function, written once, works on every container in the `Functor` club (the 
 
 There is no cost at run time. The compiler builds one copy of `twice` for `Box` and another for `List`, so nothing is looked up in a table and no type is stored on a value. That is why this works in moxie, which is GC-free, as well as in moxie/gc.
 
-The limits: a type with two or more arguments can have only one hole (`Result[_, E]` fixes `E`), and type lambdas (`[A] -> Result[String, A]`) fix any argument; [the Mixer’s Guide](learn/) has both. A generic function may not call itself with a different type each time (`nest[Pair[A]](...)` inside `nest[A]`), because the copies would never end, so the compiler reports it. A generic function called with a resource is checked as written for that type, so copying the resource is an error, and a function that passes a resource to a function-typed parameter is assumed to hand it over (see the Spec, section 24a).
+The limits: a type with two or more arguments can have only one hole (`Result[_, E]` fixes `E`), and type lambdas (`[A] -> Result[String, A]`) fix any argument; [the Mixer’s Guide](learn/) has both. A generic function may not call itself with a different type each time (`nest[Pair[A]](...)` inside `nest[A]`), because the copies would never end, so the compiler reports it. A generic function called with a resource is checked as written for that type, so copying the resource is an error, and a function that passes a resource to a function-typed parameter is assumed to hand it over (see the Spec, section 27).
 
 </details>
 
 ## 18. Interfaces (aka typeclasses), shapes, anonymous tuples, and inferred tuple conversion
 
-An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s12), [associated types](spec.html#s12), [properties](spec.html#s6), and [conditional instances](spec.html#s12). Everything is specialized per use at compile time, so there are no tables at run time. A `shape` is structural: any type with the members it names satisfies it, with no `impl`, so it works for code you didn't write and can't change. An anonymous tuple, `(name: "Alice", age: 30)`, converts implicitly to a declared tuple with the same fields wherever a parameter or a declared result asks for that tuple, so a function written against `Address` takes a record built from its fields without naming it. Plain `interface`s stay explicit, so two unrelated types with a method of the same name do not match by accident.
+An `interface` says what a type can do, and an `impl` says that a type does it. You can implement your own interface for somebody else's type, so you can extend things you don't own. There are bounds (`[T Ordered + Equatable]`), [default method bodies](spec.html#s13), [associated types](spec.html#s13), [properties](spec.html#s7), and [conditional instances](spec.html#s13). Everything is specialized per use at compile time, so there are no tables at run time. A `shape` is structural: any type with the members it names satisfies it, with no `impl`, so it works for code you didn't write and can't change. An anonymous tuple, `(name: "Alice", age: 30)`, converts implicitly to a declared tuple with the same fields wherever a parameter or a declared result asks for that tuple, so a function written against `Address` takes a record built from its fields without naming it. Plain `interface`s stay explicit, so two unrelated types with a method of the same name do not match by accident.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2480,7 +2480,7 @@ Eiffel made contracts famous. In moxie they sit beside the types, and the checke
 
 ## 28. Type-level programming
 
-Most programming languages let you write functions on values. Moxie also lets you write compile-time functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s6) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
+Most programming languages let you write functions on values. Moxie also lets you write compile-time functions on *types*, and run them while the compiler checks your program. A [type alias](spec.html#s7) whose body is a `when` is a function that takes a type apart and builds another, with an arm for each shape.
 
 <details markdown="1">
 <summary>Details</summary>

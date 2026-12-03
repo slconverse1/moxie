@@ -7,7 +7,7 @@ title: "is_err · moxie function"
 
 # `is_err`
 
-<p class="specref"><a href="../reference.html#fn-is_err">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
+<p class="specref"><a href="../reference.html#fn-is_err">The alphabetical list</a> · <a href="../spec.html#s16">Errors and Results</a></p>
 
 ## Signature {#signature}
 

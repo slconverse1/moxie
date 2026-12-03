@@ -8,7 +8,7 @@ title: "wrap_to · moxie/gc function"
 
 # `wrap_to`
 
-<p class="specref"><a href="../reference.html#fn-wrap_to">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-wrap_to">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

@@ -5,7 +5,7 @@ title: "Tagless final: the expression problem, or one program, many interpreters
 ---
 # 60. Tagless final: the expression problem, or one program, many interpreters
 
-In the Spec: [Interfaces and `impl` blocks](../spec.html#s12), [Functional programming support](../spec.html#s23)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s13), [Functional programming support](../spec.html#s25)
 {: .specref}
 
 Suppose you are writing a tiny language of sums (numbers, `+`, negation) and want to run it, print it, and later do more with it. The usual way is a data type (an `enum`) and one function per job that takes it apart with `when`. **[Tagless final](../fp.html#tagless-final)** turns that around: you write the language as an *interface*, and a program in it is a generic function that builds its result using the interface's functions. An interpreter is a type that implements the interface, so choosing the interpreter is choosing a type argument, and no tree is built at all.

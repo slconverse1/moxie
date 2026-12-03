@@ -6,7 +6,7 @@ title: "Comprehensions · Moxie/gc Mixer’s Guide"
 ---
 # 56. Comprehensions
 
-In the Spec: [Pipelines and streams](../spec.html#s13)
+In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}
 
 A comprehension builds a new collection or stream from a source, and it reads as the description of the result: take each `x` from `xs`, keep the ones that pass the filter, and produce `x * x`. Moxie has two forms. The one-line form builds a collection right away, and the `for ... yield` block builds a lazy stream.

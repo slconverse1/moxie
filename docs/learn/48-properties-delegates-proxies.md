@@ -5,7 +5,7 @@ title: "Properties, field delegates, and proxies · Moxie Mixer’s Guide"
 ---
 # 70. Properties, field delegates, and proxies
 
-In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
 Three features let a field do more than hold a value. A *property* runs code when it is read or written. A *field delegate* adds the same behavior to many fields. A *proxy* hands a whole interface to a field, so a type does everything the field does except what you override.

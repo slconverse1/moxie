@@ -6,7 +6,7 @@ title: "Unifying tuples and parameter lists · Moxie/gc Mixer’s Guide"
 ---
 # 81. Unifying tuples and parameter lists
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Functions](../spec.html#s9)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [Functions](../spec.html#s10)
 {: .specref}
 
 A function's parameters and a tuple are the same kind of thing in moxie. A parameter list is a sequence of typed slots, and so is a tuple. Because of that, a tuple can fill a parameter list, a function's result can feed the next function's parameters, and a list of values can be spread into a call. The rule is simple, and it has one limit that you should know.

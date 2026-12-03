@@ -7,7 +7,7 @@ title: "os_name · moxie function"
 
 # `os_name`
 
-<p class="specref"><a href="../reference.html#fn-os_name">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-os_name">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

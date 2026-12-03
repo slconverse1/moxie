@@ -6,7 +6,7 @@ title: "Pipelines and streams · Moxie/gc Mixer’s Guide"
 ---
 # 31. Pipelines and streams
 
-In the Spec: [Pipelines and streams](../spec.html#s13), [Fibers, loops, streams](../spec.html#s18)
+In the Spec: [Pipelines and streams](../spec.html#s14), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
 
 A *stream* is a sequence of values produced one at a time. Instead of writing a loop that builds up a result, you describe a *pipeline*: where the values come from, what happens to each, and what you want at the end. Streams are the main tool for working with collections in moxie.

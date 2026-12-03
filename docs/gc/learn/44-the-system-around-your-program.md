@@ -6,7 +6,7 @@ title: "The system around your program · Moxie/gc Mixer’s Guide"
 ---
 # 73. The system around your program
 
-In the Spec: [Permissions](../spec.html#s19d), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s19e), [Program arguments and environment](../spec.html#s20)
+In the Spec: [Permissions](../spec.html#s21d), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e), [Program arguments and environment](../spec.html#s22)
 {: .specref}
 
 A program lives inside a machine. This lesson covers what it is allowed to touch, how it tells time and makes random numbers, how it keeps secrets, how it reacts to Ctrl-C, how it runs other programs, and how it shows dates.

@@ -6,7 +6,7 @@ title: "Truth and choices · Moxie/gc Mixer’s Guide"
 ---
 # 11. Truth and choices
 
-In the Spec: [Patterns and `when`](../spec.html#s8), [Operators](../spec.html#s10)
+In the Spec: [Patterns and `when`](../spec.html#s9), [Operators](../spec.html#s11)
 {: .specref}
 
 A program becomes interesting when it can decide. This lesson covers `Bool`, comparisons, and the two ways to choose: `if` and `when`.

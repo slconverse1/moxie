@@ -5,7 +5,7 @@ title: "Mapping, sequencing, and combining: functors, applicatives, and monads Â
 ---
 # 55. Mapping, sequencing, and combining: functors, applicatives, and monads
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 [Missing values and failures: Option and Result](14-missing-and-failed.html) chained steps that might fail with `?` and `|>>`. This lesson names the idea behind them. Three small interfaces, over *type constructors* such as `Result[_, E]` or `List[_]`, describe three ways of working with a value inside a container: change it, combine several, or chain steps that each produce a new container. They have the names Haskell programmers expect.

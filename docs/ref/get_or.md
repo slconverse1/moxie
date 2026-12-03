@@ -7,7 +7,7 @@ title: "get_or · moxie function"
 
 # `get_or`
 
-<p class="specref"><a href="../reference.html#fn-get_or">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
+<p class="specref"><a href="../reference.html#fn-get_or">The alphabetical list</a> · <a href="../spec.html#s8">Collections</a></p>
 
 ## Signature {#signature}
 

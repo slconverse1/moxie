@@ -8,7 +8,7 @@ title: "is_nan · moxie/gc function"
 
 # `is_nan`
 
-<p class="specref"><a href="../reference.html#fn-is_nan">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-is_nan">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

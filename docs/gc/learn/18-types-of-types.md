@@ -6,7 +6,7 @@ title: "Naming types: aliases, opaque types, and unions · Moxie/gc Mixer’s Gu
 ---
 # 26. Naming types: aliases, opaque types, and unions
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}
 
 So far each type has been either built in or declared as a tuple or enum. This lesson covers three more ways to shape types: giving an existing type a second name, making a genuinely new type from an old one, and describing a value that can be one of several types.

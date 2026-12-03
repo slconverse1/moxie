@@ -8,7 +8,7 @@ title: "count_by · moxie/gc function"
 
 # `count_by`
 
-<p class="specref"><a href="../reference.html#fn-count_by">The alphabetical list</a> · <a href="../spec.html#s13">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-count_by">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 

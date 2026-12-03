@@ -6,7 +6,7 @@ title: "Builders: a DSL without macros · Moxie/gc Mixer’s Guide"
 ---
 # 46. Builders: a DSL without macros
 
-In the Spec: [Receiver blocks](../spec.html#s9b)
+In the Spec: [Receiver blocks](../spec.html#s10b)
 {: .specref}
 
 Some programs read best when the code looks like the thing it builds: a page of markup, a menu, a configuration. Many languages add macros for this. Moxie has none, and doesn't need them. A builder is an ordinary set of functions, and nesting is nested calls. Types keep the nesting honest.

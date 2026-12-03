@@ -5,7 +5,7 @@ title: "`for` blocks: chaining `Result` and `Option` · Moxie Mixer’s Guide"
 ---
 # 57. `for` blocks: chaining `Result` and `Option`
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 [Missing values and failures: Option and Result](14-missing-and-failed.html) chained dependent steps with `|>>`. When there are several steps, the chain gets hard to read, and a `for` block does the same job in a shape that reads top to bottom. A `for` block is a chain of *[generators](../fp.html#generator)* ending in `yield`, and it works for any type that has a `Monad` instance: `Result`, `List`, `Stream`, and your own types.

@@ -5,7 +5,7 @@ title: "Typeclasses · Moxie Mixer’s Guide"
 ---
 # 67. Typeclasses
 
-In the Spec: [Interfaces and `impl` blocks](../spec.html#s12)
+In the Spec: [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
 Moxie has no separate [typeclass](../fp.html#typeclass) feature. A class is an `interface`, an instance is an `impl`, a constraint is a bound, a superclass is an embedded interface, a member with no receiver is a `static fn`, and deriving is `deriving show, eq, ord, read, hash`. This lesson gathers those pieces in one place. If you know Haskell, the last section is a translation table.

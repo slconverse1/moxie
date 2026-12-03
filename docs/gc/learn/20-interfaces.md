@@ -6,7 +6,7 @@ title: "Methods and interfaces · Moxie/gc Mixer’s Guide"
 ---
 # 29. Methods and interfaces
 
-In the Spec: [Principles](../spec.html#s0), [Interfaces and `impl` blocks](../spec.html#s12), [Generics](../spec.html#s9a)
+In the Spec: [Principles](../spec.html#s0), [Interfaces and `impl` blocks](../spec.html#s13), [Generics](../spec.html#s10a)
 {: .specref}
 
 You have seen methods already (`s.area()`, `xs.map(...)`). This lesson is about declaring them for your own types, and about *interfaces*, which let one function work with many different types as long as they can do the same thing.

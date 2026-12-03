@@ -8,7 +8,7 @@ title: "or_else · moxie/gc function"
 
 # `or_else`
 
-<p class="specref"><a href="../reference.html#fn-or_else">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
+<p class="specref"><a href="../reference.html#fn-or_else">The alphabetical list</a> · <a href="../spec.html#s16">Errors and Results</a></p>
 
 ## Signature {#signature}
 

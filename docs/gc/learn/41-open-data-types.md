@@ -6,7 +6,7 @@ title: "A data type that grows in 2D: the expression problem revisited · Moxie/
 ---
 # 61. A data type that grows in 2D: the expression problem revisited
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 Suppose a library defines arithmetic as data (numbers and `+`) together with a function that evaluates it. You want to add multiplication, and later a function that prints it, **without editing the library**.

@@ -7,7 +7,7 @@ title: "assert · moxie function"
 
 # `assert`
 
-<p class="specref"><a href="../reference.html#fn-assert">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
+<p class="specref"><a href="../reference.html#fn-assert">The alphabetical list</a> · <a href="../spec.html#s24">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

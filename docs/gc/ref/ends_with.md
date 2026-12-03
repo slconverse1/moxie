@@ -8,7 +8,7 @@ title: "ends_with · moxie/gc function"
 
 # `ends_with`
 
-<p class="specref"><a href="../reference.html#fn-ends_with">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-ends_with">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

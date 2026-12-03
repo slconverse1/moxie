@@ -6,7 +6,7 @@ title: "Binary patterns and taking a value apart by its type Â· Moxie/gc Mixerâ€
 ---
 # 28. Binary patterns and taking a value apart by its type
 
-In the Spec: [Patterns and `when`](../spec.html#s8)
+In the Spec: [Patterns and `when`](../spec.html#s9)
 {: .specref}
 
 [Patterns](19-patterns.html) showed patterns for tuples, enums, and lists. This lesson adds two more: patterns that match the *layout of bytes*, and patterns that take apart a value whose type is only known at run time.

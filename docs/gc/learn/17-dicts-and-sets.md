@@ -6,7 +6,7 @@ title: "Dicts and sets · Moxie/gc Mixer’s Guide"
 ---
 # 25. Dicts and sets
 
-In the Spec: [Collections](../spec.html#s7), [Operators](../spec.html#s10)
+In the Spec: [Collections](../spec.html#s8), [Operators](../spec.html#s11)
 {: .specref}
 
 A `Dict` maps keys to values: names to ages, ids to records, words to counts. A `Set` holds distinct values and answers "is this one of them?" quickly. Both keep their elements in the order they were added.

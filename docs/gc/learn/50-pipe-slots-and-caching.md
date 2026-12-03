@@ -6,7 +6,7 @@ title: "Pipe slots, `seq`, and doing work once · Moxie/gc Mixer’s Guide"
 ---
 # 34. Pipe slots, `seq`, and doing work once
 
-In the Spec: [Pipelines and streams](../spec.html#s13), [Caching, memoization, and effects](../spec.html#s14)
+In the Spec: [Pipelines and streams](../spec.html#s14), [Caching, memoization, and effects](../spec.html#s15)
 {: .specref}
 
 [Pipelines and streams](21-streams-and-pipelines.html) used `|>` to run values through stages. This lesson looks at how a pipe decides where the value goes, adds the `seq` block, and then turns to the opposite problem: doing an expensive step only once. Moxie never caches behind your back, so each way of reusing work is something you write on purpose.

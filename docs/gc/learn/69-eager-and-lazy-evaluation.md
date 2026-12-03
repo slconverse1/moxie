@@ -6,7 +6,7 @@ title: "Eager and lazy evaluation · Moxie/gc Mixer’s Guide"
 ---
 # 30. Eager and lazy evaluation
 
-In the Spec: [Functions](../spec.html#s9)
+In the Spec: [Functions](../spec.html#s10)
 {: .specref}
 
 When a program calls a function, it has to decide when to compute each argument. *Eager* evaluation computes it before the call. *Lazy* evaluation waits until the value is needed, and may never compute it at all. Moxie is eager by default, and it gives you lazy forms where they pay off: in `and` and `or`, in the branches of an `if`, in a `lazy` parameter or binding, and in streams.

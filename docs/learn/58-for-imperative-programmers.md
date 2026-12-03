@@ -5,7 +5,7 @@ title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
 # 6. Moxie for imperative programmers
 
-In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s18)
+In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
 
 If you come from C, Java, Python, or JavaScript, most habits carry over, and a few need a new spelling. This lesson is a translation table with a working example for each habit.

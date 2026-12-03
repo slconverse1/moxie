@@ -8,7 +8,7 @@ title: "bit_not · moxie/gc function"
 
 # `bit_not`
 
-<p class="specref"><a href="../reference.html#fn-bit_not">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-bit_not">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

@@ -6,7 +6,7 @@ title: "Units of measure · Moxie/gc Mixer’s Guide"
 ---
 # 8. Units of measure
 
-In the Spec: [Units of measure](../spec.html#s23g)
+In the Spec: [Units of measure](../spec.html#s25g)
 {: .specref}
 
 A number that means meters should not be addable to a number that means seconds. Moxie lets you say so, and checks it before the program runs. Units are a compile-time check only: at run time a quantity is just the number.

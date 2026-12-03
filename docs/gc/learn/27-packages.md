@@ -6,7 +6,7 @@ title: "Packages and imports · Moxie/gc Mixer’s Guide"
 ---
 # 44. Packages and imports
 
-In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s4), [Resources, pools, packages](../spec.html#s19)
+In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
 
 A program doesn't have to live in one file. Code is split into *packages*, and a package is made of one or more files. This lesson covers how to import code, what a package shares with the rest of the program, and how a larger package is laid out.

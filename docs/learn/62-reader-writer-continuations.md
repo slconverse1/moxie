@@ -5,7 +5,7 @@ title: "Reader, writer, and continuations · Moxie Mixer’s Guide"
 ---
 # 64. Reader, writer, and continuations
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 The [monads](../fp.html#monad) in this lesson and the next are packages that need [closures](../fp.html#closure) of one type per signature, which GC-free moxie does not have, so they ship only with moxie/gc. The idea of each, and what to use instead, is below.

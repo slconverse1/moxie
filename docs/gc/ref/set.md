@@ -8,7 +8,7 @@ title: "set · moxie/gc function"
 
 # `set`
 
-<p class="specref"><a href="../reference.html#fn-set">The alphabetical list</a> · <a href="../spec.html#s7">Collections</a></p>
+<p class="specref"><a href="../reference.html#fn-set">The alphabetical list</a> · <a href="../spec.html#s8">Collections</a></p>
 
 ## Signature {#signature}
 

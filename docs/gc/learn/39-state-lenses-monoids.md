@@ -6,7 +6,7 @@ title: "State, lenses, lazy sequences, and monoids · Moxie/gc Mixer’s Guide"
 ---
 # 59. State, lenses, lazy sequences, and monoids
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 This lesson collects four ideas that functional programmers reach for. In each case moxie offers a plain way to do the job, and sometimes also the classic abstraction.

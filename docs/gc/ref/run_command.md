@@ -8,7 +8,7 @@ title: "run_command · moxie/gc function"
 
 # `run_command`
 
-<p class="specref"><a href="../reference.html#fn-run_command">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-run_command">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

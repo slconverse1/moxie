@@ -8,7 +8,7 @@ title: "parse_number · moxie/gc function"
 
 # `parse_number`
 
-<p class="specref"><a href="../reference.html#fn-parse_number">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-parse_number">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

@@ -5,7 +5,7 @@ title: "Databases with SQL · Moxie Mixer’s Guide"
 ---
 # 49. Databases with SQL
 
-In the Spec: [Database access](../spec.html#s21), [Permissions](../spec.html#s19d)
+In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}
 
 Moxie checks SQL the way it checks everything else: before the program runs. A query is written in place with `sql(conn):` and the SQL indented below, and its result has a type the compiler knows.

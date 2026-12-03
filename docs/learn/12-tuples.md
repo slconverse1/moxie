@@ -5,7 +5,7 @@ title: "Tuples · Moxie Mixer’s Guide"
 ---
 # 19. Tuples
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [Patterns and `when`](../spec.html#s8)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [Patterns and `when`](../spec.html#s9)
 {: .specref}
 
 A *tuple* groups a few values into one. It is moxie's way of making a record: a point is an `x` and a `y`, a user is a name and an age. Tuples hold values of any types, and each field has a name.

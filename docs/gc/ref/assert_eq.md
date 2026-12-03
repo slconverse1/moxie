@@ -8,7 +8,7 @@ title: "assert_eq · moxie/gc function"
 
 # `assert_eq`
 
-<p class="specref"><a href="../reference.html#fn-assert_eq">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
+<p class="specref"><a href="../reference.html#fn-assert_eq">The alphabetical list</a> · <a href="../spec.html#s24">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

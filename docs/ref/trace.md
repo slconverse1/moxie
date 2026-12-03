@@ -7,7 +7,7 @@ title: "trace · moxie function"
 
 # `trace`
 
-<p class="specref"><a href="../reference.html#fn-trace">The alphabetical list</a> · <a href="../spec.html#s22">Tooling, tests, and checks</a></p>
+<p class="specref"><a href="../reference.html#fn-trace">The alphabetical list</a> · <a href="../spec.html#s24">Tooling, tests, and checks</a></p>
 
 ## Signature {#signature}
 

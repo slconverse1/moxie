@@ -7,7 +7,7 @@ title: "make_dir · moxie function"
 
 # `make_dir`
 
-<p class="specref"><a href="../reference.html#fn-make_dir">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-make_dir">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

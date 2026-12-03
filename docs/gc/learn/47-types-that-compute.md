@@ -6,14 +6,14 @@ title: "Types that compute · Moxie/gc Mixer’s Guide"
 ---
 # 69. Types that compute
 
-In the Spec: [Tuples, enums, aliases, unions](../spec.html#s6), [`dynamic fn` and `unsafe fn`](../spec.html#s23d)
+In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [`dynamic fn` and `unsafe fn`](../spec.html#s25d)
 {: .specref}
 
 Types in moxie can be built and taken apart by small programs of their own. This is an advanced lesson. You don't need any of it to write ordinary programs, but it explains how the language's generic library is typed, and it lets you write functions whose result type depends on their arguments.
 
 ## Type lambdas
 
-A hole fixes only the first argument of a type, so `Result[_, String]` can't say "a `Result` whose error comes first". A **type lambda** can: `[A] -> Result[String, A]` is a function from a type to a type, written with the brackets, the arrow, and the result. Hand one to a constructor parameter and it becomes the constructor it names:
+A hole fixes only the first argument of a type, so `Result[_, String]` can't say "a `Result` whose error comes first". A **type lambda** can: `[A] -> Result[String, A]` is a compile-time function from a type to a type, written with the brackets, the arrow, and the result. Hand one to a constructor parameter and it becomes the constructor it names:
 
 ```moxie
 fn one[M[_] Monad]() M[Int]
@@ -36,7 +36,7 @@ Mistakes: giving a two-parameter lambda where `F[_]` wants one (the compiler rep
 
 ## Type functions
 
-A type lambda only substitutes. When a type has to be *taken apart*, write a type alias whose body is a `when`, with an arm for each shape:
+A type lambda only substitutes. Moxie’s compile-time type functions can do more. When a type has to be *taken apart*, write a type alias whose body is a `when`, with an arm for each shape:
 
 ```moxie
 type Elem[T] = when T

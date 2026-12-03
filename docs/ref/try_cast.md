@@ -7,7 +7,7 @@ title: "try_cast · moxie function"
 
 # `try_cast`
 
-<p class="specref"><a href="../reference.html#fn-try_cast">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-try_cast">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

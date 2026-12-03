@@ -8,7 +8,7 @@ title: "is_inf · moxie/gc function"
 
 # `is_inf`
 
-<p class="specref"><a href="../reference.html#fn-is_inf">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-is_inf">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

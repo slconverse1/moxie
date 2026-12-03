@@ -8,7 +8,7 @@ title: "strip_suffix · moxie/gc function"
 
 # `strip_suffix`
 
-<p class="specref"><a href="../reference.html#fn-strip_suffix">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-strip_suffix">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

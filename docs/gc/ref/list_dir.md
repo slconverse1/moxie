@@ -8,7 +8,7 @@ title: "list_dir · moxie/gc function"
 
 # `list_dir`
 
-<p class="specref"><a href="../reference.html#fn-list_dir">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-list_dir">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

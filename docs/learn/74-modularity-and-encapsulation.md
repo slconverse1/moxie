@@ -5,7 +5,7 @@ title: "Modularity and encapsulation without classes · Moxie Mixer’s Guide"
 ---
 # 80. Modularity and encapsulation without classes
 
-In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s4)
+In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5)
 {: .specref}
 
 Many languages keep code in order with classes: a class groups the functions that work on its data, and its private fields hide the data from the rest of the program. Moxie gets the same two things without classes. A *module* is a file, or a package of files, and `export` says what the rest of the program may use. *Encapsulation* is hiding state, and moxie does it with closures and with opaque types. [More stream tools: sources you build](61-more-stream-tools.html) covers packages in full, so this lesson shows the ideas on their own.

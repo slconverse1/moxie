@@ -8,7 +8,7 @@ title: "map_all · moxie/gc function"
 
 # `map_all`
 
-<p class="specref"><a href="../reference.html#fn-map_all">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
+<p class="specref"><a href="../reference.html#fn-map_all">The alphabetical list</a> · <a href="../spec.html#s16">Errors and Results</a></p>
 
 ## Signature {#signature}
 

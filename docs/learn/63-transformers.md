@@ -5,7 +5,7 @@ title: "Transformers and the mtl classes · Moxie Mixer’s Guide"
 ---
 # 65. Transformers and the mtl classes
 
-In the Spec: [Functional programming support](../spec.html#s23)
+In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
 
 [Monad transformers](../fp.html#monad-transformer) need [closures](../fp.html#closure) of one type per signature, so they ship only with moxie/gc. In GC-free moxie, handle several effects at once with the tools in earlier lessons: `Result` and `?` for failure, a tuple threaded through a `reduce` for state, and a [`mutable` block](56-mutable-blocks.html) for the places where in-place updates are the clearest code.

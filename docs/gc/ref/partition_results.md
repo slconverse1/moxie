@@ -8,7 +8,7 @@ title: "partition_results · moxie/gc function"
 
 # `partition_results`
 
-<p class="specref"><a href="../reference.html#fn-partition_results">The alphabetical list</a> · <a href="../spec.html#s15">Errors and Results</a></p>
+<p class="specref"><a href="../reference.html#fn-partition_results">The alphabetical list</a> · <a href="../spec.html#s16">Errors and Results</a></p>
 
 ## Signature {#signature}
 

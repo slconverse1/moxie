@@ -8,7 +8,7 @@ title: "connect_tls · moxie/gc function"
 
 # `connect_tls`
 
-<p class="specref"><a href="../reference.html#fn-connect_tls">The alphabetical list</a> · <a href="../spec.html#s19c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-connect_tls">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 

@@ -32,7 +32,7 @@ nav a:hover{text-decoration:underline}
 nav .brand{margin-right:0}
 html{scroll-padding-top:calc(var(--navh,48px) + var(--azh,0px) + 70px)}
 nav{position:sticky;top:0;z-index:30;background:var(--bg)}
-.sep{width:1px;background:var(--line);align-self:stretch;margin:2px 4px}
+.sep{width:2px;background:var(--ink);opacity:.45;align-self:stretch;margin:3px 10px;border-radius:1px}
 .navarr{flex:none;position:sticky;z-index:2;width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--accent);font-size:20px;line-height:1;cursor:pointer}
 .navarr.l{left:0}.navarr.r{right:0}.navarr.off{opacity:.3}.navarr[hidden]{display:none}
 @media (min-width:1100px){.navarr{display:none}}
@@ -565,9 +565,9 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var ref = dir + 'reference.html', set = function (a) { var o = {}; a.forEach(function (n) { o[n] = 1; }); return o; };
   var kw = set(T.kw), fn = set(T.fn), ty = set(T.ty);
   var bare = set(['count', 'first', 'last', 'index', 'show', 'hash', 'set', 'now', 'remove', 'clear', 'values', 'keys', 'items', 'get', 'read', 'write', 'result', 'value']);
-  var words = { package: dir + 'spec.html#s4', channel: ref + '#ty-Chan', atom: ref + '#ty-Atom', stream: ref + '#ty-Stream',
+  var words = { package: dir + 'spec.html#s5', channel: ref + '#ty-Chan', atom: ref + '#ty-Atom', stream: ref + '#ty-Stream',
     timer: ref + '#ty-Timer', fiber: ref + '#kw-fiber', tuple: ref + '#kw-tuple', enum: ref + '#kw-enum', interface: ref + '#kw-interface',
-    closure: dir + 'spec.html#s11', contract: dir + 'spec.html#s9c', generic: dir + 'spec.html#s9a', resource: dir + 'spec.html#s19', daemon: ref + '#kw-daemon' };
+    closure: dir + 'spec.html#s12', contract: dir + 'spec.html#s10c', generic: dir + 'spec.html#s10a', resource: dir + 'spec.html#s21', daemon: ref + '#kw-daemon' };
   var wre = /\b(package|channel|atom|stream|timer|fiber|tuple|enum|interface|closure|contract|generic|resource|daemon)(s|es)?\b/gi;
   var mkeys = set(['name', 'files', 'entry', 'limit', 'memory', 'strings', 'temps', 'stack', 'warn_threshold', 'header', 'key_warning', 'schema', 'driver', 'fibers', 'pools', 'program', 'database', 'permissions']);
   var isMk = false, aboutManifest = function (b) {    // this block, or one of the three before it, speaks of the manifest
@@ -576,7 +576,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   };
   var target = function (code, blk) {
     var mk = /^\[?([a-z_]+)\]?$/.exec(code.trim());      // a key or table of the manifest (Moxie.toml), where the text is about the manifest
-    if (mk && mkeys[mk[1]] && blk && aboutManifest(blk)) { isMk = true; return dir + 'spec.html#s4'; }
+    if (mk && mkeys[mk[1]] && blk && aboutManifest(blk)) { isMk = true; return dir + 'spec.html#s5'; }
     isMk = false;
     var c0 = code.trim(); if (/\s/.test(c0) && /[=$\/"']/.test(c0)) return null;      // a shell line, an assignment, a string: not a bare moxie term
     var m = /^([A-Za-z_]\w*)(?=[\(\[]|\s|$)/.exec(c0); if (!m) return null;

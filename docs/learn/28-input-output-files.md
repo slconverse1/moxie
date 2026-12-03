@@ -5,7 +5,7 @@ title: "Input, output, and files · Moxie Mixer’s Guide"
 ---
 # 45. Input, output, and files
 
-In the Spec: [Standard input and output](../spec.html#s19b), [Files and sockets](../spec.html#s19c), [Resources, pools, packages](../spec.html#s19)
+In the Spec: [Standard input and output](../spec.html#s21b), [Files and sockets](../spec.html#s21c), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
 
 A program that only prints is a calculator. This lesson is about talking to the outside world: the arguments a program is started with, its environment, standard input and output, and files and directories on disk.

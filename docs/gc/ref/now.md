@@ -8,7 +8,7 @@ title: "now · moxie/gc function"
 
 # `now`
 
-<p class="specref"><a href="../reference.html#fn-now">The alphabetical list</a> · <a href="../spec.html#s19e">The system: clock, random numbers, exit, signals, and the host</a></p>
+<p class="specref"><a href="../reference.html#fn-now">The alphabetical list</a> · <a href="../spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

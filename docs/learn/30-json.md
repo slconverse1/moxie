@@ -5,7 +5,7 @@ title: "JSON and data from outside · Moxie Mixer’s Guide"
 ---
 # 47. JSON and data from outside
 
-In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s23c), [Errors and Results](../spec.html#s15)
+In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s25c), [Errors and Results](../spec.html#s16)
 {: .specref}
 
 Data from outside a program, such as a configuration file or a web response, has a shape the program doesn't know until it arrives. Moxie doesn't look inside your types at run time (there is no reflection), so the standard `json` package gives you an ordinary, closed type for such data. This lesson shows how to read it, how to write it, and how to turn it into your own types and back.

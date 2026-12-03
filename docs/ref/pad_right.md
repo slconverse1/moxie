@@ -7,7 +7,7 @@ title: "pad_right · moxie function"
 
 # `pad_right`
 
-<p class="specref"><a href="../reference.html#fn-pad_right">The alphabetical list</a> · <a href="../spec.html#s5">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-pad_right">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
 
 ## Signature {#signature}
 

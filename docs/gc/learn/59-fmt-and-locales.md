@@ -6,7 +6,7 @@ title: "Templates and locales · Moxie/gc Mixer’s Guide"
 ---
 # 10. Templates and locales
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s5), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s19e)
+In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e)
 {: .specref}
 
 [Text](05-text.html) introduced format specs inside interpolation, `${price:.2f}`. This lesson covers the other ways to put values into text: a template written apart from its values, a template loaded at run time, and numbers and dates written the way a particular place writes them.
