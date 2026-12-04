@@ -63,15 +63,16 @@ Free style can be used in three places:
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
 
 ```moxie
-groups = List
+groups =
   List
-    1
-    2
-  List
-    3
-    4
-  List
-    5
+    List
+      1
+      2
+    List
+      3
+      4
+    List
+      5
 println(groups)
 ```
 **Output:**

@@ -14,16 +14,19 @@ tuple Config
   host String,
   port Int,
   limits Limits
-base = Config
-  host: "localhost"
-  port: 80
-  limits: Limits(retries: 3, timeout: 30)
-label = base.do
-  "$host:$port"
-secure = base.update
-  port: 443,
-  limits:
-    retries: & * 2
+base =
+  Config
+    host: "localhost"
+    port: 80
+    limits: Limits(retries: 3, timeout: 30)
+label =
+  base.do
+    "$host:$port"
+secure =
+  base.update
+    port: 443,
+    limits:
+      retries: & * 2
 print("$label ${secure.host} ${secure.port} ${secure.limits.retries} ")
 println("${secure.limits.timeout} ${base.port}")
 ```
@@ -47,10 +50,11 @@ tuple Config
   host String,
   port Int,
   limits Limits
-base = Config
-  host: "localhost"
-  port: 80
-  limits: Limits(retries: 3, timeout: 30)
+base =
+  Config
+    host: "localhost"
+    port: 80
+    limits: Limits(retries: 3, timeout: 30)
 fn apply(base Config, change Config.() -> Config) Config
   base.change()
 bumped = apply(base, () -> Config(...self, port: port + 1))
@@ -70,14 +74,16 @@ tuple Config
   host String,
   port Int,
   limits Limits
-base = Config
-  host: "localhost"
-  port: 80
-  limits: Limits(retries: 3, timeout: 30)
+base =
+  Config
+    host: "localhost"
+    port: 80
+    limits: Limits(retries: 3, timeout: 30)
 fn apply(base Config, change Config.() -> Config) Config
   base.change()
-again = apply(base)() -> self.update
-  port: & + 1
+again =
+  apply(base)() -> self.update
+    port: & + 1
 println("${again.port}")
 ```
 ```output
