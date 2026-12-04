@@ -10,6 +10,25 @@ Run `moxie fmt` and stop thinking about layout. It has no options, so every moxi
 - An inline fiber has a space after `fn`: `go fn (tx)(out)`, with the body indented below.
 - A blank line before each top-level declaration, and no more than two in a row.
 
+## Collections and tuples
+
+- Put a collection or tuple constructor on its own line under the name, and its elements or fields two spaces deeper. The elements then belong to the constructor, and the whole value stays near the left margin:
+
+```moxie
+primes =
+  List
+    2
+    3
+    5
+config =
+  Config
+    host: "localhost"
+    port: 80
+```
+
+- Don't put the constructor on the name's line with the elements below it, as in `primes = List`. The elements then seem to hang after a type name, and it is not clear which value they belong to.
+- A short collection can stay on one line: `List(1, 2, 3)`.
+
 ## Names
 
 - Functions, variables, and fields are `lower_snake_case`. Types and enum cases start with a capital letter.
