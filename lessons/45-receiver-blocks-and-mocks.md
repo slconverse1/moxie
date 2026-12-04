@@ -215,6 +215,29 @@ Production code passes an `SmtpMailer` to the same `charge`, and the compiler sp
 
 The other two styles are a `using` parameter for read-only services such as clocks and configuration (`fn charge(user_id Int, amount Int, using clock Clock) Int`; it can't inject a resource), and a fiber behind a channel that a test replaces with a fake fiber speaking the same protocol.
 
+### A block-scoped stand-in
+
+A `using` parameter can also take an interface. A block declares the stand-in with `using`, and every call inside the block that leaves the parameter out picks it up, so no function between the test and the call has to pass it along:
+
+```moxie
+interface Clock
+  fn (Self) now() Int
+tuple Fixed
+  t Int
+impl Clock for Fixed
+  override fn (Self) now() Int = self.t
+fn expires_in(deadline Int, using clock Clock) Int = deadline - clock.now()
+fn check() Int
+  using clock = Fixed(t: 900)
+  expires_in(1000)
+println(check())
+```
+```output
+100
+```
+
+Outside the block the `using` is gone. A call there that finds no value implementing `Clock` is a compile error, which names the missing interface.
+
 ## What to remember
 
 - `x.do` runs a block with `x` as receiver; `x.update` builds a changed copy, with `&` for the current value.

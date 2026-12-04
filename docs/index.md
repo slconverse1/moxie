@@ -234,15 +234,16 @@ Free style can be used in three places:
   <summary>moxie</summary>
 
   ```
-  groups = List
+  groups =
     List
-      1
-      2
-    List
-      3
-      4
-    List
-      5
+      List
+        1
+        2
+      List
+        3
+        4
+      List
+        5
   println(groups)
   ```
 
@@ -254,7 +255,7 @@ Free style can be used in three places:
   ```
 
   </details>
-&nbsp;
+
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
 ```
@@ -396,7 +397,12 @@ A function has four ways to receive an argument, and moxie supports three of the
 
 ## Nominal and structural typing
 
-Moxie has both, and the declaration says which. A tuple or enum declared with a name is nominal. `Dog` and `Cat` below have the same field, but they are different types, so a `Cat` is refused where a `Dog` is wanted:
+Moxie has both, and the declaration says which.
+
+<details markdown="1">
+<summary>Details</summary>
+
+A tuple or enum declared with a name is nominal. `Dog` and `Cat` below have the same field, but they are different types, so a `Cat` is refused where a `Dog` is wanted:
 
 ```
 tuple Dog(name String)
@@ -408,6 +414,8 @@ println(walk(Cat("Tom")))    // error: expected `Dog`, found `Cat`
 ```
 
 A type written in parentheses, `(name String)`, and a type alias such as `type Pet = (name String)` are structural: they match any value with those fields. A `Dog` fits `Pet`, and so does an anonymous tuple such as `(name: "Rex")`. Where a parameter or a declared result asks for a declared tuple, an anonymous tuple with the same fields converts to it implicitly, so `walk((name: "Rex"))` works. Interfaces are nominal too, unless they are declared as a `shape`, which matches any type with the members it names.
+
+</details>
 
 ## Err vs Error
 

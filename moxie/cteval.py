@@ -136,6 +136,8 @@ class CtEval:
             msg = I.err.getvalue().strip()
             if not msg and isinstance(e, BaseException) and getattr(e, "msg", None):
                 msg = "x: " + str(e.msg)
+            if "'using' value in scope" in msg:
+                return None          # the `using` values of the call's scope are not known here; the call runs at run time instead
             if msg:
                 msg = msg.split(":", 1)[1].strip() if ":" in msg else msg
                 self.errors.append((line, f"evaluating `{name}({', '.join(map(_show, args))})` at compile time aborts: {msg}"))

@@ -115,6 +115,8 @@ class BlocksMixin:
 
     def check_using_param(self, p, sc, line):
         pt = self.ty_of_type(p.type) if p.type is not None else None
+        if pt is None and p.type.__class__ is TName and len(p.type.path) == 1 and not p.type.groups and p.type.path[0] in self.ifaces:
+            return self.check_using_iface(p, p.type.path[0], sc, line)
         if pt is None or tys.is_wild(pt):
             return
         seen = set()
@@ -132,6 +134,22 @@ class BlocksMixin:
         if self.top_using_names - seen:
             return                  # a top-level `using` declared later in the file may be the one
         self.err(line, f"no `using` value of type `{tshow(pt)}` in scope for parameter `{p.name}`: declare `using x = ...` in an enclosing scope, or pass one")
+
+    def check_using_iface(self, p, iname, sc, line):
+        """A `using` parameter of an interface type: some `using` value in an enclosing scope must implement it. Where the
+        checker cannot tell whether a value implements the interface, it says nothing."""
+        verdicts, seen = [], set()
+        s = sc
+        while s is not None:
+            if s.usings:
+                seen.update(s.usings)
+                verdicts += [self.implements(t, iname) for t in s.usings.values()]
+            s = s.parent
+        if self.top_using_names - seen:
+            return                  # a top-level `using` declared later in the file may be the one
+        if any(v is None or v for v in verdicts):
+            return
+        self.err(line, f"no `using` value implementing `{iname}` in scope for parameter `{p.name}`: declare `using x = ...` in an enclosing scope, or pass one")
 
     def e_ExprStmt(self, n, sc):
         return self.ev(n.e, sc)
