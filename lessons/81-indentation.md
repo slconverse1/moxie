@@ -80,6 +80,20 @@ println(total)
 List(2, 4, 6)
 ```
 
+A binding can also put its value on the lines below the `=`. The value is indented under the name, as `List` is here:
+
+```moxie
+primes =
+  List
+    2
+    3
+    5
+println(len(primes))
+```
+```output
+3
+```
+
 ## Indentation and the rest of the language
 
 Indentation alone decides where a block ends, so there are no braces and no end keywords. The next lesson, [Strict and free style]({{L:strict-and-free-style}}), covers how moxie checks the layout of your code and where it lets you relax it.
