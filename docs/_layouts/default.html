@@ -109,6 +109,7 @@ nav a.here:hover{text-decoration:none}
   dl.ref dt{scroll-margin-top:calc(var(--azh,0px) + 8px)}
 }
 main{touch-action:pan-y pinch-zoom}
+body.toc-touch main{overflow-y:hidden!important}
 html,body{overscroll-behavior-x:none}
 #toc-small summary{cursor:pointer;font-weight:600;color:var(--accent)}
 #toc-small ul{list-style:none;margin:6px 0 2px;padding:0}
@@ -507,7 +508,13 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   // and a list that doesn't scroll takes the touch itself. (Some iPad browsers chain the scroll to the page when it reaches the end.)
   [side, small].forEach(function (box) {
     var y0 = 0;
-    box.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; }, { passive: true });
+    // While a finger is on the Contents, the text frame is locked (overflow hidden), so a long hold that reaches
+    // the end of the list, or the momentum after it, can't carry the page along with it.
+    var lock = function () { document.body.classList.add('toc-touch'); };
+    var unlock = function () { document.body.classList.remove('toc-touch'); };
+    box.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; lock(); }, { passive: true });
+    box.addEventListener('touchend', unlock, { passive: true });
+    box.addEventListener('touchcancel', unlock, { passive: true });
     box.addEventListener('touchmove', function (e) {
       var y = e.touches[0].clientY, dy = y - y0; y0 = y;
       var max = box.scrollHeight - box.clientHeight;

@@ -256,7 +256,6 @@ Free style can be used in three places:
   </details>
 
 &nbsp;
-
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
 ```

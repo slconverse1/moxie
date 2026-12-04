@@ -270,7 +270,6 @@ Free style can be used in three places:
   </details>
 
 &nbsp;
-
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
 ```
@@ -1036,6 +1035,8 @@ for p in older
 ```
 
 Output: `(first: "Ada", last: "Lovelace", age: 37, full: "Ada Lovelace")`. Each stage asks only for the fields it uses, so stages compose without anyone declaring a type for the intermediate shapes, and the rows of an SQL query (see the Mixer’s Guide) fit the same functions.
+
+</details>
 
 ## 9. Properties
 
