@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Side effects and referential transparency · Moxie/gc Mixer’s Guide"
 ---
-# 80. Side effects and referential transparency
+# 79. Side effects and referential transparency
 
 In the Spec: [Functions](../spec.html#s10), [Caching, memoization, and effects](../spec.html#s15)
 {: .specref}

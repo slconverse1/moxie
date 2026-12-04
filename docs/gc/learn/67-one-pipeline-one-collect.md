@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "One pipeline, one collect · Moxie/gc Mixer’s Guide"
 ---
-# 33. One pipeline, one collect
+# 32. One pipeline, one collect
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

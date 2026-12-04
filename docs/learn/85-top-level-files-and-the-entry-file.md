@@ -1,9 +1,9 @@
 ---
 layout: default
 learn: true
-title: "Top-level files, the entry file, and startup · Moxie Mixer’s Guide"
+title: "Top-level files, the entry file, startup, and shutdown · Moxie Mixer’s Guide"
 ---
-# 6. Top-level files, the entry file, and startup
+# 12. Top-level files, the entry file, startup, and shutdown
 
 In the Spec: [Source, blocks, bindings](../spec.html#s1), [The Moxie Runtime](../spec.html#s4), [Packages, modules, imports, exports, linking](../spec.html#s5)
 {: .specref}
@@ -116,10 +116,14 @@ Module-level code and `init` blocks can create atoms, but they can't start a fib
 
 The entry file is the file that `moxie run` starts. Its statements run in order, after every package has started. Its names follow the rules for a function body, and `args` and `env` are available there. It is also where you read configuration that the rest of the program depends on, since everything else has already started by then.
 
+## Shutdown
+
+A program ends in one of two ways. The entry file can finish, or a fault can stop the program. When the entry file finishes, the program ends, and any fiber still running is stopped before it does more work, so a fiber that hasn't finished never gets to report anything. A fault, such as a division by zero, aborts the whole program: the runtime prints the fiber and the line where it happened, and exits with status 1. The fault is reported; the runtime doesn't try to carry on past it. [Fibers and channels](22-fibers-and-channels.html) explains how fibers run together, and [Errors in larger programs](26-errors-in-larger-programs.html) shows how a program handles the failures it expects.
+
 ## Everything is an expression
 
 The top level is made of the same expressions as the rest of a program: a binding, an `if`, a `for`, or a block all produce a value. [Values and names](03-values-and-names.html) shows the first of these, and the lessons that follow show the rest.
 
 ---
 
-[← Values and names](03-values-and-names.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)
+[← Loops](07-loops.html) · [Contents](./) · [Functions →](08-functions.html)

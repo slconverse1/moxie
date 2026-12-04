@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Byte streams: Reader and Writer · Moxie Mixer’s Guide"
 ---
-# 76. Byte streams: Reader and Writer
+# 75. Byte streams: Reader and Writer
 
 In the Spec: [Files and sockets](../spec.html#s21c)
 {: .specref}

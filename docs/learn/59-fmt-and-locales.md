@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Templates and locales · Moxie Mixer’s Guide"
 ---
-# 11. Templates and locales
+# 9. Templates and locales
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e)
 {: .specref}

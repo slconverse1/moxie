@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Formatting and checking: `moxie fmt` and `moxie check` · Moxie Mixer’s Guide"
 ---
-# 41. Formatting and checking: `moxie fmt` and `moxie check`
+# 40. Formatting and checking: `moxie fmt` and `moxie check`
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s24)
 {: .specref}

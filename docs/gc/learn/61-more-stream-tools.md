@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "More stream tools: sources you build · Moxie/gc Mixer’s Guide"
 ---
-# 34. More stream tools: sources you build
+# 33. More stream tools: sources you build
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

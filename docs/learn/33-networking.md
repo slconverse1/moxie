@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Networking, deadlines, and parallel work · Moxie Mixer’s Guide"
 ---
-# 49. Networking, deadlines, and parallel work
+# 48. Networking, deadlines, and parallel work
 
 In the Spec: [Files and sockets](../spec.html#s21c), [Networking (the `http` package)](../spec.html#s26b)
 {: .specref}

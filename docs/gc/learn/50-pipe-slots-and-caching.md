@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Pipe slots, `seq`, and doing work once · Moxie/gc Mixer’s Guide"
 ---
-# 35. Pipe slots, `seq`, and doing work once
+# 34. Pipe slots, `seq`, and doing work once
 
 In the Spec: [Pipelines and streams](../spec.html#s14), [Caching, memoization, and effects](../spec.html#s15)
 {: .specref}

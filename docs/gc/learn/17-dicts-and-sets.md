@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Dicts and sets · Moxie/gc Mixer’s Guide"
 ---
-# 26. Dicts and sets
+# 25. Dicts and sets
 
 In the Spec: [Collections](../spec.html#s8), [Operators](../spec.html#s11)
 {: .specref}

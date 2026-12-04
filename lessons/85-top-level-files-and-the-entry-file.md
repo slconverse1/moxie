@@ -1,4 +1,4 @@
-# Top-level files, the entry file, and startup
+# Top-level files, the entry file, startup, and shutdown
 
 A moxie program is made of files. Each file has a top level, the lines that aren't inside a function, a type, or an indented block, and those lines run or are bound when the program starts. This lesson covers how the top level of each file behaves, how `=` binds names there, and the order in which a program starts. You will see `import` in the examples. It brings in another file or package, which the [packages lesson]({{L:packages}}) covers in full.
 
@@ -97,6 +97,10 @@ Module-level code and `init` blocks can create atoms, but they can't start a fib
 ## The entry file
 
 The entry file is the file that `moxie run` starts. Its statements run in order, after every package has started. Its names follow the rules for a function body, and `args` and `env` are available there. It is also where you read configuration that the rest of the program depends on, since everything else has already started by then.
+
+## Shutdown
+
+A program ends in one of two ways. The entry file can finish, or a fault can stop the program. When the entry file finishes, the program ends, and any fiber still running is stopped before it does more work, so a fiber that hasn't finished never gets to report anything. A fault, such as a division by zero, aborts the whole program: the runtime prints the fiber and the line where it happened, and exits with status 1. The fault is reported; the runtime doesn't try to carry on past it. [Fibers and channels]({{L:fibers-and-channels}}) explains how fibers run together, and [Errors in larger programs]({{L:errors-in-larger-programs}}) shows how a program handles the failures it expects.
 
 ## Everything is an expression
 

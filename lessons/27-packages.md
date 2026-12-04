@@ -110,6 +110,8 @@ error: an export alias is written without `fn`
 
 An export alias is not a type alias. A type alias names a type, and it is written with `type`; see [Naming types]({{L:types-of-types}}).
 
+An *internal alias* is written the same way with `internal` in place of `export`, and it can be used only inside its package.
+
 ## Packages of several files
 
 A package of several files has its own folder with a `Moxie.toml` that lists the files in the order they are compiled. The files share the package's `internal` names in that order, and `import shapes` finds the folder:

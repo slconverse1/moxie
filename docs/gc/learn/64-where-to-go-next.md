@@ -47,4 +47,4 @@ That is the whole tour. Write something small, run it, and let it grow.
 
 ---
 
-[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Converting between number types →](77-converting-number-types.html)
+[← Moxie for imperative programmers](58-for-imperative-programmers.html) · [Contents](./) · [Converting between number types →](77-converting-number-types.html)

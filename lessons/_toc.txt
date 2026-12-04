@@ -4,14 +4,13 @@
 81-indentation
 60-strict-and-free-style
 03-values-and-names
-85-top-level-files-and-the-entry-file
-58-for-imperative-programmers
 04-numbers
 34-units
 05-text
 59-fmt-and-locales
 06-truth-and-choices
 07-loops
+85-top-level-files-and-the-entry-file
 # Functions
 08-functions
 83-modifiers-and-their-order
@@ -107,6 +106,7 @@
 74-modularity-and-encapsulation
 75-unifying-tuples-and-parameters
 78-multiple-dispatch
+58-for-imperative-programmers
 64-where-to-go-next
 
 # Reference

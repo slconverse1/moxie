@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "GADTs and typestate · Moxie Mixer’s Guide"
 ---
-# 64. GADTs and typestate
+# 63. GADTs and typestate
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [Functional programming support](../spec.html#s25)
 {: .specref}

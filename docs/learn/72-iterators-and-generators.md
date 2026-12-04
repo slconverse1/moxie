@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Iterators and generators · Moxie Mixer’s Guide"
 ---
-# 59. Iterators and generators
+# 58. Iterators and generators
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

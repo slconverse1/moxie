@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Naming types: aliases, opaque types, and unions · Moxie/gc Mixer’s Guide"
 ---
-# 27. Naming types: aliases, opaque types, and unions
+# 26. Naming types: aliases, opaque types, and unions
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}

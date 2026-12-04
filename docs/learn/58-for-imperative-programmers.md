@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
-# 7. Moxie for imperative programmers
+# 84. Moxie for imperative programmers
 
 In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
@@ -210,4 +210,4 @@ error: undefined name `null`
 
 ---
 
-[← Top-level files, the entry file, and startup](85-top-level-files-and-the-entry-file.html) · [Contents](./) · [Numbers →](04-numbers.html)
+[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)

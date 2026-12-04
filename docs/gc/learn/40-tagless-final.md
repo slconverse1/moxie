@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Tagless final: the expression problem, or one program, many interpreters · Moxie/gc Mixer’s Guide"
 ---
-# 61. Tagless final: the expression problem, or one program, many interpreters
+# 60. Tagless final: the expression problem, or one program, many interpreters
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s13), [Functional programming support](../spec.html#s25)
 {: .specref}

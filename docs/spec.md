@@ -34,7 +34,7 @@ For every keyword, type and prelude function with its signature, see the [refere
 ## 1. Source, blocks, bindings {#s1}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Your first program](learn/02-first-program.html), [Indentation](learn/81-indentation.html), [Values and names](learn/03-values-and-names.html), [Top-level files, the entry file, and startup](learn/85-top-level-files-and-the-entry-file.html), [Modifiers and their order](learn/83-modifiers-and-their-order.html)*
+*In the Mixer’s Guide: [Your first program](learn/02-first-program.html), [Indentation](learn/81-indentation.html), [Values and names](learn/03-values-and-names.html), [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html), [Modifiers and their order](learn/83-modifiers-and-their-order.html)*
 <!-- /guide -->
 
 - **Blocks.** A block is opened by a header (a line that starts an `if`, `elif`, `else`, `for`, `when`, `do`, a declaration such as `fn`, `tuple`, `enum`, `impl`, `interface`, and the other block keywords) and holds the lines indented below it. There is no colon: the keyword says a block may follow, and the indented lines are the block. A block header ends at the end of its line unless a bracket is open, so a long header is wrapped inside parentheses. Where a body fits on the header's line, a one-line form joins them with a word: `then` after an `if` or `elif` condition, `do` after a `for` header, `=` after a `fn` header, and `->` after a lambda's parameters. Indentation may differ between blocks but must be consistent within one. A deeper indent anywhere else is an error, and a dedent must match an indentation already on the stack. Every block is a scope, including each arm of `when`, `seq`, and `select`. An optional `end <keyword>` line may follow any block and must match it.
@@ -96,7 +96,7 @@ For every keyword, type and prelude function with its signature, see the [refere
 ## 3. Memory model: S-space, T-space, and resets {#s3}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html)*
 <!-- /guide -->
 
 **Why this exists.** A daemon is expected to run indefinitely. With no garbage collector, the strings a program builds at runtime and the temporaries of its functional transformations would grow without bound, and the program would eventually crash. S-space and T-space solve that: two stacks per fiber, released in bulk at fixed points, so a loop that runs forever uses a fixed amount of memory.
@@ -126,7 +126,7 @@ How S-space and T-space behave:
 ## 4. The Moxie Runtime {#s4}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Top-level files, the entry file, and startup](learn/85-top-level-files-and-the-entry-file.html), [Limits, pools, and the memory budget](learn/53-limits-pools-memory.html)*
+*In the Mixer’s Guide: [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html), [Limits, pools, and the memory budget](learn/53-limits-pools-memory.html)*
 <!-- /guide -->
 
 - **Layout at start.** The program's memory is one fixed block: the static region (literals and constants), module storage, the resource pools, and one block per possible fiber. Each fiber block holds a call stack, an S-space, and a T-space.
@@ -148,7 +148,7 @@ How S-space and T-space behave:
 ## 5. Packages, modules, imports, exports, linking {#s5}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Top-level files, the entry file, and startup](learn/85-top-level-files-and-the-entry-file.html), [Packages and imports](learn/27-packages.html), [The manifest](learn/87-the-manifest.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
+*In the Mixer’s Guide: [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html), [Packages and imports](learn/27-packages.html), [The manifest](learn/87-the-manifest.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html)*
 <!-- /guide -->
 
 - **Packages.** A package is a directory of `.mxi` files ordered in `Moxie.toml` (`name`, `files`). The entry package's manifest also holds `entry`, `[fibers]` (`limit`, the default per-function fiber limit; `memory`; `strings` and `temps`, which divide `memory`; `stack`), `[pools]` (`warn_threshold`, `header`), `[program]` (`memory`, the total budget; [The Moxie Runtime](#s4); `key_warning`, the size above which a Dict key or Set element gets a warning, 64 bytes by default), and `[database]` (`schema`, `driver`; [Database access](#s23)). Sizes like `"64KiB"` are 1024-based and `"64KB"` is 1000-based. Files carry no `package` line, since the manifest names the package. A lockfile in the manifest pins every dependency by version and content hash.
@@ -160,7 +160,7 @@ How S-space and T-space behave:
   - `import db (query, connect as open)` brings those names in unqualified, and each can be renamed with `as`. The package name itself is bound only if a plain import also appears.
   - Imports go at the top level of a file, before any use, and are file-scoped. Every import must be used, and there is no blank form.
   - There are no wildcard imports. A bare name wouldn't show where it came from, "every import must be used" couldn't be checked, and a package that later adds an export could silently clash with your names.
-  - A name that clashes with a binding already in the file is an error at the import line. There are no re-exports. A package that wants to expose something it imported writes an *export alias*: `export name = pkg.func` binds `name` in the package with the target's signature, generic parameters, and type checks, and no body. The export alias is written without `fn`; `export fn name = target` is an error, because the name would not be exported. An export alias can't change the signature, so renaming a parameter, adding a default, or converting a type needs an ordinary function. An export alias is not a [type alias](#s7), which names a type rather than a value.
+  - A name that clashes with a binding already in the file is an error at the import line. There are no re-exports. A package that wants to expose something it imported writes an *export alias*: `export name = pkg.func` binds `name` in the package with the target's signature, generic parameters, and type checks, and no body. The export alias is written without `fn`; `export fn name = target` is an error, because the name would not be exported. An export alias can't change the signature, so renaming a parameter, adding a default, or converting a type needs an ordinary function. An export alias is not a [type alias](#s7), which names a type rather than a value. An internal alias, written `internal name = target`, works the same way inside its package.
 - **Visibility** has three levels: file-local by default, `internal` for the package (files compiled later), and `export` for everyone. `internal` and `export` start a top-level declaration and are illegal inside functions. Every `export` has an explicit type, and an exported signature can't mention a less visible type. An exported opaque type shows its name to importers and hides its representation, so only the declaring package can construct or inspect it.
 - **Names.** In a library file a repeated top-level name is an error. A name declared `internal` or `export` can't be declared again in any other file of the package, but two files may each have their own file-local name. Rebinding a module-level name is an error. Inside a function, a local may reuse a module-level name, which hides it, and the compiler warns.
 - The entry file's body is `main`, so there is no `main` function. Its names follow ordinary function-body rules, and `args` and `env` are available there ([Program arguments and environment](#s22)).
@@ -747,7 +747,7 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 ## 19. Fibers, loops, streams {#s19}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Moxie for imperative programmers](learn/58-for-imperative-programmers.html), [Loops](learn/07-loops.html), [Pipelines and streams](learn/21-streams-and-pipelines.html), [Fibers and channels](learn/22-fibers-and-channels.html)*
+*In the Mixer’s Guide: [Loops](learn/07-loops.html), [Pipelines and streams](learn/21-streams-and-pipelines.html), [Fibers and channels](learn/22-fibers-and-channels.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html)*
 <!-- /guide -->
 
 - **Named fibers** are declared `fiber[3] fn feed(...) Unit` (the limit is optional) and started with `\go feed(tx, msg)`. `go` on a function that isn't declared `fiber` is a compile error. A fiber function may return a value and may use `?` (it ends the fiber at the first failure), but nothing receives the returned value, as with a Go goroutine.

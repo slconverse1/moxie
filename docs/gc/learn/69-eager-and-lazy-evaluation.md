@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Eager and lazy evaluation · Moxie/gc Mixer’s Guide"
 ---
-# 31. Eager and lazy evaluation
+# 30. Eager and lazy evaluation
 
 In the Spec: [Functions](../spec.html#s10)
 {: .specref}

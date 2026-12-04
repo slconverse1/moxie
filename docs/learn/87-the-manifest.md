@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The manifest · Moxie Mixer’s Guide"
 ---
-# 79. The manifest
+# 78. The manifest
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5), [Tooling, tests, and checks](../spec.html#s24)
 {: .specref}

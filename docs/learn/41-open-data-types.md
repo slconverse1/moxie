@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "A data type that grows in 2D: the expression problem revisited · Moxie Mixer’s Guide"
 ---
-# 62. A data type that grows in 2D: the expression problem revisited
+# 61. A data type that grows in 2D: the expression problem revisited
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

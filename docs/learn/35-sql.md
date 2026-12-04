@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Databases with SQL · Moxie Mixer’s Guide"
 ---
-# 50. Databases with SQL
+# 49. Databases with SQL
 
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}

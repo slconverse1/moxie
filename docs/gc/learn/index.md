@@ -21,19 +21,18 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="81-indentation.html">Indentation</a></li>
 <li><a href="60-strict-and-free-style.html">Strict and free style</a></li>
 <li><a href="03-values-and-names.html">Values and names</a></li>
-<li><a href="85-top-level-files-and-the-entry-file.html">Top-level files, the entry file, and startup</a></li>
-<li><a href="58-for-imperative-programmers.html">Moxie for imperative programmers</a></li>
 <li><a href="04-numbers.html">Numbers</a></li>
 <li><a href="34-units.html">Units of measure</a></li>
 <li><a href="05-text.html">Text</a></li>
 <li><a href="59-fmt-and-locales.html">Templates and locales</a></li>
 <li><a href="06-truth-and-choices.html">Truth and choices</a></li>
 <li><a href="07-loops.html">Loops</a></li>
+<li><a href="85-top-level-files-and-the-entry-file.html">Top-level files, the entry file, startup, and shutdown</a></li>
 </ol>
 
 ## Functions
 
-<ol class="lessons" start="14">
+<ol class="lessons" start="13">
 <li><a href="08-functions.html">Functions</a></li>
 <li><a href="83-modifiers-and-their-order.html">Modifiers and their order</a></li>
 <li><a href="09-lambdas-and-closures.html">Anonymous functions and closures</a></li>
@@ -44,7 +43,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Data
 
-<ol class="lessons" start="20">
+<ol class="lessons" start="19">
 <li><a href="12-tuples.html">Tuples</a></li>
 <li><a href="13-enums.html">Enums</a></li>
 <li><a href="14-missing-and-failed.html">Missing values and failures: Option and Result</a></li>
@@ -61,7 +60,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Pipelines and streams
 
-<ol class="lessons" start="32">
+<ol class="lessons" start="31">
 <li><a href="21-streams-and-pipelines.html">Pipelines and streams</a></li>
 <li><a href="67-one-pipeline-one-collect.html">One pipeline, one collect</a></li>
 <li><a href="61-more-stream-tools.html">More stream tools: sources you build</a></li>
@@ -70,7 +69,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Concurrency
 
-<ol class="lessons" start="36">
+<ol class="lessons" start="35">
 <li><a href="22-fibers-and-channels.html">Fibers and channels</a></li>
 <li><a href="23-select-timers-cancel.html">Waiting on several things: select, timers, and cancelling</a></li>
 <li><a href="24-atoms-and-futures.html">Atoms and futures</a></li>
@@ -79,7 +78,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Quality and larger programs
 
-<ol class="lessons" start="40">
+<ol class="lessons" start="39">
 <li><a href="25-testing.html">Testing, assertions, and checking</a></li>
 <li><a href="57-formatting-and-checking.html">Formatting and checking: <code>moxie fmt</code> and <code>moxie check</code></a></li>
 <li><a href="80-documentation.html">Documentation and doctests</a></li>
@@ -89,7 +88,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Packages
 
-<ol class="lessons" start="45">
+<ol class="lessons" start="44">
 <li><a href="27-packages.html">Packages and imports</a></li>
 <li><a href="28-input-output-files.html">Input, output, and files</a></li>
 <li><a href="29-builders-and-blocks.html">Builders: a DSL without macros</a></li>
@@ -97,7 +96,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Data from outside
 
-<ol class="lessons" start="48">
+<ol class="lessons" start="47">
 <li><a href="30-json.html">JSON</a></li>
 <li><a href="33-networking.html">Networking, deadlines, and parallel work</a></li>
 <li><a href="35-sql.html">Databases with SQL</a></li>
@@ -105,7 +104,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Libraries
 
-<ol class="lessons" start="51">
+<ol class="lessons" start="50">
 <li><a href="82-libraries-overview.html">Overview</a></li>
 <li><a href="31-regex.html">Regular expressions</a></li>
 <li><a href="32-statistics.html">Data science</a></li>
@@ -114,7 +113,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Functional programming
 
-<ol class="lessons" start="55">
+<ol class="lessons" start="54">
 <li><a href="36-purity-and-composition.html">Values, purity, and composing functions</a></li>
 <li><a href="37-functors-and-monads.html">Mapping, sequencing, and combining: functors, applicatives, and monads</a></li>
 <li><a href="84-comprehensions.html">Comprehensions</a></li>
@@ -131,7 +130,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Designing with interfaces
 
-<ol class="lessons" start="67">
+<ol class="lessons" start="66">
 <li><a href="45-receiver-blocks-and-mocks.html">Receiver blocks, interface composition, and mocks</a></li>
 <li><a href="46-typeclasses.html">Typeclasses</a></li>
 <li><a href="73-existential-types.html">Existential types</a></li>
@@ -140,7 +139,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Fields, functions, and promises
 
-<ol class="lessons" start="71">
+<ol class="lessons" start="70">
 <li><a href="48-properties-delegates-proxies.html">Properties, field delegates, and proxies</a></li>
 <li><a href="49-refined-parameters.html">Refined parameters: proofs in the signature</a></li>
 <li><a href="55-contracts.html">Contracts: where and invariant</a></li>
@@ -148,7 +147,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Your program and its machine
 
-<ol class="lessons" start="74">
+<ol class="lessons" start="73">
 <li><a href="44-the-system-around-your-program.html">The system around your program</a></li>
 <li><a href="54-calling-c.html">Calling C</a></li>
 <li><a href="65-byte-streams.html">Byte streams: Reader and Writer</a></li>
@@ -159,12 +158,13 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Bringing it home
 
-<ol class="lessons" start="80">
+<ol class="lessons" start="79">
 <li><a href="68-side-effects-and-referential-transparency.html">Side effects and referential transparency</a></li>
 <li><a href="71-the-pyramid-of-doom.html">The pyramid of doom</a></li>
 <li><a href="74-modularity-and-encapsulation.html">Modularity and encapsulation without classes</a></li>
 <li><a href="75-unifying-tuples-and-parameters.html">Unifying tuples and parameter lists</a></li>
 <li><a href="78-multiple-dispatch.html">Multiple dispatch</a></li>
+<li><a href="58-for-imperative-programmers.html">Moxie for imperative programmers</a></li>
 <li><a href="64-where-to-go-next.html">Where to go next</a></li>
 </ol>
 

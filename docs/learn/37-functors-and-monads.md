@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Mapping, sequencing, and combining: functors, applicatives, and monads · Moxie Mixer’s Guide"
 ---
-# 56. Mapping, sequencing, and combining: functors, applicatives, and monads
+# 55. Mapping, sequencing, and combining: functors, applicatives, and monads
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

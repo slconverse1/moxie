@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Generic functions · Moxie Mixer’s Guide"
 ---
-# 18. Generic functions
+# 17. Generic functions
 
 In the Spec: [Generics](../spec.html#s10a), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Documentation and doctests · Moxie Mixer’s Guide"
 ---
-# 42. Documentation and doctests
+# 41. Documentation and doctests
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s24)
 {: .specref}

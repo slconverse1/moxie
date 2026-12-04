@@ -730,7 +730,7 @@ files = ["util.mxi", "main.mxi"]
 entry = "main.mxi"
 ```
 
-`name` names a package, `files` lists its source files in load order, and `entry` declares which file is the program's entry point. The Moxie Runtime runs the top-level code of every package before the entry file's first statement. [Top-level files, the entry file, and startup](learn/85-top-level-files-and-the-entry-file.html) gives the order and explains how `=` binds at the top level of each kind of file. Unlike Haskell, there's no IO monad running the show.
+`name` names a package, `files` lists its source files in load order, and `entry` declares which file is the program's entry point. The Moxie Runtime runs the top-level code of every package before the entry file's first statement. [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html) gives the order and explains how `=` binds at the top level of each kind of file. Unlike Haskell, there's no IO monad running the show.
 
 The entry package's Manifest also sets limits that the Runtime checks at startup, such as an optional default cap on how many instances each fiber function can have alive at once, and the size of the heap: **[gc]**
 

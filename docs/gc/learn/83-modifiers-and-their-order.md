@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Modifiers and their order · Moxie/gc Mixer’s Guide"
 ---
-# 15. Modifiers and their order
+# 14. Modifiers and their order
 
 In the Spec: [Source, blocks, bindings](../spec.html#s1)
 {: .specref}

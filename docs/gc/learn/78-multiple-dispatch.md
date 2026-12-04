@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Multiple dispatch · Moxie/gc Mixer’s Guide"
 ---
-# 84. Multiple dispatch
+# 83. Multiple dispatch
 
 In the Spec: [Multiple dispatch](../spec.html#s10e)
 {: .specref}
@@ -119,4 +119,4 @@ If one combination had no function, the program would not compile, and the error
 
 ---
 
-[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)
+[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Truth and choices · Moxie/gc Mixer’s Guide"
 ---
-# 12. Truth and choices
+# 10. Truth and choices
 
 In the Spec: [Patterns and `when`](../spec.html#s9), [Operators](../spec.html#s11)
 {: .specref}

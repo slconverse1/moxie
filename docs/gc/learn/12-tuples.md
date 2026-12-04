@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Tuples · Moxie/gc Mixer’s Guide"
 ---
-# 20. Tuples
+# 19. Tuples
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [Patterns and `when`](../spec.html#s9)
 {: .specref}

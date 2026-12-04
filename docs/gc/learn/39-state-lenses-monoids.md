@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "State, lenses, lazy sequences, and monoids · Moxie/gc Mixer’s Guide"
 ---
-# 60. State, lenses, lazy sequences, and monoids
+# 59. State, lenses, lazy sequences, and monoids
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

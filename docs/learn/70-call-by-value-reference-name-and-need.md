@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Call by value, reference, name, and need · Moxie Mixer’s Guide"
 ---
-# 19. Call by value, reference, name, and need
+# 18. Call by value, reference, name, and need
 
 In the Spec: [Functions](../spec.html#s10)
 {: .specref}

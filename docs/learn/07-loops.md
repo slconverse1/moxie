@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Loops · Moxie Mixer’s Guide"
 ---
-# 13. Loops
+# 11. Loops
 
 In the Spec: [Fibers, loops, streams](../spec.html#s19), [Labels and exits](../spec.html#s20), [Scalars, numbers, text, ranges](../spec.html#s6), [Pipelines and streams](../spec.html#s14)
 {: .specref}
@@ -322,4 +322,4 @@ Moxie has no `forEach`, `map` loop statement, or `do ... while`. A plain `for` c
 
 ---
 
-[← Truth and choices](06-truth-and-choices.html) · [Contents](./) · [Functions →](08-functions.html)
+[← Truth and choices](06-truth-and-choices.html) · [Contents](./) · [Top-level files, the entry file, startup, and shutdown →](85-top-level-files-and-the-entry-file.html)

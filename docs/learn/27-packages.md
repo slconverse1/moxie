@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Packages and imports · Moxie Mixer’s Guide"
 ---
-# 45. Packages and imports
+# 44. Packages and imports
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
@@ -133,6 +133,8 @@ error: an export alias is written without `fn`
 ```
 
 An export alias is not a type alias. A type alias names a type, and it is written with `type`; see [Naming types](18-types-of-types.html).
+
+An *internal alias* is written the same way with `internal` in place of `export`, and it can be used only inside its package.
 
 ## Packages of several files
 

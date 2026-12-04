@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Existential types · Moxie/gc Mixer’s Guide"
 ---
-# 69. Existential types
+# 68. Existential types
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}

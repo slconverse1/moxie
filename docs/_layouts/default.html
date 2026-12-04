@@ -481,9 +481,16 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
     } catch (e) {}
     return;
   }
+  var toTop = function () {                   // Top: the Contents and the page both go back to their first lines
+    small.open = false; side.scrollTop = 0; small.scrollTop = 0;
+    var mm = window.mxMain && window.mxMain(); if (mm) mm.scrollTop = 0;
+    window.scrollTo(0, 0);
+    if (location.hash) { try { history.replaceState(null, '', location.pathname + location.search); } catch (err) {} }
+  };
   var goTo = function (e) {                   // a contents link: close the dropdown, then scroll clear of the pinned bars
     var a = e.target.closest && e.target.closest('a'); if (!a) return;
-    var h = a.getAttribute('href') || ''; if (h.charAt(0) !== '#' || h.length < 2) return;
+    var h = a.getAttribute('href') || ''; if (h.charAt(0) !== '#') return;
+    if (h.length < 2) { e.preventDefault(); toTop(); return; }
     var t = document.getElementById(decodeURIComponent(h.slice(1))); if (!t) return;
     e.preventDefault();
     small.open = false;
@@ -495,6 +502,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
     setTimeout(function () { window.mxTo(Math.max(0, y)); }, 30);
   };
   side.addEventListener('click', goTo); small.addEventListener('click', goTo);
+  var toTopBtn = document.getElementById('to-top'); if (toTopBtn) toTopBtn.addEventListener('click', function (e) { e.preventDefault(); toTop(); });
   var ul = side.querySelector('ul:not(.trail)');
   if (!ul) {                                  // a page without a prebuilt list: the outline is its section headings
     var hs = document.querySelectorAll('main h2[id]');

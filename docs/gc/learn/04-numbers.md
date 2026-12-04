@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Numbers · Moxie/gc Mixer’s Guide"
 ---
-# 8. Numbers
+# 6. Numbers
 
 In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Operators](../spec.html#s11), [Prelude reference](../spec.html#s27)
 {: .specref}
@@ -309,4 +309,4 @@ A `Decimal` prints with exactly its scale, and compares exactly. The ordinary `D
 
 ---
 
-[← Moxie for imperative programmers](58-for-imperative-programmers.html) · [Contents](./) · [Units of measure →](34-units.html)
+[← Values and names](03-values-and-names.html) · [Contents](./) · [Units of measure →](34-units.html)

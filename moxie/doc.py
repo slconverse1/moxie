@@ -588,10 +588,13 @@ def _resolve_aliases(items, unit):
             t = exports_of(imp[m.group(1)]).get(m.group(2))
         else:
             t = own.get(target) if target != it.name else None
-        if t is None or t.kind != "fn":
+        if t is None or t.kind not in ("fn", "value"):
             continue
-        it.kind = "fn"
-        it.header = f"fn {it.name}" + re.sub(r"^fn\s+\w+", "", t.header)
+        head = re.sub(r"^fn\s+", "", t.header) if t.kind == "fn" else t.header
+        if not head.startswith(t.name):
+            continue
+        it.kind = t.kind
+        it.header = ("fn " if t.kind == "fn" else "") + it.name + head[len(t.name):]
         it.doc = it.doc + ["", f"An alias of `{target}`."]
 
 
