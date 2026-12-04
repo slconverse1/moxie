@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Waiting on several things: select, timers, and cancelling · Moxie Mixer’s Guide"
 ---
-# 36. Waiting on several things: select, timers, and cancelling
+# 37. Waiting on several things: select, timers, and cancelling
 
 In the Spec: [Atoms, futures, channels, timers](../spec.html#s18)
 {: .specref}

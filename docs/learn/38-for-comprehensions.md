@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "`for` blocks: chaining `Result` and `Option` · Moxie Mixer’s Guide"
 ---
-# 57. `for` blocks: chaining `Result` and `Option`
+# 58. `for` blocks: chaining `Result` and `Option`
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

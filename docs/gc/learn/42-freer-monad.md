@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Programs with effects as data: the freer monad · Moxie/gc Mixer’s Guide"
 ---
-# 62. Programs with effects as data: the freer monad
+# 63. Programs with effects as data: the freer monad
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

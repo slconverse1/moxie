@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Builders: a DSL without macros · Moxie Mixer’s Guide"
 ---
-# 46. Builders: a DSL without macros
+# 47. Builders: a DSL without macros
 
 In the Spec: [Receiver blocks](../spec.html#s10b)
 {: .specref}

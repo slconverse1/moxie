@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Packages and imports · Moxie/gc Mixer’s Guide"
 ---
-# 44. Packages and imports
+# 45. Packages and imports
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
@@ -89,6 +89,51 @@ println(u.whisper("B"))
 A!
 b...
 ```
+
+## Export aliases
+
+A package can expose a function that it imported, under the same name or a new one, with an *export alias*. Write it as `export name = target`, without `fn`. The alias has the target's signature, and it works the same way the target does:
+
+**`util.mxi`**
+
+```moxie
+export fn twice(n Int) Int = n * 2
+```
+**`front.mxi`**
+
+```moxie
+import util
+export times2 = util.twice
+```
+```moxie
+import front
+println(front.times2(21))
+```
+**Output:**
+
+```
+42
+```
+
+An export alias doesn't change the signature. If callers need a different parameter list, a different type, or a check, write an ordinary function instead. Writing `export fn times2 = util.twice` is an error, because that form would not export the name:
+
+**`front.mxi`**
+
+```moxie
+import util
+export fn times2 = util.twice
+```
+```moxie
+import front
+println(front.times2(21))
+```
+**The compiler says:**
+
+```
+error: an export alias is written without `fn`
+```
+
+An export alias is not a type alias. A type alias names a type, and it is written with `type`; see [Naming types](18-types-of-types.html).
 
 ## Packages of several files
 

@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Input, output, and files · Moxie/gc Mixer’s Guide"
 ---
-# 45. Input, output, and files
+# 46. Input, output, and files
 
 In the Spec: [Standard input and output](../spec.html#s21b), [Files and sockets](../spec.html#s21c), [Resources, pools, packages](../spec.html#s21)
 {: .specref}

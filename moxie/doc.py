@@ -545,6 +545,56 @@ def find_units(target, search_dir, whole, with_std, err):
     return units
 
 
+def _resolve_aliases(items, unit):
+    """An alias (`fn name = target`, or an export alias `export name = target`) shows its target's signature: an imported
+    target `pkg.name` takes the signature from that package, and a target in this unit from its own item."""
+    import os
+    from .ast import ImportDecl
+    from .packages import package_files, PackageError
+    search_dir = os.path.dirname(os.path.abspath(unit.files[0][0])) if unit.name.endswith((".mxi", ".mx")) else "."
+    imp = {}
+    for _, src in unit.files:
+        try:
+            prog = parse_program(strip_contracts(src)[0], "<doc>")
+        except Exception:
+            continue
+        for st in prog.stmts:
+            if st.__class__ is ImportDecl:
+                imp.setdefault(st.alias or st.pkg[-1], list(st.pkg))
+    cache = {}
+
+    def exports_of(parts):
+        key = ".".join(parts)
+        if key not in cache:
+            out = {}
+            try:
+                found = package_files(search_dir, parts)
+            except PackageError:
+                found = None
+            for p in (found[0] if found else []):
+                for it in collect(open(p, encoding="utf-8").read())[2]:
+                    if it.exported:
+                        out[it.name] = it
+            cache[key] = out
+        return cache[key]
+
+    own = {it.name: it for it in items}
+    for it in items:
+        if it.kind not in ("fn", "value") or " = " not in it.header:
+            continue
+        target = it.header.split(" = ", 1)[1].strip()
+        m = re.fullmatch(r"(\w+)\.(\w+)", target)
+        if m and m.group(1) in imp:
+            t = exports_of(imp[m.group(1)]).get(m.group(2))
+        else:
+            t = own.get(target) if target != it.name else None
+        if t is None or t.kind != "fn":
+            continue
+        it.kind = "fn"
+        it.header = f"fn {it.name}" + re.sub(r"^fn\s+\w+", "", t.header)
+        it.doc = it.doc + ["", f"An alias of `{target}`."]
+
+
 def build_unit(unit, private, make_interp):
     """(module doc lines, shown items, example results) for one unit."""
     module_doc, items = [], []
@@ -552,6 +602,7 @@ def build_unit(unit, private, make_interp):
         clean, md, its = collect(src)
         module_doc += md
         items += its
+    _resolve_aliases(items, unit)
     if not private and any(it.exported for it in items):
         shown = [it for it in items if it.exported]
     else:

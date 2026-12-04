@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Machine learning, lite · Moxie Mixer’s Guide"
 ---
-# 53. Machine learning, lite
+# 54. Machine learning, lite
 
 In the Spec: [Machine learning, lite (the `ml` package)](../spec.html#s26e)
 {: .specref}

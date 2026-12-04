@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Comprehensions · Moxie/gc Mixer’s Guide"
 ---
-# 56. Comprehensions
+# 57. Comprehensions
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

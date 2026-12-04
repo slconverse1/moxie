@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Recursion and function clauses · Moxie/gc Mixer’s Guide"
 ---
-# 16. Recursion and function clauses
+# 17. Recursion and function clauses
 
 In the Spec: [Patterns and `when`](../spec.html#s9), [Functions](../spec.html#s10)
 {: .specref}

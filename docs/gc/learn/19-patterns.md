@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Patterns · Moxie/gc Mixer’s Guide"
 ---
-# 27. Patterns
+# 28. Patterns
 
 In the Spec: [Patterns and `when`](../spec.html#s9), [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}

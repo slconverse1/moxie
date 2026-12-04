@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "The pyramid of doom · Moxie/gc Mixer’s Guide"
 ---
-# 79. The pyramid of doom
+# 81. The pyramid of doom
 
 In the Spec: [Errors and Results](../spec.html#s16)
 {: .specref}

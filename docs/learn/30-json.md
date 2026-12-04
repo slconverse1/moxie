@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "JSON and data from outside · Moxie Mixer’s Guide"
 ---
-# 47. JSON and data from outside
+# 48. JSON and data from outside
 
 In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s26c), [Errors and Results](../spec.html#s16)
 {: .specref}

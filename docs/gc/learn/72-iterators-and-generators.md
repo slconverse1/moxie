@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Iterators and generators · Moxie/gc Mixer’s Guide"
 ---
-# 58. Iterators and generators
+# 59. Iterators and generators
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

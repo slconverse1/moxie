@@ -730,7 +730,7 @@ files = ["util.mxi", "main.mxi"]
 entry = "main.mxi"
 ```
 
-`name` names a package, `files` lists its source files in load order, and `entry` declares which file is the program's entry point. The Moxie Runtime starts the program at that file's first executable statement. Other files in the package run their own top-level code as they load, and the entry file's body runs after that. Unlike Haskell, there's no IO monad running the show.
+`name` names a package, `files` lists its source files in load order, and `entry` declares which file is the program's entry point. The Moxie Runtime runs the top-level code of every package before the entry file's first statement. [Top-level files, the entry file, and startup](learn/85-top-level-files-and-the-entry-file.html) gives the order and explains how `=` binds at the top level of each kind of file. Unlike Haskell, there's no IO monad running the show.
 
 The entry package's Manifest also sets limits that the Runtime checks at startup, such as an optional default cap on how many instances each fiber function can have alive at once, and the size of the heap: **[gc]**
 
@@ -1977,12 +1977,12 @@ The operators work for any type with the right impls. With a `Box` a sequence, a
 ```
 Box.Full(20) |>> half |>> half                       // Box.Full(5)
 Box.Full(10) |>> half |>> half                       // Box.Empty
-inc <$> Box.Full(4)                                  // Box.Full(5)
-(curry(add) <$> Box.Full(2)) <*> Box.Full(3)      // Box.Full(5)
-(curry(add) <$> Box.Full(2)) <*> Box.Empty      // Box.Empty
+hs{inc <$> Box.Full(4)}                                  // Box.Full(5)
+hs{curry(add) <$> Box.Full(2) <*> Box.Full(3)}      // Box.Full(5)
+hs{curry(add) <$> Box.Full(2) <*> Box.Empty}      // Box.Empty
 ```
 
-Here `half` returns a `Box`, and `<$>` and `<*>` get parentheses when mixed with other operators. Use `|>>` when each step needs the previous result, and `<$>` with `<*>` when the inputs are independent and you just want them combined, with the first failure winning.
+Here `half` returns a `Box`. `<$>` and `<*>` work only inside `hs{...}`, which the examples above use. Use `|>>` when each step needs the previous result, and `<$>` with `<*>` when the inputs are independent and you just want them combined, with the first failure winning.
 
 **These types aren't part of moxie.** `Maybe`, `Option`, `Either`, `Validation`, `State`, a parser type, and so on, are not built into the language or its library. What the prelude gives you is the `Functor`, `Applicative`, and `Monad` interfaces, plus ready-made instances for `Result`, `Stream`, `List`, and `Array`. For any other type, the mixer defines the type and writes its `impl Monad[...]`, and then `|>>`, `<$>`, `<*>`, and `for` work on it. The Mixer’s Guide has the full `Box` definition and its impl, with working examples.
 

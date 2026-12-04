@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "…moxie: the rest of the moxie toolbox · Moxie Mixer’s Guide"
 ---
-# 77. …moxie: the rest of the moxie toolbox
+# 78. …moxie: the rest of the moxie toolbox
 
 In the Spec: [Prelude reference](../spec.html#s27)
 {: .specref}
@@ -318,4 +318,4 @@ The Spec has the rest, section by section.
 
 ---
 
-[← Moxie and moxie/gc side by side](60-the-two-dialects.html) · [Contents](./) · [Side effects and referential transparency →](68-side-effects-and-referential-transparency.html)
+[← Moxie and moxie/gc side by side](60-the-two-dialects.html) · [Contents](./) · [The manifest →](87-the-manifest.html)

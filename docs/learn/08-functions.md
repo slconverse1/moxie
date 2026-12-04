@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Functions · Moxie Mixer’s Guide"
 ---
-# 13. Functions
+# 14. Functions
 
 In the Spec: [Functions](../spec.html#s10), [Closures and first-class functions](../spec.html#s12)
 {: .specref}

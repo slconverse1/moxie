@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Receiver blocks, interface composition, and mocks · Moxie Mixer’s Guide"
 ---
-# 66. Receiver blocks, interface composition, and mocks
+# 67. Receiver blocks, interface composition, and mocks
 
 In the Spec: [Receiver blocks](../spec.html#s10b), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}

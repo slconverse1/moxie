@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Fibers and channels · Moxie/gc Mixer’s Guide"
 ---
-# 35. Fibers and channels
+# 36. Fibers and channels
 
 In the Spec: [Concurrency overview](../spec.html#s17), [Atoms, futures, channels, timers](../spec.html#s18), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}

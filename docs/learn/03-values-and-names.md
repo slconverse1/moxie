@@ -160,4 +160,4 @@ Most things in moxie produce a value, including `if`, `when`, `for`, and a block
 
 ---
 
-[← Strict and free style](60-strict-and-free-style.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)
+[← Strict and free style](60-strict-and-free-style.html) · [Contents](./) · [Top-level files, the entry file, and startup →](85-top-level-files-and-the-entry-file.html)

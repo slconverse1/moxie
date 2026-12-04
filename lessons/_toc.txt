@@ -4,6 +4,7 @@
 81-indentation
 60-strict-and-free-style
 03-values-and-names
+85-top-level-files-and-the-entry-file
 58-for-imperative-programmers
 04-numbers
 34-units
@@ -98,6 +99,7 @@
 65-byte-streams
 60-the-two-dialects
 66-the-rest-of-moxie
+87-the-manifest
 
 # Bringing it home
 68-side-effects-and-referential-transparency

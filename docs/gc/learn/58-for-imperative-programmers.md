@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Moxie for imperative programmers · Moxie/gc Mixer’s Guide"
 ---
-# 6. Moxie for imperative programmers
+# 7. Moxie for imperative programmers
 
 In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
@@ -211,4 +211,4 @@ error: undefined name `null`
 
 ---
 
-[← Values and names](03-values-and-names.html) · [Contents](./) · [Numbers →](04-numbers.html)
+[← Top-level files, the entry file, and startup](85-top-level-files-and-the-entry-file.html) · [Contents](./) · [Numbers →](04-numbers.html)

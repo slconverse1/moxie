@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Networking, deadlines, and parallel work · Moxie/gc Mixer’s Guide"
 ---
-# 48. Networking, deadlines, and parallel work
+# 49. Networking, deadlines, and parallel work
 
 In the Spec: [Files and sockets](../spec.html#s21c), [Networking (the `http` package)](../spec.html#s26b)
 {: .specref}

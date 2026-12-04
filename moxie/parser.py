@@ -836,6 +836,8 @@ class Parser(ExprParser):
         if self.at_op("["):
             tparams = self.parse_tparams_v2()
         if self.at_op("="):
+            if "export" in flags:
+                self.err(f"an export alias is written without `fn`: `export {name} = <target>` (the `export fn` form does not export the name)", t)
             self.next()
             target = self.parse_expr()
             return FnDecl(name, tparams, [], None, None, None, flags, None, target, line=line)

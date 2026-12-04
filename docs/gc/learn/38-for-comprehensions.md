@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "`for` blocks: chaining `Result` and `Option` · Moxie/gc Mixer’s Guide"
 ---
-# 57. `for` blocks: chaining `Result` and `Option`
+# 58. `for` blocks: chaining `Result` and `Option`
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

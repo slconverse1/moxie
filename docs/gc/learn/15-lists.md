@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Lists · Moxie/gc Mixer’s Guide"
 ---
-# 22. Lists
+# 23. Lists
 
 In the Spec: [Collections](../spec.html#s8), [Memory model: S-space, T-space, and resets](../spec.html#s3)
 {: .specref}

@@ -72,6 +72,44 @@ A!
 b...
 ```
 
+## Export aliases
+
+A package can expose a function that it imported, under the same name or a new one, with an *export alias*. Write it as `export name = target`, without `fn`. The alias has the target's signature, and it works the same way the target does:
+
+```moxie
+//! file: util.mxi
+export fn twice(n Int) Int = n * 2
+```
+```moxie
+//! file: front.mxi
+import util
+export times2 = util.twice
+```
+```moxie
+import front
+println(front.times2(21))
+```
+```output
+42
+```
+
+An export alias doesn't change the signature. If callers need a different parameter list, a different type, or a check, write an ordinary function instead. Writing `export fn times2 = util.twice` is an error, because that form would not export the name:
+
+```moxie
+//! file: front.mxi
+import util
+export fn times2 = util.twice
+```
+```moxie
+import front
+println(front.times2(21))
+```
+```error
+error: an export alias is written without `fn`
+```
+
+An export alias is not a type alias. A type alias names a type, and it is written with `type`; see [Naming types]({{L:types-of-types}}).
+
 ## Packages of several files
 
 A package of several files has its own folder with a `Moxie.toml` that lists the files in the order they are compiled. The files share the package's `internal` names in that order, and `import shapes` finds the folder:

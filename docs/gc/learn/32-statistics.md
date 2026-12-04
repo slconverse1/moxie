@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Data science · Moxie/gc Mixer’s Guide"
 ---
-# 52. Data science
+# 53. Data science
 
 In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s26a)
 {: .specref}

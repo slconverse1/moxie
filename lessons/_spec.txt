@@ -85,3 +85,5 @@
 80-documentation: s24
 83-modifiers-and-their-order: s1
 84-comprehensions: s14
+85-top-level-files-and-the-entry-file: s1, s4, s5
+87-the-manifest: s5, s24

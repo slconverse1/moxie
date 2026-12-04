@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Databases with SQL · Moxie/gc Mixer’s Guide"
 ---
-# 49. Databases with SQL
+# 50. Databases with SQL
 
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}

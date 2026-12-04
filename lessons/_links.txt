@@ -88,3 +88,5 @@ machine-learning-lite: 76-machine-learning-lite.html
 where-to-go-next: 64-where-to-go-next.html
 converting-number-types: 77-converting-number-types.html
 algebraic-data-types: 79-algebraic-data-types.html
+top-level-files-and-the-entry-file: 85-top-level-files-and-the-entry-file.html
+the-manifest: 87-the-manifest.html

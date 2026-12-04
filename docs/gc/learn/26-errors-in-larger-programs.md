@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Errors in larger programs · Moxie/gc Mixer’s Guide"
 ---
-# 42. Errors in larger programs
+# 43. Errors in larger programs
 
 In the Spec: [Errors and Results](../spec.html#s16)
 {: .specref}

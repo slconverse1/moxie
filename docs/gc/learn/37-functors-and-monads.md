@@ -4,7 +4,7 @@ dialect: gc
 learn: true
 title: "Mapping, sequencing, and combining: functors, applicatives, and monads · Moxie/gc Mixer’s Guide"
 ---
-# 55. Mapping, sequencing, and combining: functors, applicatives, and monads
+# 56. Mapping, sequencing, and combining: functors, applicatives, and monads
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

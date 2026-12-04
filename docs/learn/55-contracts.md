@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Contracts: where and invariant · Moxie Mixer’s Guide"
 ---
-# 72. Contracts: where and invariant
+# 73. Contracts: where and invariant
 
 In the Spec: [Contracts](../spec.html#s10c)
 {: .specref}
