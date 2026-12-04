@@ -44,9 +44,10 @@ limit = 8
 
 [Limits, pools, and the memory budget](53-limits-pools-memory.html) explains each of these.
 
+
 ## Permissions and databases
 
-A program can say what it may touch, such as files, network connections, and the environment, and a manifest can grant those permissions instead of passing flags on the command line. [The system around your program](44-the-system-around-your-program.html) explains the permissions. A `[database]` section names the schema and driver for SQL, which [Databases with SQL](35-sql.html) describes.
+A program can touch files and the network only when the manifest's `[permissions]` section grants it, for example `fs.read` and `net.connect`. [The system around your program](44-the-system-around-your-program.html) lists the permissions and what each one allows. A `[database]` section names the schema and driver for SQL, which [Databases with SQL](35-sql.html) describes.
 
 ## Without a manifest
 
