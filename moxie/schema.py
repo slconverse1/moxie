@@ -278,6 +278,11 @@ def sql_check(schema_path, db_path, out, err):
     if not os.path.exists(db_path):
         err.write(f"moxie schema: {db_path} does not exist\n")
         return 1
+    from .sqlrt import floor_problem
+    floor = floor_problem(sqlite3.sqlite_version_info)
+    if floor:
+        err.write(f"moxie schema: {floor}\n")
+        return 1
     conn = sqlite3.connect(db_path)
     try:
         problems = sql_differences(schema, conn)
