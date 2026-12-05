@@ -2,14 +2,14 @@
 layout: default
 dialect: gc
 learn: true
-title: "Databases with SQL · Moxie/gc Mixer’s Guide"
+title: "Databases with SQLite · Moxie/gc Mixer’s Guide"
 ---
-# 49. Databases with SQL
+# 49. Databases with SQLite
 
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}
 
-Moxie checks SQL the way it checks everything else: before the program runs. A query is written in place with `sql(conn):` and the SQL indented below, and its result has a type the compiler knows.
+Moxie checks SQLite queries the way it checks everything else: before the program runs. A query is written in place with `sql(conn):` and the SQL indented below, and its result has a type the compiler knows.
 
 A real project names its schema in `Moxie.toml`, and the compiler then checks every query against it, so an unknown column is a compile error:
 
@@ -46,7 +46,18 @@ Ok(3)
 3: 0.7
 ```
 
-The accepted SQL is a subset: `SELECT` with `WHERE`, `JOIN`, `GROUP BY`, the aggregates `COUNT`, `SUM`, `MIN`, and `MAX`, `ORDER BY`, `LIMIT`, and `OFFSET`, plus `INSERT`, `UPDATE`, and `DELETE`.
+Moxie supports SQLite 3.35 or newer, for the query and data-change statements, except the forms the spec lists as refused: `BEGIN`, `COMMIT`, `END`, `ROLLBACK`, `SAVEPOINT`, and `RELEASE`. Instead, the `transaction` function commits and rolls back for you. See [Guide](#transactions).
+
+Some accepted forms are not typed. Their results are marked unchecked in the spec, and they have no type at compile time.
+
+<details markdown="1">
+<summary>The SQLite version, and what else is accepted or refused</summary>
+
+The version is a floor: moxie checks the library when the connection opens, and refuses an older one. Beyond the list above, moxie accepts `UNION`, `UNION ALL`, `INTERSECT`, and `EXCEPT`, `WITH` (without `RECURSIVE`), `RETURNING`, `ON CONFLICT`, `NATURAL JOIN` and `JOIN ... USING`, `CAST`, `GLOB`, `LIKE ... ESCAPE`, `FILTER`, `GROUP_CONCAT`, and the scalar functions. It also accepts the JSON functions and the math functions. Those two depend on how SQLite was built: a program that calls one fails at run time with a message if the library lacks it. The result of `json_extract` is not checked, so its values have no type at compile time.
+
+Statements outside queries and data changes (`CREATE`, `DROP`, `ALTER`, `PRAGMA`, `ATTACH`, `DETACH`, `ANALYZE`, `VACUUM`, `REINDEX`, and `EXPLAIN`) are accepted and checked by SQLite, but they are not typed, and a schema change can make later queries' types wrong. Derived tables are accepted, named (`FROM (SELECT ...) AS name`) or not. Window functions (`OVER`, with `PARTITION BY`, `ORDER BY`, frames, and `WINDOW` clauses) are accepted and typed. Refused: a column list after a derived table's name. Refused: `BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `RELEASE`, and `END` (moxie manages transactions), BLOB literals (moxie has no blob type), `WITH RECURSIVE`, `RIGHT` and `FULL JOIN`, `IS [NOT] DISTINCT FROM` and `HAVING` without `GROUP BY` (both need SQLite 3.39), the JSON table functions and JSON aggregates, and anything else not listed.
+
+</details>
 
 ## Parameters
 
@@ -156,7 +167,7 @@ for p in staff(conn, "eng")? |> filter(adult)
 hi Ana
 ```
 
-The same `greet` works on a query that selects `name, dept`, or on a tuple built in the program, so a report function can be written once and fed from SQL, a file, or a test.
+The same `greet` works on a query that selects `name, dept`, or on a tuple built in the program, so a report function can be written once and fed from SQLite, a file, or a test.
 
 ## Transactions
 

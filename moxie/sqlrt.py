@@ -8,6 +8,8 @@ from .values import *   # noqa
 from .core import *   # noqa
 from .calls import END
 from .streams import StreamV
+from .sqltypes import statement_kind, writes
+from .sqlcheck import uses_json, uses_math
 
 SQL_CODE = 40   # error code for database errors
 
@@ -39,11 +41,29 @@ class ConnV:
         return self.tx_of.db if self.tx_of is not None else self.db
 
 
+# The oldest SQLite that moxie runs on. The checker accepts only SQL that this version supports, so a program
+# that passes the checker runs on every machine that meets the floor.
+SQLITE_FLOOR = (3, 35, 0)
+
+
+def floor_problem(version_info):
+    """None when the SQLite library is at or above SQLITE_FLOOR, else the message that says so."""
+    if tuple(version_info) >= SQLITE_FLOOR:
+        return None
+    have = ".".join(str(n) for n in version_info)
+    need = ".".join(str(n) for n in SQLITE_FLOOR)
+    return f"this Python uses SQLite {have}, but moxie needs SQLite {need} or newer: install a newer SQLite library"
+
+
 def open_connection(path):
     try:
         db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
     except sqlite3.Error as e:
         return Err(make_error(SQL_CODE, f"cannot open database: {e}"))
+    problem = floor_problem(sqlite3.sqlite_version_info)
+    if problem:
+        db.close()
+        return Err(make_error(SQL_CODE, problem))
     return Ok(ConnV(db, path))
 
 
@@ -67,6 +87,49 @@ def from_sql(x):
     return UNIT if x is None else x
 
 
+def count_problem(names, shape):
+    """None when the query's columns are the checked ones in number, else the message that says they are not."""
+    if len(names) == len(shape):
+        return None
+    return (f"the database no longer matches the checked schema: the query returned {len(names)} "
+            f"columns and the program expects {len(shape)} ({', '.join(n for n, _, _ in shape)}); "
+            f"run `moxie schema --sql --check`")
+
+
+def value_problem(x, col):
+    """None when the database value x fits the checked column (name, type, nullable), else the message that says not."""
+    name, t, nullable = col
+    if x is None:
+        return None if nullable else f"column `{name}` is NULL, but the checked type does not allow NULL"
+    if t == "Bool":
+        return None if x in (0, 1) else f"column `{name}` is a Bool, but the database holds {x!r}"
+    if t == "Int":
+        ok = isinstance(x, int) and not isinstance(x, bool)
+        return None if ok else f"column `{name}` is an Int, but the database holds {x!r}; the schema no longer matches the data"
+    if t == "Float":
+        return None if isinstance(x, (int, float)) else \
+            f"column `{name}` is a Float, but the database holds {x!r}; the schema no longer matches the data"
+    if t == "String":
+        return None if isinstance(x, str) else \
+            f"column `{name}` is a String, but the database holds {x!r}; the schema no longer matches the data"
+    return None
+
+
+def rows_problem(names, rows, shape):
+    """None when a finished statement's rows fit the checked shape, else the first message that says they do not."""
+    if shape is None:
+        return None
+    problem = count_problem(names, shape)
+    if problem:
+        return problem
+    for row in rows:
+        for x, col in zip(row, shape):
+            problem = value_problem(x, col)
+            if problem:
+                return problem
+    return None
+
+
 class SqlIter:
     """A lazy stream over a query's rows; each terminal re-sends the query.
 
@@ -74,22 +137,24 @@ class SqlIter:
     checked types: a nullable column is an Option, a Bool column reads 0 and 1 as false and true. Without it, rows are
     the raw values, as before."""
 
-    def __init__(self, db, text, params, shape=None, option=None):
-        self.cur = db.cursor()
-        try:
-            self.cur.execute(text, params)
-        except sqlite3.Error as e:
-            raise Abort(f"database error: {e}")
+    def __init__(self, db, text, params, shape=None, option=None, buffered=None):
+        if buffered is not None:
+            self.cur = buffered
+        else:
+            self.cur = db.cursor()
+            try:
+                self.cur.execute(text, params)
+            except sqlite3.Error as e:
+                raise Abort(f"database error: {e}")
         self.names = [d[0] for d in (self.cur.description or [])]
         self.shape = shape
         self.option = option
         if shape is not None:
             if option is None:
                 raise Abort("the Option type is not loaded, so a typed query cannot return its rows")
-            if len(self.names) != len(shape):
-                raise Abort(f"the database no longer matches the checked schema: the query returned {len(self.names)} "
-                            f"columns and the program expects {len(shape)} ({', '.join(n for n, _, _ in shape)}); "
-                            f"run `moxie schema --sql --check`")
+            problem = count_problem(self.names, shape)
+            if problem:
+                raise Abort(problem)
             self.names = [name for name, _, _ in shape]
 
     def nxt(self):
@@ -105,26 +170,56 @@ class SqlIter:
         return Done(TupleV([self._typed(x, col) for x, col in zip(row, self.shape)], list(self.names)))
 
     def _typed(self, x, col):
+        problem = value_problem(x, col)
+        if problem:
+            raise Abort(problem)
         name, t, nullable = col
         if x is None:
-            if not nullable:
-                raise Abort(f"column `{name}` is NULL, but the checked type does not allow NULL")
             return EnumV(self.option, "None", [], None)
         if t == "Bool":
-            if x not in (0, 1):
-                raise Abort(f"column `{name}` is a Bool, but the database holds {x!r}")
             x = x == 1
-        elif t == "Int":
-            if not isinstance(x, int) or isinstance(x, bool):
-                raise Abort(f"column `{name}` is an Int, but the database holds {x!r}; the schema no longer matches the data")
         elif t == "Float":
-            if not isinstance(x, (int, float)):
-                raise Abort(f"column `{name}` is a Float, but the database holds {x!r}; the schema no longer matches the data")
             x = float(x)
-        elif t == "String":
-            if not isinstance(x, str):
-                raise Abort(f"column `{name}` is a String, but the database holds {x!r}; the schema no longer matches the data")
         return EnumV(self.option, "Some", [x], ["value"]) if nullable else x
+
+
+class Buffered:
+    """The rows of a statement that has already run, read out at once. A write with RETURNING runs once, so a stream
+    over it reads these rows rather than running the statement again."""
+
+    def __init__(self, rows, description):
+        self.rows = rows
+        self.description = description
+        self.pos = 0
+
+    def fetchone(self):
+        if self.pos >= len(self.rows):
+            return None
+        self.pos += 1
+        return self.rows[self.pos - 1]
+
+    def close(self):
+        pass
+
+
+def feature_problem(db, stmt):
+    """None when the library has every optional feature the statement uses (JSON1 for the JSON functions, the math
+    functions for the math ones), else the message that says which one is missing."""
+    if uses_json(stmt) and not _has(db, "select json_valid('[]')"):
+        return ("this SQLite library has no JSON functions (JSON1), and this sql block uses one: "
+                "install a SQLite library built with JSON1")
+    if uses_math(stmt) and not _has(db, "select sqrt(1)"):
+        return ("this SQLite library has no math functions, and this sql block uses one: "
+                "install a SQLite library built with math functions (SQLITE_ENABLE_MATH_FUNCTIONS)")
+    return None
+
+
+def _has(db, probe):
+    try:
+        db.execute(probe).fetchone()
+        return True
+    except sqlite3.Error:
+        return False
 
 
 def sql_op(I, n, env):
@@ -146,18 +241,46 @@ def sql_op(I, n, env):
     # a query is a switching point for the scheduler
     yield ("tick",)
     db = conn.raw()
-    head = stmt.lstrip("(").split(None, 1)[0].upper() if stmt else ""
-    if head in ("SELECT", "WITH", "VALUES"):
+    problem = feature_problem(db, stmt)
+    if problem:
+        raise Abort(problem, n.line)
+    if statement_kind(stmt) == "rows":
         shape = getattr(n, "row_shape", None)
         option = I.enums["Option"].et if "Option" in I.enums else None
+        if writes(stmt):
+            # An INSERT, UPDATE, or DELETE with RETURNING changes the database once, here, and its rows are read now.
+            # The write and the check of its rows are one savepoint: a row that does not fit the checked shape rolls
+            # the write back, so the database is never left changed by a program that then aborts.
+            if shape is not None and option is None:
+                raise Abort("the Option type is not loaded, so a typed query cannot return its rows")
+            db.execute("SAVEPOINT moxie_write")
+            try:
+                cur = db.execute(stmt, params)
+                rows = cur.fetchall()
+                description = cur.description
+                cur.close()
+            except sqlite3.Error as e:
+                db.execute("ROLLBACK TO moxie_write")
+                db.execute("RELEASE moxie_write")
+                return Err(make_error(SQL_CODE, str(e)))
+            names = [d[0] for d in (description or [])]
+            problem = rows_problem(names, rows, shape)
+            if problem:
+                db.execute("ROLLBACK TO moxie_write")
+                db.execute("RELEASE moxie_write")
+                raise Abort(problem)
+            db.execute("RELEASE moxie_write")
+            return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option,
+                                              buffered=Buffered(rows, description))))
         return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option)))
+    # rowcount is -1 for a statement that starts with WITH, so the changes are counted from the connection
+    before = db.total_changes
     try:
         cur = db.execute(stmt, params)
-        count = cur.rowcount
         cur.close()
     except sqlite3.Error as e:
         return Err(make_error(SQL_CODE, str(e)))
-    return Ok(max(count, 0))
+    return Ok(db.total_changes - before)
 
 
 def transaction(I, a, kw):
