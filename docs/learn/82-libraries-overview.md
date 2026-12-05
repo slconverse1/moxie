@@ -59,7 +59,7 @@ These are the libraries in this section and the lessons that cover them:
 - **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
 - **JSON** ([JSON](30-json.html)) reads and writes structured data.
 - **Networking** ([Networking](33-networking.html)) talks to other programs over a socket or HTTP.
-- **SQL** ([SQL](35-sql.html)) queries databases. SQL is written into the language itself rather than imported.
+- **SQLite** ([SQLite](35-sql.html)) queries databases. The queries are written into the language itself rather than imported.
 
 Here is a regular expression, imported like any other library:
 
@@ -85,4 +85,4 @@ Start with whichever library your program needs. Each library lesson links to a 
 
 ---
 
-[← Databases with SQL](35-sql.html) · [Contents](./) · [Regular expressions →](31-regex.html)
+[← Databases with SQLite](35-sql.html) · [Contents](./) · [Regular expressions →](31-regex.html)

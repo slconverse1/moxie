@@ -98,7 +98,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 <ol class="lessons" start="47">
 <li><a href="30-json.html">JSON</a></li>
 <li><a href="33-networking.html">Networking, deadlines, and parallel work</a></li>
-<li><a href="35-sql.html">Databases with SQL</a></li>
+<li><a href="35-sql.html">Databases with SQLite</a></li>
 </ol>
 
 ## Libraries
