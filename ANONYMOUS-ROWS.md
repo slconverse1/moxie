@@ -1,6 +1,6 @@
 # Proposal: inferred row types for `sql` blocks
 
-Status: adopted in part. The row-type rule and the alias note are in the Spec (Schema checking, Row types, and section 7). Open: a row that does not match an alias is a run-time error, not the compile-time error this proposal intended. Written 2026-12-04.
+Status: adopted. The row-type rule and the alias note are in the Spec (Schema checking, Row types, and section 7). A row that does not match an alias is a compile-time error, as proposed. Written 2026-12-04.
 
 ## Correction to the earlier plan
 
