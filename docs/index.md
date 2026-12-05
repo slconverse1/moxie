@@ -745,7 +745,7 @@ Moxie is a general language, but five kinds of applications come with the langua
 
 **FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and inferred tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), with [Data types that grow](#a-data-type-that-grows), and the [FP Overview](fp.html).
 
-**[SQL databases](learn/35-sql.html).** A query is checked against the database schema before the program runs. Each column's declared type gives its values a type, a `?` must match the column it is compared with, and a query's rows are typed tuples, so a misspelled column or a field the query does not select is a compile error. A nullable column arrives as an `Option`. The same idea works for data files: `moxie schema` writes tuple types from a sample JSON or CSV file.
+**[SQLite databases](learn/35-sql.html).** A query is checked against the database schema before the program runs. Each column's declared type gives its values a type, a `?` must match the column it is compared with, and a query's rows are typed tuples, so a misspelled column or a field the query does not select is a compile error. A nullable column arrives as an `Option`. The same idea works for data files: `moxie schema` writes tuple types from a sample JSON or CSV file.
 
 **[Networking](libraries/http.html).** Programs that talk to each other over TCP sockets, with a small `http` package on top: a client that fetches and posts, and a server that calls your handler for each request.
 
