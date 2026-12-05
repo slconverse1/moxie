@@ -14,6 +14,8 @@ USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FI
        moxie pools [FILE] [--header OUT]  the static pool tally: how many of each counted resource the program creates
        moxie --header=FILE run FILE     start with a pool header: refuse a stale one, hold the program to its counts
        moxie bindgen HEADER (-o FILE | --package NAME) [--lib LIB] [--check]
+       moxie schema SAMPLE [-o FILE] [--name NAME] [--allow-one-record] [--check]
+                                    write tuple declarations from a sample JSON or CSV file
                                     write foreign declarations from a C header
        moxie doc [FILE] [-o DIR] [--format md|html] [--private] [--check]
                                     generate documentation from /// comments; checks examples
@@ -135,7 +137,7 @@ def main(argv=None):
                                                   "--allow-ffi", "--allow-run", "--allow-stdin", "--allow-env", "--allow-all", "--deny-all")):
             pflags.append(a)
             continue
-        if not seen_file and not a.startswith("-") and a not in ("run", "test", "check", "bindgen", "doc"):
+        if not seen_file and not a.startswith("-") and a not in ("run", "test", "check", "bindgen", "doc", "schema"):
             seen_file = True
         rest.append(a)
     argv = rest
@@ -156,6 +158,9 @@ def main(argv=None):
     if cmd == "bindgen":
         from .bindgen import main as bg_main
         return bg_main(argv[1:])
+    if cmd == "schema":
+        from .schema import main as schema_main
+        return schema_main(argv[1:])
     if cmd == "doc":
         rest, named, k = argv[1:], False, 0
         while k < len(rest):

@@ -90,3 +90,5 @@ converting-number-types: 77-converting-number-types.html
 algebraic-data-types: 79-algebraic-data-types.html
 top-level-files-and-the-entry-file: 85-top-level-files-and-the-entry-file.html
 the-manifest: 87-the-manifest.html
+schemas-from-samples: 30a-schemas-from-samples.html
+typed-rows: 35a-typed-rows.html

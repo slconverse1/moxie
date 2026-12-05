@@ -42,11 +42,13 @@
 28-input-output-files: s21b, s21c, s21
 29-builders-and-blocks: s10b
 30-json: s26c, s16
+30a-schemas-from-samples: s26c, s16
 31-regex: s26d
 32-statistics: s26a
 33-networking: s21c, s26b
 34-units: s6a
 35-sql: s23, s21d
+35a-typed-rows: s21d, s23
 36-purity-and-composition: s15, s25
 37-functors-and-monads: s25
 38-for-comprehensions: s25

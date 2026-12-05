@@ -35,7 +35,7 @@ Ok(3)
 3: 0.7
 ```
 
-The accepted SQL is a subset: `SELECT` with `WHERE`, `JOIN`, `GROUP BY`, the aggregates `COUNT`, `SUM`, `MIN`, and `MAX`, `ORDER BY`, `LIMIT`, and `OFFSET`, plus `INSERT`, `UPDATE`, and `DELETE`.
+The accepted SQL is a subset: `SELECT` with `WHERE`, `JOIN` and `LEFT JOIN`, `GROUP BY`, `HAVING`, `DISTINCT`, the aggregates `COUNT`, `SUM`, `MIN`, `MAX`, and `AVG`, `CASE`, `ORDER BY`, `LIMIT`, and `OFFSET`, plus `INSERT`, `UPDATE`, and `DELETE`, and the functions `LOWER`, `UPPER`, `TRIM`, `LENGTH`, `ABS`, `ROUND`, and `COALESCE`, and the `||` operator.
 
 ## Parameters
 

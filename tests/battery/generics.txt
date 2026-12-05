@@ -11,7 +11,7 @@ interface Speaks
   fn speak() String
 tuple Dog()
 impl Speaks for Dog
-  fn speak() String = "woof"
+  override fn speak() String = "woof"
 fn talk[T Speaks](t T) String = t.speak()
 println(talk(Dog()))
 ### generic arguments disagree

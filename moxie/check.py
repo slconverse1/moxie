@@ -86,22 +86,23 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
                  "contains": ("Equatable", "eq"), "distinct": ("Equatable", "eq")}
 
 
-def check_program(prog, prelude_names, search_dir=None, key_warn=KEY_WARN_DEFAULT, type_fuel=None, eval_fuel=None, strict_safety=False, prove_all=False):
+def check_program(prog, prelude_names, search_dir=None, key_warn=KEY_WARN_DEFAULT, type_fuel=None, eval_fuel=None, strict_safety=False, prove_all=False, sql_schema=None):
     from .cteval import CtEval
     CT[0] = CtEval(prog, search_dir, eval_fuel)
     try:
         STRICT_SAFETY[0] = strict_safety
         PROVE_ALL[0] = prove_all or PROVE_FORCED[0]
-        return _check_program(prog, prelude_names, search_dir, key_warn, type_fuel)
+        return _check_program(prog, prelude_names, search_dir, key_warn, type_fuel, sql_schema)
     finally:
         CT[0] = None
 
 
-def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel):
+def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel, sql_schema=None):
     ck = Checker(prelude_names)
     if type_fuel:
         ck.tf_fuel = type_fuel
     ck.search_dir = search_dir
+    ck.sql_schema = sql_schema
     diags = ck.check(prog)
     diags.extend(check_package_access_diags(prog, search_dir))
     if search_dir is not None:

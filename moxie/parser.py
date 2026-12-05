@@ -1646,8 +1646,8 @@ def expand_dyn(stmts, file=None):
             if n == "List" and t.groups and len(t.groups[0]) == 1:
                 v = f"x{depth}"
                 return f"json.Dyn.DList({e} |> map(({v}) -> {to_(t.groups[0][0], v, depth + 1, fname)}) |> collect())"
-            if n in ("Dict", "Set", "Array", "Option", "Result", "Char", "Byte", "Any"):
-                fail(f"field `{fname}` is a `{n}`, which has no `Dyn` form yet (use Int, Float, Bool, String, List, a type parameter, or a tuple or enum that derives `dyn`)")
+            if n in ("Dict", "Set", "Array", "Result", "Char", "Byte", "Any"):
+                fail(f"field `{fname}` is a `{n}`, which has no `Dyn` form yet (use Int, Float, Bool, String, List, Option, a type parameter, or a tuple or enum that derives `dyn`)")
             return f"{e}.to_dyn()"
 
         def ttext(t):
@@ -1676,7 +1676,11 @@ def expand_dyn(stmts, file=None):
             entries, reads = [], []
             for f in s.fields:
                 entries.append(entry(f.name, to_(f.type, "self." + f.name, 0, f.name)))
-                reads.append(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?')
+                ft = f.type
+                if ft.__class__ is TName and ft.path[-1] == "Option" and len(ft.path) == 1 and ft.groups and len(ft.groups[0]) == 1:
+                    reads.append(f'{f.name}: json.option_field[{ttext(ft.groups[0][0])}](d, "{f.name}")?')
+                else:
+                    reads.append(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?')
             src = (f"{head}\n"
                    f"  fn to_dyn(self) json.Dyn\n    json.Dyn.DMap(List({', '.join(entries)}))\n"
                    f"  static dynamic fn from_dyn(d json.Dyn) Result[{self_t}, Error]\n    Ok({s.name}({', '.join(reads)}))\n")

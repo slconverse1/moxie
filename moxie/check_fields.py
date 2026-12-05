@@ -344,10 +344,19 @@ class FieldsMixin:
 
     def e_SqlE(self, n, sc):
         self.ev(n.conn, sc)
+        n.param_types = []
         for p in n.parts or []:
             if isinstance(p, tuple):
-                self.ev(p[1], sc)
-        return None, None
+                t, _ = self.ev(p[1], sc)
+                n.param_types.append(t)
+        schema = getattr(self, "sql_schema", None)
+        if schema is None:
+            return None, None
+        from .sqltypes import analyze, block_type
+        text = "".join(p if isinstance(p, str) else " ? " for p in n.parts or [])
+        _, shape = analyze(text, schema, n.param_types)
+        n.row_shape = shape
+        return block_type(text, shape), None
 
     # blocks and statements
     def diverges(self, stmts):

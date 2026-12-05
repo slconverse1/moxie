@@ -262,8 +262,13 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         ef = (getattr(self, "manifest", None) or {}).get("program", {}).get("eval_fuel")
         strict = (getattr(self, "manifest", None) or {}).get("program", {}).get("safety") == "strict"
         prove = bool((getattr(self, "manifest", None) or {}).get("contracts", {}).get("prove"))
+        from .sqlcheck import load_schema
+        sql_schema = load_schema(getattr(self, "manifest", None))
+        if not isinstance(sql_schema, dict):
+            sql_schema = None          # no [database] schema, or it could not be read (reported by sql_diags)
         diags = check_program(prog, set(self.prelude.vars), self.search_dir,
-                              parse_size(kw) if kw is not None else 64, type_fuel=tf, eval_fuel=ef, strict_safety=strict, prove_all=prove)
+                              parse_size(kw) if kw is not None else 64, type_fuel=tf, eval_fuel=ef, strict_safety=strict, prove_all=prove,
+                              sql_schema=sql_schema)
         from .check import toplevel_order_diags
         diags.extend(toplevel_order_diags(prog))
         from .values import GC

@@ -97,7 +97,7 @@ def _defs():
         "RunE": "target limit try_",
         "TodoE": "msg",
         "PathE": "segs",
-        "SqlE": "conn parts",
+        "SqlE": "conn parts param_types row_shape",
         "Ref": "e",                    # prefix ref
         "Move": "e",
         "Deref": "e",                  # @atom

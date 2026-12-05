@@ -58,8 +58,10 @@
 
 # Data from outside
 30-json | JSON
+30a-schemas-from-samples
 33-networking
 35-sql
+35a-typed-rows
 
 # Libraries
 82-libraries-overview

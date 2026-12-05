@@ -106,6 +106,28 @@ impl[T Dynable] Dynable for List[T]
   override static dynamic fn from_dyn(d Dyn) Result[List[T], Error]
     list_of(d, (x) -> T.from_dyn(x))
 
+dynamic fn option_value[T Dynable](d Dyn) Result[Option[T], Error]
+  when d
+    DNull -> Ok(None)
+    _ -> when T.from_dyn(d)
+      Ok(x) -> Ok(Some(x))
+      Err(e) -> Err(e)
+
+/// `None` is written as `null`, and `null` reads back as `None`.
+impl[T Dynable] Dynable for Option[T]
+  override fn to_dyn(self) Dyn
+    when self
+      Some(v) -> v.to_dyn()
+      None -> DNull
+  override static dynamic fn from_dyn(d Dyn) Result[Option[T], Error]
+    option_value[T](d)
+
+/// A field of type `Option[T]` in a tuple that derives `dyn`: a missing key reads as `None`, as does `null`.
+export dynamic fn option_field[T Dynable](d Dyn, key String) Result[Option[T], Error]
+  when d.field(key)
+    Ok(v) -> option_value[T](v)
+    Err(e) -> if e.code == 4 then Ok(None) else Err(e)
+
 fn json_char(c Char) String
   when c
     '"' -> "\\\""

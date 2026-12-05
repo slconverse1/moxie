@@ -68,15 +68,29 @@ def from_sql(x):
 
 
 class SqlIter:
-    """A lazy stream over a query's rows; each terminal re-sends the query."""
+    """A lazy stream over a query's rows; each terminal re-sends the query.
 
-    def __init__(self, db, text, params):
+    With `shape` (the checked columns: (name, type, nullable) in order), each row is a tuple whose fields have the
+    checked types: a nullable column is an Option, a Bool column reads 0 and 1 as false and true. Without it, rows are
+    the raw values, as before."""
+
+    def __init__(self, db, text, params, shape=None, option=None):
         self.cur = db.cursor()
         try:
             self.cur.execute(text, params)
         except sqlite3.Error as e:
             raise Abort(f"database error: {e}")
         self.names = [d[0] for d in (self.cur.description or [])]
+        self.shape = shape
+        self.option = option
+        if shape is not None:
+            if option is None:
+                raise Abort("the Option type is not loaded, so a typed query cannot return its rows")
+            if len(self.names) != len(shape):
+                raise Abort(f"the database no longer matches the checked schema: the query returned {len(self.names)} "
+                            f"columns and the program expects {len(shape)} ({', '.join(n for n, _, _ in shape)}); "
+                            f"run `moxie schema --sql --check`")
+            self.names = [name for name, _, _ in shape]
 
     def nxt(self):
         try:
@@ -86,7 +100,31 @@ class SqlIter:
         if row is None:
             self.cur.close()
             return Done(END)
-        return Done(TupleV([from_sql(x) for x in row], list(self.names)))
+        if self.shape is None:
+            return Done(TupleV([from_sql(x) for x in row], list(self.names)))
+        return Done(TupleV([self._typed(x, col) for x, col in zip(row, self.shape)], list(self.names)))
+
+    def _typed(self, x, col):
+        name, t, nullable = col
+        if x is None:
+            if not nullable:
+                raise Abort(f"column `{name}` is NULL, but the checked type does not allow NULL")
+            return EnumV(self.option, "None", [], None)
+        if t == "Bool":
+            if x not in (0, 1):
+                raise Abort(f"column `{name}` is a Bool, but the database holds {x!r}")
+            x = x == 1
+        elif t == "Int":
+            if not isinstance(x, int) or isinstance(x, bool):
+                raise Abort(f"column `{name}` is an Int, but the database holds {x!r}; the schema no longer matches the data")
+        elif t == "Float":
+            if not isinstance(x, (int, float)):
+                raise Abort(f"column `{name}` is a Float, but the database holds {x!r}; the schema no longer matches the data")
+            x = float(x)
+        elif t == "String":
+            if not isinstance(x, str):
+                raise Abort(f"column `{name}` is a String, but the database holds {x!r}; the schema no longer matches the data")
+        return EnumV(self.option, "Some", [x], ["value"]) if nullable else x
 
 
 def sql_op(I, n, env):
@@ -110,7 +148,9 @@ def sql_op(I, n, env):
     db = conn.raw()
     head = stmt.lstrip("(").split(None, 1)[0].upper() if stmt else ""
     if head in ("SELECT", "WITH", "VALUES"):
-        return Ok(StreamV(lambda: SqlIter(db, stmt, params)))
+        shape = getattr(n, "row_shape", None)
+        option = I.enums["Option"].et if "Option" in I.enums else None
+        return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option)))
     try:
         cur = db.execute(stmt, params)
         count = cur.rowcount

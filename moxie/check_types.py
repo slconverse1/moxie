@@ -1140,8 +1140,19 @@ class TypesMixin:
         if exp.__class__ is not tuple or exp[0] != "named":
             return None
         if exp[1] in self.aliases:
-            if self.aliases[exp[1]].kind != "union":
-                return None                      # a plain alias is judged through the type it names
+            a = self.aliases[exp[1]]
+            if a.kind != "union":
+                # a plain alias is judged through the type it names: an anonymous tuple must have exactly its labelled fields
+                if a.kind != "alias" or getattr(a, "tparams", None):
+                    return None
+                target = self.ty_of_type(a.type)
+                f = self.anon_fields_of(target) if target.__class__ is tuple else None
+                if f is None:
+                    return None
+                why = self.fit_problem(f[1], act)
+                if why is None:
+                    return None
+                return f"mismatched types: expected `{exp[1]}`, found `{tshow(act)}`: {why}"
             members = self.union_member_types(exp[1])
             fits, notes = [], []
             for m in members:
