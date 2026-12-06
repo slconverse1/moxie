@@ -45,11 +45,11 @@ jobs:
               raise SystemExit(f"hash mismatch: expected {want}")
           EOF
 
-      - name: Build libsqlite3 3.35.5 with JSON1 and math functions
+      - name: Build libsqlite3 3.35.5 with JSON1, math functions and deserialize
         run: |
           cd "$SQLITE35_DIR/sqlite-amalgamation-3350500"
           gcc -shared -fPIC -O2 \
-            -DSQLITE_ENABLE_JSON1 -DSQLITE_ENABLE_MATH_FUNCTIONS \
+            -DSQLITE_ENABLE_JSON1 -DSQLITE_ENABLE_MATH_FUNCTIONS -DSQLITE_ENABLE_DESERIALIZE \
             -Wl,-soname,libsqlite3.so.0 \
             -o "$SQLITE35_DIR/libsqlite3.so.0" sqlite3.c -lpthread -ldl -lm
 
