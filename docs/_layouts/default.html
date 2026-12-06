@@ -507,6 +507,9 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var toTopBtn = document.getElementById('to-top'); if (toTopBtn) toTopBtn.addEventListener('click', function (e) { e.preventDefault(); toTop(); });
   // A touch on the Contents must not move the text: a drag that would go past either end of the list is stopped there,
   // and a list that doesn't scroll takes the touch itself. (Some iPad browsers chain the scroll to the page when it reaches the end.)
+  // The time the text frame last scrolled: its momentum keeps it moving for a while after the finger lifts.
+  var lastMainScroll = 0;
+  document.addEventListener('scroll', function (e) { if (e.target && e.target.tagName === 'MAIN') lastMainScroll = Date.now(); }, true);
   [side, small].forEach(function (box) {
     var y0 = 0;
     // While a finger is on the Contents, the text frame is locked (overflow hidden), so a long hold that reaches
@@ -525,7 +528,13 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
       if (held) held.style.overflowY = '';
       held = null;
     };
-    box.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; lock(); }, { passive: true });
+    // A touch that lands while the text frame is still moving is taken by the Contents, not the momentum:
+    // its default action is cancelled (iPad keeps scrolling the text otherwise), and the text is stopped.
+    box.addEventListener('touchstart', function (e) {
+      y0 = e.touches[0].clientY;
+      if (Date.now() - lastMainScroll < 600) e.preventDefault();
+      lock();
+    }, { passive: false });
     box.addEventListener('touchend', unlock, { passive: true });
     box.addEventListener('touchcancel', unlock, { passive: true });
     box.addEventListener('touchmove', function (e) {
