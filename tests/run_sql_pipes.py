@@ -1,0 +1,169 @@
+"""SQL pipe syntax (`FROM t |> WHERE ...`): the rewrite into SQLite SQL, and the pipe queries run end to end."""
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from moxie.sqlpipe import pipe_parts, PipeError  # noqa: E402
+
+failures = 0
+
+
+def check(name, ok, detail=""):
+    global failures
+    if ok:
+        print(f"ok    {name}")
+    else:
+        failures += 1
+        print(f"FAIL  {name} {detail}")
+
+
+def rewrite(sql):
+    parts = pipe_parts([sql])
+    return "".join(p if isinstance(p, str) else "?" for p in parts).strip()
+
+
+def refused(sql):
+    try:
+        pipe_parts([sql])
+    except PipeError as e:
+        return str(e)
+    return None
+
+
+check("a query with no pipe is returned unchanged",
+      rewrite("SELECT * FROM people WHERE age > 1") == "SELECT * FROM people WHERE age > 1")
+check("FROM alone is SELECT *", rewrite("FROM people") == "SELECT * FROM people")
+check("WHERE and SELECT fold into one SELECT",
+      rewrite("FROM people |> WHERE age > 30 |> SELECT name, age")
+      == "SELECT name, age FROM people WHERE (age > 30)")
+check("WHERE after SELECT starts a new step, so it sees the selected names",
+      rewrite("FROM people |> SELECT name AS n, age |> WHERE age > 30")
+      == "WITH moxie_pipe_1 AS (SELECT name AS n, age FROM people) SELECT * FROM moxie_pipe_1 WHERE (age > 30)")
+check("AGGREGATE with GROUP BY and an alias on the group item",
+      rewrite("FROM people |> WHERE age > 30 |> AGGREGATE COUNT(*) AS c, MAX(age) GROUP BY name AS who")
+      == "SELECT name AS who, COUNT(*) AS c, MAX(age) FROM people WHERE (age > 30) GROUP BY name")
+check("JOIN keeps table qualifiers for the WHERE that follows it",
+      rewrite("FROM people AS p |> JOIN pets AS q ON p.id = q.owner |> WHERE p.age > 1 |> SELECT p.name, q.label")
+      == "SELECT p.name, q.label FROM people AS p JOIN pets AS q ON p.id = q.owner WHERE (p.age > 1)")
+check("ORDER BY then LIMIT then WHERE: each new step is a CTE",
+      rewrite("FROM people |> ORDER BY age |> LIMIT 3 |> WHERE age > 1")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age), "
+         "moxie_pipe_2 AS (SELECT * FROM moxie_pipe_1 LIMIT 3) SELECT * FROM moxie_pipe_2 WHERE (age > 1)")
+check("EXTEND can use the name a previous EXTEND made",
+      rewrite("FROM people |> EXTEND age + 1 AS a1 |> EXTEND a1 * 2 AS a2")
+      == "WITH moxie_pipe_1 AS (SELECT *, age + 1 AS a1 FROM people) SELECT *, a1 * 2 AS a2 FROM moxie_pipe_1")
+check("a SELECT as the first query becomes a CTE",
+      rewrite("SELECT name FROM people |> WHERE age > 1")
+      == "WITH moxie_pipe_1 AS (SELECT name FROM people) SELECT * FROM moxie_pipe_1 WHERE (age > 1)")
+check("a pipe inside a subquery is rewritten, and its parameters stay in place",
+      rewrite("SELECT id FROM people WHERE id IN (FROM pets |> SELECT owner)")
+      == "SELECT id FROM people WHERE id IN (SELECT owner FROM pets)")
+check("a `|>` inside a string literal is not an operator",
+      rewrite("FROM people |> WHERE name = 'a|>b' |> SELECT name")
+      == "SELECT name FROM people WHERE (name = 'a|>b')")
+check("a comment is removed from a pipe query",
+      rewrite("FROM people -- the table\n |> SELECT name") == "SELECT name FROM people")
+
+check("parameters keep their place: two parameters, both kept",
+      len([p for p in pipe_parts(["FROM people |> SELECT name, ", ("param", "k"), " AS k |> WHERE age > ",
+                                 ("param", "a")]) if isinstance(p, tuple)]) == 2)
+
+check("DROP is refused with a message", "`|> DROP` is not in SQL pipes yet" in (refused("FROM people |> DROP age") or ""))
+check("a block that begins with INSERT cannot be a pipe query",
+      "must begin with FROM" in (refused("INSERT INTO t VALUES (1) |> WHERE x") or ""))
+
+RUN = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> WHERE age > 30 |> SELECT name, age
+for r in rows?
+  println("${r.name} ${r.age}")
+'''
+
+COUNT = '''conn = Connection.open("data.db")?
+min = 30
+rows = sql(conn):
+  FROM people |> SELECT name, age |> WHERE age > $min |> AGGREGATE COUNT(*) AS n
+for r in rows?
+  println("${r.n}")
+'''
+
+SUB = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  SELECT name FROM people WHERE id IN (FROM people |> WHERE age > 30 |> SELECT id) ORDER BY name
+for r in rows?
+  println(r.name)
+'''
+
+BAD_COLUMN = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> WHERE nope > 1 |> SELECT name
+for r in rows?
+  println(r.name)
+'''
+
+DROPPED = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> DROP age
+for r in rows?
+  println(r.name)
+'''
+
+
+def project(d, program):
+    with open(os.path.join(d, "Moxie.toml"), "w") as fh:
+        fh.write('name = "app"\nentry = "main.mxi"\nfiles = ["main.mxi"]\n\n[database]\nschema = "schema.sql"\ndriver = "sqlite"\n')
+    with open(os.path.join(d, "schema.sql"), "w") as fh:
+        fh.write("create table people (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, admin BOOLEAN NOT NULL);\n")
+    db = sqlite3.connect(os.path.join(d, "data.db"))
+    db.execute("create table people (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, admin BOOLEAN NOT NULL)")
+    db.execute("insert into people values (1, 'Ada', 36, 1), (2, 'Bo', NULL, 0), (3, 'Cy', 41, 0)")
+    db.commit()
+    db.close()
+    with open(os.path.join(d, "main.mxi"), "w") as fh:
+        fh.write(program)
+
+
+def moxie(d, cmd):
+    env = dict(os.environ, PYTHONPATH=ROOT)
+    return subprocess.run([sys.executable, "-m", "moxie", cmd, "main.mxi"], cwd=d, env=env, capture_output=True,
+                          text=True, timeout=180)
+
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, RUN)
+    r = moxie(d, "run")
+    out = r.stdout.strip().splitlines()
+    check("a pipe query checks and runs, with typed rows",
+          r.returncode == 0 and out == ["Ada Some(36)", "Cy Some(41)"], r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, COUNT)
+    r = moxie(d, "run")
+    check("a parameter inside a pipe query is bound: the count of ages over 30 is 2",
+          r.returncode == 0 and r.stdout.strip() == "2", r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, SUB)
+    r = moxie(d, "run")
+    check("a pipe query inside IN runs",
+          r.returncode == 0 and r.stdout.split() == ["Ada", "Cy"], r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, BAD_COLUMN)
+    r = moxie(d, "check")
+    check("an unknown column in a pipe query is a check error",
+          r.returncode != 0 and "nope" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, DROPPED)
+    r = moxie(d, "check")
+    check("DROP is a check error with the pipe message",
+          r.returncode != 0 and "not in SQL pipes yet" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+print("all passed" if failures == 0 else f"{failures} failed")
+sys.exit(1 if failures else 0)
