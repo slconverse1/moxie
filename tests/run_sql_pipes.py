@@ -378,6 +378,24 @@ except PipeError as e:
     _pe_line = e.line
 check("a pipe error names the physical line of its operator", _pe_line == 12, repr(_pe_line))
 
+# a parameter that spans lines moves the lines after it
+try:
+    rewrite_block(["FROM people\n  |> WHERE age > ", ("param", None, 2), "\n  |> NOPE age\n"], SCHEMA, first_line=10)
+    _pl = None
+except PipeError as e:
+    _pl = e.line
+check("a parameter that spans lines is counted when a later error is reported", _pl == 14, repr(_pl))
+
+PIPE_MULTI_PARAM = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people
+  |> WHERE age > ${1 +
+    1}
+  |> NOPE age
+for r in rows?
+  println(r.name)
+'''
+
 PIPE_LINE = '''conn = Connection.open("data.db")?
 rows = sql(conn):
   FROM people
@@ -401,6 +419,12 @@ with tempfile.TemporaryDirectory() as d:
     r = moxie(d, "check")
     check("a bad operator in a multi-line block is reported on its own line",
           r.returncode != 0 and "main.mxi:5" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, PIPE_MULTI_PARAM)
+    r = moxie(d, "check")
+    check("a bad operator after a multi-line parameter is reported on its own line",
+          r.returncode != 0 and "main.mxi:6" in r.stdout + r.stderr, r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as d:
     project(d, PIPE_DROP_LINE)

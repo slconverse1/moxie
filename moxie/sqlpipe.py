@@ -366,7 +366,7 @@ class _Select:
 def _mark_ops(part, nl):
     """The string part with a line marker after each `|>` outside strings and comments. A marker holds the number of
     lines the block has before that operator, counted from its first line. `nl` is the number of lines before the
-    part; the function returns the part and the number of lines after it. A parameter's own lines are not counted."""
+    part; the function returns the part and the number of lines after it. A parameter adds the lines of its own source."""
     mask, _ = _mask_and_clean(part)
     out, pos = [], 0
     for m in re.finditer(r"\|>", mask):
@@ -922,6 +922,7 @@ def rewrite_block(parts, schema=None, first_line=None):
         if isinstance(p, tuple):
             text += f" __moxie_p{k}__ "
             k += 1
+            nl += p[2] if len(p) > 2 else 0    # a ${...} that spans lines
         else:
             marked, nl = _mark_ops(p, nl)
             text += marked

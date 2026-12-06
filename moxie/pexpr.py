@@ -76,13 +76,13 @@ def split_sql(text, parser):
                 src = text[i + 2:j]
                 sub = type(parser)(tokenize(src), parser.file)
                 out.append("".join(buf)); buf = []
-                out.append(("param", sub.parse_expr()))
+                out.append(("param", sub.parse_expr(), src.count("\n")))
                 i = j + 1
                 continue
             m = re.match(r"[A-Za-z_][A-Za-z_0-9]*", text[i + 1:])
             if m:
                 out.append("".join(buf)); buf = []
-                out.append(("param", Name(m.group(0))))
+                out.append(("param", Name(m.group(0)), 0))
                 i += 1 + len(m.group(0))
                 continue
         buf.append(c)
