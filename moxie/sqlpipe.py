@@ -299,27 +299,76 @@ class _Ctx:
     def wrap(self, step, alias=None):
         """Make `step` a common table expression. A step that reads one table keeps that table's alias, and `alias`
         replaces it, since AS gives every column one alias. A step over several tables keeps each column's table in
-        `unqual`, so `t.col` written after the wrap can be rewritten to the bare name the expression exposes."""
-        name = self.namer.next()
-        self.add(name, step.render())
+        `unqual`, so `t.col` written after the wrap can be rewritten to the bare name the expression exposes. Repeated
+        names are renamed in the expression's select list, so it can hold them all."""
         if alias is None and len(step.sources) == 1:
             alias = step.sources[0][0]
+        if alias is None and step.cols is not None and step.colquals is not None and len(step.colquals) == len(step.cols):
+            users = list(step.orig) if step.orig is not None else list(step.cols)
+            out = _unique_names(step.cols)
+            if out != list(step.cols) or any(u != o for u, o in zip(out, users)):
+                step = _renamed(step, out)
+            name = self.namer.next()
+            self.add(name, step.render())
+            new = _Select(name, out, base=name)
+            new.colquals = list(step.colquals)
+            new.orig = users
+            for q, u, c in zip(step.colquals, out, users):
+                if q is not None:
+                    new.unqual.setdefault(q.lower(), []).append(u)
+                    new.uniq[(q.lower(), c.lower())] = u
+            counts = {}
+            for c in users:
+                counts[c.lower()] = counts.get(c.lower(), 0) + 1
+            new.dups = {c for c, k in counts.items() if k > 1}
+            if any(u != o for u, o in zip(out, users)):
+                new.restore = list(zip(out, users))
+            return new
+        name = self.namer.next()
+        self.add(name, step.render())
         new = _Select(name, step.cols, base=name)
         if alias is not None:
             new.frm = f"{name} AS {alias}"
             new.sources = [(alias, step.cols)]
             new.colquals = [alias] * len(step.cols) if step.cols is not None else None
-        elif step.cols is not None and step.colquals is not None and len(step.colquals) == len(step.cols):
-            new.colquals = list(step.colquals)
-            new.sources = list(step.sources)
-            for q, c in zip(step.colquals, step.cols):
-                if q is not None:
-                    new.unqual.setdefault(q.lower(), []).append(c)
-            seen = {}
-            for c in step.cols:
-                seen[c.lower()] = seen.get(c.lower(), 0) + 1
-            new.dups = {c for c, k in seen.items() if k > 1}
         return new
+
+
+def _renamed(step, out):
+    """A copy of `step` whose select list gives each column the name in `out`. A step that selects everything names
+    its columns from the FROM, and a step with a select list keeps its items and gives each one the new name."""
+    import copy
+    st = copy.copy(step)
+    if step.select in (None, "*"):
+        items = []
+        for q, c, u in zip(step.colquals, step.cols, out):
+            prefix = f"{q}." if q is not None and q.lower() not in step.unqual else ""
+            items.append(f"{prefix}{c} AS {u}")
+        st.select = ", ".join(items)
+    else:
+        parts = _items(step.select)
+        st.select = ", ".join(f"{_split_alias(i)[0]} AS {u}" for i, u in zip(parts, out))
+    return st
+
+
+def _unique_names(cols):
+    """The names with each repeat renamed (`id`, `id_2`, ...) so that a common table expression can hold them all. The
+    first of each name keeps it, and no new name matches a name already there."""
+    taken = {c.lower() for c in cols}
+    seen, out = set(), []
+    for c in cols:
+        lc = c.lower()
+        if lc not in seen:
+            seen.add(lc)
+            out.append(c)
+            continue
+        k = 2
+        while f"{c}_{k}".lower() in taken:
+            k += 1
+        name = f"{c}_{k}"
+        taken.add(name.lower())
+        out.append(name)
+    return out
 
 
 class _Select:
@@ -347,6 +396,9 @@ class _Select:
         self.window = None
         self.unqual = {}   # qualifier -> columns, for a FROM that is a common table expression
         self.dups = set()  # lower-case names that more than one column of that expression has
+        self.uniq = {}     # (qualifier, name) -> the name the expression gives that column
+        self.orig = None   # the names the query was written with, when cols were renamed to be unique
+        self.restore = None  # (name, output name) pairs, when a SELECT * at the end should show the written names
 
     def render(self):
         out = ["SELECT DISTINCT" if self.distinct else "SELECT", self.select or "*", "FROM", self.frm]
@@ -444,6 +496,8 @@ def _pipe(text, namer):
                 e.line = line
             raise
 
+    if sel.restore and sel.select in (None, "*"):
+        sel.select = ", ".join(u if u == o else f"{u} AS {o}" for u, o in sel.restore)
     body = sel.render()
     if not ctx.ctes:
         return body
@@ -467,7 +521,8 @@ def _find_index(sel, ref, op):
     if not m:
         raise PipeError(f"`|> {op}` takes column names, not `{ref}`")
     qual, nm = m.group(1), m.group(2)
-    hits = [i for i, c in enumerate(sel.cols) if c == nm and (
+    names = sel.orig if sel.orig is not None else sel.cols
+    hits = [i for i, c in enumerate(names) if c == nm and (
         qual is None or (sel.colquals[i] is not None and sel.colquals[i].lower() == qual.lower()))]
     if not hits:
         raise PipeError(f"`|> {op} {ref}`: the query has no column `{ref}`")
@@ -488,28 +543,46 @@ def _projection_blocked(sel):
     return sel.has_proj or sel.closed or sel.order is not None or sel.distinct
 
 
+def _keep_name(item, sel):
+    """`t.c` in a select list, where `c` was renamed to be unique: `t.c AS c`, so the column keeps the name it was
+    written with."""
+    m = re.fullmatch(r"(\w+)\.(\w+)", item)
+    if not m or not sel.uniq:
+        return item
+    u = sel.uniq.get((m.group(1).lower(), m.group(2).lower()))
+    if u is None or u == m.group(2):
+        return item
+    return f"{item} AS {m.group(2)}"
+
+
+def _bare(name, sel, op):
+    """A bare column name that two tables share cannot be used by PIVOT or UNPIVOT."""
+    if name.lower() in sel.dups:
+        raise PipeError(f"`|> {op}`: `{name}` is in more than one table, so it cannot be named without its table")
+
+
 def _strip(text, sel):
-    """Raw SQL text with `t.col` and `t.*` rewritten to bare names, for a FROM that is a common table expression which
-    has lost the table names `t`. Strings and comments are left alone. A name that two columns of the expression
-    share cannot be written bare, so it is refused."""
-    if not sel.unqual or not text:
+    """Raw SQL text with `t.col` and `t.*` rewritten to the bare names of a FROM that is a common table expression,
+    which has lost the table names `t`. Strings and comments are left alone. A bare name that two tables both have
+    cannot say which one it means, so it is refused."""
+    if not text or not (sel.unqual or sel.dups):
         return text
     mask, clean = _mask_and_clean(text)
+    for m in re.finditer(r"(?<![\w.\"])(\w+)(?![\w.\"(])", mask):
+        nm = m.group(1)
+        if nm.lower() in sel.dups and not re.search(r"\bas\s*$", mask[:m.start()], re.IGNORECASE):
+            raise PipeError(f"`{nm}` is in more than one table, so name it with its table, such as `t.{nm}`")
     out, pos = [], 0
     for m in re.finditer(r"(?<![\w.\"])(\w+)\.(\w+|\*)(?![\w\"(])", mask):
         q, c = m.group(1).lower(), m.group(2)
         if q not in sel.unqual:
             continue
-        cols = sel.unqual[q]
         if c == "*":
-            rep = ", ".join(cols)
-        elif c.lower() in {x.lower() for x in cols}:
-            if c.lower() in sel.dups:
-                raise PipeError(f"`{q}.{c}` is ambiguous here: more than one table in the query before has a column "
-                                f"`{c}`, and they cannot both be named after the query is split")
-            rep = c
+            rep = ", ".join(sel.unqual[q])
         else:
-            continue
+            rep = sel.uniq.get((q, c.lower()))
+            if rep is None:
+                continue
         out.append(clean[pos:m.start()])
         out.append(rep)
         pos = m.end()
@@ -527,7 +600,9 @@ def _project(sel, ctx, items, cols, quals, computed, sources, group=None):
     sel.select, sel.window, sel.has_proj = ", ".join(items), None, True
     sel.group = group
     sel.cols, sel.colquals, sel.computed, sel.sources, sel.base = cols, quals, computed, sources, None
-    sel.unqual, sel.dups = {}, set()
+    sel.unqual, sel.dups, sel.uniq, sel.orig = {}, set(), {}, None
+    if items != ["*"]:
+        sel.restore = None
     return sel
 
 
@@ -636,7 +711,8 @@ def _apply(op, sel, ctx):
         _join_into(sel, _strip(op, sel), ctx.schema)
     elif word == "select":
         items_text, window = _split_window(rest)
-        items = _items(items_text)
+        items = [_keep_name(i, sel) for i in _items(items_text)]
+        items_text = ", ".join(items)
         names = _names(items_text, sel.cols, sel.sources)
         computed = {_name_of(i) for i in items if not re.fullmatch(r"\*|\w+\.\*", i) and _identity_name(i) is None}
         computed = {c.lower() for c in computed if c}
@@ -747,8 +823,8 @@ def _apply(op, sel, ctx):
         values = [v.strip() for v in upm.group(1).strip().strip("()").split(",")]
         ncol = upm.group(2)
         cols = _cols_for(sel, ctx, "UNPIVOT")
-        if len(set(cols)) != len(cols):
-            raise PipeError("`|> UNPIVOT` needs each column to have one name, and two of these have the same name")
+        src = ctx.wrap(sel)
+        cols = src.cols
         branches, used = [], []
         for item in _items(upm.group(3)):
             expr, label = _split_alias(item)
@@ -756,6 +832,7 @@ def _apply(op, sel, ctx):
             for mname in members:
                 if not re.fullmatch(r"\w+", mname) or mname not in cols:
                     raise PipeError(f"`|> UNPIVOT`: the query has no column `{mname}`")
+                _bare(mname, sel, "UNPIVOT")
                 used.append(mname)
             if len(members) != len(values):
                 raise PipeError(f"`|> UNPIVOT`: each column group needs {len(values)} columns, to match ({', '.join(values)})")
@@ -768,7 +845,6 @@ def _apply(op, sel, ctx):
             if v in cols and v not in used:
                 raise PipeError(f"`|> UNPIVOT` would give a column the name `{v}` of one it keeps")
         others = [c for c in cols if c not in used]
-        src = ctx.wrap(sel)
         lead = "".join(f"{c}, " for c in others)
         parts = []
         for members, label in branches:
@@ -821,10 +897,12 @@ def _apply(op, sel, ctx):
         cols = _cols_for(sel, ctx, "PIVOT")
         if icol not in cols:
             raise PipeError(f"`|> PIVOT`: the query has no column `{icol}`")
+        _bare(icol, sel, "PIVOT")
+        src = ctx.wrap(sel)
+        cols = src.cols
         if len(set(cols)) != len(cols):
             raise PipeError("`|> PIVOT` needs each column to have one name, and two of these have the same name")
         groups = [c for c in cols if c != icol and c.lower() not in arg_words]
-        src = ctx.wrap(sel)
         first = _strip(first, src)
         args = [_strip(a, src) for a in args]
         items, names = list(groups), []

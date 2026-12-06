@@ -363,12 +363,25 @@ check("a qualified WHERE after LIMIT over a join filters on the bare column",
 text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> AGGREGATE COUNT(*) AS c GROUP BY pets.label")
 check("a qualified GROUP BY after LIMIT over a join groups by the bare column",
       rows == [("cat", 1), ("dog", 1)], text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> SELECT people.id, pets.id AS pid, label")
+check("a name two tables share is named with its table after the split",
+      rows == [(1, 10, "cat"), (3, 11, "dog")] and [d[0] for d in _JOIN_DB.execute(text).description] == ["id", "pid", "label"],
+      text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> SELECT *")
+check("SELECT * after the split keeps the names the join gave, repeats included",
+      [d[0] for d in _JOIN_DB.execute(text).description] == ["id", "name", "age", "admin", "id", "owner", "label"], text)
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> PIVOT (SUM(people.age) FOR label IN ('cat', 'dog'))")
+check("PIVOT after a join runs, with the repeated name made unique",
+      rows == [(1, "Ada", 1, 10, 1, 36, None), (3, "Cy", 0, 11, 3, None, 42)], text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> UNPIVOT (v FOR c IN (name, age))")
+check("UNPIVOT after a join runs, with the repeated name made unique",
+      len(rows) == 4, text + repr(rows))
 try:
-    pipe_parts(["FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> SELECT people.id"], SCHEMA)
+    pipe_parts(["FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> WHERE id > 1"], SCHEMA)
     _amb = ""
 except PipeError as e:
     _amb = str(e)
-check("a name two tables share is refused after the split, with the reason", "ambiguous" in _amb, _amb)
+check("a bare name two tables share is refused after the split, with the reason", "more than one table" in _amb, _amb)
 
 # --- errors name the line of the operator that failed ---
 try:
