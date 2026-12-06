@@ -646,5 +646,12 @@ with tempfile.TemporaryDirectory() as d:
           r.returncode != 0 and "main.mxi:" in r.stdout + r.stderr and "SQLite rejects this statement" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 
+with tempfile.TemporaryDirectory() as d:
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id FROM people\n  WHERE id = 1\n  AND name = \'x\' 1\nfor r in rows?\n  println("${r.name}")\n')
+    r = moxie(d, "check")
+    check("a repeated token is reported on the line where the syntax error is, not the first line that has it",
+          r.returncode != 0 and "main.mxi:5: error: SQLite rejects this statement: near \"1\": syntax error" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

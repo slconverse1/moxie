@@ -569,24 +569,30 @@ def _check_sql_text(sql, schema):
 
 
 def _syntax_line(n, text, msg):
-    """The source line that SQLite's syntax error points at in a plain `sql` block, or None when it cannot tell.
-    "incomplete input" is at the block's last token; a `near "x"` is the one place its token x occurs outside a string."""
+    """The source line of the token that SQLite's syntax error sits on, in a plain `sql` block, or None when it cannot
+    tell. The statement is compiled one prefix at a time, ending at each token: the first prefix that SQLite rejects
+    with a syntax error other than "incomplete input" ends with the bad token. An unfinished statement is at its last
+    token."""
     from .sqlpipe import _mask_and_clean
     first = getattr(n, "body_line", 0)
     if not first:
         return None
+    mask, _ = _mask_and_clean(text)
+    db = sqlite3.connect(":memory:")
+    try:
+        for m in re.finditer(r"\S+", mask):
+            end = m.end()
+            try:
+                db.execute("EXPLAIN " + _placeholders_as_null(text[:end]))
+            except sqlite3.Error as e:
+                err = str(e)
+                if "syntax error" in err and "incomplete input" not in err:
+                    return first + text.count("\n", 0, end)
+    finally:
+        db.close()
     if "incomplete input" in msg:
         return first + text.rstrip().count("\n")
-    m = re.search(r'near "(.*?)"', msg)
-    if not m:
-        return None
-    tok = m.group(1)
-    mask, _ = _mask_and_clean(text)
-    pat = (r"(?<!\w)" if tok[:1].isalnum() else "") + re.escape(tok) + (r"(?!\w)" if tok[-1:].isalnum() else "")
-    hits = [h.start() for h in re.finditer(pat, mask)]
-    if len(hits) != 1:
-        return None
-    return first + text.count("\n", 0, hits[0])
+    return None
 
 
 def sql_diags(prog, manifest):
