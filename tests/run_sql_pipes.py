@@ -8,7 +8,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from moxie.sqlpipe import pipe_parts, PipeError  # noqa: E402
+from moxie.sqlpipe import pipe_parts, rewrite_block, PipeError  # noqa: E402
 
 failures = 0
 
@@ -369,6 +369,44 @@ try:
 except PipeError as e:
     _amb = str(e)
 check("a name two tables share is refused after the split, with the reason", "ambiguous" in _amb, _amb)
+
+# --- errors name the line of the operator that failed ---
+try:
+    rewrite_block(["FROM people\n  |> WHERE age > 1\n  |> NOPE age\n"], SCHEMA, first_line=10)
+    _pe_line = None
+except PipeError as e:
+    _pe_line = e.line
+check("a pipe error names the physical line of its operator", _pe_line == 12, repr(_pe_line))
+
+PIPE_LINE = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people
+  |> WHERE age > 1
+  |> NOPE age
+for r in rows?
+  println(r.name)
+'''
+
+PIPE_DROP_LINE = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people
+  |> SELECT name, age
+  |> DROP nope
+for r in rows?
+  println(r.name)
+'''
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, PIPE_LINE)
+    r = moxie(d, "check")
+    check("a bad operator in a multi-line block is reported on its own line",
+          r.returncode != 0 and "main.mxi:5" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, PIPE_DROP_LINE)
+    r = moxie(d, "check")
+    check("a schema-dependent operator's error is reported on its own line",
+          r.returncode != 0 and "main.mxi:5" in r.stdout + r.stderr, r.stdout + r.stderr)
 
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

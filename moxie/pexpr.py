@@ -1148,13 +1148,15 @@ class ExprParser(PBase):
                 raw = split_sql(tk.val, self)
                 pending, src = False, None
                 try:
-                    parts, src = rewrite_block(raw)
+                    parts, src = rewrite_block(raw, first_line=tk.line)
                 except NeedSchema:
-                    parts, pending = raw, True
+                    parts, pending, src = raw, True, None
                 except PipeError as e:
-                    self.err(str(e), tk)
+                    from .lexer import Tok
+                    self.err(str(e), Tok("SQL", "", e.line or tk.line, 1))
                 node = SqlE(args[0].expr, parts, line=line)
                 node.param_src = src
+                node.body_line = tk.line
                 if pending:
                     node.pipe_pending = True
                 return node

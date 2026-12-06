@@ -575,7 +575,8 @@ def sql_diags(prog, manifest):
         if n.__class__ is SqlE:
             err = resolve_node(n, schema)
             if err:
-                out.append((getattr(n, "line", 0), err))
+                msg, ln = err
+                out.append((ln or getattr(n, "line", 0), msg))
             elif schema is not None:
                 text = "".join(p if isinstance(p, str) else " ? " for p in n.parts or [])
                 for msg in check_sql_text(text, schema):

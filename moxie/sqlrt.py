@@ -234,7 +234,8 @@ def sql_op(I, n, env):
         schema = load_schema(getattr(I, "manifest", None))
         err = resolve_node(n, schema if isinstance(schema, dict) else None)
         if err:
-            raise Abort(err, n.line)
+            msg, ln = err
+            raise Abort(msg, ln or n.line)
     text = []
     params = []
     src = getattr(n, "param_src", None)

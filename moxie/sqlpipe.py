@@ -22,7 +22,12 @@ import re
 
 
 class PipeError(Exception):
-    """A pipe query the rewrite does not support, or cannot read."""
+    """A pipe query the rewrite does not support, or cannot read. `line` is the physical line of the operator that
+    failed (or of the block, when no operator did), or None until the caller knows it."""
+
+    def __init__(self, msg, line=None):
+        super().__init__(msg)
+        self.line = line
 
 
 class NeedSchema(PipeError):
@@ -270,9 +275,10 @@ def _item_cols(kind, target, schema):
 
 
 class _Namer:
-    def __init__(self, schema=None):
+    def __init__(self, schema=None, base=1):
         self.count = 0
         self.schema = schema
+        self.base = base      # the physical line of the block's first line
 
     def next(self):
         self.count += 1
@@ -357,6 +363,20 @@ class _Select:
         return " ".join(out)
 
 
+def _mark_ops(part, nl):
+    """The string part with a line marker after each `|>` outside strings and comments. A marker holds the number of
+    lines the block has before that operator, counted from its first line. `nl` is the number of lines before the
+    part; the function returns the part and the number of lines after it. A parameter's own lines are not counted."""
+    mask, _ = _mask_and_clean(part)
+    out, pos = [], 0
+    for m in re.finditer(r"\|>", mask):
+        out.append(part[pos:m.end()])
+        out.append("__moxie_L%d__" % (nl + part.count("\n", 0, m.end())))
+        pos = m.end()
+    out.append(part[pos:])
+    return "".join(out), nl + part.count("\n")
+
+
 def _rewrite(text, namer):
     """(text, changed). Pipe queries inside parentheses are rewritten first, then this level."""
     mask, _ = _mask_and_clean(text)
@@ -384,6 +404,11 @@ def _pipe(text, namer):
         end = marks[k] if k < len(marks) else len(clean)
         segments.append(clean[start:end].strip())
     base, ops = segments[0], segments[1:]
+    op_lines = []
+    for k, seg in enumerate(ops):
+        m = re.match(r"__moxie_L(\d+)__", seg)
+        op_lines.append(namer.base + int(m.group(1)) if m else None)
+        ops[k] = seg[m.end():].strip() if m else seg
     ctx = _Ctx(namer)
     if not base:
         raise PipeError("a pipe query needs a query before its first `|>`")
@@ -411,8 +436,13 @@ def _pipe(text, namer):
     else:
         raise PipeError("a pipe query must begin with FROM, WITH, SELECT, or a parenthesized query")
 
-    for op in ops:
-        sel = _apply(op, sel, ctx)
+    for op, line in zip(ops, op_lines):
+        try:
+            sel = _apply(op, sel, ctx)
+        except PipeError as e:
+            if e.line is None:
+                e.line = line
+            raise
 
     body = sel.render()
     if not ctx.ctes:
@@ -882,20 +912,26 @@ def _aggregate_parts(rest):
     return aggs, _items(group_text)
 
 
-def rewrite_block(parts, schema=None):
+def rewrite_block(parts, schema=None, first_line=None):
     """The parts of one sql block, with any pipe syntax rewritten, and `param_src`: for each parameter in the rewritten
     parts, its position in the pipe text. Parts are strings and ("param", expr) tuples. A block with no pipe syntax
     is returned unchanged, with `param_src` None."""
     params = [p for p in parts if isinstance(p, tuple)]
-    text, k = "", 0
+    text, k, nl = "", 0, 0
     for p in parts:
         if isinstance(p, tuple):
             text += f" __moxie_p{k}__ "
             k += 1
         else:
-            text += p
-    namer = _Namer(schema)
-    new, changed = _rewrite(text, namer)
+            marked, nl = _mark_ops(p, nl)
+            text += marked
+    namer = _Namer(schema, first_line or 1)
+    try:
+        new, changed = _rewrite(text, namer)
+    except PipeError as e:
+        if e.line is None:
+            e.line = namer.base
+        raise
     if not changed:
         return parts, None
     occurrences = [int(x) for x in _SENTINEL.findall(new)]
@@ -916,13 +952,13 @@ def pipe_parts(parts, schema=None):
 
 
 def resolve_node(node, schema):
-    """Rewrite a `sql` block that was kept for its schema. Returns the message of a pipe error, or None. A block
+    """Rewrite a `sql` block that was kept for its schema. Returns (message, line) for a pipe error, or None. A block
     with no pending pipe syntax is left alone."""
     if not getattr(node, "pipe_pending", False):
         return None
     try:
-        node.parts, node.param_src = rewrite_block(node.parts, schema)
+        node.parts, node.param_src = rewrite_block(node.parts, schema, first_line=getattr(node, "body_line", None))
     except PipeError as e:
-        return str(e)
+        return str(e), e.line
     node.pipe_pending = False
     return None
