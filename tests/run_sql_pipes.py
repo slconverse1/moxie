@@ -52,7 +52,7 @@ check("JOIN keeps table qualifiers for the WHERE that follows it",
       == "SELECT p.name, q.label FROM people AS p JOIN pets AS q ON p.id = q.owner WHERE (p.age > 1)")
 check("ORDER BY and LIMIT share one SELECT, and a WHERE after them is a new step",
       rewrite("FROM people |> ORDER BY age |> LIMIT 3 |> WHERE age > 1")
-      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age LIMIT 3) SELECT * FROM moxie_pipe_1 AS people WHERE (age > 1)")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age LIMIT 3) SELECT * FROM moxie_pipe_1 AS people WHERE (age > 1) ORDER BY age")
 check("EXTEND can use the name a previous EXTEND made",
       rewrite("FROM people |> EXTEND age + 1 AS a1 |> EXTEND a1 * 2 AS a2")
       == "WITH moxie_pipe_1 AS (SELECT *, age + 1 AS a1 FROM people) SELECT *, a1 * 2 AS a2 FROM moxie_pipe_1 AS people")
@@ -476,6 +476,16 @@ for label, sql in [
 text, rows = run_pipe("FROM people JOIN pets ON people.id = pets.owner |> WHERE people.id > 1 |> SELECT people.name, pets.id AS pid")
 check("a qualified name in the opening FROM's join works",
       rows == [("Cy", 11)], text + repr(rows))
+
+# --- the order of the rows survives the operators that keep them ---
+text, rows = run_pipe("FROM people |> ORDER BY age DESC |> SELECT name")
+check("a projection after ORDER BY keeps the order of the rows", rows == [("Cy",), ("Ada",), ("Bo",)] and text.endswith("ORDER BY age DESC"), text + repr(rows))
+text, rows = run_pipe("FROM people |> ORDER BY age DESC |> LIMIT 2 |> LIMIT 1")
+check("LIMIT after LIMIT takes the first row in the order", rows == [(3, "Cy", 42, 0)] and text.endswith("ORDER BY age DESC LIMIT 1"), text + repr(rows))
+text, rows = run_pipe("FROM people |> ORDER BY age DESC |> LIMIT 2 |> WHERE age > 1 |> SELECT name")
+check("a filter after ORDER BY and LIMIT keeps the order", rows == [("Cy",), ("Ada",)], text + repr(rows))
+text, rows = run_pipe("FROM people |> ORDER BY age DESC |> AGGREGATE COUNT(*) AS n")
+check("AGGREGATE drops the order, as SQL does, and still runs", rows == [(3,)], text + repr(rows))
 
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

@@ -558,6 +558,16 @@ def _entry_text(sel, i):
     return sel.cols[i]
 
 
+def _wrap_keep(sel, ctx, alias=None):
+    """Wrap a step for an operator that keeps every row and their order (a projection, a filter, LIMIT, AS). The order
+    the step had stays on the wrapper, written in the wrapper's names, so the rows come out in the same order."""
+    old = sel.order
+    new = ctx.wrap(sel, alias)
+    if old is not None:
+        new.order = _strip(old, new)
+    return new
+
+
 def _projection_blocked(sel):
     return sel.has_proj or sel.closed or sel.order is not None or sel.distinct
 
@@ -616,7 +626,7 @@ def _project(sel, ctx, items, cols, quals, computed, sources, group=None, keep_n
     a qualified column renamed to be unique keeps the name it was written with. A select list of just `*` names the
     columns as they are, so the names, qualifiers and aliases stay as they were."""
     if _projection_blocked(sel):
-        sel = ctx.wrap(sel)
+        sel = _wrap_keep(sel, ctx)
     if items == ["*"]:
         sel.select, sel.window, sel.has_proj = "*", None, True
         sel.group = None
@@ -774,12 +784,12 @@ def _apply(op, sel, ctx):
         # After a projection or DISTINCT, WHERE may name only the output columns, and a computed one is not a
         # column of the FROM. Naming any other column would be accepted by SQL, so the step is wrapped first.
         if sel.closed:
-            sel = ctx.wrap(sel)
+            sel = _wrap_keep(sel, ctx)
         elif sel.has_proj or sel.distinct:
             outs = {c.lower() for c in (sel.cols or [])}
             refs = _refs(rest)
             if sel.cols is None or not refs <= outs or refs & sel.computed:
-                sel = ctx.wrap(sel)
+                sel = _wrap_keep(sel, ctx)
         sel.where.append(_strip(rest, sel))
     elif _JOIN_HEAD.match(op):
         if sel.has_proj or sel.closed or sel.distinct:
@@ -796,7 +806,7 @@ def _apply(op, sel, ctx):
         sel.window = window
     elif word == "extend":
         if _projection_blocked(sel):
-            sel = ctx.wrap(sel)
+            sel = _wrap_keep(sel, ctx)
         items_text, window = _split_window(rest)
         items_text = _strip(items_text, sel)
         items = _items(items_text)
@@ -827,7 +837,7 @@ def _apply(op, sel, ctx):
         sel.order = _strip(re.sub(r"^order\s+by\s*", "", op, flags=re.IGNORECASE), sel)
     elif word == "limit":
         if sel.closed:
-            sel = ctx.wrap(sel)
+            sel = _wrap_keep(sel, ctx)
         sel.limit = rest
         sel.closed = True
     elif word == "distinct" and op.strip().lower() == "distinct":
@@ -844,7 +854,7 @@ def _apply(op, sel, ctx):
             sel.sources = [(alias, sel.cols)]
             sel.colquals = [alias] * len(sel.cols) if sel.cols is not None else None
         else:
-            sel = ctx.wrap(sel, alias)
+            sel = _wrap_keep(sel, ctx, alias)
     elif word == "drop":
         cols = _cols_for(sel, ctx, "DROP")
         drops = {_find_index(sel, _strip_text(x, "DROP"), "DROP") for x in _items(rest)}
