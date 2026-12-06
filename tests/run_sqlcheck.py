@@ -32,6 +32,10 @@ GOOD = [
  ("an update", "debit = sql(conn):\n    UPDATE accounts SET balance = balance - $amount WHERE id = 1\n"),
  ("an insert", "r = sql(conn):\n    INSERT INTO accounts (id, balance, owner) VALUES (1, 2, 'a')\n"),
  ("a delete", "r = sql(conn):\n    DELETE FROM accounts WHERE balance < $amount\n"),
+ ("HAVING with GROUP BY", sel("SELECT owner FROM accounts GROUP BY owner HAVING COUNT(id) > 1")),
+ ("a subquery in IN", sel("SELECT id FROM accounts WHERE id IN (SELECT id FROM telemetry)")),
+ ("AVG", sel("SELECT AVG(balance) FROM accounts")),
+ ("a DROP statement is checked by SQLite, not typed", "r = sql(conn):\n    DROP TABLE accounts\n"),
 ]
 BAD = [
  ("an unknown column", sel("SELECT id, valu FROM telemetry"), "unknown column `valu` (did you mean `value`?)"),
@@ -39,10 +43,6 @@ BAD = [
  ("an unknown table", sel("SELECT id FROM telemetri"), "unknown table `telemetri` (did you mean `telemetry`?)"),
  ("a column from the other table", sel("SELECT balance FROM telemetry"), "unknown column `balance`"),
  ("an unknown qualified column", sel("SELECT t.nope FROM telemetry t"), "unknown column `nope` in table `telemetry`"),
- ("HAVING is outside the subset", sel("SELECT owner FROM accounts GROUP BY owner HAVING COUNT(id) > 1"), "HAVING is not in the accepted SQL subset"),
- ("a subquery is outside the subset", sel("SELECT id FROM accounts WHERE id IN (SELECT id FROM telemetry)"), "subquery"),
- ("AVG is outside the subset", sel("SELECT AVG(balance) FROM accounts"), "AVG is not"),
- ("DROP is outside the subset", "r = sql(conn):\n    DROP TABLE accounts\n", "not in the accepted SQL"),
  ("an unknown column in UPDATE", "r = sql(conn):\n    UPDATE accounts SET balanc = 1 WHERE id = 1\n", "unknown column `balanc`"),
 ]
 fails = []
