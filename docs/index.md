@@ -95,8 +95,9 @@ Moxie's elegance rests on an enormous architectural debt owed to the pioneering 
 - **Clojure:** `cond` and lock-free state through Atoms and `swap`.
 - **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
 - **Elixir:** the pin (`^`) operator for [pattern matching](fp.html#pattern-matching).
-- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, active patterns (as `pattern fn`), and units of measure, anonymous records, and implicit types, where the field names pick the declared type.
+- **F#:** the `|>` pipeline, its startup execution model, its computation expressions, type providers (a moxie `sql` block takes its column types from the schema file at compile time), active patterns (as `pattern fn`), and units of measure, anonymous records, and implicit types, where the field names pick the declared type.
 - **Go:** interfaces, goroutines, channels, and `select`, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
+- **GoogleSQL:** pipe syntax, `FROM t |> WHERE ... |> SELECT ...`, which moxie rewrites into the SQLite SQL it stands for, with the operators the [SQL lesson](learn/35-sql.html) lists.
 - **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
 - **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
 - **Liquid Haskell:** refinement types: a `where` condition on a parameter, a result or a field, as in `type Pos = Int where self > 0`, which the checker proves at compile time when it can (linear integer arithmetic and `len`) and checks at run time when it can't.
