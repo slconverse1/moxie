@@ -565,7 +565,7 @@ for r in rows?
 ''')
     r = moxie(d, "check")
     check("an incomplete WHERE is refused by check, at its own operator's line, with the operator named",
-          r.returncode != 0 and "main.mxi:3:" in r.stdout + r.stderr and "`|> WHERE`: SQLite rejects this part" in r.stdout + r.stderr,
+          r.returncode != 0 and "main.mxi:3:" in r.stdout + r.stderr and "`|> WHERE`: it ends before it is complete" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
@@ -603,20 +603,20 @@ def _block_check(pipe_line):
 
 rc, out = _block_check("|> AGGREGATE COUNT(* GROUP BY age")
 check("a syntax error in AGGREGATE is reported at its line, naming the operator",
-      rc != 0 and "main.mxi:5:" in out and "`|> AGGREGATE`: SQLite rejects this part" in out, out)
+      rc != 0 and "main.mxi:5:" in out and "`|> AGGREGATE`: a syntax error near `GROUP`" in out, out)
 rc, out = _block_check("|> PIVOT (SUM(age) FOR name IN ('Ada', ))")
 check("an empty PIVOT value is refused at its line",
       rc != 0 and "main.mxi:5:" in out and "empty value in its IN list" in out, out)
 rc, out = _block_check("|> PIVOT (SUM(age) FOR name IN ('Ada' +))")
 check("a PIVOT value SQLite cannot compile is refused at its line",
-      rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: SQLite rejects this value" in out, out)
+      rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: it ends before it is complete" in out, out)
 rc, out = _block_check("|> RENAME id AS")
 check("RENAME to a keyword, or with no new name, is refused at its line",
       rc != 0 and "main.mxi:5:" in out and "`|> RENAME` takes `old AS new` pairs" in out, out)
 
 rc, out = _block_check("|> JOIN people AS q ON people.id = ")
 check("a JOIN whose ON condition does not compile is reported at its line, naming the operator",
-      rc != 0 and "main.mxi:5:" in out and "`|> JOIN`: SQLite rejects this part" in out, out)
+      rc != 0 and "main.mxi:5:" in out and "`|> JOIN`: a syntax error near `)`" in out, out)
 
 rc, out = _block_check("|> WINDOW w AS (ORDER BY age)")
 check("a WINDOW that is not after SELECT or EXTEND says it is a clause of them",
@@ -624,11 +624,11 @@ check("a WINDOW that is not after SELECT or EXTEND says it is a clause of them",
 
 rc, out = _block_check("|> PIVOT (SUM(age +) FOR name IN ('Ada'))")
 check("a PIVOT argument SQLite cannot compile is refused at its line",
-      rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: SQLite rejects this argument" in out, out)
+      rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: it ends before it is complete" in out, out)
 
 rc, out = _block_check("|> UNION ALL (SELECT id, name FROM people WHERE id >)")
 check("a plain SQL query after a set operator that does not compile is reported at the operator's line",
-      rc != 0 and "main.mxi:5:" in out and "`|> UNION`: SQLite rejects this query" in out, out)
+      rc != 0 and "main.mxi:5:" in out and "`|> UNION`: it ends before it is complete" in out, out)
 rc, out = _block_check("|> DROP name,")
 check("a DROP with a comma and no name says it needs a name",
       rc != 0 and "needs a column name after each comma" in out, out)
@@ -637,20 +637,20 @@ with tempfile.TemporaryDirectory() as d:
     project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE id >\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a plain SQL block with an unfinished WHERE is refused by check, at the line where it ends",
-          r.returncode != 0 and "main.mxi:6: error: SQLite rejects this statement: incomplete input" in r.stdout + r.stderr,
+          r.returncode != 0 and "main.mxi:6: error: It ends before it is complete, after this line: `WHERE id >`" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
     project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE age = 1 AND\n        name ==\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a plain SQL syntax error names its own token, and its line when the token occurs once",
-          r.returncode != 0 and "main.mxi:" in r.stdout + r.stderr and "SQLite rejects this statement" in r.stdout + r.stderr,
+          r.returncode != 0 and "main.mxi:" in r.stdout + r.stderr and "It ends before it is complete" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as d:
     project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id FROM people\n  WHERE id = 1\n  AND name = \'x\' 1\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a repeated token is reported on the line where the syntax error is, not the first line that has it",
-          r.returncode != 0 and "main.mxi:5: error: SQLite rejects this statement: near \"1\": syntax error" in r.stdout + r.stderr,
+          r.returncode != 0 and "main.mxi:5: error: A syntax error near `1`, on this line: `AND name = 'x' 1`" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 
 print("all passed" if failures == 0 else f"{failures} failed")

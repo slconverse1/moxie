@@ -394,9 +394,9 @@ def _placeholders_as_null(sql):
     return _PLACEHOLDER.sub(lambda m: m.group(1) or "NULL", sql)
 
 
-def _sqlite_problems(sql, schema):
-    """SQLite's own check of a statement that is not typed. A scratch in-memory database holds the schema's tables, and
-    EXPLAIN compiles the statement without running it, so a syntax error or an unknown table is reported as SQLite words it."""
+def _sqlite_error(sql, schema):
+    """SQLite's error for a statement, as SQLite words it, or None. A scratch in-memory database holds the schema's
+    tables, and EXPLAIN compiles the statement without running it."""
     db = sqlite3.connect(":memory:")
     try:
         for table, cols in schema.items():
@@ -406,10 +406,25 @@ def _sqlite_problems(sql, schema):
         try:
             db.execute(text)
         except sqlite3.Error as e:
-            return [f"SQLite rejects this statement: {e}"]
-        return []
+            return str(e)
+        return None
     finally:
         db.close()
+
+
+def _is_syntax(err):
+    return "syntax error" in err or "incomplete input" in err
+
+
+def _sqlite_problems(sql, schema):
+    """SQLite's own check of a statement that is not typed, as a list of messages."""
+    err = _sqlite_error(sql, schema)
+    if err is None:
+        return []
+    if _is_syntax(err):
+        from .sqlpipe import _syntax_words
+        return [_syntax_words(err)]
+    return [f"SQLite rejects this statement: {err}"]
 
 
 _OVER_WORD = re.compile(r"\b(over|row_number|rank|dense_rank|percent_rank|cume_dist|ntile|lag|lead|first_value|last_value|nth_value)\b", re.IGNORECASE)
@@ -595,6 +610,18 @@ def _syntax_line(n, text, msg):
     return None
 
 
+def _plain_syntax_message(n, text, ln, err):
+    """A syntax error in a plain `sql` block, with the source line it is on quoted, so the reader sees the text itself."""
+    from .sqlpipe import _syntax_words, _shown
+    phrase = _syntax_words(err)
+    lines = text.split("\n")
+    idx = ln - getattr(n, "body_line", ln)
+    if not (0 <= idx < len(lines)) or not lines[idx].strip():
+        return phrase[0].upper() + phrase[1:]
+    where = "after this line" if err == "incomplete input" else "on this line"
+    return f"{phrase[0].upper() + phrase[1:]}, {where}: `{_shown(lines[idx], 80)}`"
+
+
 def sql_diags(prog, manifest):
     """Diag-like (line, message) pairs for every `sql(...)` block in the program. A block that uses pipe syntax which
     needs the schema is rewritten here first; a pipe error is reported in place of the block's own checks."""
@@ -621,13 +648,14 @@ def sql_diags(prog, manifest):
                 if not probs:
                     # Every block is compiled by SQLite too, so a syntax error in plain SQL is reported at check time,
                     # not at run time. A plain block's other SQLite errors (unknown names) are the checker's own.
-                    found = _sqlite_problems(_placeholders_as_null(text), schema)
+                    err = _sqlite_error(_placeholders_as_null(text), schema)
                     if n.param_src is None:
-                        found = [m for m in found if "syntax error" in m or "incomplete input" in m]
-                        for msg in found:
-                            out.append((_syntax_line(n, text, msg) or getattr(n, "line", 0), msg))
-                        found = []
-                    probs = found
+                        if err is not None and _is_syntax(err):
+                            ln = _syntax_line(n, text, err) or getattr(n, "line", 0)
+                            out.append((ln, _plain_syntax_message(n, text, ln, err)))
+                        probs = []
+                    else:
+                        probs = _sqlite_problems(_placeholders_as_null(text), schema)
                 for msg in probs:
                     out.append((getattr(n, "line", 0), msg))
                 from .sqltypes import analyze

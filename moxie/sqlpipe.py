@@ -504,7 +504,7 @@ def _pipe(text, namer):
         try:
             bad = _operator_syntax(op)
             if bad:
-                raise PipeError(f"`|> {op.split()[0].upper()}`: SQLite rejects this part: {bad}")
+                raise PipeError(f"`|> {op.split()[0].upper()}`: {_syntax_words(bad)}, in `{_shown(op)}`")
             sel = _apply(op, sel, ctx)
         except PipeError as e:
             if e.line is None:
@@ -797,6 +797,22 @@ _PARAM_OR_STRING = re.compile(r"('(?:[^']|'')*')|\?|\$\w+|:\w+")
 _scratch_db = None
 
 
+def _syntax_words(err):
+    """SQLite's syntax error text, written for someone who wrote the query: the token it names is in backquotes."""
+    m = re.fullmatch(r'near "(.*)": syntax error', err)
+    if m:
+        return f"a syntax error near `{m.group(1)}`"
+    if err == "incomplete input":
+        return "it ends before it is complete"
+    return err
+
+
+def _shown(text, limit=60):
+    """A piece of the query's own text, short enough to quote in a message."""
+    t = " ".join(text.split())
+    return t if len(t) <= limit else t[:limit - 3] + "..."
+
+
 def _statement_syntax(text):
     """SQLite's syntax error in a statement compiled alone (parameters as NULL), or None. Only a syntax error is
     reported: a name the statement cannot see is left to the check of the whole query."""
@@ -1046,7 +1062,7 @@ def _apply(op, sel, ctx):
         for a in [first] + args:
             bad = _statement_syntax("SELECT " + a)
             if bad:
-                raise PipeError(f"`|> PIVOT`: SQLite rejects this argument: {bad}")
+                raise PipeError(f"`|> PIVOT`: {_syntax_words(bad)}, in the argument `{_shown(a)}`")
             arg_words |= _refs(a)
         cols = _cols_for(sel, ctx, "PIVOT")
         if icol not in cols:
@@ -1067,7 +1083,7 @@ def _apply(op, sel, ctx):
                 raise PipeError("`|> PIVOT` has an empty value in its IN list")
             bad = _statement_syntax("SELECT " + value)
             if bad:
-                raise PipeError(f"`|> PIVOT`: SQLite rejects this value: {bad}")
+                raise PipeError(f"`|> PIVOT`: {_syntax_words(bad)}, in the value `{_shown(value)}`")
             value = _strip(value, src)
             if value.upper() == "NULL":
                 cond = f"{icol} IS NULL"
@@ -1138,7 +1154,7 @@ def _set_operator(op, word, sel, ctx):
         # a parenthesized pipe query was rewritten to SQL already, and its operators were checked as they were read
         bad = _statement_syntax(q)
         if bad:
-            raise PipeError(f"`|> {kind.upper()}`: SQLite rejects this query: {bad}")
+            raise PipeError(f"`|> {kind.upper()}`: {_syntax_words(bad)}, in the query `{_shown(q)}`")
     sql_op = {"union": "UNION ALL" if mod == "all" else "UNION", "intersect": "INTERSECT", "except": "EXCEPT"}[kind]
     left = ctx.wrap(sel)
     body = f"SELECT * FROM {left.frm}" + "".join(f" {sql_op} SELECT * FROM ({q})" for q in queries)

@@ -645,7 +645,7 @@ check("CREATE TABLE of a table that exists is refused by SQLite",
 check("DROP TABLE of a table that does not exist is refused by SQLite",
       any("no such table" in x for x in check_sql_text("DROP TABLE nothere", SCHEMA)))
 check("a syntax error in an ALTER is refused by SQLite",
-      any("SQLite rejects" in x for x in check_sql_text("CREATE TABLE logs (id INTEGER PRIMARY KEY, msg TEXT", SCHEMA)))
+      any("ends before it is complete" in x for x in check_sql_text("CREATE TABLE logs (id INTEGER PRIMARY KEY, msg TEXT", SCHEMA)))
 for stmt in ["BEGIN", "COMMIT", "ROLLBACK", "SAVEPOINT s1", "RELEASE s1"]:
     check(f"a transaction statement is refused: {stmt}",
           any("moxie manages transactions" in x for x in check_sql_text(stmt, SCHEMA)), check_sql_text(stmt, SCHEMA))
