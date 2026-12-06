@@ -914,16 +914,20 @@ def _apply(op, sel, ctx):
         branches, used = [], []
         for item in _items(upm.group(3)):
             expr, label = _split_alias(item)
-            members = [x.strip() for x in expr.strip("()").split(",")] if expr.startswith("(") else [expr]
-            for mname in members:
-                if not re.fullmatch(r"\w+", mname) or mname not in cols:
+            written = [x.strip() for x in expr.strip("()").split(",")] if expr.startswith("(") else [expr]
+            members, bare = [], []
+            for mname in written:
+                if not re.fullmatch(r"(?:\w+\.)?\w+", mname):
                     raise PipeError(f"`|> UNPIVOT`: the query has no column `{mname}`")
-                _bare(mname, sel, "UNPIVOT")
-                used.append(mname)
+                # A member may be `t.c`: it resolves against the query before the wrap, and the wrap keeps the order
+                # of its columns, so the same position names the column in the wrapped step.
+                members.append(src.cols[_find_index(sel, mname, "UNPIVOT")])
+                bare.append(mname.rsplit(".", 1)[-1])
+            used.extend(members)
             if len(members) != len(values):
                 raise PipeError(f"`|> UNPIVOT`: each column group needs {len(values)} columns, to match ({', '.join(values)})")
             if label is None:
-                label = "_".join(members)
+                label = "_".join(bare)
             elif re.fullmatch(r"'((?:[^']|'')*)'", label):
                 label = label[1:-1].replace("''", "'")
             branches.append((members, label))

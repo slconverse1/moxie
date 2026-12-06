@@ -376,6 +376,18 @@ check("PIVOT after a join runs, with the repeated name made unique",
 text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> UNPIVOT (v FOR c IN (name, age))")
 check("UNPIVOT after a join runs, with the repeated name made unique",
       len(rows) == 4, text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> UNPIVOT (v FOR c IN (pets.label, people.name))")
+check("UNPIVOT takes qualified member names after a join",
+      len(rows) == 4 and {r[-2] for r in rows} == {"label", "name"} and {r[-1] for r in rows} == {"cat", "dog", "Ada", "Cy"}, text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 3 |> UNPIVOT (v FOR c IN (pets.label, people.name))")
+check("qualified UNPIVOT members work after LIMIT over a join",
+      len(rows) == 4 and {r[-2] for r in rows} == {"label", "name"}, text + repr(rows))
+try:
+    pipe_parts(["FROM people |> JOIN pets ON people.id = pets.owner |> UNPIVOT (v FOR c IN (pets.nope))"], SCHEMA)
+    _unp = ""
+except PipeError as e:
+    _unp = str(e)
+check("a qualified UNPIVOT member the query lacks is refused", "no column" in _unp and "pets.nope" in _unp, _unp)
 try:
     pipe_parts(["FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> WHERE id > 1"], SCHEMA)
     _amb = ""
