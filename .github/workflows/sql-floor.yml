@@ -1,0 +1,70 @@
+name: SQL floor (SQLite 3.35.5)
+
+# moxie supports SQLite 3.35 or newer. This job builds the 3.35.5 release from its published
+# amalgamation, checks the source against the hash SQLite publishes, and runs the SQL test
+# suites against that library, so the floor is tested on every push and pull request.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-35:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # SHA3-256 of sqlite3.c in 3.35.5, from https://www.sqlite.org/releaselog/3_35_5.html
+      SQLITE35_SHA3: e42291343e8f03940e57fffcf1631e7921013b94419c2f943e816d3edf4e1bbe
+      SQLITE35_DIR: ${{ runner.temp }}/sqlite35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download the SQLite 3.35.5 amalgamation and check its hash
+        run: |
+          mkdir -p "$SQLITE35_DIR"
+          cd "$SQLITE35_DIR"
+          curl -fsSLO https://sqlite.org/2021/sqlite-amalgamation-3350500.zip
+          python3 -m zipfile -e sqlite-amalgamation-3350500.zip .
+          python3 - <<'EOF'
+          import hashlib, os
+          d = os.environ["SQLITE35_DIR"]
+          src = os.path.join(d, "sqlite-amalgamation-3350500", "sqlite3.c")
+          got = hashlib.sha3_256(open(src, "rb").read()).hexdigest()
+          want = os.environ["SQLITE35_SHA3"]
+          print("sqlite3.c sha3-256:", got)
+          if got != want:
+              raise SystemExit(f"hash mismatch: expected {want}")
+          EOF
+
+      - name: Build libsqlite3 3.35.5 with JSON1 and math functions
+        run: |
+          cd "$SQLITE35_DIR/sqlite-amalgamation-3350500"
+          gcc -shared -fPIC -O2 \
+            -DSQLITE_ENABLE_JSON1 -DSQLITE_ENABLE_MATH_FUNCTIONS \
+            -Wl,-soname,libsqlite3.so.0 \
+            -o "$SQLITE35_DIR/libsqlite3.so.0" sqlite3.c -lpthread -ldl -lm
+
+      - name: Check the library is 3.35.5 with JSON1 and math functions
+        run: |
+          export LD_LIBRARY_PATH="$SQLITE35_DIR"
+          python3 - <<'EOF'
+          import sqlite3
+          c = sqlite3.connect(":memory:")
+          v = sqlite3.sqlite_version
+          print("sqlite", v)
+          assert v == "3.35.5", v
+          assert c.execute("select json_valid('[]')").fetchone() == (1,)
+          assert c.execute("select sin(0)").fetchone() == (0.0,)
+          EOF
+
+      - name: Run the SQL suites on 3.35.5
+        run: |
+          export LD_LIBRARY_PATH="$SQLITE35_DIR"
+          python3 tests/run_all.py sql
