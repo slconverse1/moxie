@@ -113,6 +113,8 @@ check("parameters keep their place: two parameters, both kept",
                                  ("param", "a")]) if isinstance(p, tuple)]) == 2)
 
 check("DROP without a schema waits for one", "needs the column names" in (refused("FROM people |> DROP age") or ""))
+check("CALL is refused, with the reason", "passes the query to a table-valued function" in (refused(
+    "FROM people |> CALL tvf(1)") or ""))
 check("a block that begins with INSERT cannot be a pipe query",
       "must begin with FROM" in (refused("INSERT INTO t VALUES (1) |> WHERE x") or ""))
 

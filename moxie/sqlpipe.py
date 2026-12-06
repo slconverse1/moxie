@@ -548,6 +548,9 @@ def _apply(op, sel, ctx):
         new = _Select(src.frm, groups + names)
         new.select, new.has_proj, new.group = ", ".join(items), True, groups or None
         sel = ctx.wrap(new, alias) if alias else new
+    elif word == "call":
+        raise PipeError("`|> CALL` is not supported: it passes the query to a table-valued function, and SQLite has none "
+                        "that takes a query this way (moxie also refuses SQLite's JSON table functions)")
     else:
         raise PipeError(f"`|> {word.upper() or op}` is not in SQL pipes yet. Supported: {SUPPORTED}")
     return sel
