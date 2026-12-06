@@ -211,6 +211,44 @@ Ok(())
 
 If either `UPDATE` failed, `?` would leave the function early and *neither* change would be kept.
 
+## Pipe syntax
+
+A query can also be written as a pipeline, starting from a table with `FROM` and adding one stage per `|>`. Each stage is a clause of SQL, and the stages run in the order they are written:
+
+```moxie
+conn = Connection.memory()?
+\sql(conn)
+  CREATE TABLE telemetry (id INTEGER, value REAL, active BOOLEAN)
+\sql(conn)
+  INSERT INTO telemetry VALUES (1, 0.9, true), (2, 0.2, true), (3, 0.7, false)
+low = 0.5
+rows = sql(conn)
+  FROM telemetry
+  |> WHERE active
+  |> WHERE value >= $low
+  |> SELECT id, value
+  |> ORDER BY id
+for r in rows?
+  println("${r.id} ${r.value}")
+```
+
+**Output:**
+
+```output
+1 0.9
+```
+
+Before the program runs, moxie rewrites the pipeline into the SQLite SQL it stands for, so the database sees ordinary SQL and the rules for types, parameters, and schema checks are the same. The stages are:
+
+- `WHERE`, `SELECT`, `EXTEND` (adds columns), `AGGREGATE` with `GROUP BY ... AS name`, `ORDER BY`, `LIMIT ... OFFSET`, and `DISTINCT`.
+- `JOIN`, `LEFT JOIN`, and the other join kinds, with `ON` or `USING`.
+- `UNION`, `INTERSECT`, and `EXCEPT`, each followed by a parenthesized query.
+- `DROP`, `RENAME`, `SET`, `PIVOT`, and `UNPIVOT`.
+
+A stage after a `SELECT` or an `AGGREGATE` works on that output, so `WHERE` after `SELECT name` filters the names. A plain SQL query can also be the start of a pipeline, as in `SELECT name FROM people |> WHERE age > 1`.
+
+A mistake in a stage is reported at the line of that stage, with the operator and the token it is near, and a schema-checked table or column is still a compile error.
+
 ## When the SQL is wrong
 
 A statement the database rejects is an `Err`, not a crash:
