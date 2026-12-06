@@ -792,30 +792,47 @@ def _join_into(sel, op, schema):
 
 # The operators whose text is an SQL expression or list, and the statement each one is compiled in on its own.
 _OPERATOR_SQL = {"where": "SELECT 1 WHERE {}", "order": "SELECT 1 ORDER {}", "limit": "SELECT 1 LIMIT {}",
-                 "select": "SELECT {}", "extend": "SELECT {}"}
+                 "select": "SELECT {}", "extend": "SELECT {}", "aggregate": "SELECT {}"}
 _PARAM_OR_STRING = re.compile(r"('(?:[^']|'')*')|\?|\$\w+|:\w+")
 _scratch_db = None
 
 
-def _operator_syntax(op):
-    """SQLite's syntax error in one operator's text, or None. The operator is compiled alone, with its parameters as
-    NULL, and only a syntax error is reported: a name it cannot see is left to the check of the whole query."""
+def _statement_syntax(text):
+    """SQLite's syntax error in a statement compiled alone (parameters as NULL), or None. Only a syntax error is
+    reported: a name the statement cannot see is left to the check of the whole query."""
     global _scratch_db
-    m = re.match(r"(\w+)", op)
-    word = m.group(1).lower() if m else ""
-    if word not in _OPERATOR_SQL:
-        return None
-    rest = op[len(word):].strip()
-    text = _OPERATOR_SQL[word].format(_PARAM_OR_STRING.sub(lambda q: q.group(1) or "NULL", rest))
     if _scratch_db is None:
         _scratch_db = sqlite3.connect(":memory:")
     try:
-        _scratch_db.execute("EXPLAIN " + text)
+        _scratch_db.execute("EXPLAIN " + _PARAM_OR_STRING.sub(lambda q: q.group(1) or "NULL", text))
     except sqlite3.Error as e:
         msg = str(e)
         if "syntax error" in msg or "incomplete input" in msg:
             return msg
     return None
+
+
+def _operator_syntax(op):
+    """SQLite's syntax error in one operator's text, or None."""
+    if _JOIN_HEAD.match(op):
+        # the condition after ON is an SQL expression; the join's own words and its table are checked elsewhere
+        mask, clean = _mask_and_clean(op)
+        om = re.search(r"\bon\b", mask, re.IGNORECASE)
+        return _statement_syntax("SELECT 1 WHERE (" + clean[om.end():] + ")") if om else None
+    m = re.match(r"(\w+)", op)
+    word = m.group(1).lower() if m else ""
+    if word not in _OPERATOR_SQL:
+        return None
+    rest = op[len(word):].strip()
+    if word == "aggregate":
+        # `GROUP BY x AS name` is pipe syntax, so the aggregates and each group item (without its alias) are compiled apart
+        aggs, groups = _aggregate_parts(rest)
+        for piece in ([aggs] if aggs else []) + [_split_alias(g)[0] for g in groups]:
+            bad = _statement_syntax("SELECT " + piece)
+            if bad:
+                return bad
+        return None
+    return _statement_syntax(_OPERATOR_SQL[word].format(rest))
 
 
 def _apply(op, sel, ctx):
@@ -915,7 +932,7 @@ def _apply(op, sel, ctx):
         renames = {}
         for piece in _items(rest):
             pm = re.fullmatch(r"((?:\w+\.)?\w+)\s+(?:as\s+)?(\w+)", piece, re.IGNORECASE)
-            if not pm:
+            if not pm or pm.group(2).lower() in _SQL_WORDS:
                 raise PipeError("`|> RENAME` takes `old AS new` pairs, such as `|> RENAME name AS who`")
             renames[_find_index(sel, pm.group(1), "RENAME")] = pm.group(2)
         new_cols = [renames.get(i, c) for i, c in enumerate(cols)]
@@ -1043,6 +1060,11 @@ def _apply(op, sel, ctx):
         vmask, vclean = _mask_and_clean(values_text)
         for piece in _split_top(vclean, vmask, ","):
             value, pivot = _split_alias(piece)
+            if not value.strip():
+                raise PipeError("`|> PIVOT` has an empty value in its IN list")
+            bad = _statement_syntax("SELECT " + value)
+            if bad:
+                raise PipeError(f"`|> PIVOT`: SQLite rejects this value: {bad}")
             value = _strip(value, src)
             if value.upper() == "NULL":
                 cond = f"{icol} IS NULL"

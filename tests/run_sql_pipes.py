@@ -592,5 +592,31 @@ for r in rows?
           r.returncode != 0 and "main.mxi:2: error" in r.stdout + r.stderr and "unknown table or alias `people`" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 
+# --- AGGREGATE, PIVOT values, and RENAME keywords are reported at their operator's line ---
+def _block_check(pipe_line):
+    with tempfile.TemporaryDirectory() as d:
+        project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  FROM people\n  |> SELECT id, name, age\n  '
+                   + pipe_line + '\nfor r in rows?\n  println("${r.name}")\n')
+        r = moxie(d, "check")
+        return r.returncode, r.stdout + r.stderr
+
+
+rc, out = _block_check("|> AGGREGATE COUNT(* GROUP BY age")
+check("a syntax error in AGGREGATE is reported at its line, naming the operator",
+      rc != 0 and "main.mxi:5:" in out and "`|> AGGREGATE`: SQLite rejects this part" in out, out)
+rc, out = _block_check("|> PIVOT (SUM(age) FOR name IN ('Ada', ))")
+check("an empty PIVOT value is refused at its line",
+      rc != 0 and "main.mxi:5:" in out and "empty value in its IN list" in out, out)
+rc, out = _block_check("|> PIVOT (SUM(age) FOR name IN ('Ada' +))")
+check("a PIVOT value SQLite cannot compile is refused at its line",
+      rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: SQLite rejects this value" in out, out)
+rc, out = _block_check("|> RENAME id AS")
+check("RENAME to a keyword, or with no new name, is refused at its line",
+      rc != 0 and "main.mxi:5:" in out and "`|> RENAME` takes `old AS new` pairs" in out, out)
+
+rc, out = _block_check("|> JOIN people AS q ON people.id = ")
+check("a JOIN whose ON condition does not compile is reported at its line, naming the operator",
+      rc != 0 and "main.mxi:5:" in out and "`|> JOIN`: SQLite rejects this part" in out, out)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)
