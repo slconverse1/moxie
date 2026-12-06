@@ -50,9 +50,9 @@ println(mean(Array(1.0, 2.0, 3.0)))
 
 The second and third forms keep your code short. The first keeps it clear about where each name comes from. The package lesson, [Packages](27-packages.html), describes how you write your own packages in the same way.
 
-## The standard libraries
+## The standard packages
 
-These are the libraries that come with moxie, and the lessons that cover them:
+These are the packages that come with moxie, each imported by name, and the lessons that cover them:
 
 - **Algorithms** ([Algorithms](../libraries/algo.html)) sorting, searching, and other common routines over collections.
 - **Byte streams** ([Byte streams](65-byte-streams.html)) the `Reader` and `Writer` interfaces, and in-memory buffers.
@@ -61,11 +61,12 @@ These are the libraries that come with moxie, and the lessons that cover them:
 - **Data science** ([Data science](32-statistics.html)) computes means, spreads, and correlations of numbers.
 - **Networking** ([Networking](33-networking.html)) talks to other programs over a socket or HTTP.
 - **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
-- **SQLite** ([SQLite](35-sql.html)) queries databases. The queries are written into the language itself rather than imported.
 - **Session types** ([Session types](../libraries/session.html)) typed protocols between the parts of a program.
+
+SQLite, files, and the standard streams are built into the language and need no import; see [SQLite](35-sql.html) and [Input and output](28-input-output-files.html).
 - **Functional programming** ([fp.cont](../libraries/fp-cont.html), [fp.freer](../libraries/fp-freer.html), [fp.reader](../libraries/fp-reader.html), [fp.state](../libraries/fp-state.html), [fp.writer](../libraries/fp-writer.html), and [fp.trans](../libraries/fp-trans.html)) continuations, the freer, reader, state, and writer monads, and monad transformers.
 
-Here is a regular expression, imported like any other library:
+Here is a regular expression, imported like any other package:
 
 ```moxie
 import regex

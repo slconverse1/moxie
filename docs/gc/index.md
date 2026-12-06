@@ -180,9 +180,9 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 </details>
 
-## Libraries
+## Packages
 
-Moxie ships with its libraries, so there is nothing to install: `import stats`, `import http`, and so on. Each library page lists every function with its signature and a description.
+Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
 
 - **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
 - **[Byte streams](../libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
@@ -192,8 +192,9 @@ Moxie ships with its libraries, so there is nothing to install: `import stats`, 
 - **[Session types](../libraries/session.html):** typed protocols between the parts of a program.
 - **[Statistics and prediction](../libraries/stats.html):** a small `stats` package for learning and quick answers.
 - **[Machine learning, lite](../libraries/ml.html):** a small `ml` package for learning the ideas.
-- **[SQLite](learn/35-sql.html):** queries checked against the database schema before the program runs.
 - **Functional programming:** [continuations](../libraries/fp-cont.html), the [freer monad](../libraries/fp-freer.html), the [reader](../libraries/fp-reader.html), [state](../libraries/fp-state.html), and [writer](../libraries/fp-writer.html) monads, and [monad transformers](../libraries/fp-trans.html).
+
+**Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); and the fiber and channel features of the runtime.
 
 ## Two styles to choose from
 
