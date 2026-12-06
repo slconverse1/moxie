@@ -341,5 +341,34 @@ check("a WHERE after a projection may use a qualified alias from AS",
       rewrite_with("FROM people |> SELECT name, age AS a |> AS q |> WHERE q.a > 1") ==
       "WITH moxie_pipe_1 AS (SELECT name, age AS a FROM people) SELECT * FROM moxie_pipe_1 AS q WHERE (q.a > 1)")
 
+# --- qualified names after a step that has split a join: the table names are rewritten to the bare columns ---
+_JOIN_DB = sqlite3.connect(":memory:")
+_JOIN_DB.executescript("""CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, admin BOOLEAN NOT NULL);
+CREATE TABLE pets(id INTEGER PRIMARY KEY, owner INT, label TEXT);
+INSERT INTO people VALUES(1,'Ada',36,1),(2,'Bo',NULL,0),(3,'Cy',42,0);
+INSERT INTO pets VALUES(10,1,'cat'),(11,3,'dog');""")
+
+
+def run_pipe(sql):
+    text = rewrite_with(sql)
+    return text, _JOIN_DB.execute(text).fetchall()
+
+
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> ORDER BY age |> LIMIT 2 |> SELECT people.name, label")
+check("a qualified name after LIMIT over a join is rewritten to the bare column",
+      "SELECT name, label FROM moxie_pipe_1" in text and rows == [("Ada", "cat"), ("Cy", "dog")], text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> WHERE people.age > 1 |> SELECT people.name, label")
+check("a qualified WHERE after LIMIT over a join filters on the bare column",
+      "WHERE (age > 1)" in text and rows == [("Ada", "cat"), ("Cy", "dog")], text + repr(rows))
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> AGGREGATE COUNT(*) AS c GROUP BY pets.label")
+check("a qualified GROUP BY after LIMIT over a join groups by the bare column",
+      rows == [("cat", 1), ("dog", 1)], text + repr(rows))
+try:
+    pipe_parts(["FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> SELECT people.id"], SCHEMA)
+    _amb = ""
+except PipeError as e:
+    _amb = str(e)
+check("a name two tables share is refused after the split, with the reason", "ambiguous" in _amb, _amb)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

@@ -292,7 +292,8 @@ class _Ctx:
 
     def wrap(self, step, alias=None):
         """Make `step` a common table expression. A step that reads one table keeps that table's alias, and `alias`
-        replaces it, since AS gives every column one alias."""
+        replaces it, since AS gives every column one alias. A step over several tables keeps each column's table in
+        `unqual`, so `t.col` written after the wrap can be rewritten to the bare name the expression exposes."""
         name = self.namer.next()
         self.add(name, step.render())
         if alias is None and len(step.sources) == 1:
@@ -302,6 +303,16 @@ class _Ctx:
             new.frm = f"{name} AS {alias}"
             new.sources = [(alias, step.cols)]
             new.colquals = [alias] * len(step.cols) if step.cols is not None else None
+        elif step.cols is not None and step.colquals is not None and len(step.colquals) == len(step.cols):
+            new.colquals = list(step.colquals)
+            new.sources = list(step.sources)
+            for q, c in zip(step.colquals, step.cols):
+                if q is not None:
+                    new.unqual.setdefault(q.lower(), []).append(c)
+            seen = {}
+            for c in step.cols:
+                seen[c.lower()] = seen.get(c.lower(), 0) + 1
+            new.dups = {c for c, k in seen.items() if k > 1}
         return new
 
 
@@ -328,6 +339,8 @@ class _Select:
         self.closed = False
         self.distinct = False
         self.window = None
+        self.unqual = {}   # qualifier -> columns, for a FROM that is a common table expression
+        self.dups = set()  # lower-case names that more than one column of that expression has
 
     def render(self):
         out = ["SELECT DISTINCT" if self.distinct else "SELECT", self.select or "*", "FROM", self.frm]
@@ -436,7 +449,7 @@ def _find_index(sel, ref, op):
 def _entry_text(sel, i):
     """A column as the select list writes it: qualified only when the FROM joins tables, where the name may repeat."""
     qual = sel.colquals[i]
-    if qual and (sel.joined or len(sel.sources) > 1):
+    if qual and (sel.joined or len(sel.sources) > 1) and qual.lower() not in sel.unqual:
         return f"{qual}.{sel.cols[i]}"
     return sel.cols[i]
 
@@ -445,12 +458,46 @@ def _projection_blocked(sel):
     return sel.has_proj or sel.closed or sel.order is not None or sel.distinct
 
 
-def _project(sel, ctx, items, cols, quals, computed, sources):
-    """A new select list over the query before it. The step before is wrapped first if it cannot be folded into."""
+def _strip(text, sel):
+    """Raw SQL text with `t.col` and `t.*` rewritten to bare names, for a FROM that is a common table expression which
+    has lost the table names `t`. Strings and comments are left alone. A name that two columns of the expression
+    share cannot be written bare, so it is refused."""
+    if not sel.unqual or not text:
+        return text
+    mask, clean = _mask_and_clean(text)
+    out, pos = [], 0
+    for m in re.finditer(r"(?<![\w.\"])(\w+)\.(\w+|\*)(?![\w\"(])", mask):
+        q, c = m.group(1).lower(), m.group(2)
+        if q not in sel.unqual:
+            continue
+        cols = sel.unqual[q]
+        if c == "*":
+            rep = ", ".join(cols)
+        elif c.lower() in {x.lower() for x in cols}:
+            if c.lower() in sel.dups:
+                raise PipeError(f"`{q}.{c}` is ambiguous here: more than one table in the query before has a column "
+                                f"`{c}`, and they cannot both be named after the query is split")
+            rep = c
+        else:
+            continue
+        out.append(clean[pos:m.start()])
+        out.append(rep)
+        pos = m.end()
+    out.append(clean[pos:])
+    return "".join(out)
+
+
+def _project(sel, ctx, items, cols, quals, computed, sources, group=None):
+    """A new select list over the query before it. The step before is wrapped first if it cannot be folded into. The
+    raw text (items and group) is rewritten against the step that actually holds it, after any wrap."""
     if _projection_blocked(sel):
         sel = ctx.wrap(sel)
+    items = [_strip(i, sel) for i in items]
+    group = [_strip(g, sel) for g in group] if group else None
     sel.select, sel.window, sel.has_proj = ", ".join(items), None, True
+    sel.group = group
     sel.cols, sel.colquals, sel.computed, sel.sources, sel.base = cols, quals, computed, sources, None
+    sel.unqual, sel.dups = {}, set()
     return sel
 
 
@@ -552,11 +599,11 @@ def _apply(op, sel, ctx):
             refs = _refs(rest)
             if sel.cols is None or not refs <= outs or refs & sel.computed:
                 sel = ctx.wrap(sel)
-        sel.where.append(rest)
+        sel.where.append(_strip(rest, sel))
     elif _JOIN_HEAD.match(op):
         if sel.has_proj or sel.closed or sel.distinct:
             sel = ctx.wrap(sel)
-        _join_into(sel, op, ctx.schema)
+        _join_into(sel, _strip(op, sel), ctx.schema)
     elif word == "select":
         items_text, window = _split_window(rest)
         items = _items(items_text)
@@ -569,6 +616,7 @@ def _apply(op, sel, ctx):
         if _projection_blocked(sel):
             sel = ctx.wrap(sel)
         items_text, window = _split_window(rest)
+        items_text = _strip(items_text, sel)
         items = _items(items_text)
         added = _names(items_text, None, sel.sources)
         sel.cols = sel.cols + added if (sel.cols is not None and added is not None) else None
@@ -589,12 +637,12 @@ def _apply(op, sel, ctx):
             expr, alias = _split_alias(g)
             items.append(f"{expr} AS {alias}" if alias else expr)
         items += [aggs] if aggs else []
-        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [])
-        sel.group = [_split_alias(g)[0] for g in groups] or None
+        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [],
+                       group=[_split_alias(g)[0] for g in groups] or None)
     elif word == "order" and re.match(r"order\s+by\b", op, re.IGNORECASE):
         if sel.closed or sel.order is not None:
             sel = ctx.wrap(sel)
-        sel.order = re.sub(r"^order\s+by\s*", "", op, flags=re.IGNORECASE)
+        sel.order = _strip(re.sub(r"^order\s+by\s*", "", op, flags=re.IGNORECASE), sel)
     elif word == "limit":
         if sel.closed:
             sel = ctx.wrap(sel)
@@ -609,6 +657,7 @@ def _apply(op, sel, ctx):
     elif word == "as":
         alias = _ident(rest, "AS")
         if sel.base is not None and not sel.joined and not sel.has_proj:
+            sel.unqual, sel.dups = {}, set()
             sel.frm = f"{sel.base} AS {alias}"
             sel.sources = [(alias, sel.cols)]
             sel.colquals = [alias] * len(sel.cols) if sel.cols is not None else None
@@ -746,10 +795,13 @@ def _apply(op, sel, ctx):
             raise PipeError("`|> PIVOT` needs each column to have one name, and two of these have the same name")
         groups = [c for c in cols if c != icol and c.lower() not in arg_words]
         src = ctx.wrap(sel)
+        first = _strip(first, src)
+        args = [_strip(a, src) for a in args]
         items, names = list(groups), []
         vmask, vclean = _mask_and_clean(values_text)
         for piece in _split_top(vclean, vmask, ","):
             value, pivot = _split_alias(piece)
+            value = _strip(value, src)
             if value.upper() == "NULL":
                 cond = f"{icol} IS NULL"
             else:
