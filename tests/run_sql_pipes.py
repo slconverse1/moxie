@@ -395,6 +395,41 @@ except PipeError as e:
     _amb = str(e)
 check("a bare name two tables share is refused after the split, with the reason", "more than one table" in _amb, _amb)
 
+# --- NATURAL and USING joins after a split: the shared columns merge, and each name is checked ---
+# A database whose pets ids match people ids, so a join on id finds rows.
+_MATCH_DB = sqlite3.connect(":memory:")
+_MATCH_DB.executescript("""CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, admin BOOLEAN NOT NULL);
+CREATE TABLE pets(id INTEGER PRIMARY KEY, owner INT, label TEXT);
+INSERT INTO people VALUES(1,'Ada',36,1),(2,'Bo',NULL,0),(3,'Cy',42,0);
+INSERT INTO pets VALUES(1,1,'cat'),(3,3,'dog');""")
+
+
+def run_match(sql):
+    text = rewrite_with(sql)
+    cur = _MATCH_DB.execute(text)
+    return text, cur.fetchall(), [d[0] for d in cur.description]
+
+
+text, rows, names = run_match("FROM people |> ORDER BY age |> LIMIT 3 |> JOIN pets USING (id) |> SELECT *")
+check("USING after a split joins on the shared column, which appears once",
+      rows == [(1, "Ada", 36, 1, 1, "cat"), (3, "Cy", 42, 0, 3, "dog")] and names == ["id", "name", "age", "admin", "owner", "label"],
+      text + repr(rows) + repr(names))
+text, rows, names = run_match("FROM people |> ORDER BY age |> LIMIT 3 |> NATURAL JOIN pets |> SELECT name, label")
+check("NATURAL JOIN after a split matches the shared column",
+      rows == [("Ada", "cat"), ("Cy", "dog")], text + repr(rows))
+text, rows, names = run_match("FROM people |> ORDER BY age |> LIMIT 3 |> NATURAL JOIN (SELECT id, name FROM people) AS q |> SELECT name, id")
+check("NATURAL JOIN after a split matches on every shared column, not just one",
+      sorted(rows) == [("Ada", 1), ("Bo", 2), ("Cy", 3)], text + repr(rows))
+text, rows, names = run_match("FROM people |> ORDER BY age |> LIMIT 3 |> NATURAL JOIN pets |> WHERE id > 1 |> SELECT name, id")
+check("after a NATURAL JOIN a shared name is the one merged column, not ambiguous",
+      rows == [("Cy", 3)], text + repr(rows))
+try:
+    run_match("FROM people |> ORDER BY age |> LIMIT 3 |> JOIN pets USING (nope)")
+    _usg = ""
+except sqlite3.OperationalError as e:
+    _usg = str(e)
+check("USING a column the two tables do not both have is refused", "cannot join using column nope" in _usg, _usg)
+
 # --- errors name the line of the operator that failed ---
 try:
     rewrite_block(["FROM people\n  |> WHERE age > 1\n  |> NOPE age\n"], SCHEMA, first_line=10)
