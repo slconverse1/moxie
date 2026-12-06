@@ -1097,6 +1097,8 @@ def _apply(op, sel, ctx):
 
 def _strip_text(text, op):
     """A column reference as written: `c` or `t.c`."""
+    if not text:
+        raise PipeError(f"`|> {op}` needs a column name after each comma")
     if not re.fullmatch(r"(?:\w+\.)?\w+", text):
         raise PipeError(f"`|> {op}` takes column names, not `{text}`")
     return text
@@ -1132,6 +1134,11 @@ def _set_operator(op, word, sel, ctx):
         if not (piece.startswith("(") and piece.endswith(")")):
             raise PipeError(f"the query after `|> {kind.upper()}` must be in parentheses")
         queries.append(piece[1:-1])
+    for q in queries:
+        # a parenthesized pipe query was rewritten to SQL already, and its operators were checked as they were read
+        bad = _statement_syntax(q)
+        if bad:
+            raise PipeError(f"`|> {kind.upper()}`: SQLite rejects this query: {bad}")
     sql_op = {"union": "UNION ALL" if mod == "all" else "UNION", "intersect": "INTERSECT", "except": "EXCEPT"}[kind]
     left = ctx.wrap(sel)
     body = f"SELECT * FROM {left.frm}" + "".join(f" {sql_op} SELECT * FROM ({q})" for q in queries)

@@ -626,5 +626,12 @@ rc, out = _block_check("|> PIVOT (SUM(age +) FOR name IN ('Ada'))")
 check("a PIVOT argument SQLite cannot compile is refused at its line",
       rc != 0 and "main.mxi:5:" in out and "`|> PIVOT`: SQLite rejects this argument" in out, out)
 
+rc, out = _block_check("|> UNION ALL (SELECT id, name FROM people WHERE id >)")
+check("a plain SQL query after a set operator that does not compile is reported at the operator's line",
+      rc != 0 and "main.mxi:5:" in out and "`|> UNION`: SQLite rejects this query" in out, out)
+rc, out = _block_check("|> DROP name,")
+check("a DROP with a comma and no name says it needs a name",
+      rc != 0 and "needs a column name after each comma" in out, out)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)
