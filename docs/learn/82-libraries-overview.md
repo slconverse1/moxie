@@ -52,14 +52,18 @@ The second and third forms keep your code short. The first keeps it clear about 
 
 ## The standard libraries
 
-These are the libraries in this section and the lessons that cover them:
+These are the libraries that come with moxie, and the lessons that cover them:
 
+- **Algorithms** ([Algorithms](../libraries/algo.html)) sorting, searching, and other common routines over collections.
+- **Byte streams** ([Byte streams](65-byte-streams.html)) the `Reader` and `Writer` interfaces, and in-memory buffers.
+- **JSON** ([JSON](30-json.html)) reads and writes structured data.
 - **Regular expressions** ([Regular expressions](31-regex.html)) match and replace patterns in text.
 - **Data science** ([Data science](32-statistics.html)) computes means, spreads, and correlations of numbers.
-- **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
-- **JSON** ([JSON](30-json.html)) reads and writes structured data.
 - **Networking** ([Networking](33-networking.html)) talks to other programs over a socket or HTTP.
+- **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
 - **SQLite** ([SQLite](35-sql.html)) queries databases. The queries are written into the language itself rather than imported.
+- **Session types** ([Session types](../libraries/session.html)) typed protocols between the parts of a program.
+- **Functional programming** ([fp.cont](../libraries/fp-cont.html), [fp.freer](../libraries/fp-freer.html), [fp.reader](../libraries/fp-reader.html), [fp.state](../libraries/fp-state.html), [fp.writer](../libraries/fp-writer.html), and [fp.trans](../libraries/fp-trans.html)) continuations, the freer, reader, state, and writer monads, and monad transformers.
 
 Here is a regular expression, imported like any other library:
 

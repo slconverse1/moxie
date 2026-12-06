@@ -166,6 +166,21 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 </details>
 
+## Libraries
+
+Moxie ships with its libraries, so there is nothing to install: `import stats`, `import http`, and so on. Each library page lists every function with its signature and a description.
+
+- **[Algorithms](libraries/algo.html):** common algorithms over lists and collections.
+- **[Byte streams](libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
+- **[JSON](libraries/json.html):** reading and writing structured data.
+- **[Networking](libraries/http.html):** TCP sockets, with an `http` package on top for clients and servers.
+- **[Regular expressions](libraries/regex.html):** matching and replacing patterns in text.
+- **[Session types](libraries/session.html):** typed protocols between the parts of a program.
+- **[Statistics and prediction](libraries/stats.html):** a small `stats` package for learning and quick answers.
+- **[Machine learning, lite](libraries/ml.html):** a small `ml` package for learning the ideas.
+- **[SQLite](learn/35-sql.html):** queries checked against the database schema before the program runs.
+- **Functional programming:** [continuations](libraries/fp-cont.html), the [freer monad](libraries/fp-freer.html), the [reader](libraries/fp-reader.html), [state](libraries/fp-state.html), and [writer](libraries/fp-writer.html) monads, and [monad transformers](libraries/fp-trans.html).
+
 ## Two styles to choose from
 
 Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
@@ -2242,7 +2257,7 @@ Here's what you don't need: no `async`/`await` keywords, no IO monad to thread t
 
 ## 24. The outside world
 
-Moxie programs read, write, and call C, and every one of those goes through a value you can see.
+Moxie programs reach past themselves to files, sockets, the terminal, environment variables, and foreign code, and every one of those goes through a value you can see.
 
 <details markdown="1">
 <summary>Details</summary>
