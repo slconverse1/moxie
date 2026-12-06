@@ -1044,6 +1044,9 @@ def _apply(op, sel, ctx):
             args = args[1:]
         arg_words = set()
         for a in [first] + args:
+            bad = _statement_syntax("SELECT " + a)
+            if bad:
+                raise PipeError(f"`|> PIVOT`: SQLite rejects this argument: {bad}")
             arg_words |= _refs(a)
         cols = _cols_for(sel, ctx, "PIVOT")
         if icol not in cols:
