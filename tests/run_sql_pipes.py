@@ -50,10 +50,9 @@ check("AGGREGATE with GROUP BY and an alias on the group item",
 check("JOIN keeps table qualifiers for the WHERE that follows it",
       rewrite("FROM people AS p |> JOIN pets AS q ON p.id = q.owner |> WHERE p.age > 1 |> SELECT p.name, q.label")
       == "SELECT p.name, q.label FROM people AS p JOIN pets AS q ON p.id = q.owner WHERE (p.age > 1)")
-check("ORDER BY then LIMIT then WHERE: each new step is a CTE",
+check("ORDER BY and LIMIT share one SELECT, and a WHERE after them is a new step",
       rewrite("FROM people |> ORDER BY age |> LIMIT 3 |> WHERE age > 1")
-      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age), "
-         "moxie_pipe_2 AS (SELECT * FROM moxie_pipe_1 LIMIT 3) SELECT * FROM moxie_pipe_2 WHERE (age > 1)")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age LIMIT 3) SELECT * FROM moxie_pipe_1 WHERE (age > 1)")
 check("EXTEND can use the name a previous EXTEND made",
       rewrite("FROM people |> EXTEND age + 1 AS a1 |> EXTEND a1 * 2 AS a2")
       == "WITH moxie_pipe_1 AS (SELECT *, age + 1 AS a1 FROM people) SELECT *, a1 * 2 AS a2 FROM moxie_pipe_1")
@@ -69,6 +68,22 @@ check("a `|>` inside a string literal is not an operator",
 check("a comment is removed from a pipe query",
       rewrite("FROM people -- the table\n |> SELECT name") == "SELECT name FROM people")
 
+check("a GROUP BY item may take its alias without AS, as the pipe reference allows",
+      rewrite("FROM people |> AGGREGATE COUNT(*) GROUP BY name who")
+      == "SELECT name AS who, COUNT(*) FROM people GROUP BY name")
+check("an expression in GROUP BY is not read as an alias",
+      rewrite("FROM people |> AGGREGATE COUNT(*) GROUP BY age + 1")
+      == "SELECT age + 1, COUNT(*) FROM people GROUP BY age + 1")
+check("JOIN takes a subquery with an alias, as the pipe reference shows",
+      rewrite("FROM people AS p |> JOIN (FROM pets |> SELECT owner, label) AS q ON p.id = q.owner "
+              "|> SELECT p.name, q.label")
+      == "SELECT p.name, q.label FROM people AS p JOIN (SELECT owner, label FROM pets) AS q ON p.id = q.owner")
+check("LEFT JOIN, ORDER BY with DESC, and LIMIT with OFFSET fold into one SELECT",
+      rewrite("FROM people |> LEFT JOIN pets AS q ON people.id = q.owner |> ORDER BY name DESC |> LIMIT 2 OFFSET 1")
+      == "SELECT * FROM people LEFT JOIN pets AS q ON people.id = q.owner ORDER BY name DESC LIMIT 2 OFFSET 1")
+check("a second ORDER BY starts a new step, so the first order is not lost",
+      rewrite("FROM people |> ORDER BY age |> ORDER BY name")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age) SELECT * FROM moxie_pipe_1 ORDER BY name")
 check("parameters keep their place: two parameters, both kept",
       len([p for p in pipe_parts(["FROM people |> SELECT name, ", ("param", "k"), " AS k |> WHERE age > ",
                                  ("param", "a")]) if isinstance(p, tuple)]) == 2)

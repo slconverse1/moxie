@@ -200,46 +200,41 @@ def _apply(op, sel, wrap):
     word = m.group(1).lower() if m else ""
     rest = op[len(word):].strip() if m else op
     if re.match(r"where\b", op, re.IGNORECASE):
-        if sel.has_proj or sel.closed:
+        if sel.has_proj or sel.closed or sel.order is not None:
             sel = wrap(sel)
         sel.where.append(rest)
     elif _JOIN.match(op):
-        if sel.has_proj or sel.closed:
+        if sel.has_proj or sel.closed or sel.order is not None:
             sel = wrap(sel)
         sel.frm += " " + op
     elif word == "select":
-        if sel.has_proj or sel.closed:
+        if sel.has_proj or sel.closed or sel.order is not None:
             sel = wrap(sel)
         sel.select, sel.has_proj = rest, True
     elif word == "extend":
-        if sel.has_proj or sel.closed:
+        if sel.has_proj or sel.closed or sel.order is not None:
             sel = wrap(sel)
         sel.select = f"*, {rest}" if sel.select is None else f"{sel.select}, {rest}"
         sel.has_proj = True
     elif word == "aggregate":
-        if sel.has_proj or sel.closed:
+        if sel.has_proj or sel.closed or sel.order is not None:
             sel = wrap(sel)
         aggs, groups = _aggregate_parts(rest)
         items, names = [], []
         for item in groups:
-            item_mask, _ = _mask_and_clean(item)
-            at = [s for s, _ in _top_level(item_mask, r"\s+as\s+")]
-            if at:
-                expr, alias = item[:at[-1]].strip(), item[at[-1]:].strip()
-                alias = re.sub(r"^as\s+", "", alias, flags=re.IGNORECASE).strip()
+            expr, alias = _split_alias(item)
+            if alias:
                 items.append(f"{expr} AS {alias}")
-                names.append(expr)
             else:
-                items.append(item)
-                names.append(item)
+                items.append(expr)
+            names.append(expr)
         select = ", ".join(items + ([aggs] if aggs else []))
         sel.select, sel.has_proj = select, True
         sel.group = names or None
     elif word == "order" and re.match(r"order\s+by\b", op, re.IGNORECASE):
-        if sel.closed:
+        if sel.closed or sel.order is not None:
             sel = wrap(sel)
         sel.order = re.sub(r"^order\s+by\s*", "", op, flags=re.IGNORECASE)
-        sel.closed = True
     elif word == "limit":
         if sel.closed:
             sel = wrap(sel)
@@ -249,6 +244,25 @@ def _apply(op, sel, wrap):
         raise PipeError(f"`|> {word.upper() or op}` is not in SQL pipes yet. Supported: {SUPPORTED}")
     return sel
 
+
+_OPERATOR_WORDS = {"and", "or", "not", "is", "like", "glob", "in", "between", "case", "when", "then", "else", "escape",
+                   "collate", "distinct", "as", "exists", "null", "by"}
+
+
+def _split_alias(item):
+    """(expression, alias) of one GROUP BY item. The alias is written with AS or without it, as in the pipe reference:
+    `name who` and `name AS who` both name the column `who`. A word that continues an expression (`age + 1`,
+    `a AND b`) is not an alias."""
+    mask, _ = _mask_and_clean(item)
+    at = [s for s, _ in _top_level(mask, r"\s+as\s+")]
+    if at:
+        expr = item[:at[-1]].strip()
+        alias = re.sub(r"^as\s+", "", item[at[-1]:].strip(), flags=re.IGNORECASE).strip()
+        return expr, alias
+    m = re.match(r"^(.*[\w\)'\"])\s+([A-Za-z_]\w*)$", item, re.DOTALL)
+    if m and m.group(1).split()[-1].lower() not in _OPERATOR_WORDS:
+        return m.group(1).strip(), m.group(2)
+    return item.strip(), None
 
 def _aggregate_parts(rest):
     """(aggregate list, group items) of an AGGREGATE operator's text."""
