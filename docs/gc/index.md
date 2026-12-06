@@ -198,10 +198,7 @@ Moxie ships with its packages. Each is imported by name, such as `import stats`,
 
 ## Two styles to choose from
 
-Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to. In strict style, every nested call needs a pair of parentheses, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
-
-<details markdown="1">
-<summary>moxie/gc</summary>
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
 
 ```
 fn area(w Int, h Int) Int
@@ -218,21 +215,15 @@ println
     10
 ```
 
-
 **Output:**
 
 ```output
 60
 ```
 
-</details>
-
 In strict style the same line is `println(scale(area(2, 3), 10))`, which needs three pairs of parentheses to match. Free style needs none.
 
 You can mix the two styles, even in a single expression.
-
-<details markdown="1">
-<summary>moxie/gc</summary>
 
 ```
 fn add3(x Int, y Int, z Int) Int
@@ -254,15 +245,27 @@ println
 21
 ```
 
-</details>
-
 Free style can be used in three places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
-- **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists.
 
-  <details markdown="1">
-  <summary>moxie/gc</summary>
+  ```
+  fn greet(name String, greeting String) String
+    "${greeting}, ${name}"
+
+  println
+    greet
+      "Ada"
+      greeting: "Hi"
+  ```
+
+  **Output:**
+
+  ```output
+  Hi, Ada
+  ```
+
+- **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists.
 
   ```
   groups =
@@ -278,14 +281,11 @@ Free style can be used in three places:
   println(groups)
   ```
 
-
   **Output:**
 
   ```output
   List(List(1, 2), List(3, 4), List(5))
   ```
-
-  </details>
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
