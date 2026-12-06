@@ -78,11 +78,11 @@ The interpreter runs both moxie and moxie/gc programs, including the examples in
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But even so, moxie is still worth a look; its particular combination of features is truly all its own.
 
-In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe its “superpowers.” Alongside this page you'll find moxie/gc’s [Spec](spec.html), [Mixer’s Guide](learn/), and reference interpreter.
+In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe its “superpowers.” In the repo you’ll also find moxie/gc’s [Spec](spec.html) and reference interpreter.
 
 ## Our debts
 
-The elegance of moxie rests on an enormous architectural debt owed to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed."
+Moxie owes an enormous debt to the pioneering languages that came before it, whose innovations we have shamelessly "borrowed."
 
 <details markdown="1">
 <summary>Details</summary>
@@ -106,7 +106,7 @@ The elegance of moxie rests on an enormous architectural debt owed to the pionee
 - **Swift:** named tuples, keypaths that act as [lenses](../fp.html#lens), and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
 - **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
 
-By synthesizing these features and others into an elegant mash-up, moxie balances its expressiveness against FCFX constraints.
+If we have seen further than we could have, it is by standing on the shoulders of Giants. Thanks!
 
 </details>
 
