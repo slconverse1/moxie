@@ -84,6 +84,30 @@ check("LEFT JOIN, ORDER BY with DESC, and LIMIT with OFFSET fold into one SELECT
 check("a second ORDER BY starts a new step, so the first order is not lost",
       rewrite("FROM people |> ORDER BY age |> ORDER BY name")
       == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age) SELECT * FROM moxie_pipe_1 ORDER BY name")
+check("DISTINCT is SELECT DISTINCT", rewrite("FROM people |> DISTINCT") == "SELECT DISTINCT * FROM people")
+check("a WHERE after DISTINCT is a new step",
+      rewrite("FROM people |> SELECT name |> DISTINCT |> WHERE age > 1")
+      == "WITH moxie_pipe_1 AS (SELECT DISTINCT name FROM people) SELECT * FROM moxie_pipe_1 WHERE (age > 1)")
+check("UNION ALL with a parenthesized query becomes a set operation over derived tables",
+      rewrite("FROM people |> SELECT name |> UNION ALL (FROM people |> SELECT name)")
+      == "WITH moxie_pipe_1 AS (SELECT name FROM people), moxie_pipe_2 AS (SELECT * FROM moxie_pipe_1 UNION ALL "
+         "SELECT * FROM (SELECT name FROM people)) SELECT * FROM moxie_pipe_2")
+check("INTERSECT DISTINCT and EXCEPT DISTINCT",
+      rewrite("FROM people |> SELECT name |> INTERSECT DISTINCT (FROM people |> SELECT name)")
+      == "WITH moxie_pipe_1 AS (SELECT name FROM people), moxie_pipe_2 AS (SELECT * FROM moxie_pipe_1 INTERSECT "
+         "SELECT * FROM (SELECT name FROM people)) SELECT * FROM moxie_pipe_2"
+      and "EXCEPT SELECT * FROM (SELECT name FROM people)" in rewrite(
+          "FROM people |> SELECT name |> EXCEPT DISTINCT (FROM people |> SELECT name)"))
+check("a set operator needs ALL or DISTINCT", "needs ALL or DISTINCT" in (refused("FROM people |> UNION (FROM people)") or ""))
+check("INTERSECT ALL is refused, as SQLite has none", "not in SQLite" in (refused(
+    "FROM people |> INTERSECT ALL (FROM people)") or ""))
+check("BY NAME is refused in a set operator", "BY NAME" in (refused(
+    "FROM people |> UNION DISTINCT BY NAME (FROM people)") or ""))
+check("WINDOW moves to after the FROM clause",
+      rewrite("FROM people |> SELECT name, RANK() OVER w AS r WINDOW w AS (ORDER BY age)")
+      == "SELECT name, RANK() OVER w AS r FROM people WINDOW w AS (ORDER BY age)")
+check("AS names the step, so its columns can be qualified",
+      rewrite("FROM people |> AS p |> SELECT p.name") == "WITH p AS (SELECT * FROM people) SELECT p.name FROM p")
 check("parameters keep their place: two parameters, both kept",
       len([p for p in pipe_parts(["FROM people |> SELECT name, ", ("param", "k"), " AS k |> WHERE age > ",
                                  ("param", "a")]) if isinstance(p, tuple)]) == 2)
@@ -117,6 +141,13 @@ for r in rows?
 BAD_COLUMN = '''conn = Connection.open("data.db")?
 rows = sql(conn):
   FROM people |> WHERE nope > 1 |> SELECT name
+for r in rows?
+  println(r.name)
+'''
+
+SETOP = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> SELECT name |> UNION DISTINCT (FROM people |> SELECT name) |> ORDER BY name
 for r in rows?
   println(r.name)
 '''
@@ -173,6 +204,12 @@ with tempfile.TemporaryDirectory() as d:
     r = moxie(d, "check")
     check("an unknown column in a pipe query is a check error",
           r.returncode != 0 and "nope" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, SETOP)
+    r = moxie(d, "run")
+    check("a set operator over pipe queries runs: the three names, in order",
+          r.returncode == 0 and r.stdout.split() == ["Ada", "Bo", "Cy"], r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as d:
     project(d, DROPPED)

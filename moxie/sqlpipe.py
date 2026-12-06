@@ -20,7 +20,8 @@ class PipeError(Exception):
     """A pipe query the rewrite does not support, or cannot read."""
 
 
-SUPPORTED = "WHERE, SELECT, EXTEND, AGGREGATE (with GROUP BY), JOIN, ORDER BY, and LIMIT"
+SUPPORTED = ("WHERE, SELECT, EXTEND, AGGREGATE (with GROUP BY), JOIN, ORDER BY, LIMIT, DISTINCT, "
+             "UNION, INTERSECT, EXCEPT, WINDOW, and AS")
 _SENTINEL = re.compile(r"__moxie_p(\d+)__")
 _LEADING_FROM = re.compile(r"\s*from\b", re.IGNORECASE)
 _JOIN = re.compile(r"^((natural|left|right|full|inner|cross|outer)\s+)*join\b", re.IGNORECASE)
@@ -112,6 +113,24 @@ class _Namer:
         return f"moxie_pipe_{self.count}"
 
 
+class _Ctx:
+    """The common table expressions a pipe query has made, in order, and the namer that names them."""
+
+    def __init__(self, namer):
+        self.namer = namer
+        self.ctes = []
+        self.names = set()
+
+    def add(self, name, body):
+        self.ctes.append((name, body))
+        self.names.add(name)
+
+    def wrap(self, step):
+        name = self.namer.next()
+        self.add(name, step.render())
+        return _Select(name)
+
+
 class _Select:
     """One SELECT being built. `has_proj` is set once the select list is fixed; `closed` once ORDER BY or LIMIT is
     set. A later operator that needs either to be a fresh step wraps the SELECT in a common table expression."""
@@ -125,13 +144,17 @@ class _Select:
         self.limit = None
         self.has_proj = False
         self.closed = False
+        self.distinct = False
+        self.window = None
 
     def render(self):
-        out = ["SELECT", self.select or "*", "FROM", self.frm]
+        out = ["SELECT DISTINCT" if self.distinct else "SELECT", self.select or "*", "FROM", self.frm]
         if self.where:
             out += ["WHERE", " AND ".join(f"({w})" for w in self.where)]
         if self.group:
             out += ["GROUP BY", ", ".join(self.group)]
+        if self.window:
+            out += ["WINDOW", self.window]
         if self.order:
             out += ["ORDER BY", self.order]
         if self.limit:
@@ -166,7 +189,7 @@ def _pipe(text, namer):
         end = marks[k] if k < len(marks) else len(clean)
         segments.append(clean[start:end].strip())
     base, ops = segments[0], segments[1:]
-    ctes = []
+    ctx = _Ctx(namer)
     if not base:
         raise PipeError("a pipe query needs a query before its first `|>`")
     if _LEADING_FROM.match(base):
@@ -175,50 +198,48 @@ def _pipe(text, namer):
         sel = _Select(base)
     elif re.match(r"select\b", base, re.IGNORECASE):
         name = namer.next()
-        ctes.append((name, base))
+        ctx.add(name, base)
         sel = _Select(name)
     else:
         raise PipeError("a pipe query must begin with FROM, SELECT, or a parenthesized query")
 
-    def wrap(step):
-        name = namer.next()
-        ctes.append((name, step.render()))
-        return _Select(name)
-
     for op in ops:
-        sel = _apply(op, sel, wrap)
+        sel = _apply(op, sel, ctx)
 
     body = sel.render()
-    if not ctes:
+    if not ctx.ctes:
         return body
-    return "WITH " + ", ".join(f"{n} AS ({b})" for n, b in ctes) + " " + body
+    return "WITH " + ", ".join(f"{n} AS ({b})" for n, b in ctx.ctes) + " " + body
 
 
-def _apply(op, sel, wrap):
+def _apply(op, sel, ctx):
     """Add one operator to the SELECT, wrapping it first where the operator cannot be folded into it."""
     m = re.match(r"(\w+)", op)
     word = m.group(1).lower() if m else ""
     rest = op[len(word):].strip() if m else op
     if re.match(r"where\b", op, re.IGNORECASE):
-        if sel.has_proj or sel.closed or sel.order is not None:
-            sel = wrap(sel)
+        if sel.has_proj or sel.closed or sel.order is not None or sel.distinct:
+            sel = ctx.wrap(sel)
         sel.where.append(rest)
     elif _JOIN.match(op):
-        if sel.has_proj or sel.closed or sel.order is not None:
-            sel = wrap(sel)
+        if sel.has_proj or sel.closed or sel.order is not None or sel.distinct:
+            sel = ctx.wrap(sel)
         sel.frm += " " + op
     elif word == "select":
-        if sel.has_proj or sel.closed or sel.order is not None:
-            sel = wrap(sel)
-        sel.select, sel.has_proj = rest, True
+        if sel.has_proj or sel.closed or sel.order is not None or sel.distinct:
+            sel = ctx.wrap(sel)
+        sel.select, sel.window = _split_window(rest)
+        sel.has_proj = True
     elif word == "extend":
-        if sel.has_proj or sel.closed or sel.order is not None:
-            sel = wrap(sel)
-        sel.select = f"*, {rest}" if sel.select is None else f"{sel.select}, {rest}"
+        if sel.has_proj or sel.closed or sel.order is not None or sel.distinct:
+            sel = ctx.wrap(sel)
+        items, window = _split_window(rest)
+        sel.select = f"*, {items}" if sel.select is None else f"{sel.select}, {items}"
+        sel.window = window
         sel.has_proj = True
     elif word == "aggregate":
-        if sel.has_proj or sel.closed or sel.order is not None:
-            sel = wrap(sel)
+        if sel.has_proj or sel.closed or sel.order is not None or sel.distinct:
+            sel = ctx.wrap(sel)
         aggs, groups = _aggregate_parts(rest)
         items, names = [], []
         for item in groups:
@@ -233,16 +254,67 @@ def _apply(op, sel, wrap):
         sel.group = names or None
     elif word == "order" and re.match(r"order\s+by\b", op, re.IGNORECASE):
         if sel.closed or sel.order is not None:
-            sel = wrap(sel)
+            sel = ctx.wrap(sel)
         sel.order = re.sub(r"^order\s+by\s*", "", op, flags=re.IGNORECASE)
     elif word == "limit":
         if sel.closed:
-            sel = wrap(sel)
+            sel = ctx.wrap(sel)
         sel.limit = rest
         sel.closed = True
+    elif word == "distinct" and op.strip().lower() == "distinct":
+        if sel.closed or sel.order is not None:
+            sel = ctx.wrap(sel)
+        sel.distinct = True
+    elif word in ("union", "intersect", "except"):
+        sel = _set_operator(op, word, sel, ctx)
+    elif word == "as":
+        name = rest.strip()
+        if not re.fullmatch(r"[A-Za-z_]\w*", name):
+            raise PipeError("`|> AS` needs a name, such as `|> AS p`")
+        if name in ctx.names or name.lower().startswith("moxie_pipe_"):
+            raise PipeError(f"`|> AS {name}` names a step that already exists in this query")
+        ctx.add(name, sel.render())
+        sel = _Select(name)
     else:
         raise PipeError(f"`|> {word.upper() or op}` is not in SQL pipes yet. Supported: {SUPPORTED}")
     return sel
+
+
+def _split_window(rest):
+    """(select or extend items, WINDOW clause body or None). The WINDOW clause follows the items in a pipe operator,
+    but SQL puts it after GROUP BY, so it is kept apart."""
+    mask, clean = _mask_and_clean(rest)
+    found = _top_level(mask, r"\bwindow\b")
+    if not found:
+        return clean.strip(), None
+    s, e = found[0]
+    return clean[:s].strip(), clean[e:].strip()
+
+
+def _set_operator(op, word, sel, ctx):
+    """`|> UNION ALL (query), (query)`, `|> UNION DISTINCT (...)`, `|> INTERSECT DISTINCT (...)`, `|> EXCEPT DISTINCT (...)`.
+    The step before it becomes a common table expression, and each query after it is a derived table."""
+    m = re.match(r"(union|intersect|except)\s+(all|distinct)\b\s*", op, re.IGNORECASE)
+    if not m:
+        raise PipeError(f"`|> {word.upper()}` needs ALL or DISTINCT, such as `|> {word.upper()} DISTINCT (query)`")
+    kind, mod = m.group(1).lower(), m.group(2).lower()
+    if kind != "union" and mod == "all":
+        raise PipeError(f"`|> {kind.upper()} ALL` is not in SQLite. Use `|> {kind.upper()} DISTINCT`")
+    rest = op[m.end():]
+    rest_mask, rest_clean = _mask_and_clean(rest)
+    if re.search(r"\b(by\s+name|corresponding|left|right|full|outer)\b", rest_mask, re.IGNORECASE):
+        raise PipeError("BY NAME, CORRESPONDING, LEFT, RIGHT, FULL, and OUTER are not in SQLite, so they are not supported in a set operator")
+    queries = []
+    for piece in _split_top(rest_clean, rest_mask, ","):
+        if not (piece.startswith("(") and piece.endswith(")")):
+            raise PipeError(f"the query after `|> {kind.upper()}` must be in parentheses")
+        queries.append(piece[1:-1])
+    sql_op = {"union": "UNION ALL" if mod == "all" else "UNION", "intersect": "INTERSECT", "except": "EXCEPT"}[kind]
+    left = ctx.wrap(sel)
+    body = f"SELECT * FROM {left.frm}" + "".join(f" {sql_op} SELECT * FROM ({q})" for q in queries)
+    name = ctx.namer.next()
+    ctx.add(name, body)
+    return _Select(name)
 
 
 _OPERATOR_WORDS = {"and", "or", "not", "is", "like", "glob", "in", "between", "case", "when", "then", "else", "escape",
