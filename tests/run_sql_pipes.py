@@ -564,8 +564,21 @@ for r in rows?
   println("${r.name}")
 ''')
     r = moxie(d, "check")
-    check("an incomplete WHERE is refused by check, and the message names the failing token, not the whole SQL",
-          r.returncode != 0 and "main.mxi:2: error: SQLite rejects this statement: near \")\": syntax error" in r.stdout + r.stderr,
+    check("an incomplete WHERE is refused by check, at its own operator's line, with the operator named",
+          r.returncode != 0 and "main.mxi:3:" in r.stdout + r.stderr and "`|> WHERE`: SQLite rejects this part" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+with tempfile.TemporaryDirectory() as d:
+    project(d, '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people
+  |> SELECT name, age
+  |> EXTEND age + * AS older
+for r in rows?
+  println("${r.name}")
+''')
+    r = moxie(d, "check")
+    check("a bad EXTEND on a later line is reported on that line",
+          r.returncode != 0 and "main.mxi:5:" in r.stdout + r.stderr and "`|> EXTEND`" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?

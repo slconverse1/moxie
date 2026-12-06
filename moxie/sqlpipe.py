@@ -19,6 +19,7 @@ Rules of the rewrite:
   value.
 """
 import re
+import sqlite3
 
 
 class PipeError(Exception):
@@ -501,6 +502,9 @@ def _pipe(text, namer):
 
     for op, line in zip(ops, op_lines):
         try:
+            bad = _operator_syntax(op)
+            if bad:
+                raise PipeError(f"`|> {op.split()[0].upper()}`: SQLite rejects this part: {bad}")
             sel = _apply(op, sel, ctx)
         except PipeError as e:
             if e.line is None:
@@ -784,6 +788,34 @@ def _join_into(sel, op, schema):
     sel.frm += " " + op
     sel.sources = sel.sources + [(ralias, rcols)]
     sel.joined, sel.base = True, None
+
+
+# The operators whose text is an SQL expression or list, and the statement each one is compiled in on its own.
+_OPERATOR_SQL = {"where": "SELECT 1 WHERE {}", "order": "SELECT 1 ORDER {}", "limit": "SELECT 1 LIMIT {}",
+                 "select": "SELECT {}", "extend": "SELECT {}"}
+_PARAM_OR_STRING = re.compile(r"('(?:[^']|'')*')|\?|\$\w+|:\w+")
+_scratch_db = None
+
+
+def _operator_syntax(op):
+    """SQLite's syntax error in one operator's text, or None. The operator is compiled alone, with its parameters as
+    NULL, and only a syntax error is reported: a name it cannot see is left to the check of the whole query."""
+    global _scratch_db
+    m = re.match(r"(\w+)", op)
+    word = m.group(1).lower() if m else ""
+    if word not in _OPERATOR_SQL:
+        return None
+    rest = op[len(word):].strip()
+    text = _OPERATOR_SQL[word].format(_PARAM_OR_STRING.sub(lambda q: q.group(1) or "NULL", rest))
+    if _scratch_db is None:
+        _scratch_db = sqlite3.connect(":memory:")
+    try:
+        _scratch_db.execute("EXPLAIN " + text)
+    except sqlite3.Error as e:
+        msg = str(e)
+        if "syntax error" in msg or "incomplete input" in msg:
+            return msg
+    return None
 
 
 def _apply(op, sel, ctx):
