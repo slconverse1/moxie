@@ -445,5 +445,37 @@ with tempfile.TemporaryDirectory() as d:
     check("a schema-dependent operator's error is reported on its own line",
           r.returncode != 0 and "main.mxi:5" in r.stdout + r.stderr, r.stdout + r.stderr)
 
+# --- a join after a split, a join in the opening FROM, and the names they leave ---
+JOIN_AFTER = "FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5"
+text, rows = run_pipe(JOIN_AFTER + " |> JOIN pets AS q ON pets.owner = q.owner |> SELECT people.name, pets.label, q.label AS other")
+check("a join after a split reads the split's columns through its alias",
+      rows == [("Ada", "cat", "cat"), ("Cy", "dog", "dog")],
+      text + repr(rows))
+text, rows = run_pipe(JOIN_AFTER + " |> JOIN pets AS q ON pets.owner = q.owner |> WHERE q.label = 'dog' |> SELECT *")
+check("SELECT * after a join gives every column, repeats included",
+      [d[0] for d in _JOIN_DB.execute(text).description] == ["id", "name", "age", "admin", "id", "owner", "label", "id", "owner", "label"]
+      and rows == [(3, "Cy", 42, 0, 11, 3, "dog", 11, 3, "dog")], text + repr(rows))
+text, rows = run_pipe(JOIN_AFTER + " |> JOIN pets AS q ON pets.owner = q.owner |> AGGREGATE COUNT(*) AS n GROUP BY people.name")
+check("AGGREGATE after a join groups by the qualified name", rows == [("Ada", 1), ("Cy", 1)], text + repr(rows))
+for label, sql in [
+    ("a bare name a join shares with the split is refused",
+     JOIN_AFTER + " |> JOIN pets AS q ON pets.owner = q.owner |> SELECT label"),
+    ("a bare name shared by the opening FROM's join is refused",
+     "FROM people JOIN pets ON people.id = pets.owner |> WHERE id > 1"),
+    ("a projection that repeats a name makes it refused when written bare after",
+     "FROM people |> SELECT people.id, pets.id |> WHERE id > 0"),
+    ("a table name used twice after a split is refused, with the reason",
+     JOIN_AFTER + " |> JOIN pets ON pets.owner = people.id"),
+]:
+    try:
+        pipe_parts([sql], SCHEMA)
+        _msg = ""
+    except PipeError as e:
+        _msg = str(e)
+    check(label, _msg != "", _msg)
+text, rows = run_pipe("FROM people JOIN pets ON people.id = pets.owner |> WHERE people.id > 1 |> SELECT people.name, pets.id AS pid")
+check("a qualified name in the opening FROM's join works",
+      rows == [("Cy", 11)], text + repr(rows))
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

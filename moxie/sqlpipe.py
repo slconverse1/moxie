@@ -342,7 +342,10 @@ def _renamed(step, out):
     if step.select in (None, "*"):
         items = []
         for q, c, u in zip(step.colquals, step.cols, out):
-            prefix = f"{q}." if q is not None and q.lower() not in step.unqual else ""
+            if q is not None and q.lower() in step.unqual:
+                prefix = _pre(step)
+            else:
+                prefix = f"{q}." if q is not None else ""
             items.append(f"{prefix}{c} AS {u}")
         st.select = ", ".join(items)
     else:
@@ -399,6 +402,7 @@ class _Select:
         self.uniq = {}     # (qualifier, name) -> the name the expression gives that column
         self.orig = None   # the names the query was written with, when cols were renamed to be unique
         self.restore = None  # (name, output name) pairs, when a SELECT * at the end should show the written names
+        self.src = None      # the alias of the split expression, once a join follows it (its columns are qualified)
 
     def render(self):
         out = ["SELECT DISTINCT" if self.distinct else "SELECT", self.select or "*", "FROM", self.frm]
@@ -467,14 +471,21 @@ def _pipe(text, namer):
     if _LEADING_FROM.match(base):
         frm = base[len(re.match(r"\s*from", base, re.IGNORECASE).group(0)):].strip()
         kind, target, alias, rest = _parse_item(frm)
-        if rest.strip():
+        if rest.strip() and kind == "query":
             sel = _Select(frm)
         else:
             name, cols = _item_cols(kind, target, ctx.schema)
             qual = alias if alias is not None else (target if kind == "table" else None)
-            sel = _Select(frm, cols, sources=[(qual, cols)] if qual is not None else [],
-                          base=target if kind == "table" else None,
+            head = frm
+            joins = []
+            if rest.strip():
+                head = _mask_and_clean(frm)[1][:len(frm) - len(rest)].strip()
+                joins = _join_starts(rest)
+            sel = _Select(head, cols, sources=[(qual, cols)] if qual is not None else [],
+                          base=target if (kind == "table" and not joins) else None,
                           colquals=[qual] * len(cols) if (cols is not None and qual is not None) else None)
+            for piece in joins:
+                _join_into(sel, piece, ctx.schema)
     elif base.startswith("("):
         kind, target, alias, rest = _parse_item(base)
         cols = _query_cols(target) if kind == "query" else None
@@ -496,8 +507,8 @@ def _pipe(text, namer):
                 e.line = line
             raise
 
-    if sel.restore and sel.select in (None, "*"):
-        sel.select = ", ".join(u if u == o else f"{u} AS {o}" for u, o in sel.restore)
+    if sel.select in (None, "*") and sel.cols is not None and (sel.restore or sel.src is not None or sel.joined):
+        sel.select = _final_items(sel)
     body = sel.render()
     if not ctx.ctes:
         return body
@@ -531,10 +542,18 @@ def _find_index(sel, ref, op):
     return hits[0]
 
 
+def _pre(sel):
+    """The qualifier the split expression's columns take, once a join has given it an alias; else nothing."""
+    return f"{sel.src}." if sel.src else ""
+
+
 def _entry_text(sel, i):
-    """A column as the select list writes it: qualified only when the FROM joins tables, where the name may repeat."""
+    """A column as the select list writes it: qualified when the FROM joins tables, where the name may repeat. A column
+    of a split expression is written through the expression's alias once it is joined."""
     qual = sel.colquals[i]
-    if qual and (sel.joined or len(sel.sources) > 1) and qual.lower() not in sel.unqual:
+    if qual and qual.lower() in sel.unqual:
+        return _pre(sel) + sel.cols[i]
+    if qual and (sel.joined or len(sel.sources) > 1):
         return f"{qual}.{sel.cols[i]}"
     return sel.cols[i]
 
@@ -578,11 +597,12 @@ def _strip(text, sel):
         if q not in sel.unqual:
             continue
         if c == "*":
-            rep = ", ".join(sel.unqual[q])
+            rep = ", ".join(_pre(sel) + x for x in sel.unqual[q])
         else:
             rep = sel.uniq.get((q, c.lower()))
             if rep is None:
                 continue
+            rep = _pre(sel) + rep
         out.append(clean[pos:m.start()])
         out.append(rep)
         pos = m.end()
@@ -590,19 +610,30 @@ def _strip(text, sel):
     return "".join(out)
 
 
-def _project(sel, ctx, items, cols, quals, computed, sources, group=None):
+def _project(sel, ctx, items, cols, quals, computed, sources, group=None, keep_names=False):
     """A new select list over the query before it. The step before is wrapped first if it cannot be folded into. The
-    raw text (items and group) is rewritten against the step that actually holds it, after any wrap."""
+    raw text (items and group) is rewritten against the step that actually holds it, after any wrap. With keep_names,
+    a qualified column renamed to be unique keeps the name it was written with. A select list of just `*` names the
+    columns as they are, so the names, qualifiers and aliases stay as they were."""
     if _projection_blocked(sel):
         sel = ctx.wrap(sel)
+    if items == ["*"]:
+        sel.select, sel.window, sel.has_proj = "*", None, True
+        sel.group = None
+        return sel
+    if keep_names:
+        items = [_keep_name(i, sel) for i in items]
     items = [_strip(i, sel) for i in items]
     group = [_strip(g, sel) for g in group] if group else None
     sel.select, sel.window, sel.has_proj = ", ".join(items), None, True
     sel.group = group
     sel.cols, sel.colquals, sel.computed, sel.sources, sel.base = cols, quals, computed, sources, None
-    sel.unqual, sel.dups, sel.uniq, sel.orig = {}, set(), {}, None
-    if items != ["*"]:
-        sel.restore = None
+    sel.unqual, sel.uniq, sel.orig, sel.src = {}, {}, None, None
+    counts = {}
+    for c in cols or []:
+        counts[c.lower()] = counts.get(c.lower(), 0) + 1
+    sel.dups = {c for c, k in counts.items() if k > 1}
+    sel.restore = None
     return sel
 
 
@@ -658,8 +689,39 @@ def _sql_string(text):
     return "'" + text.replace("'", "''") + "'"
 
 
+def _join_starts(rest):
+    """The JOIN clauses of a FROM after its first table, each with its join words, as separate texts."""
+    mask, clean = _mask_and_clean(rest)
+    starts = [s for s, _ in _top_level(mask, r"(?:\b(?:natural|left|right|full|inner|cross|outer)\s+)*\bjoin\b")]
+    pieces = []
+    for k, st in enumerate(starts):
+        end = starts[k + 1] if k + 1 < len(starts) else len(clean)
+        pieces.append(clean[st:end].strip())
+    return pieces
+
+
+def _final_items(sel):
+    """The select list of a SELECT * at the end of a pipe: each column under the name the query gave it. A column of a
+    split expression that was joined is written through the expression's alias, and a column of a joined table through
+    that table's name, so a name two tables share is not ambiguous."""
+    out = []
+    for i, c in enumerate(sel.cols):
+        q = sel.colquals[i] if sel.colquals else None
+        if q is not None and q.lower() in sel.unqual and sel.src is not None:
+            expr = _pre(sel) + c
+        elif q is not None and sel.joined:
+            expr = f"{q}.{c}"
+        else:
+            expr = c
+        o = sel.orig[i] if sel.orig is not None else c
+        out.append(expr if expr == o else f"{expr} AS {o}")
+    return ", ".join(out)
+
+
 def _join_into(sel, op, schema):
-    """Add a JOIN to the FROM. The joined columns follow the left ones; NATURAL and USING merge the columns they name."""
+    """Add a JOIN to the FROM. The joined columns follow the left ones; NATURAL and USING merge the columns they name.
+    A split expression that is joined gets an alias, so its columns are written through it. A name that the two
+    sides share is then ambiguous when it is written bare, and it is refused."""
     head = _JOIN_HEAD.match(op)
     if not head:
         raise PipeError("a JOIN needs the word JOIN")
@@ -667,9 +729,15 @@ def _join_into(sel, op, schema):
     kind, target, alias, rest = _parse_item(op[head.end():])
     rname, rcols = _item_cols(kind, target, schema)
     ralias = alias if alias is not None else (target if kind == "table" else None)
+    if ralias is not None and ralias.lower() in sel.unqual:
+        raise PipeError(f"`{ralias}` names two tables in the query, so give one of them another name with AS")
     rest_s = rest.strip()
     um = re.match(r"using\s*\((.*)\)\s*$", rest_s, re.IGNORECASE | re.DOTALL)
     using = [x.strip() for x in um.group(1).split(",")] if um else None
+    if sel.unqual and not sel.joined and sel.base is not None:
+        sel.src = sel.base
+        sel.frm = f"{sel.base} AS {sel.base}"
+    op = _strip(op, sel)
     if sel.cols is None or rcols is None or sel.colquals is None:
         cols = quals = None
     else:
@@ -680,8 +748,16 @@ def _join_into(sel, op, schema):
         else:
             shared = []
         keep = [i for i, c in enumerate(rcols) if c not in shared]
-        cols = sel.cols + [rcols[i] for i in keep]
+        kept = [rcols[i] for i in keep]
+        users = list(sel.orig) if sel.orig is not None else list(sel.cols)
+        cols = sel.cols + kept
         quals = sel.colquals + [ralias] * len(keep)
+        if sel.orig is not None:
+            sel.orig = sel.orig + kept
+        counts = {}
+        for c in users + kept:
+            counts[c.lower()] = counts.get(c.lower(), 0) + 1
+        sel.dups = {c for c, k in counts.items() if k > 1}
     sel.cols, sel.colquals = cols, quals
     sel.frm += " " + op
     sel.sources = sel.sources + [(ralias, rcols)]
@@ -708,15 +784,15 @@ def _apply(op, sel, ctx):
     elif _JOIN_HEAD.match(op):
         if sel.has_proj or sel.closed or sel.distinct:
             sel = ctx.wrap(sel)
-        _join_into(sel, _strip(op, sel), ctx.schema)
+        _join_into(sel, op, ctx.schema)
     elif word == "select":
         items_text, window = _split_window(rest)
-        items = [_keep_name(i, sel) for i in _items(items_text)]
-        items_text = ", ".join(items)
+        items = _items(items_text)
         names = _names(items_text, sel.cols, sel.sources)
         computed = {_name_of(i) for i in items if not re.fullmatch(r"\*|\w+\.\*", i) and _identity_name(i) is None}
         computed = {c.lower() for c in computed if c}
-        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [])
+        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [],
+                       keep_names=True)
         sel.window = window
     elif word == "extend":
         if _projection_blocked(sel):
