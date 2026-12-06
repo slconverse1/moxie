@@ -41,9 +41,9 @@ check("FROM alone is SELECT *", rewrite("FROM people") == "SELECT * FROM people"
 check("WHERE and SELECT fold into one SELECT",
       rewrite("FROM people |> WHERE age > 30 |> SELECT name, age")
       == "SELECT name, age FROM people WHERE (age > 30)")
-check("WHERE after SELECT starts a new step, so it sees the selected names",
+check("WHERE after SELECT folds when it names only output columns",
       rewrite("FROM people |> SELECT name AS n, age |> WHERE age > 30")
-      == "WITH moxie_pipe_1 AS (SELECT name AS n, age FROM people) SELECT * FROM moxie_pipe_1 WHERE (age > 30)")
+      == "SELECT name AS n, age FROM people WHERE (age > 30)")
 check("AGGREGATE with GROUP BY and an alias on the group item",
       rewrite("FROM people |> WHERE age > 30 |> AGGREGATE COUNT(*) AS c, MAX(age) GROUP BY name AS who")
       == "SELECT name AS who, COUNT(*) AS c, MAX(age) FROM people WHERE (age > 30) GROUP BY name")
@@ -52,10 +52,10 @@ check("JOIN keeps table qualifiers for the WHERE that follows it",
       == "SELECT p.name, q.label FROM people AS p JOIN pets AS q ON p.id = q.owner WHERE (p.age > 1)")
 check("ORDER BY and LIMIT share one SELECT, and a WHERE after them is a new step",
       rewrite("FROM people |> ORDER BY age |> LIMIT 3 |> WHERE age > 1")
-      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age LIMIT 3) SELECT * FROM moxie_pipe_1 WHERE (age > 1)")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age LIMIT 3) SELECT * FROM moxie_pipe_1 AS people WHERE (age > 1)")
 check("EXTEND can use the name a previous EXTEND made",
       rewrite("FROM people |> EXTEND age + 1 AS a1 |> EXTEND a1 * 2 AS a2")
-      == "WITH moxie_pipe_1 AS (SELECT *, age + 1 AS a1 FROM people) SELECT *, a1 * 2 AS a2 FROM moxie_pipe_1")
+      == "WITH moxie_pipe_1 AS (SELECT *, age + 1 AS a1 FROM people) SELECT *, a1 * 2 AS a2 FROM moxie_pipe_1 AS people")
 check("a SELECT as the first query becomes a CTE",
       rewrite("SELECT name FROM people |> WHERE age > 1")
       == "WITH moxie_pipe_1 AS (SELECT name FROM people) SELECT * FROM moxie_pipe_1 WHERE (age > 1)")
@@ -83,7 +83,7 @@ check("LEFT JOIN, ORDER BY with DESC, and LIMIT with OFFSET fold into one SELECT
       == "SELECT * FROM people LEFT JOIN pets AS q ON people.id = q.owner ORDER BY name DESC LIMIT 2 OFFSET 1")
 check("a second ORDER BY starts a new step, so the first order is not lost",
       rewrite("FROM people |> ORDER BY age |> ORDER BY name")
-      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age) SELECT * FROM moxie_pipe_1 ORDER BY name")
+      == "WITH moxie_pipe_1 AS (SELECT * FROM people ORDER BY age) SELECT * FROM moxie_pipe_1 AS people ORDER BY name")
 check("DISTINCT is SELECT DISTINCT", rewrite("FROM people |> DISTINCT") == "SELECT DISTINCT * FROM people")
 check("a WHERE after DISTINCT is a new step",
       rewrite("FROM people |> SELECT name |> DISTINCT |> WHERE age > 1")
@@ -106,8 +106,8 @@ check("BY NAME is refused in a set operator", "BY NAME" in (refused(
 check("WINDOW moves to after the FROM clause",
       rewrite("FROM people |> SELECT name, RANK() OVER w AS r WINDOW w AS (ORDER BY age)")
       == "SELECT name, RANK() OVER w AS r FROM people WINDOW w AS (ORDER BY age)")
-check("AS names the step, so its columns can be qualified",
-      rewrite("FROM people |> AS p |> SELECT p.name") == "WITH p AS (SELECT * FROM people) SELECT p.name FROM p")
+check("AS is a table alias, so the name is not a CTE and can be qualified",
+      rewrite("FROM people |> AS p |> SELECT p.name") == "SELECT p.name FROM people AS p")
 check("parameters keep their place: two parameters, both kept",
       len([p for p in pipe_parts(["FROM people |> SELECT name, ", ("param", "k"), " AS k |> WHERE age > ",
                                  ("param", "a")]) if isinstance(p, tuple)]) == 2)
@@ -137,7 +137,7 @@ def rewrite_with(sql):
 
 check("DROP removes the named columns from the select list",
       rewrite_with("FROM people |> DROP age |> SELECT name") ==
-      "WITH moxie_pipe_1 AS (SELECT id, name, admin FROM people) SELECT name FROM moxie_pipe_1")
+      "WITH moxie_pipe_1 AS (SELECT id, name, admin FROM people) SELECT name FROM moxie_pipe_1 AS people")
 check("RENAME gives the column its new name in place",
       rewrite_with("FROM people |> RENAME name AS who") == "SELECT id, name AS who, age, admin FROM people")
 check("SET gives a column a new value in place",
@@ -225,6 +225,17 @@ for r in rows?
 '''
 
 
+ORDER_RUN = '''fn show(n Int) Int
+  println("eval ${n}")
+  n
+
+conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> WHERE age > ${show(1)} |> SELECT name, ${show(2)} AS k |> ORDER BY name
+for r in rows?
+  println("${r.name} ${r.k}")
+'''
+
 def project(d, program):
     with open(os.path.join(d, "Moxie.toml"), "w") as fh:
         fh.write('name = "app"\nentry = "main.mxi"\nfiles = ["main.mxi"]\n\n[database]\nschema = "schema.sql"\ndriver = "sqlite"\n')
@@ -257,6 +268,14 @@ with tempfile.TemporaryDirectory() as d:
     r = moxie(d, "run")
     check("a parameter inside a pipe query is bound: the count of ages over 30 is 2",
           r.returncode == 0 and r.stdout.strip() == "2", r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, ORDER_RUN)
+    r = moxie(d, "run")
+    evals = [x for x in r.stdout.splitlines() if x.startswith("eval")]
+    check("parameters are evaluated in the pipe text's order, and bound where the SQL uses them",
+          r.returncode == 0 and evals == ["eval 1", "eval 2"] and "Ada 2" in r.stdout and "Cy 2" in r.stdout,
+          r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as d:
     project(d, SUB)
@@ -294,6 +313,33 @@ with tempfile.TemporaryDirectory() as d:
     check("SET replaces a column's value, and the NULL age stays NULL",
           r.returncode == 0 and r.stdout.strip().splitlines() == ["Ada Some(37)", "Bo None", "Cy Some(42)"],
           r.stdout + r.stderr)
+
+# --- restrictions lifted: PIVOT, UNPIVOT, qualified names, joins, AS ---
+check("PIVOT takes any SQLite aggregate, with DISTINCT and several arguments",
+      rewrite_with("FROM people |> PIVOT (GROUP_CONCAT(name, '/') FOR admin IN (NULL AS nil, TRUE AS yes))") ==
+      "WITH moxie_pipe_1 AS (SELECT * FROM people) SELECT id, age, GROUP_CONCAT(CASE WHEN admin IS NULL THEN (name) END, '/') AS \"nil\", "
+      "GROUP_CONCAT(CASE WHEN admin = TRUE THEN (name) END, '/') AS \"yes\" FROM moxie_pipe_1 AS people GROUP BY id, age")
+check("PIVOT with COUNT(DISTINCT x) keeps DISTINCT before the CASE",
+      "COUNT(DISTINCT CASE WHEN admin = TRUE THEN (age) END) AS \"TRUE\"" in rewrite_with(
+          "FROM people |> PIVOT (COUNT(DISTINCT age) FOR admin IN (TRUE, FALSE))"))
+check("PIVOT of an aggregate that SQLite lacks is refused",
+      refused("FROM people |> PIVOT (MEDIAN(age) FOR name IN ('Ada'))") is not None)
+check("UNPIVOT takes several value columns, one group per IN item, with a label",
+      rewrite_with("FROM people |> SELECT id, name, age |> UNPIVOT ((x, y) FOR c IN ((name, age) AS 'pair'))") ==
+      "WITH moxie_pipe_1 AS (SELECT id, name, age FROM people), moxie_pipe_2 AS (SELECT id, 'pair' AS c, name AS x, age AS y "
+      "FROM moxie_pipe_1 WHERE NOT (name IS NULL AND age IS NULL)) SELECT * FROM moxie_pipe_2")
+check("UNPIVOT INCLUDE NULLS keeps NULL values",
+      "WHERE" not in rewrite_with("FROM people |> SELECT id, name, age |> UNPIVOT INCLUDE NULLS (v FOR c IN (name AS 'n', age))").split("moxie_pipe_2")[-1])
+check("DROP takes a qualified name, and drops only the one table's column",
+      rewrite_with("FROM people |> JOIN pets ON people.id = pets.owner |> DROP pets.id |> SELECT name, label") ==
+      "WITH moxie_pipe_1 AS (SELECT people.id, people.name, people.age, people.admin, pets.owner, pets.label FROM people "
+      "JOIN pets ON people.id = pets.owner) SELECT name, label FROM moxie_pipe_1")
+check("a qualified star expands the one table's columns",
+      rewrite_with("FROM people |> JOIN pets ON people.id = pets.owner |> SELECT people.*, label") ==
+      "SELECT people.*, label FROM people JOIN pets ON people.id = pets.owner")
+check("a WHERE after a projection may use a qualified alias from AS",
+      rewrite_with("FROM people |> SELECT name, age AS a |> AS q |> WHERE q.a > 1") ==
+      "WITH moxie_pipe_1 AS (SELECT name, age AS a FROM people) SELECT * FROM moxie_pipe_1 AS q WHERE (q.a > 1)")
 
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

@@ -237,13 +237,33 @@ def sql_op(I, n, env):
             raise Abort(err, n.line)
     text = []
     params = []
-    for part in n.parts:
-        if isinstance(part, tuple):
-            v = yield from I.ev(part[1], env)
-            text.append("?")
-            params.append(to_sql_param(v))
-        else:
-            text.append(part)
+    src = getattr(n, "param_src", None)
+    if src is None:
+        for part in n.parts:
+            if isinstance(part, tuple):
+                v = yield from I.ev(part[1], env)
+                text.append("?")
+                params.append(to_sql_param(v))
+            else:
+                text.append(part)
+    else:
+        # a rewritten pipe block: each parameter is evaluated once, in the order it appears in the pipe text, and
+        # bound in the order the SQL it became uses it (src gives each placeholder's source position)
+        exprs = [part[1] for part in n.parts if isinstance(part, tuple)]
+        first = {}
+        for j, k in enumerate(src):
+            first.setdefault(k, exprs[j])
+        vals = {}
+        for k in sorted(first):
+            vals[k] = yield from I.ev(first[k], env)
+        j = 0
+        for part in n.parts:
+            if isinstance(part, tuple):
+                text.append("?")
+                params.append(to_sql_param(vals[src[j]]))
+                j += 1
+            else:
+                text.append(part)
     stmt = "".join(text).strip()
     # a query is a switching point for the scheduler
     yield ("tick",)

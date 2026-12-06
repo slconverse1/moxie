@@ -4,17 +4,19 @@ SQLite has no pipe syntax, so a pipe query is rewritten before anything else see
 and the SQLite backstop all receive the same standard SQL that SQLite runs. A query with no pipe is returned unchanged.
 
 Rules of the rewrite:
-- A pipe query begins with FROM, a parenthesized query, or SELECT. Each `|>` adds one operator.
-- Operators that only filter, join, sort, or limit are folded into one SELECT. Operators that change the columns
-  (SELECT, EXTEND, AGGREGATE, DROP, RENAME, SET, PIVOT) start a new step, and so does any operator that follows one
-  whose result the SELECT cannot express. Each new step is a named common table expression (`moxie_pipe_N`), so a name
-  a later operator uses is the name the earlier step made, as pipe syntax requires.
+- A pipe query begins with FROM, WITH, SELECT, or a parenthesized query. Each `|>` adds one operator.
+- Operators that filter, join, sort, or limit fold into one SELECT where SQL allows it. Operators that change the
+  columns (SELECT, EXTEND, AGGREGATE, DROP, RENAME, SET, PIVOT) start a new select list, and an operator that SQL cannot
+  express in the same SELECT starts a new step. Each new step is a named common table expression (`moxie_pipe_N`).
+- Every column remembers the table alias it came from, so a later operator can name it as `t.col`. AS gives every
+  column of the query one alias, as pipe syntax does.
+- A pipe query inside parentheses is rewritten the same way, so subqueries and CTE bodies may use pipe syntax too.
 - DROP, RENAME, SET, PIVOT, and UNPIVOT need the column names of the query before them. A table's names come from the
   schema file, so a block that needs them is kept as written until the schema is loaded (see resolve_node).
-- A pipe query inside parentheses is rewritten the same way, so subqueries and CTE bodies may use pipe syntax too.
-- Each `$name` and `${expr}` stays in place and keeps its position among the parameters: the parts are rebuilt in the
-  order the rewritten text has them. PIVOT repeats an aggregate's argument for each value, so a parameter in it
-  appears once per value, and each occurrence is evaluated when the block runs.
+- Each `$name` and `${expr}` stays in place and keeps its position among the parameters. The parts are rebuilt in the
+  order the rewritten text has them, and `param_src` records the order the pipe text had them in, which is the order
+  they are evaluated in. PIVOT repeats an aggregate's argument for each value, so a parameter in it appears once per
+  value.
 """
 import re
 
@@ -28,18 +30,22 @@ class NeedSchema(PipeError):
     as written, and the checker or the runtime rewrites it once the schema is loaded."""
 
 
-SUPPORTED = ("WHERE, SELECT, EXTEND, AGGREGATE (with GROUP BY), JOIN, ORDER BY, LIMIT, DISTINCT, "
-             "UNION, INTERSECT, EXCEPT, WINDOW, AS, DROP, RENAME, SET, PIVOT, and UNPIVOT")
-PIVOT_AGGREGATES = {"sum", "min", "max", "avg", "count"}
+SUPPORTED = ("WHERE, SELECT, EXTEND, AGGREGATE, JOIN, ORDER BY, LIMIT, DISTINCT, UNION, INTERSECT, EXCEPT, WINDOW, AS, "
+             "DROP, RENAME, SET, PIVOT, and UNPIVOT")
+SQLITE_AGGREGATES = {"avg", "count", "group_concat", "max", "min", "sum", "total"}
 _SENTINEL = re.compile(r"__moxie_p(\d+)__")
 _LEADING_FROM = re.compile(r"\s*from\b", re.IGNORECASE)
-_JOIN = re.compile(r"^((natural|left|right|full|inner|cross|outer)\s+)*join\b", re.IGNORECASE)
+_JOIN_HEAD = re.compile(r"^((?:natural|left|right|full|inner|cross|outer)\s+)*join\s+", re.IGNORECASE)
+_NOT_ALIAS = r"(?!(?:on|using|natural|left|right|full|inner|cross|outer|join|where|group|order|limit|window)\b)"
 _OPERATOR_WORDS = {"and", "or", "not", "is", "like", "glob", "in", "between", "case", "when", "then", "else", "escape",
                    "collate", "distinct", "as", "exists", "null", "by"}
+_SQL_WORDS = {"and", "or", "not", "is", "null", "like", "glob", "in", "between", "case", "when", "then", "else", "end",
+              "escape", "collate", "asc", "desc", "cast", "as", "distinct", "exists", "true", "false", "nulls", "first",
+              "last", "from", "select", "where", "by", "on", "using", "order", "group", "having", "limit", "offset"}
 
 
 def _mask_and_clean(text):
-    """Two strings the length of `text`: `mask`, where string contents are `x` and comments are spaces, and `clean`,
+    """Two strings the length of `text`: `mask`, where string contents are `#` and comments are spaces, and `clean`,
     the text with its comments replaced by spaces. Searches run on the mask; text is taken from `clean`."""
     mask, clean = list(text), list(text)
     i, n = 0, len(text)
@@ -55,7 +61,7 @@ def _mask_and_clean(text):
                     break
                 j += 1
             for k in range(i + 1, min(j, n)):
-                mask[k] = "x"
+                mask[k] = "#"
             i = j + 1
         elif text.startswith("--", i):
             j = text.find("\n", i)
@@ -115,6 +121,12 @@ def _split_top(text, mask, sep):
     return [p.strip() for p in pieces]
 
 
+def _items(text):
+    """The comma-separated items of a list, as written."""
+    mask, clean = _mask_and_clean(text)
+    return _split_top(clean, mask, ",")
+
+
 def _split_alias(item):
     """(expression, alias) of one item. The alias is written with AS or without it, as in the pipe reference:
     `name who` and `name AS who` both name the column `who`. A word that continues an expression (`age + 1`,
@@ -131,6 +143,15 @@ def _split_alias(item):
     return item.strip(), None
 
 
+def _identity_name(item):
+    """The column name of an item that is a plain column (`c` or `t.c`) under its own name, else None."""
+    expr, alias = _split_alias(item)
+    m = re.fullmatch(r"(?:\w+\.)?(\w+)", expr)
+    if m and (alias is None or alias == m.group(1)):
+        return m.group(1)
+    return None
+
+
 def _name_of(item):
     """The output column name of one item: its alias, or its own name when it is a plain column. None when neither."""
     expr, alias = _split_alias(item)
@@ -140,24 +161,46 @@ def _name_of(item):
     return m.group(1) if m else None
 
 
-def _names(list_text, source):
-    """The output column names of a select list, with `*` expanded from `source` (the names before it). None when a
-    name cannot be known, as for `*` with no source, `t.*`, or an expression with no alias."""
-    mask, clean = _mask_and_clean(list_text)
+def _source_cols(sources, alias):
+    for a, cols in sources:
+        if a is not None and a.lower() == alias.lower():
+            return cols
+    return None
+
+
+def _names(list_text, source, sources=()):
+    """The output column names of a select list. `*` is expanded from `source` (the names before it) and `t.*` from
+    the table `t`. None when a name cannot be known: `*` with no source, or an expression with no alias."""
     names = []
-    for item in _split_top(clean, mask, ","):
+    for item in _items(list_text):
         if item == "*":
             if source is None:
                 return None
             names += source
-        elif re.fullmatch(r"\w+\.\*", item):
-            return None
-        else:
-            name = _name_of(item)
-            if name is None:
+            continue
+        tm = re.fullmatch(r"(\w+)\.\*", item)
+        if tm:
+            cols = _source_cols(sources, tm.group(1))
+            if cols is None:
                 return None
-            names.append(name)
+            names += cols
+            continue
+        name = _name_of(item)
+        if name is None:
+            return None
+        names.append(name)
     return names
+
+
+def _refs(text):
+    """The lower-case column names a condition refers to: the words that are not keywords, not functions (followed
+    by a parenthesis), and not table names (followed by a dot)."""
+    mask, _ = _mask_and_clean(text)
+    out = set()
+    for m in re.finditer(r"(?<!\w)([A-Za-z_]\w*)(?!\w)(?!\s*\()(?!\s*\.)", mask):
+        if m.group(1).lower() not in _SQL_WORDS:
+            out.add(m.group(1).lower())
+    return out
 
 
 def _table_cols(schema, name):
@@ -189,17 +232,41 @@ def _with_cols(base):
     return _select_cols(clean[s:])
 
 
-def _joined_cols(op, left, schema):
-    """The columns after a JOIN: the left columns, then the joined table's. None when either is not known, and for
-    NATURAL and USING joins, which merge columns."""
-    mask, _ = _mask_and_clean(op)
-    if left is None or re.search(r"\b(natural|using)\b", mask, re.IGNORECASE):
-        return None
-    m = re.match(r"^((natural|left|right|full|inner|cross|outer)\s+)*join\s+(\w+)", op, re.IGNORECASE)
+def _query_cols(inner):
+    """The output column names of a query that is already standard SQL, or None."""
+    text = inner.strip()
+    if re.match(r"select\b", text, re.IGNORECASE):
+        return _select_cols(text)
+    if re.match(r"with\b", text, re.IGNORECASE):
+        return _with_cols(text)
+    return None
+
+
+def _parse_item(text):
+    """(kind, target, alias, rest) of a FROM or JOIN item: a table name, or a parenthesized query, then an optional
+    alias, then whatever follows (ON, USING, or nothing)."""
+    text = text.strip()
+    mask, clean = _mask_and_clean(text)
+    if text.startswith("("):
+        close = next((c for o, c in _groups(mask) if o == 0), None)
+        if close is None:
+            raise PipeError("a parenthesis in a FROM or JOIN is never closed")
+        inner = clean[1:close]
+        after = clean[close + 1:]
+        m = re.match(rf"\s*(?:as\s+)?{_NOT_ALIAS}(\"[^\"]*\"|\w+)", after, re.IGNORECASE)
+        alias = m.group(1) if m else None
+        return "query", inner, alias, after[m.end():] if m else after
+    m = re.match(rf"(\w+)(?:\s+(?:as\s+)?{_NOT_ALIAS}(\"[^\"]*\"|\w+))?", clean, re.IGNORECASE)
     if not m:
-        return None
-    right = _table_cols(schema, m.group(3))
-    return None if right is None else left + right
+        raise PipeError(f"cannot read the table in `{text}`")
+    return "table", m.group(1), m.group(2), clean[m.end():]
+
+
+def _item_cols(kind, target, schema):
+    """(name, columns) of a FROM or JOIN item: the table's name and columns, or None for a query's name."""
+    if kind == "table":
+        return target, _table_cols(schema, target)
+    return None, _query_cols(target)
 
 
 class _Namer:
@@ -219,34 +286,39 @@ class _Ctx:
         self.namer = namer
         self.schema = namer.schema
         self.ctes = []
-        self.names = set()
-
-    def claim(self, name):
-        if name in self.names or name.lower().startswith("moxie_pipe_"):
-            raise PipeError(f"`{name}` names a step that already exists in this query")
-        self.names.add(name)
 
     def add(self, name, body):
         self.ctes.append((name, body))
-        self.names.add(name)
 
-    def wrap(self, step, name=None):
-        if name is None:
-            name = self.namer.next()
-        else:
-            self.claim(name)
+    def wrap(self, step, alias=None):
+        """Make `step` a common table expression. A step that reads one table keeps that table's alias, and `alias`
+        replaces it, since AS gives every column one alias."""
+        name = self.namer.next()
         self.add(name, step.render())
-        return _Select(name, step.cols)
+        if alias is None and len(step.sources) == 1:
+            alias = step.sources[0][0]
+        new = _Select(name, step.cols, base=name)
+        if alias is not None:
+            new.frm = f"{name} AS {alias}"
+            new.sources = [(alias, step.cols)]
+            new.colquals = [alias] * len(step.cols) if step.cols is not None else None
+        return new
 
 
 class _Select:
-    """One SELECT being built. `has_proj` is set once the select list is fixed; `closed` once LIMIT is set; `cols` is
-    the output column names, or None when they are not known. A later operator that needs the SELECT to stop
-    folding (see _blocked) wraps it in a common table expression."""
+    """One SELECT being built. `cols` are the output column names, `colquals` the table alias of each (or None), and
+    `sources` the (alias, columns) of each table the FROM reads by name. `computed` holds the lower-case names of the
+    columns that are not a plain column of the FROM. `base` is the one table this FROM reads, if any, so that AS can
+    rename it in place. `has_proj` is set once the select list is fixed; `closed` once LIMIT is set."""
 
-    def __init__(self, frm, cols=None):
+    def __init__(self, frm, cols=None, sources=None, base=None, colquals=None):
         self.frm = frm
         self.cols = cols
+        self.colquals = colquals if colquals is not None or cols is None else [None] * len(cols)
+        self.sources = list(sources or [])
+        self.base = base
+        self.joined = False
+        self.computed = set()
         self.select = None
         self.where = []
         self.group = None
@@ -270,12 +342,6 @@ class _Select:
         if self.limit:
             out += ["LIMIT", self.limit]
         return " ".join(out)
-
-
-def _blocked(sel):
-    """True when an operator that filters or joins cannot fold into this SELECT, because the SELECT already projects,
-    sorts, limits, or removes duplicates."""
-    return sel.has_proj or sel.closed or sel.order is not None or sel.distinct
 
 
 def _rewrite(text, namer):
@@ -310,18 +376,27 @@ def _pipe(text, namer):
         raise PipeError("a pipe query needs a query before its first `|>`")
     if _LEADING_FROM.match(base):
         frm = base[len(re.match(r"\s*from", base, re.IGNORECASE).group(0)):].strip()
-        m = re.fullmatch(r"(\w+)(?:\s+(?:as\s+)?\w+)?", frm, re.IGNORECASE)
-        sel = _Select(frm, _table_cols(ctx.schema, m.group(1)) if m else None)
+        kind, target, alias, rest = _parse_item(frm)
+        if rest.strip():
+            sel = _Select(frm)
+        else:
+            name, cols = _item_cols(kind, target, ctx.schema)
+            qual = alias if alias is not None else (target if kind == "table" else None)
+            sel = _Select(frm, cols, sources=[(qual, cols)] if qual is not None else [],
+                          base=target if kind == "table" else None,
+                          colquals=[qual] * len(cols) if (cols is not None and qual is not None) else None)
     elif base.startswith("("):
-        sel = _Select(base, None)
+        kind, target, alias, rest = _parse_item(base)
+        cols = _query_cols(target) if kind == "query" else None
+        sel = _Select(base, cols, sources=[(alias, cols)] if alias is not None else [])
     elif re.match(r"with\b", base, re.IGNORECASE):
         sel = _Select(f"({base})", _with_cols(base))
     elif re.match(r"select\b", base, re.IGNORECASE):
         name = namer.next()
         ctx.add(name, base)
-        sel = _Select(name, _select_cols(base))
+        sel = _Select(name, _select_cols(base), base=name)
     else:
-        raise PipeError("a pipe query must begin with FROM, SELECT, or a parenthesized query")
+        raise PipeError("a pipe query must begin with FROM, WITH, SELECT, or a parenthesized query")
 
     for op in ops:
         sel = _apply(op, sel, ctx)
@@ -343,18 +418,49 @@ def _cols_for(sel, ctx, op):
                     f"columns with SELECT before `|> {op}`")
 
 
-def _project(sel, ctx, select_text, cols):
+def _find_index(sel, ref, op):
+    """The position of a column named `c` or `t.c`. An unqualified name that two tables both have is an error."""
+    m = re.fullmatch(r"(?:(\w+)\.)?(\w+)", ref)
+    if not m:
+        raise PipeError(f"`|> {op}` takes column names, not `{ref}`")
+    qual, nm = m.group(1), m.group(2)
+    hits = [i for i, c in enumerate(sel.cols) if c == nm and (
+        qual is None or (sel.colquals[i] is not None and sel.colquals[i].lower() == qual.lower()))]
+    if not hits:
+        raise PipeError(f"`|> {op} {ref}`: the query has no column `{ref}`")
+    if len(hits) > 1:
+        raise PipeError(f"`|> {op} {ref}`: `{nm}` is in more than one table, so name it with its table, such as `t.{nm}`")
+    return hits[0]
+
+
+def _entry_text(sel, i):
+    """A column as the select list writes it: qualified only when the FROM joins tables, where the name may repeat."""
+    qual = sel.colquals[i]
+    if qual and (sel.joined or len(sel.sources) > 1):
+        return f"{qual}.{sel.cols[i]}"
+    return sel.cols[i]
+
+
+def _projection_blocked(sel):
+    return sel.has_proj or sel.closed or sel.order is not None or sel.distinct
+
+
+def _project(sel, ctx, items, cols, quals, computed, sources):
     """A new select list over the query before it. The step before is wrapped first if it cannot be folded into."""
-    if _blocked(sel):
+    if _projection_blocked(sel):
         sel = ctx.wrap(sel)
-    sel.select, sel.window, sel.has_proj, sel.cols = select_text, None, True, cols
+    sel.select, sel.window, sel.has_proj = ", ".join(items), None, True
+    sel.cols, sel.colquals, sel.computed, sel.sources, sel.base = cols, quals, computed, sources, None
     return sel
 
 
-def _column(text, op):
-    if not re.fullmatch(r"\w+", text):
-        raise PipeError(f"`|> {op}` takes plain column names, not `{text}`")
-    return text
+def _sources_of(quals, cols):
+    """The (alias, columns) of each table alias among the columns."""
+    out = []
+    for q in quals:
+        if q is not None and not any(a == q for a, _ in out):
+            out.append((q, [c for c, qq in zip(cols, quals) if qq == q]))
+    return out
 
 
 def _paren_arg(rest, op):
@@ -368,74 +474,123 @@ def _paren_arg(rest, op):
     return rclean[1:close], rclean[close + 1:].strip()
 
 
+def _ident(text, op):
+    m = re.fullmatch(r'\s*("(?:[^"]|"")+"|\w+)\s*', text)
+    if not m:
+        raise PipeError(f"`|> {op}` needs a name")
+    return m.group(1)
+
+
 def _trailing_alias(after, op):
     if not after:
         return None
-    m = re.fullmatch(r"(?:as\s+)?(\w+)", after, re.IGNORECASE)
+    m = re.fullmatch(r'(?:as\s+)?("(?:[^"]|"")+"|\w+)', after, re.IGNORECASE)
     if not m:
         raise PipeError(f"`|> {op}` has text after its clause that is not a name")
     return m.group(1)
 
 
-def _literal_name(value):
-    """The name a PIVOT value gives its column when it has no alias: the text of a string, or the number itself."""
+def _value_name(value):
+    """The name a PIVOT value gives its column when it has no alias: the text of a string, else the value as written."""
     m = re.fullmatch(r"'((?:[^']|'')*)'", value)
     if m:
         return m.group(1).replace("''", "'")
-    if re.fullmatch(r"-?\d+(\.\d+)?", value):
-        return value
-    raise PipeError(f"give `{value}` a name in the PIVOT list, such as `{value} AS name`")
+    return value
 
 
 def _quoted(name):
     return '"' + name.replace('"', '""') + '"'
 
 
+def _sql_string(text):
+    return "'" + text.replace("'", "''") + "'"
+
+
+def _join_into(sel, op, schema):
+    """Add a JOIN to the FROM. The joined columns follow the left ones; NATURAL and USING merge the columns they name."""
+    head = _JOIN_HEAD.match(op)
+    if not head:
+        raise PipeError("a JOIN needs the word JOIN")
+    natural = bool(re.search(r"\bnatural\b", head.group(0), re.IGNORECASE))
+    kind, target, alias, rest = _parse_item(op[head.end():])
+    rname, rcols = _item_cols(kind, target, schema)
+    ralias = alias if alias is not None else (target if kind == "table" else None)
+    rest_s = rest.strip()
+    um = re.match(r"using\s*\((.*)\)\s*$", rest_s, re.IGNORECASE | re.DOTALL)
+    using = [x.strip() for x in um.group(1).split(",")] if um else None
+    if sel.cols is None or rcols is None or sel.colquals is None:
+        cols = quals = None
+    else:
+        if natural:
+            shared = [c for c in rcols if c in sel.cols]
+        elif using is not None:
+            shared = using
+        else:
+            shared = []
+        keep = [i for i, c in enumerate(rcols) if c not in shared]
+        cols = sel.cols + [rcols[i] for i in keep]
+        quals = sel.colquals + [ralias] * len(keep)
+    sel.cols, sel.colquals = cols, quals
+    sel.frm += " " + op
+    sel.sources = sel.sources + [(ralias, rcols)]
+    sel.joined, sel.base = True, None
+
+
 def _apply(op, sel, ctx):
-    """Add one operator to the SELECT, wrapping it first where the operator cannot be folded into it."""
+    """Add one operator to the SELECT, wrapping it first where SQL cannot express it in the same SELECT."""
     m = re.match(r"(\w+)", op)
     word = m.group(1).lower() if m else ""
     rest = op[len(word):].strip() if m else op
     rmask, _ = _mask_and_clean(rest)
     if re.match(r"where\b", op, re.IGNORECASE):
-        if _blocked(sel):
+        # After a projection or DISTINCT, WHERE may name only the output columns, and a computed one is not a
+        # column of the FROM. Naming any other column would be accepted by SQL, so the step is wrapped first.
+        if sel.closed:
             sel = ctx.wrap(sel)
+        elif sel.has_proj or sel.distinct:
+            outs = {c.lower() for c in (sel.cols or [])}
+            refs = _refs(rest)
+            if sel.cols is None or not refs <= outs or refs & sel.computed:
+                sel = ctx.wrap(sel)
         sel.where.append(rest)
-    elif _JOIN.match(op):
-        if _blocked(sel):
+    elif _JOIN_HEAD.match(op):
+        if sel.has_proj or sel.closed or sel.distinct:
             sel = ctx.wrap(sel)
-        sel.frm += " " + op
-        sel.cols = _joined_cols(op, sel.cols, ctx.schema)
+        _join_into(sel, op, ctx.schema)
     elif word == "select":
-        if _blocked(sel):
-            sel = ctx.wrap(sel)
-        items, window = _split_window(rest)
-        sel.cols = _names(items, sel.cols)
-        sel.select, sel.window, sel.has_proj = items, window, True
+        items_text, window = _split_window(rest)
+        items = _items(items_text)
+        names = _names(items_text, sel.cols, sel.sources)
+        computed = {_name_of(i) for i in items if not re.fullmatch(r"\*|\w+\.\*", i) and _identity_name(i) is None}
+        computed = {c.lower() for c in computed if c}
+        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [])
+        sel.window = window
     elif word == "extend":
-        if _blocked(sel):
+        if _projection_blocked(sel):
             sel = ctx.wrap(sel)
-        items, window = _split_window(rest)
-        added = _names(items, None)
+        items_text, window = _split_window(rest)
+        items = _items(items_text)
+        added = _names(items_text, None, sel.sources)
         sel.cols = sel.cols + added if (sel.cols is not None and added is not None) else None
-        sel.select = f"*, {items}" if sel.select is None else f"{sel.select}, {items}"
+        sel.colquals = sel.colquals + [None] * len(added) if (sel.colquals is not None and added is not None) else None
+        sel.computed |= {a.lower() for a in (added or [])}
+        sel.select = ", ".join([f"*, {items_text}" if sel.select is None else sel.select] + ([] if sel.select is None else [items_text]))
         sel.window = window
         sel.has_proj = True
     elif word == "aggregate":
-        if _blocked(sel):
-            sel = ctx.wrap(sel)
         aggs, groups = _aggregate_parts(rest)
-        items, names = [], []
-        for item in groups:
-            expr, alias = _split_alias(item)
+        group_names = [_name_of(g) for g in groups]
+        agg_names = _names(aggs, None, sel.sources) if aggs else []
+        names = group_names + agg_names if (None not in group_names and agg_names is not None) else None
+        computed = {_name_of(g).lower() for g in groups if _identity_name(g) is None and _name_of(g)}
+        computed |= {a.lower() for a in (agg_names or [])}
+        items = []
+        for g in groups:
+            expr, alias = _split_alias(g)
             items.append(f"{expr} AS {alias}" if alias else expr)
-            names.append(expr)
-        group_cols = [_name_of(item) for item in groups]
-        agg_cols = _names(aggs, None) if aggs else []
-        sel.cols = group_cols + agg_cols if (None not in group_cols and agg_cols is not None) else None
-        sel.select = ", ".join(items + ([aggs] if aggs else []))
-        sel.has_proj = True
-        sel.group = names or None
+        items += [aggs] if aggs else []
+        sel = _project(sel, ctx, items, names, [None] * len(names) if names is not None else None, computed, [])
+        sel.group = [_split_alias(g)[0] for g in groups] or None
     elif word == "order" and re.match(r"order\s+by\b", op, re.IGNORECASE):
         if sel.closed or sel.order is not None:
             sel = ctx.wrap(sel)
@@ -452,73 +607,108 @@ def _apply(op, sel, ctx):
     elif word in ("union", "intersect", "except"):
         sel = _set_operator(op, word, sel, ctx)
     elif word == "as":
-        name = rest.strip()
-        if not re.fullmatch(r"[A-Za-z_]\w*", name):
-            raise PipeError("`|> AS` needs a name, such as `|> AS p`")
-        sel = ctx.wrap(sel, name)
+        alias = _ident(rest, "AS")
+        if sel.base is not None and not sel.joined and not sel.has_proj:
+            sel.frm = f"{sel.base} AS {alias}"
+            sel.sources = [(alias, sel.cols)]
+            sel.colquals = [alias] * len(sel.cols) if sel.cols is not None else None
+        else:
+            sel = ctx.wrap(sel, alias)
     elif word == "drop":
         cols = _cols_for(sel, ctx, "DROP")
-        drops = [_column(x, "DROP") for x in _split_top(rest, rmask, ",")]
-        for d in drops:
-            if d not in cols:
-                raise PipeError(f"`|> DROP {d}`: the query has no column `{d}`")
-        kept = [c for c in cols if c not in drops]
-        if not kept:
+        drops = {_find_index(sel, _strip_text(x, "DROP"), "DROP") for x in _items(rest)}
+        keep = [i for i in range(len(cols)) if i not in drops]
+        if not keep:
             raise PipeError("`|> DROP` cannot drop every column")
-        sel = _project(sel, ctx, ", ".join(kept), kept)
+        new_cols = [cols[i] for i in keep]
+        new_quals = [sel.colquals[i] for i in keep]
+        computed = {c for c in sel.computed if c in {x.lower() for x in new_cols}}
+        sel = _project(sel, ctx, [_entry_text(sel, i) for i in keep], new_cols, new_quals, computed,
+                       _sources_of(new_quals, new_cols))
     elif word == "rename":
         cols = _cols_for(sel, ctx, "RENAME")
-        pairs = {}
-        for piece in _split_top(rest, rmask, ","):
-            pm = re.fullmatch(r"(\w+)\s+(?:as\s+)?(\w+)", piece, re.IGNORECASE)
+        renames = {}
+        for piece in _items(rest):
+            pm = re.fullmatch(r"((?:\w+\.)?\w+)\s+(?:as\s+)?(\w+)", piece, re.IGNORECASE)
             if not pm:
                 raise PipeError("`|> RENAME` takes `old AS new` pairs, such as `|> RENAME name AS who`")
-            if pm.group(1) not in cols:
-                raise PipeError(f"`|> RENAME {pm.group(1)}`: the query has no column `{pm.group(1)}`")
-            pairs[pm.group(1)] = pm.group(2)
-        new_cols = [pairs.get(c, c) for c in cols]
-        if len(set(new_cols)) != len(new_cols):
+            renames[_find_index(sel, pm.group(1), "RENAME")] = pm.group(2)
+        new_cols = [renames.get(i, c) for i, c in enumerate(cols)]
+        if len(set(new_cols)) != len(new_cols) and len({(q, c) for q, c in zip(sel.colquals, new_cols)}) != len(new_cols):
             raise PipeError("`|> RENAME` would give two columns the same name")
-        items = [f"{c} AS {pairs[c]}" if c in pairs else c for c in cols]
-        sel = _project(sel, ctx, ", ".join(items), new_cols)
+        items = [f"{_entry_text(sel, i)} AS {renames[i]}" if i in renames else _entry_text(sel, i)
+                 for i in range(len(cols))]
+        computed = {c.lower() for c in renames.values()} | {c for c in sel.computed if c not in
+                                                              {o.lower() for o in renames}}
+        sel = _project(sel, ctx, items, new_cols, list(sel.colquals), computed,
+                       _sources_of(sel.colquals, new_cols))
     elif word == "set":
         cols = _cols_for(sel, ctx, "SET")
         sets = {}
-        for piece in _split_top(rest, rmask, ","):
-            sm = re.fullmatch(r"(\w+)\s*=\s*(.+)", piece, re.DOTALL)
+        for piece in _items(rest):
+            sm = re.fullmatch(r"((?:\w+\.)?\w+)\s*=\s*(.+)", piece, re.DOTALL)
             if not sm:
                 raise PipeError("`|> SET` takes `column = expression` pairs")
-            if sm.group(1) not in cols:
-                raise PipeError(f"`|> SET {sm.group(1)}`: the query has no column `{sm.group(1)}`")
-            sets[sm.group(1)] = sm.group(2).strip()
-        items = [f"{sets[c]} AS {c}" if c in sets else c for c in cols]
-        sel = _project(sel, ctx, ", ".join(items), list(cols))
+            sets[_find_index(sel, sm.group(1), "SET")] = sm.group(2).strip()
+        items = [f"{sets[i]} AS {cols[i]}" if i in sets else _entry_text(sel, i) for i in range(len(cols))]
+        quals = [None if i in sets else sel.colquals[i] for i in range(len(cols))]
+        computed = sel.computed | {cols[i].lower() for i in sets}
+        sel = _project(sel, ctx, items, list(cols), quals, computed, _sources_of(quals, cols))
     elif word == "unpivot":
+        include = False
+        um = re.match(r"(include|exclude)\s+nulls\s*", rest, re.IGNORECASE)
+        if um:
+            include = um.group(1).lower() == "include"
+            rest = rest[um.end():]
         inner, after = _paren_arg(rest, "UNPIVOT")
         alias = _trailing_alias(after, "UNPIVOT")
-        um = re.fullmatch(r"\s*(\w+)\s+for\s+(\w+)\s+in\s*\((.*)\)\s*", inner, re.IGNORECASE | re.DOTALL)
-        if not um:
+        upm = re.fullmatch(r"\s*(\(.*?\)|\w+)\s+for\s+(\w+)\s+in\s*\((.*)\)\s*", inner, re.IGNORECASE | re.DOTALL)
+        if not upm:
             raise PipeError("`|> UNPIVOT` takes `(values FOR name IN (column, ...))`")
-        vcol, ncol = um.group(1), um.group(2)
-        targets = [_column(x.strip(), "UNPIVOT") for x in um.group(3).split(",")]
+        values = [v.strip() for v in upm.group(1).strip().strip("()").split(",")]
+        ncol = upm.group(2)
         cols = _cols_for(sel, ctx, "UNPIVOT")
-        for t in targets:
-            if t not in cols:
-                raise PipeError(f"`|> UNPIVOT {t}`: the query has no column `{t}`")
-        others = [c for c in cols if c not in targets]
-        if vcol in others or ncol in others or vcol == ncol:
-            raise PipeError("`|> UNPIVOT` would give a column the name of one it keeps")
+        if len(set(cols)) != len(cols):
+            raise PipeError("`|> UNPIVOT` needs each column to have one name, and two of these have the same name")
+        branches, used = [], []
+        for item in _items(upm.group(3)):
+            expr, label = _split_alias(item)
+            members = [x.strip() for x in expr.strip("()").split(",")] if expr.startswith("(") else [expr]
+            for mname in members:
+                if not re.fullmatch(r"\w+", mname) or mname not in cols:
+                    raise PipeError(f"`|> UNPIVOT`: the query has no column `{mname}`")
+                used.append(mname)
+            if len(members) != len(values):
+                raise PipeError(f"`|> UNPIVOT`: each column group needs {len(values)} columns, to match ({', '.join(values)})")
+            if label is None:
+                label = "_".join(members)
+            elif re.fullmatch(r"'((?:[^']|'')*)'", label):
+                label = label[1:-1].replace("''", "'")
+            branches.append((members, label))
+        for v in values + [ncol]:
+            if v in cols and v not in used:
+                raise PipeError(f"`|> UNPIVOT` would give a column the name `{v}` of one it keeps")
+        others = [c for c in cols if c not in used]
         src = ctx.wrap(sel)
         lead = "".join(f"{c}, " for c in others)
-        body = " UNION ALL ".join(
-            f"SELECT {lead}'{t}' AS {ncol}, {t} AS {vcol} FROM {src.frm} WHERE {t} IS NOT NULL" for t in targets)
+        parts = []
+        for members, label in branches:
+            pairs = ", ".join(f"{m} AS {v}" for m, v in zip(members, values))
+            select = f"SELECT {lead}{_sql_string(label)} AS {ncol}, {pairs} FROM {src.frm}"
+            if not include:
+                if len(members) == 1:
+                    select += f" WHERE {members[0]} IS NOT NULL"
+                else:
+                    select += " WHERE NOT (" + " AND ".join(f"{m} IS NULL" for m in members) + ")"
+            parts.append(select)
+        name = ctx.namer.next()
+        ctx.add(name, " UNION ALL ".join(parts))
+        out_cols = others + [ncol] + values
+        sel = _Select(name, out_cols, base=name)
         if alias:
-            ctx.claim(alias)
-            name = alias
-        else:
-            name = ctx.namer.next()
-        ctx.add(name, body)
-        sel = _Select(name, others + [ncol, vcol])
+            sel.frm = f"{name} AS {alias}"
+            sel.sources = [(alias, out_cols)]
+            sel.colquals = [alias] * len(out_cols)
     elif word == "pivot":
         inner, after = _paren_arg(rest, "PIVOT")
         alias = _trailing_alias(after, "PIVOT")
@@ -528,37 +718,52 @@ def _apply(op, sel, ctx):
         agg_text, icol, values_text = pm.group(1), pm.group(2), pm.group(3)
         agg_expr, prefix = _split_alias(agg_text)
         fm = re.fullmatch(r"(\w+)\s*\((.*)\)", agg_expr.strip(), re.DOTALL)
-        if not fm or fm.group(1).lower() not in PIVOT_AGGREGATES:
-            raise PipeError("`|> PIVOT` takes an aggregate such as SUM(x), COUNT(*), or MAX(x)")
-        func, arg = fm.group(1).upper(), fm.group(2).strip()
-        if arg.lower().startswith("distinct"):
-            raise PipeError("DISTINCT in a PIVOT aggregate is not supported")
-        if arg == "*":
+        if not fm or fm.group(1).lower() not in SQLITE_AGGREGATES:
+            raise PipeError("`|> PIVOT` takes an aggregate that SQLite has, such as SUM(x), COUNT(*), or MAX(x)")
+        func = fm.group(1).upper()
+        args_mask, args_clean = _mask_and_clean(fm.group(2))
+        args = _split_top(args_clean, args_mask, ",")
+        if args == ["*"]:
             if func != "COUNT":
                 raise PipeError(f"`{func}(*)` is not an aggregate: only COUNT takes *")
-            term = "1"
+            args, first, distinct = [], "1", ""
         else:
-            term = f"({arg})"
+            if not args or not args[0]:
+                raise PipeError(f"`{func}` needs an argument")
+            distinct = ""
+            dm = re.match(r"distinct\s+", args[0], re.IGNORECASE)
+            if dm:
+                distinct, args[0] = "DISTINCT ", args[0][dm.end():].strip()
+            first = args[0]
+            args = args[1:]
+        arg_words = set()
+        for a in [first] + args:
+            arg_words |= _refs(a)
         cols = _cols_for(sel, ctx, "PIVOT")
         if icol not in cols:
             raise PipeError(f"`|> PIVOT`: the query has no column `{icol}`")
-        arg_words = set(re.findall(r"\b\w+\b", arg))
-        groups = [c for c in cols if c != icol and c not in arg_words]
+        if len(set(cols)) != len(cols):
+            raise PipeError("`|> PIVOT` needs each column to have one name, and two of these have the same name")
+        groups = [c for c in cols if c != icol and c.lower() not in arg_words]
         src = ctx.wrap(sel)
         items, names = list(groups), []
         vmask, vclean = _mask_and_clean(values_text)
         for piece in _split_top(vclean, vmask, ","):
             value, pivot = _split_alias(piece)
             if value.upper() == "NULL":
-                raise PipeError("`|> PIVOT` cannot match NULL")
-            pivot_name = pivot if pivot is not None else _literal_name(value)
+                cond = f"{icol} IS NULL"
+            else:
+                cond = f"{icol} = {value}"
+            pivot_name = pivot if pivot is not None else _value_name(value)
             full = f"{prefix}_{pivot_name}" if prefix else pivot_name
             names.append(full)
-            items.append(f"{func}(CASE WHEN {icol} = {value} THEN {term} END) AS {_quoted(full)}")
+            tail = "".join(f", {a}" for a in args)
+            items.append(f"{func}({distinct}CASE WHEN {cond} THEN ({first}) END{tail}) AS {_quoted(full)}")
         if len(set(groups + names)) != len(groups) + len(names):
             raise PipeError("`|> PIVOT` would give two columns the same name")
         new = _Select(src.frm, groups + names)
         new.select, new.has_proj, new.group = ", ".join(items), True, groups or None
+        new.computed = {n.lower() for n in names}
         sel = ctx.wrap(new, alias) if alias else new
     elif word == "call":
         raise PipeError("`|> CALL` is not supported: it passes the query to a table-valued function, and SQLite has none "
@@ -566,6 +771,13 @@ def _apply(op, sel, ctx):
     else:
         raise PipeError(f"`|> {word.upper() or op}` is not in SQL pipes yet. Supported: {SUPPORTED}")
     return sel
+
+
+def _strip_text(text, op):
+    """A column reference as written: `c` or `t.c`."""
+    if not re.fullmatch(r"(?:\w+\.)?\w+", text):
+        raise PipeError(f"`|> {op}` takes column names, not `{text}`")
+    return text
 
 
 def _split_window(rest):
@@ -603,7 +815,7 @@ def _set_operator(op, word, sel, ctx):
     body = f"SELECT * FROM {left.frm}" + "".join(f" {sql_op} SELECT * FROM ({q})" for q in queries)
     name = ctx.namer.next()
     ctx.add(name, body)
-    return _Select(name, left.cols)
+    return _Select(name, left.cols, base=name)
 
 
 def _aggregate_parts(rest):
@@ -615,12 +827,13 @@ def _aggregate_parts(rest):
     s, e = found[0]
     aggs = clean[:s].strip()
     group_text = clean[e:].strip()
-    return aggs, _split_top(group_text, _mask_and_clean(group_text)[0], ",")
+    return aggs, _items(group_text)
 
 
-def pipe_parts(parts, schema=None):
-    """The parts of one sql block, with any pipe syntax rewritten. Parts are strings and ("param", expr) tuples.
-    Returns the parts unchanged when the block has no pipe syntax. `schema` is the checked schema, or None."""
+def rewrite_block(parts, schema=None):
+    """The parts of one sql block, with any pipe syntax rewritten, and `param_src`: for each parameter in the rewritten
+    parts, its position in the pipe text. Parts are strings and ("param", expr) tuples. A block with no pipe syntax
+    is returned unchanged, with `param_src` None."""
     params = [p for p in parts if isinstance(p, tuple)]
     text, k = "", 0
     for p in parts:
@@ -632,9 +845,9 @@ def pipe_parts(parts, schema=None):
     namer = _Namer(schema)
     new, changed = _rewrite(text, namer)
     if not changed:
-        return parts
-    found = {int(x) for x in _SENTINEL.findall(new)}
-    if not found == set(range(len(params))):
+        return parts, None
+    occurrences = [int(x) for x in _SENTINEL.findall(new)]
+    if set(occurrences) != set(range(len(params))):
         raise PipeError("a pipe query lost one of its parameters while it was rewritten")
     out, pos = [], 0
     for m in _SENTINEL.finditer(new):
@@ -642,7 +855,12 @@ def pipe_parts(parts, schema=None):
         out.append(params[int(m.group(1))])
         pos = m.end()
     out.append(new[pos:])
-    return [p for p in out if p != ""]
+    return [p for p in out if p != ""], occurrences
+
+
+def pipe_parts(parts, schema=None):
+    """The parts of one sql block with its pipe syntax rewritten (see rewrite_block)."""
+    return rewrite_block(parts, schema)[0]
 
 
 def resolve_node(node, schema):
@@ -651,7 +869,7 @@ def resolve_node(node, schema):
     if not getattr(node, "pipe_pending", False):
         return None
     try:
-        node.parts = pipe_parts(node.parts, schema)
+        node.parts, node.param_src = rewrite_block(node.parts, schema)
     except PipeError as e:
         return str(e)
     node.pipe_pending = False

@@ -1144,16 +1144,17 @@ class ExprParser(PBase):
                 args = self.parse_args()
                 self.expect_op(":")
                 tk = self.next()
-                from .sqlpipe import pipe_parts, PipeError, NeedSchema
+                from .sqlpipe import rewrite_block, PipeError, NeedSchema
                 raw = split_sql(tk.val, self)
-                pending = False
+                pending, src = False, None
                 try:
-                    parts = pipe_parts(raw)
+                    parts, src = rewrite_block(raw)
                 except NeedSchema:
                     parts, pending = raw, True
                 except PipeError as e:
                     self.err(str(e), tk)
                 node = SqlE(args[0].expr, parts, line=line)
+                node.param_src = src
                 if pending:
                     node.pipe_pending = True
                 return node

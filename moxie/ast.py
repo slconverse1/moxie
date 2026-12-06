@@ -29,8 +29,9 @@ def _make(name, fields):
             self.free = False        # a step of an `eval impure` block: it may have effects
         if name == "SqlE":
             self.pipe_pending = False  # its pipe syntax waits for the schema (sqlpipe.resolve_node)
+            self.param_src = None      # for a rewritten pipe block: each parameter's position in the pipe text
 
-    extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending",) if name == "SqlE" else ()
+    extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src") if name == "SqlE" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls
 
