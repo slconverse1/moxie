@@ -19,6 +19,8 @@ The interpreter needs Python 3.11 or later (tested on 3.11, 3.12, and 3.13) and 
 
 ## Changes
 
+**2026-12-05 (Our debts):** the "Our debts" list in both intros (`docs/index.md` and `docs/gc/index.md`) now names F# type providers, which moxie's `sql` blocks come close to with column types read from the schema file at compile time, and GoogleSQL pipe syntax, which moxie implements for the operators its SQL lesson lists. `docs/`.
+
 Gated glide, behind the switch `GATED` in the layout (off). When on, a sweep moves past a page only once it shows a quarter of itself, so pages pass at the pace of the incoming pages. Untested in a browser.
 
 Jump attempt (untested): a page reached by a sweep now gets its saved place in `pagereveal`, before the first paint, instead of after load, so the crossfade should not show the top of the page first. Not verified in a browser.
