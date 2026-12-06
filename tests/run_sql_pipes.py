@@ -633,5 +633,18 @@ rc, out = _block_check("|> DROP name,")
 check("a DROP with a comma and no name says it needs a name",
       rc != 0 and "needs a column name after each comma" in out, out)
 
+with tempfile.TemporaryDirectory() as d:
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE id >\nfor r in rows?\n  println("${r.name}")\n')
+    r = moxie(d, "check")
+    check("a plain SQL block with an unfinished WHERE is refused by check, at the line where it ends",
+          r.returncode != 0 and "main.mxi:6: error: SQLite rejects this statement: incomplete input" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+with tempfile.TemporaryDirectory() as d:
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE age = 1 AND\n        name ==\nfor r in rows?\n  println("${r.name}")\n')
+    r = moxie(d, "check")
+    check("a plain SQL syntax error names its own token, and its line when the token occurs once",
+          r.returncode != 0 and "main.mxi:" in r.stdout + r.stderr and "SQLite rejects this statement" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

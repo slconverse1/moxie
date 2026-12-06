@@ -568,6 +568,27 @@ def _check_sql_text(sql, schema):
     return probs
 
 
+def _syntax_line(n, text, msg):
+    """The source line that SQLite's syntax error points at in a plain `sql` block, or None when it cannot tell.
+    "incomplete input" is at the block's last token; a `near "x"` is the one place its token x occurs outside a string."""
+    from .sqlpipe import _mask_and_clean
+    first = getattr(n, "body_line", 0)
+    if not first:
+        return None
+    if "incomplete input" in msg:
+        return first + text.rstrip().count("\n")
+    m = re.search(r'near "(.*?)"', msg)
+    if not m:
+        return None
+    tok = m.group(1)
+    mask, _ = _mask_and_clean(text)
+    pat = (r"(?<!\w)" if tok[:1].isalnum() else "") + re.escape(tok) + (r"(?!\w)" if tok[-1:].isalnum() else "")
+    hits = [h.start() for h in re.finditer(pat, mask)]
+    if len(hits) != 1:
+        return None
+    return first + text.count("\n", 0, hits[0])
+
+
 def sql_diags(prog, manifest):
     """Diag-like (line, message) pairs for every `sql(...)` block in the program. A block that uses pipe syntax which
     needs the schema is rewritten here first; a pipe error is reported in place of the block's own checks."""
@@ -591,8 +612,16 @@ def sql_diags(prog, manifest):
                 probs = check_sql_text(text, schema)
                 # A pipe block's operators are checked by this module's own parser, which is looser than SQLite's
                 # grammar, so SQLite compiles the rewritten statement too: a syntax error is reported here, not at run time.
-                if not probs and n.param_src is not None:
-                    probs = _sqlite_problems(_placeholders_as_null(text), schema)
+                if not probs:
+                    # Every block is compiled by SQLite too, so a syntax error in plain SQL is reported at check time,
+                    # not at run time. A plain block's other SQLite errors (unknown names) are the checker's own.
+                    found = _sqlite_problems(_placeholders_as_null(text), schema)
+                    if n.param_src is None:
+                        found = [m for m in found if "syntax error" in m or "incomplete input" in m]
+                        for msg in found:
+                            out.append((_syntax_line(n, text, msg) or getattr(n, "line", 0), msg))
+                        found = []
+                    probs = found
                 for msg in probs:
                     out.append((getattr(n, "line", 0), msg))
                 from .sqltypes import analyze
