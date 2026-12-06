@@ -12,6 +12,7 @@ LIBS = [
     ("ml", "Machine learning, lite", "ml.mxi", "76-machine-learning-lite", ""),
     ("http", "Networking: the http package", "http.mxi", "33-networking", ""),
     ("json", "JSON and data from outside", "json.mxi", "30-json", ""),
+    ("cbor", "CBOR: the binary form of JSON data", "cbor.mxi", "30-json", ""),
     ("regex", "Regular expressions", "regex.mxi", "31-regex", ""),
     ("io", "Byte streams", "io.mxi", "65-byte-streams", ""),
     ("session", "Session types", "session.mxi", "52-session-types", ""),

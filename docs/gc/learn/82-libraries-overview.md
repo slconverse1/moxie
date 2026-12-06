@@ -58,6 +58,7 @@ These are the packages that come with moxie, each imported by name, and the less
 - **Algorithms** ([Algorithms](../../libraries/algo.html)) sorting, searching, and other common routines over collections.
 - **Byte streams** ([Byte streams](65-byte-streams.html)) the `Reader` and `Writer` interfaces, and in-memory buffers.
 - **JSON** ([JSON](30-json.html)) reads and writes structured data.
+- **CBOR** ([CBOR](../../libraries/cbor.html)) the binary form of the same data (RFC 8949), with `encode` and `decode`.
 - **Regular expressions** ([Regular expressions](31-regex.html)) match and replace patterns in text.
 - **Data science** ([Data science](32-statistics.html)) computes means, spreads, and correlations of numbers.
 - **Networking** ([Networking](33-networking.html)) talks to other programs over a socket or HTTP.

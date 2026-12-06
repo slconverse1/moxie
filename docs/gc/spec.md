@@ -1043,6 +1043,7 @@ A small library for learning statistics and simple prediction, in both dialects.
 - **Error measures:** `rmse(actual, predicted)` and `mean_absolute_error(actual, predicted)`, with arrays of the same length.
 - **A series:** `moving_average(xs, window) List[Double]` averages each `window` values in a row, and `smooth(xs, alpha) Double` is exponential smoothing (`alpha` from 0.0 to 1.0): the level after the last value, which is also the forecast for the next one.
 - **Not included:** regression on several variables, classifiers on several variables (the `ml` package, [Machine learning, lite (the `ml` package)](#s26e), has a one-variable classifier), and anything that needs matrix inversion.
+- **CBOR (`import cbor`).** `cbor.encode(d) Result[Array[Byte], Error]` writes a `json.Dyn` in the binary format of RFC 8949, with each integer in its shortest form, and `cbor.decode(bytes) Result[json.Dyn, Error]` reads it back, requiring the bytes to hold exactly one value. Floats, byte strings, and tags are errors for now: the language has no bit-level access to a `Float`, and a `Dyn` has no bytes case. Typed values use `deriving dyn`, as with JSON.
 
 ## 26b. Networking (the `http` package) {#s26b}
 

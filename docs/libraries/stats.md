@@ -9,7 +9,7 @@ title: "Statistics and prediction"
 
 Part of the [Libraries](index.html) page: each function here is written in moxie, in the `moxie/std` source, and is imported by name.
 
-*Learn it in the Mixer’s Guide: [Statistics and prediction](../learn/32-statistics.html)*
+*Learn it in the Mixer’s Guide: [Data science](../learn/32-statistics.html)*
 
 <p>stats: statistics and prediction for learning the ideas.  Every function works on an `Array[Double][N]`. The functions that take two arrays (`covariance`, `fit_line`, `rmse`) need the same number of values in each, and a mismatch the compiler can see (arrays of known, different sizes) is a compile error; otherwise the program stops with a failed assertion. Each function is a few lines you can read. Averages and spreads need at least one value, and the spread of a single value is 0.</p>
 

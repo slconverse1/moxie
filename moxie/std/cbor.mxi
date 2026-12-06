@@ -1,0 +1,156 @@
+//! cbor: the CBOR binary format (RFC 8949) for `json.Dyn` values, as `encode` and `decode` (`import cbor`).
+//!
+//! The data model is the one `json.Dyn` already has: null, booleans, integers, text, lists, and maps with text keys.
+//! Integers use the shortest form the standard allows. Not yet supported, and reported as errors: floats (the language
+//! has no bit-level access to a `Float`), byte strings (a `Dyn` has no bytes case), and tags.
+
+import json
+
+forward tuple Got
+forward fn enc_list(items List[json.Dyn], out List[Byte]) Result[List[Byte], Error]
+forward fn enc_map(fields List[json.Entry], out List[Byte]) Result[List[Byte], Error]
+forward fn dec(bs Array[Byte], i Int) Result[Got, Error]
+forward fn take(major Int, n Int, bs Array[Byte], j Int) Result[Got, Error]
+forward fn text_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+forward fn array_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+forward fn map_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+
+/// A decoded value and the position just after it.
+tuple Got
+  v json.Dyn
+  i Int
+
+fn oops(msg String, i Int) Error
+  Error(code: 1, message: "$msg at byte $i")
+
+/// The `n` as `k` big-endian bytes.
+fn be_bytes(n Int, k Int) List[Byte]
+  if k == 0
+    List[Byte]()
+  else
+    be_bytes(n >> 8, k - 1) + List(cast[Byte](n & 255))
+
+/// The initial byte (major type and length) of an item with argument `n`.
+fn head(major Int, n Int) List[Byte]
+  m = major * 32
+  if n < 24
+    List(cast[Byte](m + n))
+  elif n < 256
+    List(cast[Byte](m + 24)) + be_bytes(n, 1)
+  elif n < 65536
+    List(cast[Byte](m + 25)) + be_bytes(n, 2)
+  elif n < 4294967296
+    List(cast[Byte](m + 26)) + be_bytes(n, 4)
+  else
+    List(cast[Byte](m + 27)) + be_bytes(n, 8)
+
+fn enc(d json.Dyn) Result[List[Byte], Error]
+  when d
+    DNull -> Ok(List(cast[Byte](246)))
+    DBool(b) -> Ok(List(cast[Byte](if b then 245 else 244)))
+    DInt(i) -> if i >= 0 then Ok(head(0, i)) else Ok(head(1, -1 - i))
+    DFloat(x) -> Err(oops("floats are not supported yet", 0))
+    DText(s) -> Ok(head(3, len(s)) + List(...to_utf8(s)))
+    DList(items) -> enc_list(items, head(4, len(items)))
+    DMap(fields) -> enc_map(fields, head(5, len(fields)))
+
+fn enc_list(items List[json.Dyn], out List[Byte]) Result[List[Byte], Error]
+  for it in items
+    out@1 = out + enc(it)?
+  Ok(out)
+
+fn enc_map(fields List[json.Entry], out List[Byte]) Result[List[Byte], Error]
+  for e in fields
+    out@1 = out + head(3, len(e.key)) + List(...to_utf8(e.key)) + enc(e.value)?
+  Ok(out)
+
+/// Write a value as CBOR bytes.
+export fn encode(d json.Dyn) Result[Array[Byte], Error]
+  bytes = enc(d)?
+  Ok(bytes |> collect())
+
+/// The `k` bytes at `i`, big-endian, as an unsigned number (at most 8 bytes, so it fits an `Int` for 7 or fewer).
+fn be_read(bs Array[Byte], i Int, k Int) Result[Int, Error]
+  if i + k > len(bs)
+    Err(oops("the value is cut short", i))
+  else
+    n = 0
+    for j in 0..<k
+      n@1 = n * 256 + cast[Int](bs(i + j))
+    Ok(n)
+
+fn dec(bs Array[Byte], i Int) Result[Got, Error]
+  if i >= len(bs)
+    return Err(oops("the value is cut short", i))
+  b = cast[Int](bs(i))
+  major = b >> 5
+  ai = b & 31
+  if major == 7 and ai == 20
+    Ok(Got(v: json.Dyn.DBool(false), i: i + 1))
+  elif major == 7 and ai == 21
+    Ok(Got(v: json.Dyn.DBool(true), i: i + 1))
+  elif major == 7 and ai == 22
+    Ok(Got(v: json.Dyn.DNull, i: i + 1))
+  elif ai < 24
+    take(major, ai, bs, i + 1)
+  elif ai == 24
+    n = be_read(bs, i + 1, 1)?
+    take(major, n, bs, i + 2)
+  elif ai == 25
+    n = be_read(bs, i + 1, 2)?
+    take(major, n, bs, i + 3)
+  elif ai == 26
+    n = be_read(bs, i + 1, 4)?
+    take(major, n, bs, i + 5)
+  elif ai == 27
+    n = be_read(bs, i + 1, 8)?
+    if n < 0
+      return Err(oops("the number is too large for an Int", i))
+    take(major, n, bs, i + 9)
+  else
+    Err(oops("unsupported item (major type $major, additional information $ai)", i))
+
+/// The item for major type `major` with argument `n`, whose contents start at `j`.
+fn take(major Int, n Int, bs Array[Byte], j Int) Result[Got, Error]
+  when major
+    0 -> Ok(Got(v: json.Dyn.DInt(n), i: j))
+    1 -> Ok(Got(v: json.Dyn.DInt(-1 - n), i: j))
+    3 -> text_item(n, bs, j)
+    4 -> array_item(n, bs, j)
+    5 -> map_item(n, bs, j)
+    _ -> Err(oops("unsupported item (major type $major)", j))
+
+fn text_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+  if j + n > len(bs)
+    return Err(oops("the text is cut short", j))
+  s = from_utf8(bs(j..<j + n))?
+  Ok(Got(v: json.Dyn.DText(s), i: j + n))
+
+fn array_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+  items = List[json.Dyn]()
+  k = j
+  for _ in 0..<n
+    g = dec(bs, k)?
+    items@1 = items + List(g.v)
+    k@1 = g.i
+  Ok(Got(v: json.Dyn.DList(items), i: k))
+
+fn map_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
+  fields = List[json.Entry]()
+  k = j
+  for _ in 0..<n
+    key = dec(bs, k)?
+    when key.v
+      DText(s) ->
+        val = dec(bs, key.i)?
+        fields@1 = fields + List(json.Entry(key: s, value: val.v))
+        k@1 = val.i
+      _ -> return Err(oops("a map key must be text", k))
+  Ok(Got(v: json.Dyn.DMap(fields), i: k))
+
+/// Read the CBOR bytes of one value into a `Dyn`. The bytes must hold exactly that value.
+export fn decode(bs Array[Byte]) Result[json.Dyn, Error]
+  g = dec(bs, 0)?
+  if g.i < len(bs)
+    return Err(oops("extra bytes after the value", g.i))
+  Ok(g.v)

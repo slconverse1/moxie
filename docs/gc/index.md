@@ -187,6 +187,7 @@ Moxie ships with its packages. Each is imported by name, such as `import stats`,
 - **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
 - **[Byte streams](../libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
 - **[JSON](../libraries/json.html):** reading and writing structured data.
+- **[CBOR](../libraries/cbor.html):** the binary CBOR format (RFC 8949) for the same data: `encode` and `decode`, byte for byte.
 - **[Networking](../libraries/http.html):** TCP sockets, with an `http` package on top for clients and servers.
 - **[Regular expressions](../libraries/regex.html):** matching and replacing patterns in text.
 - **[Session types](../libraries/session.html):** typed protocols between the parts of a program.
