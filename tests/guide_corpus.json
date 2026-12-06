@@ -852,7 +852,7 @@
  ],
  [
   1532,
-  "interface Speaker[T]\n  fn speak() String,\n  fn update(new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  fn speak() String\n    \"Woof! My name is ${name}\"\n  fn update(new_value String) Dog\n    Self(..., name: new_value)\nimpl Speaker[Int] for Robot\n  fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\n  fn update(new_value Int) Robot\n    Self(..., serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
+  "interface Speaker[T]\n  fn speak() String,\n  fn update(new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  override fn speak() String\n    \"Woof! My name is ${name}\"\n  override fn update(new_value String) Dog\n    Self(..., name: new_value)\nimpl Speaker[Int] for Robot\n  override fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\n  override fn update(new_value Int) Robot\n    Self(..., serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
   [
    "Woof! My name is Rover",
    "Beep Boep! Serial count is 101",
@@ -877,7 +877,7 @@
  ],
  [
   1592,
-  "interface ProfileManager\n  fn age() Int,\n  fn (ref Self) set_age(new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  fn age() Int\n    years\n  fn (ref Self) set_age(new_age Int) Unit\n    years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
+  "interface ProfileManager\n  fn age() Int,\n  fn (ref Self) set_age(new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  override fn age() Int\n    years\n  override fn (ref Self) set_age(new_age Int) Unit\n    years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
   [
    "31"
   ]
@@ -912,7 +912,7 @@
  ],
  [
   1673,
-  "interface Speaker\n  fn speak() String\ninterface Mover\n  fn move_by(dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  fn speak() String\n    \"$name at $x\"\n  fn move_by(dx Int) Robot2\n    Self(..., x: x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
+  "interface Speaker\n  fn speak() String\ninterface Mover\n  fn move_by(dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  override fn speak() String\n    \"$name at $x\"\n  override fn move_by(dx Int) Robot2\n    Self(..., x: x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
   [
    "R2 at 1",
    "R2 at 6"
@@ -920,7 +920,7 @@
  ],
  [
   1700,
-  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  fn describe() String\n    \"the number $self\"\nprintln(7.describe())\n",
+  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  override fn describe() String\n    \"the number $self\"\nprintln(7.describe())\n",
   [
    "the number 7"
   ]
@@ -934,21 +934,21 @@
  ],
  [
   1736,
-  "interface Mailer\n  fn (ref Self) notify(user_id Int, amount Int) Unit\ntuple FakeMailer\n  calls Int,\n  last_user Int\nimpl Mailer for FakeMailer\n  fn (ref Self) notify(user_id Int, amount Int) Unit\n    calls += 1\n    last_user = user_id\ntuple SmtpMailer\n  outbox ChanW[Int]\nimpl Mailer for SmtpMailer\n  fn (ref Self) notify(user_id Int, amount Int) Unit\n    \\write(outbox, user_id)\nfn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int\n  fee = amount / 100\n  ref mailer.notify(user_id, amount - fee)\n  fee\nmock = FakeMailer(calls: 0, last_user: 0)\nfee = charge(ref mock, 7, 500)\nprintln(\"$fee ${mock.calls} ${mock.last_user}\")\n",
+  "interface Mailer\n  fn (ref Self) notify(user_id Int, amount Int) Unit\ntuple FakeMailer\n  calls Int,\n  last_user Int\nimpl Mailer for FakeMailer\n  override fn (ref Self) notify(user_id Int, amount Int) Unit\n    calls += 1\n    last_user = user_id\ntuple SmtpMailer\n  outbox ChanW[Int]\nimpl Mailer for SmtpMailer\n  override fn (ref Self) notify(user_id Int, amount Int) Unit\n    \\write(outbox, user_id)\nfn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int\n  fee = amount / 100\n  ref mailer.notify(user_id, amount - fee)\n  fee\nmock = FakeMailer(calls: 0, last_user: 0)\nfee = charge(ref mock, 7, 500)\nprintln(\"$fee ${mock.calls} ${mock.last_user}\")\n",
   [
    "5 1 7"
   ]
  ],
  [
   1768,
-  "interface Semigroup\n  fn combine(other Self) Self\ninterface Monoid\n  Semigroup\n  static fn empty() Self\nimpl Monoid for Int\n  fn combine(other Int) Int\n    self + other\n  static fn empty() Int\n    0\ntuple Max\n  value Int\nimpl Monoid for Max\n  fn combine(other Max) Max\n    if value > other.value then self else other\n  static fn empty() Max\n    Max(value: -1000000)\nfn mconcat[T Monoid, N](xs Array[T][N]) T\n  xs |> reduce(T.empty(), (a, b) -> a.combine(b))\nnums Array[Int] = (1, 2, 3)\nmaxes Array[Max] = (Max(3), Max(9), Max(4))\nprintln(\"${mconcat(nums)} ${mconcat(maxes).value}\")\n",
+  "interface Semigroup\n  fn combine(other Self) Self\ninterface Monoid\n  Semigroup\n  static fn empty() Self\nimpl Monoid for Int\n  override fn combine(other Int) Int\n    self + other\n  override static fn empty() Int\n    0\ntuple Max\n  value Int\nimpl Monoid for Max\n  override fn combine(other Max) Max\n    if value > other.value then self else other\n  override static fn empty() Max\n    Max(value: -1000000)\nfn mconcat[T Monoid, N](xs Array[T][N]) T\n  xs |> reduce(T.empty(), (a, b) -> a.combine(b))\nnums Array[Int] = (1, 2, 3)\nmaxes Array[Max] = (Max(3), Max(9), Max(4))\nprintln(\"${mconcat(nums)} ${mconcat(maxes).value}\")\n",
   [
    "6 9"
   ]
  ],
  [
   1799,
-  "interface Container\n  type Item\n  fn get(i Int) Result[Item, Error]\n  fn size() Int\ntuple Names\n  items List[String][8]\nimpl Container for Names\n  type Item = String\n  fn get(i Int) Result[String, Error]\n    get(items, i)\n  fn size() Int\n    len(items)\nfn last_of[C Container](c C) Result[C.Item, Error]\n  c.get(c.size() - 1)\nnames = Names(items: List(\"ada\", \"bob\"))\nwhen last_of(names)\n  Ok(n) -> println(n)\n  Err(e) -> println(\"empty\")\n",
+  "interface Container\n  type Item\n  fn get(i Int) Result[Item, Error]\n  fn size() Int\ntuple Names\n  items List[String][8]\nimpl Container for Names\n  type Item = String\n  override fn get(i Int) Result[String, Error]\n    get(items, i)\n  override fn size() Int\n    len(items)\nfn last_of[C Container](c C) Result[C.Item, Error]\n  c.get(c.size() - 1)\nnames = Names(items: List(\"ada\", \"bob\"))\nwhen last_of(names)\n  Ok(n) -> println(n)\n  Err(e) -> println(\"empty\")\n",
   [
    "bob"
   ]
@@ -982,14 +982,14 @@
  ],
  [
   1895,
-  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  fn describe() String\n    \"int $self\"\ntuple Crate[A]\n  value A\nimpl[A Describable] Describable for Crate[A]\n  fn describe() String\n    \"crate(${self.value.describe()})\"\nprintln(Crate(7).describe())\n",
+  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  override fn describe() String\n    \"int $self\"\ntuple Crate[A]\n  value A\nimpl[A Describable] Describable for Crate[A]\n  override fn describe() String\n    \"crate(${self.value.describe()})\"\nprintln(Crate(7).describe())\n",
   [
    "crate(int 7)"
   ]
  ],
  [
   1915,
-  "interface Voice\n  fn speak() String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Voice for Dog\n  fn speak() String\n    \"Woof! My name is ${name}\"\nimpl Voice for Robot\n  fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\ncrowd = List[any Voice][4](Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  println(s.speak())\n",
+  "interface Voice\n  fn speak() String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Voice for Dog\n  override fn speak() String\n    \"Woof! My name is ${name}\"\nimpl Voice for Robot\n  override fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\ncrowd = List[any Voice][4](Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  println(s.speak())\n",
   [
    "Woof! My name is Rex",
    "Beep Boep! Serial count is 7"
@@ -997,7 +997,7 @@
  ],
  [
   1939,
-  "interface Greeter\n  fn name() String\n  fn greet() String\n    \"Hello, ${self.name()}\"\ntuple Pal\n  id String\ntuple Boss\n  title String\nimpl Greeter for Pal\n  fn name() String\n    id\nimpl Greeter for Boss\n  fn name() String\n    title\n  fn greet() String\n    \"Good day, ${self.name()}\"\nprintln(\"${Pal(id: \"ada\").greet()} / ${Boss(title: \"Chief\").greet()}\")\n",
+  "interface Greeter\n  fn name() String\n  fn greet() String\n    \"Hello, ${self.name()}\"\ntuple Pal\n  id String\ntuple Boss\n  title String\nimpl Greeter for Pal\n  override fn name() String\n    id\nimpl Greeter for Boss\n  override fn name() String\n    title\n  override fn greet() String\n    \"Good day, ${self.name()}\"\nprintln(\"${Pal(id: \"ada\").greet()} / ${Boss(title: \"Chief\").greet()}\")\n",
   [
    "Hello, ada / Good day, Chief"
   ]
@@ -1012,7 +1012,7 @@
  ],
  [
   1996,
-  "interface Printer\n  fn print_message(msg String) Unit,\n  fn print_status() Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  fn print_message(msg String) Unit\n    println(\"${prefix}: ${msg}\")\n  fn print_status() Unit\n    println(\"${prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  fn print_message(msg String) Unit\n    println(\"log: ${calls} earlier calls\")\n    printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
+  "interface Printer\n  fn print_message(msg String) Unit,\n  fn print_status() Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  override fn print_message(msg String) Unit\n    println(\"${prefix}: ${msg}\")\n  override fn print_status() Unit\n    println(\"${prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  fn print_message(msg String) Unit\n    println(\"log: ${calls} earlier calls\")\n    printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
   [
    "log: 2 earlier calls",
    "console: hello",
@@ -1120,7 +1120,7 @@
  ],
  [
   2265,
-  "impl Addable for Money\n  fn +(other Money) Money\n    Money(cents: cents + other.cents)\n  static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
+  "impl Addable for Money\n  override fn +(other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
   [
    "7 400"
   ]
@@ -1377,7 +1377,7 @@
  ],
  [
   2766,
-  "interface Speaker\n  fn speak(self) String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker for Dog\n  fn speak(self) String\n    \"Woof\"\nimpl Speaker for Robot\n  fn speak(self) String\n    \"Beep\"\ncrowd List[any Speaker] = List(Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  when s\n    Dog(name) -> println(\"a dog named ${name}\")\n    r@Robot() -> println(\"a robot, ${r}\")\n    _ -> println(\"something else\")\n",
+  "interface Speaker\n  fn speak(self) String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker for Dog\n  override fn speak(self) String\n    \"Woof\"\nimpl Speaker for Robot\n  override fn speak(self) String\n    \"Beep\"\ncrowd List[any Speaker] = List(Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  when s\n    Dog(name) -> println(\"a dog named ${name}\")\n    r@Robot() -> println(\"a robot, ${r}\")\n    _ -> println(\"something else\")\n",
   [
    "a dog named Rex",
    "a robot, Robot(serial: 7)"
@@ -2210,7 +2210,7 @@
  ],
  [
   4643,
-  "println(fold_all(List(\"a\", \"b\", \"c\")))\nprintln(fold_all(List(List(1), List(2, 3))))\nprintln(fold_all(List(Sum(1), Sum(2), Sum(3))))\nprintln(fold_map((w) -> List(len(w)), List(\"a\", \"bb\", \"ccc\")))\nprintln(fold_map((n) -> Min(n), List(4, 2, 8)))\ntuple Stats deriving show\n  count Int\n  total Int\nimpl Semigroup for Stats\n  fn combine(self, other Stats) Stats\n    Stats(count: self.count + other.count, total: self.total + other.total)\nimpl Monoid for Stats\n  static fn empty() Stats = Stats(count: 0, total: 0)\nprintln(fold_map((n) -> Stats(count: 1, total: n), List(4, 6, 8)))\nprintln(fold_all[Stats](List()))\n",
+  "println(fold_all(List(\"a\", \"b\", \"c\")))\nprintln(fold_all(List(List(1), List(2, 3))))\nprintln(fold_all(List(Sum(1), Sum(2), Sum(3))))\nprintln(fold_map((w) -> List(len(w)), List(\"a\", \"bb\", \"ccc\")))\nprintln(fold_map((n) -> Min(n), List(4, 2, 8)))\ntuple Stats deriving show\n  count Int\n  total Int\nimpl Semigroup for Stats\n  override fn combine(self, other Stats) Stats\n    Stats(count: self.count + other.count, total: self.total + other.total)\nimpl Monoid for Stats\n  override static fn empty() Stats = Stats(count: 0, total: 0)\nprintln(fold_map((n) -> Stats(count: 1, total: n), List(4, 6, 8)))\nprintln(fold_all[Stats](List()))\n",
   [
    "abc",
    "List(1, 2, 3)",
@@ -2223,7 +2223,7 @@
  ],
  [
   4667,
-  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\ntuple Pretty\n  text String\n\nimpl Expr for Eval\n  static fn lit(n Int) Eval\n    Eval(value: n)\n  static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nimpl Expr for Pretty\n  static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\n  static fn neg(a Pretty) Pretty\n    Pretty(text: \"-${a.text}\")\n\nprintln(example[Eval]().value)\nprintln(example[Pretty]().text)\n",
+  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\ntuple Pretty\n  text String\n\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  override static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nimpl Expr for Pretty\n  override static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  override static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\n  override static fn neg(a Pretty) Pretty\n    Pretty(text: \"-${a.text}\")\n\nprintln(example[Eval]().value)\nprintln(example[Pretty]().text)\n",
   [
    "5",
    "(8 + -(1 + 2))"
@@ -2231,7 +2231,7 @@
  ],
  [
   4705,
-  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self\n\ninterface Mul\n  static fn mul(a Self, b Self) Self\n\nfn sum_sq[R Expr + Mul](x R) R\n  R.add(R.mul(x, x), R.lit(1))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  static fn lit(n Int) Eval\n    Eval(value: n)\n  static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\nimpl Mul for Eval\n  static fn mul(a Eval, b Eval) Eval\n    Eval(value: a.value * b.value)\n\ntuple Pretty\n  text String\nimpl Expr for Pretty\n  static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\nimpl Mul for Pretty\n  static fn mul(a Pretty, b Pretty) Pretty\n    Pretty(text: \"${a.text} * ${b.text}\")\n\nprintln(sum_sq(Eval(value: 3)).value)\nprintln(sum_sq(Pretty(text: \"x\")).text)\n",
+  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self\n\ninterface Mul\n  static fn mul(a Self, b Self) Self\n\nfn sum_sq[R Expr + Mul](x R) R\n  R.add(R.mul(x, x), R.lit(1))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\nimpl Mul for Eval\n  override static fn mul(a Eval, b Eval) Eval\n    Eval(value: a.value * b.value)\n\ntuple Pretty\n  text String\nimpl Expr for Pretty\n  override static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  override static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\nimpl Mul for Pretty\n  override static fn mul(a Pretty, b Pretty) Pretty\n    Pretty(text: \"${a.text} * ${b.text}\")\n\nprintln(sum_sq(Eval(value: 3)).value)\nprintln(sum_sq(Pretty(text: \"x\")).text)\n",
   [
    "10",
    "(x * x + 1)"
@@ -2239,7 +2239,7 @@
  ],
  [
   4746,
-  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self\n\nfn total[R Expr](a Int, b Int) R\n  R.add(R.lit(a), R.lit(b))\n\ntuple Eval\n  value Int\ntuple Pretty\n  text String\nimpl Expr for Eval\n  static fn lit(n Int) Eval\n    Eval(value: n)\n  static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\nimpl Expr for Pretty\n  static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\n\ntuple Both[A, B]\n  first A\n  second B\nimpl[A Expr, B Expr] Expr for Both[A, B]\n  static fn lit(n Int) Both[A, B]\n    Both(first: A.lit(n), second: B.lit(n))\n  static fn add(a Both[A, B], b Both[A, B]) Both[A, B]\n    Both(first: A.add(a.first, b.first), second: B.add(a.second, b.second))\n\nr = total[Both[Eval, Pretty]](4, 5)\nprintln(\"${r.second.text} = ${r.first.value}\")\n",
+  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self\n\nfn total[R Expr](a Int, b Int) R\n  R.add(R.lit(a), R.lit(b))\n\ntuple Eval\n  value Int\ntuple Pretty\n  text String\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\nimpl Expr for Pretty\n  override static fn lit(n Int) Pretty\n    Pretty(text: \"$n\")\n  override static fn add(a Pretty, b Pretty) Pretty\n    Pretty(text: \"(${a.text} + ${b.text})\")\n\ntuple Both[A, B]\n  first A\n  second B\nimpl[A Expr, B Expr] Expr for Both[A, B]\n  override static fn lit(n Int) Both[A, B]\n    Both(first: A.lit(n), second: B.lit(n))\n  override static fn add(a Both[A, B], b Both[A, B]) Both[A, B]\n    Both(first: A.add(a.first, b.first), second: B.add(a.second, b.second))\n\nr = total[Both[Eval, Pretty]](4, 5)\nprintln(\"${r.second.text} = ${r.first.value}\")\n",
   [
    "(4 + 5) = 9"
   ]
@@ -2254,7 +2254,7 @@
  ],
  [
   4833,
-  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nenum Tree deriving show\n  Lit(n Int)\n  Add(a Tree, b Tree)\n  Neg(a Tree)\n\nimpl Expr for Tree\n  static fn lit(n Int) Tree\n    Tree.Lit(n)\n  static fn add(a Tree, b Tree) Tree\n    Tree.Add(a, b)\n  static fn neg(a Tree) Tree\n    Tree.Neg(a)\n\nfn interpret[R Expr](t Tree) R\n  when t\n    Lit(n) -> R.lit(n)\n    Add(a, b) -> R.add(interpret[R](a), interpret[R](b))\n    Neg(a) -> R.neg(interpret[R](a))\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  static fn lit(n Int) Eval\n    Eval(value: n)\n  static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nt = example[Tree]()\nprintln(t)\nprintln(interpret[Eval](t).value)\n",
+  "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nenum Tree deriving show\n  Lit(n Int)\n  Add(a Tree, b Tree)\n  Neg(a Tree)\n\nimpl Expr for Tree\n  override static fn lit(n Int) Tree\n    Tree.Lit(n)\n  override static fn add(a Tree, b Tree) Tree\n    Tree.Add(a, b)\n  override static fn neg(a Tree) Tree\n    Tree.Neg(a)\n\nfn interpret[R Expr](t Tree) R\n  when t\n    Lit(n) -> R.lit(n)\n    Add(a, b) -> R.add(interpret[R](a), interpret[R](b))\n    Neg(a) -> R.neg(interpret[R](a))\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  override static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nt = example[Tree]()\nprintln(t)\nprintln(interpret[Eval](t).value)\n",
   [
    "Tree.Add(Tree.Lit(8), Tree.Neg(Tree.Add(Tree.Lit(1), Tree.Lit(2))))",
    "5"
@@ -2262,7 +2262,7 @@
  ],
  [
   4886,
-  "// ---- arith.mxi: the library (never edited again) ----\ntuple Lit deriving show\n  value Int\ntuple Add[E] deriving show\n  left E\n  right E\n\ninterface Eval[E]\n  fn eval(self, rec (E) -> Int) Int\nimpl[E] Eval[E] for Lit\n  fn eval(self, rec (E) -> Int) Int\n    self.value\nimpl[E] Eval[E] for Add[E]\n  fn eval(self, rec (E) -> Int) Int\n    rec(self.left) + rec(self.right)\n\nunion type Arith = Lit | Add[Arith]\nfn eval_arith(e Arith) Int\n  e.eval(eval_arith)\n\n// ---- mul.mxi: a new variant and a new operation, in a new file ----\ntuple Mul[E] deriving show\n  left E\n  right E\nimpl[E] Eval[E] for Mul[E]\n  fn eval(self, rec (E) -> Int) Int\n    rec(self.left) * rec(self.right)\n\ninterface Pretty[E]\n  fn pretty(self, rec (E) -> String) String\nimpl[E] Pretty[E] for Lit\n  fn pretty(self, rec (E) -> String) String\n    \"${self.value}\"\nimpl[E] Pretty[E] for Add[E]\n  fn pretty(self, rec (E) -> String) String\n    \"(${rec(self.left)} + ${rec(self.right)})\"\nimpl[E] Pretty[E] for Mul[E]\n  fn pretty(self, rec (E) -> String) String\n    \"${rec(self.left)} * ${rec(self.right)}\"\n\nunion type Full = Lit | Add[Full] | Mul[Full]\nfn eval_full(e Full) Int\n  e.eval(eval_full)\nfn show_full(e Full) String\n  e.pretty(show_full)\n\na Arith = Add[Arith](Lit(1), Lit(2))\nf Full = Mul[Full](Lit(3), Add[Full](Lit(1), Lit(2)))\nprintln(eval_arith(a))\nprintln(eval_full(f))\nprintln(show_full(f))\nprintln(f)\n",
+  "// ---- arith.mxi: the library (never edited again) ----\ntuple Lit deriving show\n  value Int\ntuple Add[E] deriving show\n  left E\n  right E\n\ninterface Eval[E]\n  fn eval(self, rec (E) -> Int) Int\nimpl[E] Eval[E] for Lit\n  override fn eval(self, rec (E) -> Int) Int\n    self.value\nimpl[E] Eval[E] for Add[E]\n  override fn eval(self, rec (E) -> Int) Int\n    rec(self.left) + rec(self.right)\n\nunion type Arith = Lit | Add[Arith]\nfn eval_arith(e Arith) Int\n  e.eval(eval_arith)\n\n// ---- mul.mxi: a new variant and a new operation, in a new file ----\ntuple Mul[E] deriving show\n  left E\n  right E\nimpl[E] Eval[E] for Mul[E]\n  override fn eval(self, rec (E) -> Int) Int\n    rec(self.left) * rec(self.right)\n\ninterface Pretty[E]\n  fn pretty(self, rec (E) -> String) String\nimpl[E] Pretty[E] for Lit\n  override fn pretty(self, rec (E) -> String) String\n    \"${self.value}\"\nimpl[E] Pretty[E] for Add[E]\n  override fn pretty(self, rec (E) -> String) String\n    \"(${rec(self.left)} + ${rec(self.right)})\"\nimpl[E] Pretty[E] for Mul[E]\n  override fn pretty(self, rec (E) -> String) String\n    \"${rec(self.left)} * ${rec(self.right)}\"\n\nunion type Full = Lit | Add[Full] | Mul[Full]\nfn eval_full(e Full) Int\n  e.eval(eval_full)\nfn show_full(e Full) String\n  e.pretty(show_full)\n\na Arith = Add[Arith](Lit(1), Lit(2))\nf Full = Mul[Full](Lit(3), Add[Full](Lit(1), Lit(2)))\nprintln(eval_arith(a))\nprintln(eval_full(f))\nprintln(show_full(f))\nprintln(f)\n",
   [
    "3",
    "9",
@@ -2272,7 +2272,7 @@
  ],
  [
   4949,
-  "tuple Lit deriving show\n  value Int\ntuple Add[E] deriving show\n  left E\n  right E\ntuple Mul[E] deriving show\n  left E\n  right E\nunion type Full = Lit | Add[Full] | Mul[Full]\n\ninterface AsLit\n  fn lit_value(self) Result[Int, Error]\nimpl AsLit for Lit\n  fn lit_value(self) Result[Int, Error]\n    Ok(self.value)\nimpl[E] AsLit for Add[E]\n  fn lit_value(self) Result[Int, Error]\n    Err(Error(code: 1, message: \"not a literal\"))\nimpl[E] AsLit for Mul[E]\n  fn lit_value(self) Result[Int, Error]\n    Err(Error(code: 1, message: \"not a literal\"))\n\ninterface Simp[E]\n  fn simp(self, rec (E) -> E) E\nimpl[E] Simp[E] for Lit\n  fn simp(self, rec (E) -> E) E\n    self\nimpl[E AsLit] Simp[E] for Add[E]\n  fn simp(self, rec (E) -> E) E\n    when self.left.lit_value()\n      Ok(0) -> rec(self.right)\n      _ -> Add[E](rec(self.left), rec(self.right))\nimpl[E AsLit] Simp[E] for Mul[E]\n  fn simp(self, rec (E) -> E) E\n    when self.right.lit_value()\n      Ok(1) -> rec(self.left)\n      _ -> Mul[E](rec(self.left), rec(self.right))\n\nfn simplify(e Full) Full\n  e.simp(simplify)\n\nf Full = Mul[Full](Add[Full](Lit(0), Lit(4)), Lit(1))\nprintln(simplify(f))\n",
+  "tuple Lit deriving show\n  value Int\ntuple Add[E] deriving show\n  left E\n  right E\ntuple Mul[E] deriving show\n  left E\n  right E\nunion type Full = Lit | Add[Full] | Mul[Full]\n\ninterface AsLit\n  fn lit_value(self) Result[Int, Error]\nimpl AsLit for Lit\n  override fn lit_value(self) Result[Int, Error]\n    Ok(self.value)\nimpl[E] AsLit for Add[E]\n  override fn lit_value(self) Result[Int, Error]\n    Err(Error(code: 1, message: \"not a literal\"))\nimpl[E] AsLit for Mul[E]\n  override fn lit_value(self) Result[Int, Error]\n    Err(Error(code: 1, message: \"not a literal\"))\n\ninterface Simp[E]\n  fn simp(self, rec (E) -> E) E\nimpl[E] Simp[E] for Lit\n  override fn simp(self, rec (E) -> E) E\n    self\nimpl[E AsLit] Simp[E] for Add[E]\n  override fn simp(self, rec (E) -> E) E\n    when self.left.lit_value()\n      Ok(0) -> rec(self.right)\n      _ -> Add[E](rec(self.left), rec(self.right))\nimpl[E AsLit] Simp[E] for Mul[E]\n  override fn simp(self, rec (E) -> E) E\n    when self.right.lit_value()\n      Ok(1) -> rec(self.left)\n      _ -> Mul[E](rec(self.left), rec(self.right))\n\nfn simplify(e Full) Full\n  e.simp(simplify)\n\nf Full = Mul[Full](Add[Full](Lit(0), Lit(4)), Lit(1))\nprintln(simplify(f))\n",
   [
    "Lit(value: 4)"
   ]
@@ -2417,7 +2417,7 @@
  ],
  [
   5413,
-  "interface Logger\n  fn info(self, msg String) Unit\n\ntuple Console\n  prefix String\n\nimpl Logger for Console\n  fn info(self, msg)\n    println(\"${self.prefix}: $msg\")\n\nConsole(prefix: \"app\").info(\"started\")\n",
+  "interface Logger\n  fn info(self, msg String) Unit\n\ntuple Console\n  prefix String\n\nimpl Logger for Console\n  override fn info(self, msg)\n    println(\"${self.prefix}: $msg\")\n\nConsole(prefix: \"app\").info(\"started\")\n",
   [
    "app: started"
   ]
