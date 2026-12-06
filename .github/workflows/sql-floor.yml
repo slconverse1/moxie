@@ -18,7 +18,6 @@ jobs:
     env:
       # SHA3-256 of sqlite3.c in 3.35.5, from https://www.sqlite.org/releaselog/3_35_5.html
       SQLITE35_SHA3: e42291343e8f03940e57fffcf1631e7921013b94419c2f943e816d3edf4e1bbe
-      SQLITE35_DIR: ${{ runner.temp }}/sqlite35
     steps:
       - uses: actions/checkout@v4
 
@@ -28,6 +27,9 @@ jobs:
 
       - name: Download the SQLite 3.35.5 amalgamation and check its hash
         run: |
+          # The runner context is not allowed in job-level env, so the directory is set here and passed on.
+          echo "SQLITE35_DIR=$RUNNER_TEMP/sqlite35" >> "$GITHUB_ENV"
+          export SQLITE35_DIR="$RUNNER_TEMP/sqlite35"
           mkdir -p "$SQLITE35_DIR"
           cd "$SQLITE35_DIR"
           curl -fsSLO https://sqlite.org/2021/sqlite-amalgamation-3350500.zip
