@@ -115,6 +115,9 @@ check("parameters keep their place: two parameters, both kept",
 check("DROP without a schema waits for one", "needs the column names" in (refused("FROM people |> DROP age") or ""))
 check("CALL is refused, with the reason", "passes the query to a table-valued function" in (refused(
     "FROM people |> CALL tvf(1)") or ""))
+check("a pipe query may begin with WITH, and its columns are known",
+      rewrite("WITH c AS (SELECT id, name FROM people) SELECT name FROM c |> WHERE name = 'Ada'")
+      == "SELECT * FROM (WITH c AS (SELECT id, name FROM people) SELECT name FROM c) WHERE (name = 'Ada')")
 check("a block that begins with INSERT cannot be a pipe query",
       "must begin with FROM" in (refused("INSERT INTO t VALUES (1) |> WHERE x") or ""))
 

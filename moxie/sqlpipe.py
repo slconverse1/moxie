@@ -179,6 +179,16 @@ def _select_cols(base):
     return _names(clean[m.end():end].strip(), None)
 
 
+def _with_cols(base):
+    """The output column names of a WITH query: those of its main SELECT, when they are plain."""
+    mask, clean = _mask_and_clean(base)
+    found = _top_level(mask, r"\bselect\b")
+    if not found:
+        return None
+    s, _ = found[-1]
+    return _select_cols(clean[s:])
+
+
 def _joined_cols(op, left, schema):
     """The columns after a JOIN: the left columns, then the joined table's. None when either is not known, and for
     NATURAL and USING joins, which merge columns."""
@@ -304,6 +314,8 @@ def _pipe(text, namer):
         sel = _Select(frm, _table_cols(ctx.schema, m.group(1)) if m else None)
     elif base.startswith("("):
         sel = _Select(base, None)
+    elif re.match(r"with\b", base, re.IGNORECASE):
+        sel = _Select(f"({base})", _with_cols(base))
     elif re.match(r"select\b", base, re.IGNORECASE):
         name = namer.next()
         ctx.add(name, base)
