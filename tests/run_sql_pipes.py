@@ -112,9 +112,55 @@ check("parameters keep their place: two parameters, both kept",
       len([p for p in pipe_parts(["FROM people |> SELECT name, ", ("param", "k"), " AS k |> WHERE age > ",
                                  ("param", "a")]) if isinstance(p, tuple)]) == 2)
 
-check("DROP is refused with a message", "`|> DROP` is not in SQL pipes yet" in (refused("FROM people |> DROP age") or ""))
+check("DROP without a schema waits for one", "needs the column names" in (refused("FROM people |> DROP age") or ""))
 check("a block that begins with INSERT cannot be a pipe query",
       "must begin with FROM" in (refused("INSERT INTO t VALUES (1) |> WHERE x") or ""))
+
+
+from moxie.sqlcheck import parse_schema_text  # noqa: E402
+from moxie.sqlpipe import resolve_node  # noqa: E402
+
+SCHEMA = parse_schema_text("""create table people (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT,
+  admin BOOLEAN NOT NULL);
+create table pets (id INTEGER PRIMARY KEY, owner INTEGER NOT NULL, label TEXT);""")
+
+
+def rewrite_with(sql):
+    parts = pipe_parts([sql], SCHEMA)
+    return "".join(p if isinstance(p, str) else "?" for p in parts).strip()
+
+
+check("DROP removes the named columns from the select list",
+      rewrite_with("FROM people |> DROP age |> SELECT name") ==
+      "WITH moxie_pipe_1 AS (SELECT id, name, admin FROM people) SELECT name FROM moxie_pipe_1")
+check("RENAME gives the column its new name in place",
+      rewrite_with("FROM people |> RENAME name AS who") == "SELECT id, name AS who, age, admin FROM people")
+check("SET gives a column a new value in place",
+      rewrite_with("FROM people |> SET age = age + 1") == "SELECT id, name, age + 1 AS age, admin FROM people")
+check("UNPIVOT unions one branch per column, leaving out NULL values",
+      rewrite_with("FROM people |> SELECT id, name, age |> UNPIVOT (v FOR c IN (name, age))") ==
+      "WITH moxie_pipe_1 AS (SELECT id, name, age FROM people), moxie_pipe_2 AS (SELECT id, 'name' AS c, name AS v "
+      "FROM moxie_pipe_1 WHERE name IS NOT NULL UNION ALL SELECT id, 'age' AS c, age AS v FROM moxie_pipe_1 WHERE "
+      "age IS NOT NULL) SELECT * FROM moxie_pipe_2")
+check("PIVOT groups by the other columns and makes one column per value",
+      rewrite_with("FROM people |> SELECT name, admin, age |> PIVOT (SUM(age) AS total FOR name IN ('Ada' AS ada, 'Bo'))")
+      == "WITH moxie_pipe_1 AS (SELECT name, admin, age FROM people) SELECT admin, "
+         "SUM(CASE WHEN name = 'Ada' THEN (age) END) AS \"total_ada\", "
+         "SUM(CASE WHEN name = 'Bo' THEN (age) END) AS \"total_Bo\" FROM moxie_pipe_1 GROUP BY admin")
+check("a schema operator without a schema is kept, with the reason",
+      "needs the column names" in (refused("FROM people |> RENAME name AS who") or ""))
+try:
+    pipe_parts(["FROM people |> DROP zip"], SCHEMA)
+    check("DROP of an unknown column is refused", False)
+except PipeError as e:
+    check("DROP of an unknown column is refused", "the query has no column `zip`" in str(e), str(e))
+
+node = type("N", (), {})()
+node.parts = ["FROM people |> DROP age |> SELECT name"]
+node.pipe_pending = True
+check("resolve_node rewrites a kept block once the schema is known",
+      resolve_node(node, SCHEMA) is None and not node.pipe_pending
+      and "SELECT name FROM moxie_pipe_1" in node.parts[0])
 
 RUN = '''conn = Connection.open("data.db")?
 rows = sql(conn):
@@ -154,9 +200,23 @@ for r in rows?
 
 DROPPED = '''conn = Connection.open("data.db")?
 rows = sql(conn):
-  FROM people |> DROP age
+  FROM people |> DROP nope |> SELECT name
 for r in rows?
   println(r.name)
+'''
+
+DROP_RUN = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> DROP age, admin |> SELECT name |> ORDER BY name
+for r in rows?
+  println(r.name)
+'''
+
+SET_RUN = '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> SET age = age + 1 |> SELECT name, age |> ORDER BY name
+for r in rows?
+  println("${r.name} ${r.age}")
 '''
 
 
@@ -214,8 +274,21 @@ with tempfile.TemporaryDirectory() as d:
 with tempfile.TemporaryDirectory() as d:
     project(d, DROPPED)
     r = moxie(d, "check")
-    check("DROP is a check error with the pipe message",
-          r.returncode != 0 and "not in SQL pipes yet" in r.stdout + r.stderr, r.stdout + r.stderr)
+    check("DROP of a column the query does not have is a check error",
+          r.returncode != 0 and "the query has no column `nope`" in r.stdout + r.stderr, r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, DROP_RUN)
+    r = moxie(d, "run")
+    check("DROP removes columns, and the rest of the pipe runs",
+          r.returncode == 0 and r.stdout.split() == ["Ada", "Bo", "Cy"], r.stdout + r.stderr)
+
+with tempfile.TemporaryDirectory() as d:
+    project(d, SET_RUN)
+    r = moxie(d, "run")
+    check("SET replaces a column's value, and the NULL age stays NULL",
+          r.returncode == 0 and r.stdout.strip().splitlines() == ["Ada Some(37)", "Bo None", "Cy Some(42)"],
+          r.stdout + r.stderr)
 
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

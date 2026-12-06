@@ -560,26 +560,30 @@ def _check_sql_text(sql, schema):
 
 
 def sql_diags(prog, manifest):
-    """Diag-like (line, message) pairs for every `sql(...)` block in the program."""
+    """Diag-like (line, message) pairs for every `sql(...)` block in the program. A block that uses pipe syntax which
+    needs the schema is rewritten here first; a pipe error is reported in place of the block's own checks."""
     schema = load_schema(manifest)
-    if schema is None:
-        return []
-    out = []
     if isinstance(schema, tuple):
         return [(1, schema[1])]
+    from .sqlpipe import resolve_node
     from .ast import N, SqlE
     from .effects import _children
+    out = []
     todo = [prog]
     while todo:
         n = todo.pop()
         if n.__class__ is SqlE:
-            text = "".join(p if isinstance(p, str) else " ? " for p in n.parts or [])
-            for msg in check_sql_text(text, schema):
-                out.append((getattr(n, "line", 0), msg))
-            from .sqltypes import analyze
-            problems, shape = analyze(text, schema, getattr(n, "param_types", None))
-            n.row_shape = shape
-            for msg in problems:
-                out.append((getattr(n, "line", 0), msg))
+            err = resolve_node(n, schema)
+            if err:
+                out.append((getattr(n, "line", 0), err))
+            elif schema is not None:
+                text = "".join(p if isinstance(p, str) else " ? " for p in n.parts or [])
+                for msg in check_sql_text(text, schema):
+                    out.append((getattr(n, "line", 0), msg))
+                from .sqltypes import analyze
+                problems, shape = analyze(text, schema, getattr(n, "param_types", None))
+                n.row_shape = shape
+                for msg in problems:
+                    out.append((getattr(n, "line", 0), msg))
         todo.extend(_children(n))
     return out

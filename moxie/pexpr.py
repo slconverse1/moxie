@@ -1144,12 +1144,19 @@ class ExprParser(PBase):
                 args = self.parse_args()
                 self.expect_op(":")
                 tk = self.next()
-                from .sqlpipe import pipe_parts, PipeError
+                from .sqlpipe import pipe_parts, PipeError, NeedSchema
+                raw = split_sql(tk.val, self)
+                pending = False
                 try:
-                    parts = pipe_parts(split_sql(tk.val, self))
+                    parts = pipe_parts(raw)
+                except NeedSchema:
+                    parts, pending = raw, True
                 except PipeError as e:
                     self.err(str(e), tk)
-                return SqlE(args[0].expr, parts, line=line)
+                node = SqlE(args[0].expr, parts, line=line)
+                if pending:
+                    node.pipe_pending = True
+                return node
         if v == "gimme" and self.at_op(".", 1) and self.peek(2).kind == "INT":
             nm = self.peek(4).val if self.peek(4).kind == "NAME" else "name"
             self.err(f"`gimme.N.name` is now written `name@N`: write `{nm}@{self.peek(2).val}`")

@@ -228,6 +228,13 @@ def sql_op(I, n, env):
         raise Abort(f"sql(...) needs a Connection, not {type_name(conn)}", n.line)
     if conn.closed:
         raise Abort("the Connection is closed", n.line)
+    if getattr(n, "pipe_pending", False):
+        from .sqlpipe import resolve_node
+        from .sqlcheck import load_schema
+        schema = load_schema(getattr(I, "manifest", None))
+        err = resolve_node(n, schema if isinstance(schema, dict) else None)
+        if err:
+            raise Abort(err, n.line)
     text = []
     params = []
     for part in n.parts:

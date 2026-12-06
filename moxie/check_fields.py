@@ -345,6 +345,10 @@ class FieldsMixin:
     def e_SqlE(self, n, sc):
         self.ev(n.conn, sc)
         n.param_types = []
+        from .sqlpipe import resolve_node
+        schema0 = getattr(self, "sql_schema", None)
+        if resolve_node(n, schema0 if isinstance(schema0, dict) else None):
+            return None, None          # the pipe error is reported by sql_diags
         for p in n.parts or []:
             if isinstance(p, tuple):
                 t, _ = self.ev(p[1], sc)
