@@ -618,5 +618,9 @@ rc, out = _block_check("|> JOIN people AS q ON people.id = ")
 check("a JOIN whose ON condition does not compile is reported at its line, naming the operator",
       rc != 0 and "main.mxi:5:" in out and "`|> JOIN`: SQLite rejects this part" in out, out)
 
+rc, out = _block_check("|> WINDOW w AS (ORDER BY age)")
+check("a WINDOW that is not after SELECT or EXTEND says it is a clause of them",
+      rc != 0 and "main.mxi:5:" in out and "is a clause of SELECT and EXTEND" in out, out)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

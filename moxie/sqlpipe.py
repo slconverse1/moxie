@@ -36,7 +36,7 @@ class NeedSchema(PipeError):
     as written, and the checker or the runtime rewrites it once the schema is loaded."""
 
 
-SUPPORTED = ("WHERE, SELECT, EXTEND, AGGREGATE, JOIN, ORDER BY, LIMIT, DISTINCT, UNION, INTERSECT, EXCEPT, WINDOW, AS, "
+SUPPORTED = ("WHERE, SELECT, EXTEND, AGGREGATE, JOIN, ORDER BY, LIMIT, DISTINCT, UNION, INTERSECT, EXCEPT, AS, "
              "DROP, RENAME, SET, PIVOT, and UNPIVOT")
 SQLITE_AGGREGATES = {"avg", "count", "group_concat", "max", "min", "sum", "total"}
 _SENTINEL = re.compile(r"__moxie_p(\d+)__")
@@ -1081,6 +1081,9 @@ def _apply(op, sel, ctx):
         new.select, new.has_proj, new.group = ", ".join(items), True, groups or None
         new.computed = {n.lower() for n in names}
         sel = ctx.wrap(new, alias) if alias else new
+    elif word == "window":
+        raise PipeError("`|> WINDOW` is a clause of SELECT and EXTEND, not an operator: write it after their items, "
+                        "as `|> SELECT items WINDOW name AS (...)`")
     elif word == "call":
         raise PipeError("`|> CALL` is not supported: it passes the query to a table-valued function, and SQLite has none "
                         "that takes a query this way (moxie also refuses SQLite's JSON table functions)")
