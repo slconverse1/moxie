@@ -31,6 +31,7 @@ nav a{color:var(--accent);text-decoration:none;font-weight:600}
 nav a:hover{text-decoration:underline}
 nav .brand{margin-right:0}
 html{scroll-padding-top:calc(var(--navh,48px) + var(--azh,0px) + 70px)}
+main details+ul{margin-top:1.2em}
 nav{position:sticky;top:0;z-index:30;background:var(--bg)}
 .sep{width:2px;background:var(--ink);opacity:.45;align-self:stretch;margin:3px 10px;border-radius:1px}
 .navarr{flex:none;position:sticky;z-index:2;width:30px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--accent);font-size:20px;line-height:1;cursor:pointer}
@@ -513,10 +514,15 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
     var lock = function () {
       document.body.classList.add('toc-touch');
       // a finger that lands on the Contents while the text frame is still moving (its momentum) stops that movement
+      // Setting overflow on the text frame itself, and reading layout, stops its momentum right away
+      // (the class alone takes effect only after the next style pass, so the text kept moving under the finger).
       var m = window.mxMain ? window.mxMain() : null;
-      if (m) m.scrollTop = m.scrollTop; else window.scrollTo(window.scrollX, window.scrollY);
+      if (m) { m.style.overflowY = 'hidden'; void m.offsetHeight; m.scrollTop = m.scrollTop; } else window.scrollTo(window.scrollX, window.scrollY);
     };
-    var unlock = function () { document.body.classList.remove('toc-touch'); };
+    var unlock = function () {
+      document.body.classList.remove('toc-touch');
+      var m = window.mxMain ? window.mxMain() : null; if (m) m.style.overflowY = '';
+    };
     box.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; lock(); }, { passive: true });
     box.addEventListener('touchend', unlock, { passive: true });
     box.addEventListener('touchcancel', unlock, { passive: true });
