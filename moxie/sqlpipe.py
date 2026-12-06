@@ -721,6 +721,9 @@ def _final_items(sel):
             expr = _pre(sel) + c
         elif q is not None and sel.joined:
             expr = f"{q}.{c}"
+        elif q is None and sel.joined and sel.src is not None:
+            # a column of a split expression that was joined: its FROM item is the split, under its alias
+            expr = _pre(sel) + c
         else:
             expr = c
         o = sel.orig[i] if sel.orig is not None else c
@@ -744,7 +747,16 @@ def _join_into(sel, op, schema):
     rest_s = rest.strip()
     um = re.match(r"using\s*\((.*)\)\s*$", rest_s, re.IGNORECASE | re.DOTALL)
     using = [x.strip() for x in um.group(1).split(",")] if um else None
-    if sel.unqual and not sel.joined and sel.base is not None:
+    on_m = re.search(r"\bon\b(.*)$", rest_s, re.IGNORECASE | re.DOTALL)
+    if on_m and sel.cols is not None and rcols is not None:
+        # The ON condition sees both sides, so a bare name that the two sides share is ambiguous there too.
+        left = {c.lower() for c in (sel.orig if sel.orig is not None else sel.cols)}
+        on_mask, _ = _mask_and_clean(on_m.group(1))
+        bare = {m.group(1).lower() for m in re.finditer(r"(?<![\w.])([A-Za-z_]\w*)(?!\w)(?!\s*[(.])", on_mask)}
+        both = sorted((bare - _SQL_WORDS) & (left & {c.lower() for c in rcols}))
+        if both:
+            raise PipeError(f"`{both[0]}` is in more than one table, so name it with its table, such as `t.{both[0]}`")
+    if not sel.joined and sel.base is not None and re.fullmatch(r"moxie_pipe_\d+", sel.base) and " AS " not in sel.frm:
         sel.src = sel.base
         sel.frm = f"{sel.base} AS {sel.base}"
     op = _strip(op, sel)

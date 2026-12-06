@@ -385,6 +385,15 @@ TRANSACTION_WORDS = {"begin", "commit", "end", "rollback", "savepoint", "release
 _SQLITE_TYPE = {"Int": "INTEGER", "Float": "REAL", "String": "TEXT", "Bool": "BOOLEAN"}
 
 
+_PLACEHOLDER = re.compile(r"('(?:[^']|'')*')|\?|\$\w+|:\w+")
+
+
+def _placeholders_as_null(sql):
+    """The statement with each parameter (`?`, `$name`, `:name`) written as NULL, so SQLite can compile it unbound.
+    A quoted string is left as it is."""
+    return _PLACEHOLDER.sub(lambda m: m.group(1) or "NULL", sql)
+
+
 def _sqlite_problems(sql, schema):
     """SQLite's own check of a statement that is not typed. A scratch in-memory database holds the schema's tables, and
     EXPLAIN compiles the statement without running it, so a syntax error or an unknown table is reported as SQLite words it."""
@@ -510,7 +519,7 @@ def _check_sql_text(sql, schema):
         i += 1
     for t in used:
         if t not in schema:
-            probs.append(f"unknown table `{t}`" + near(t, schema) + f" (the schema has {', '.join(sorted(n for n in schema if not n.startswith('moxie_subquery_'))) or 'no tables'})")
+            probs.append(f"unknown table `{t}`" + near(t, schema) + f" (the schema has {', '.join(sorted(n for n in schema if not n.startswith(('moxie_subquery_', 'moxie_pipe_')))) or 'no tables'})")
     if probs:
         return probs
     if first == "insert" and any(k == "id" and v.lower() == "on" and i + 1 < len(toks) and toks[i + 1][1].lower() == "conflict"
@@ -579,7 +588,12 @@ def sql_diags(prog, manifest):
                 out.append((ln or getattr(n, "line", 0), msg))
             elif schema is not None:
                 text = "".join(p if isinstance(p, str) else " ? " for p in n.parts or [])
-                for msg in check_sql_text(text, schema):
+                probs = check_sql_text(text, schema)
+                # A pipe block's operators are checked by this module's own parser, which is looser than SQLite's
+                # grammar, so SQLite compiles the rewritten statement too: a syntax error is reported here, not at run time.
+                if not probs and n.param_src is not None:
+                    probs = _sqlite_problems(_placeholders_as_null(text), schema)
+                for msg in probs:
                     out.append((getattr(n, "line", 0), msg))
                 from .sqltypes import analyze
                 problems, shape = analyze(text, schema, getattr(n, "param_types", None))

@@ -534,5 +534,50 @@ check("a filter after ORDER BY and LIMIT keeps the order", rows == [("Cy",), ("A
 text, rows = run_pipe("FROM people |> ORDER BY age DESC |> AGGREGATE COUNT(*) AS n")
 check("AGGREGATE drops the order, as SQL does, and still runs", rows == [(3,)], text + repr(rows))
 
+# --- a join after a projection: the split is aliased, so a shared name is written through it ---
+text, rows, names = run_match("FROM people |> SELECT id, name |> JOIN pets USING (id) |> SELECT *")
+check("USING after a projection joins on the shared column, and SELECT * names it once",
+      rows == [(1, "Ada", 1, "cat"), (3, "Cy", 3, "dog")] and names == ["id", "name", "owner", "label"], text + repr(rows) + repr(names))
+text, rows, names = run_match("FROM people |> SELECT id, name |> NATURAL JOIN pets |> SELECT *")
+check("NATURAL JOIN after a projection merges the shared column",
+      rows == [(1, "Ada", 1, "cat"), (3, "Cy", 3, "dog")] and names == ["id", "name", "owner", "label"], text + repr(rows))
+text, rows, names = run_match("FROM people |> SELECT id, name |> JOIN pets USING (id) |> SELECT name, label")
+check("a column of the projection is read after the join by its name",
+      rows == [("Ada", "cat"), ("Cy", "dog")], text + repr(rows))
+try:
+    run_match("FROM people |> SELECT id, name |> JOIN pets ON id = owner")
+    _amb = ""
+except PipeError as e:
+    _amb = str(e)
+check("a bare name that both sides of a join share is refused in its ON condition",
+      "`id` is in more than one table" in _amb, _amb)
+text, rows = run_pipe("FROM people |> JOIN pets ON people.id = pets.owner |> LIMIT 5 |> SELECT people.name, pets.id AS pid")
+check("a qualified name in ON is not read as a bare shared name",
+      len(rows) == 2 and "people.id" in text, text + repr(rows))
+
+# --- a pipe query SQLite cannot compile is refused by check, at the line of its block ---
+with tempfile.TemporaryDirectory() as d:
+    project(d, '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> WHERE age > |> SELECT name
+for r in rows?
+  println("${r.name}")
+''')
+    r = moxie(d, "check")
+    check("an incomplete WHERE is refused by check, and the message names the failing token, not the whole SQL",
+          r.returncode != 0 and "main.mxi:2: error: SQLite rejects this statement: near \")\": syntax error" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+with tempfile.TemporaryDirectory() as d:
+    project(d, '''conn = Connection.open("data.db")?
+rows = sql(conn):
+  FROM people |> SELECT id, name |> WHERE people.age > 1 |> SELECT *
+for r in rows?
+  println("${r.name}")
+''')
+    r = moxie(d, "check")
+    check("a qualifier the projection has dropped is refused by check, at the block's line",
+          r.returncode != 0 and "main.mxi:2: error" in r.stdout + r.stderr and "unknown table or alias `people`" in r.stdout + r.stderr,
+          r.stdout + r.stderr)
+
 print("all passed" if failures == 0 else f"{failures} failed")
 sys.exit(1 if failures else 0)

@@ -137,7 +137,7 @@ class SqlIter:
     checked types: a nullable column is an Option, a Bool column reads 0 and 1 as false and true. Without it, rows are
     the raw values, as before."""
 
-    def __init__(self, db, text, params, shape=None, option=None, buffered=None):
+    def __init__(self, db, text, params, shape=None, option=None, buffered=None, line=0):
         if buffered is not None:
             self.cur = buffered
         else:
@@ -145,23 +145,24 @@ class SqlIter:
             try:
                 self.cur.execute(text, params)
             except sqlite3.Error as e:
-                raise Abort(f"database error: {e}")
+                raise Abort(f"database error: {e}", line)
         self.names = [d[0] for d in (self.cur.description or [])]
+        self.line = line
         self.shape = shape
         self.option = option
         if shape is not None:
             if option is None:
-                raise Abort("the Option type is not loaded, so a typed query cannot return its rows")
+                raise Abort("the Option type is not loaded, so a typed query cannot return its rows", line)
             problem = count_problem(self.names, shape)
             if problem:
-                raise Abort(problem)
+                raise Abort(problem, line)
             self.names = [name for name, _, _ in shape]
 
     def nxt(self):
         try:
             row = self.cur.fetchone()
         except sqlite3.Error as e:
-            raise Abort(f"database error mid-stream: {e}")
+            raise Abort(f"database error mid-stream: {e}", line)
         if row is None:
             self.cur.close()
             return Done(END)
@@ -172,7 +173,7 @@ class SqlIter:
     def _typed(self, x, col):
         problem = value_problem(x, col)
         if problem:
-            raise Abort(problem)
+            raise Abort(problem, self.line)
         name, t, nullable = col
         if x is None:
             return EnumV(self.option, "None", [], None)
@@ -280,7 +281,7 @@ def sql_op(I, n, env):
             # The write and the check of its rows are one savepoint: a row that does not fit the checked shape rolls
             # the write back, so the database is never left changed by a program that then aborts.
             if shape is not None and option is None:
-                raise Abort("the Option type is not loaded, so a typed query cannot return its rows")
+                raise Abort("the Option type is not loaded, so a typed query cannot return its rows", line)
             db.execute("SAVEPOINT moxie_write")
             try:
                 cur = db.execute(stmt, params)
@@ -299,8 +300,8 @@ def sql_op(I, n, env):
                 raise Abort(problem)
             db.execute("RELEASE moxie_write")
             return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option,
-                                              buffered=Buffered(rows, description))))
-        return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option)))
+                                              buffered=Buffered(rows, description), line=n.line)))
+        return Ok(StreamV(lambda: SqlIter(db, stmt, params, shape, option, line=n.line)))
     # rowcount is -1 for a statement that starts with WITH, so the changes are counted from the connection
     before = db.total_changes
     try:
