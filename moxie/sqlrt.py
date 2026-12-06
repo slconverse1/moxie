@@ -1,4 +1,4 @@
-"""SQL support: `sql(conn):` blocks and `transaction(conn)(tx):` on stdlib sqlite3.
+"""SQL support: `sql(conn)` blocks and `transaction(conn)(tx):` on stdlib sqlite3.
 
 The Spec's checked SQL subset is a compile-time rule; at run time the text goes to sqlite
 with `$name` / `${expr}` turned into bound parameters, so there is no injection.

@@ -1,4 +1,4 @@
-"""Typed rows of `sql(conn):` (SQL plan step 3), end to end: a real database file, a project, and the moxie CLI."""
+"""Typed rows of `sql(conn)` (SQL plan step 3), end to end: a real database file, a project, and the moxie CLI."""
 import os
 import sqlite3
 import subprocess
@@ -39,7 +39,7 @@ def moxie(d, cmd):
 
 
 RUN = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name, age, admin FROM people ORDER BY id
 for r in rows?
   println("${r.name} ${r.age} ${r.admin}")
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as d:
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name, age FROM people ORDER BY id
 for r in rows?
   println(r.age + 1)
@@ -67,7 +67,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name FROM people ORDER BY id
 for r in rows?
   println(r.age)
@@ -77,7 +77,7 @@ for r in rows?
           r.returncode != 0 and "has no field `age`" in r.stdout + r.stderr, r.stdout + r.stderr)
 
 MISMATCH = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name, age, admin FROM people ORDER BY id
 for r in rows?
   println("${r.name} ${r.age} ${r.admin}")
@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as d:
           r.returncode != 0 and "column `age` is an Int" in r.stdout + r.stderr, r.stdout + r.stderr)
 
 STAR = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT * FROM people ORDER BY id
 for r in rows?
   println("${r.name}")
@@ -118,7 +118,7 @@ fn greet(p Named) String
   "hi ${p.name}"
 
 conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name, age FROM people ORDER BY id
 for r in rows?
   println(greet(r))
@@ -135,7 +135,7 @@ fn show(p Person) String
   "${p.name} ${p.age}"
 
 conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name, age FROM people ORDER BY id
 for r in rows?
   println(show(r))
@@ -149,7 +149,7 @@ with tempfile.TemporaryDirectory() as d:
 name = 4
 age = 4
 admin = true
-done = sql(conn):
+done = sql(conn)
   INSERT INTO people (name, age, admin) VALUES ($name, $age, $admin)
 done?
 ''')
@@ -159,7 +159,7 @@ done?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name AS who, age FROM people WHERE admin = TRUE UNION ALL SELECT name, age FROM people WHERE admin = FALSE ORDER BY who
 for r in rows?
   println("${r.who} ${r.age}")
@@ -170,7 +170,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people UNION SELECT age FROM people
 for r in rows?
   println(r)
@@ -181,7 +181,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   WITH adults AS (SELECT name, age FROM people WHERE admin = TRUE) SELECT name, age FROM adults ORDER BY name
 for r in rows?
   println("${r.name} ${r.age}")
@@ -192,7 +192,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   INSERT INTO people (id, name, age, admin) VALUES (3, 'Cy', 20, TRUE) RETURNING id, name
 for r in rows?
   println("${r.id} ${r.name}")
@@ -206,7 +206,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-gone = sql(conn):
+gone = sql(conn)
   WITH old AS (SELECT id FROM people WHERE id = 2) DELETE FROM people WHERE id IN (SELECT id FROM old)
 println(gone?)
 ''')
@@ -220,7 +220,7 @@ println(gone?)
 with tempfile.TemporaryDirectory() as d:
     # the database has a column the schema does not: RETURNING * gives five columns, the checked shape has four
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   INSERT INTO people (id, name, admin) VALUES (9, 'Zed', FALSE) RETURNING *
 for r in rows?
   println(r.name)
@@ -240,7 +240,7 @@ for r in rows?
 with tempfile.TemporaryDirectory() as d:
     # the database holds text in an INT column: the UPDATE's returned row does not fit the checked Option[Int]
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   UPDATE people SET name = 'Changed' WHERE id = 2 RETURNING age
 for r in rows?
   println(r)
@@ -259,7 +259,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   INSERT INTO people (id, name, admin) VALUES (1, 'Ada2', TRUE) ON CONFLICT (id) DO UPDATE SET name = excluded.name RETURNING id, name
 for r in rows?
   println("${r.id} ${r.name}")
@@ -273,7 +273,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   INSERT INTO people (id, name, admin) VALUES (3, 'Cy', FALSE) ON CONFLICT (name) DO NOTHING
 ''')
     r = moxie(d, "check")
@@ -283,7 +283,7 @@ rows = sql(conn):
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT * FROM people NATURAL JOIN pets ORDER BY id
 for r in rows?
   println("${r.id} ${r.name} ${r.owner} ${r.label}")
@@ -301,11 +301,11 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, CAST(age AS TEXT) AS a, iif(admin = TRUE, 'y', 'n') AS flag FROM people ORDER BY id
 for r in rows?
   println("${r.id} ${r.a} ${r.flag}")
-names = sql(conn):
+names = sql(conn)
   SELECT group_concat(name, '|') AS names FROM people
 for n in names?
   println("${n.names}")
@@ -319,7 +319,7 @@ for n in names?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT CAST(name AS BLOB) AS b FROM people
 for r in rows?
   println("${r.b}")
@@ -330,7 +330,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people ORDER BY age NULLS FIRST, name
 for r in rows?
   println("${r.name}")
@@ -343,7 +343,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, json_valid(name) AS ok, json_extract('{"a": 5}', '$.a') AS v FROM people ORDER BY id
 for r in rows?
   println("${r.id} ${r.ok} ${r.v}")
@@ -354,7 +354,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, sqrt(id * 4) AS r, floor(age) AS f FROM people ORDER BY id
 for r in rows?
   println("${r.id} ${r.r} ${r.f}")
@@ -367,10 +367,10 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-made = sql(conn):
+made = sql(conn)
   ALTER TABLE people ADD COLUMN email TEXT
 println("made: ${made}")
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name FROM people ORDER BY id
 for r in rows?
   println("${r.id} ${r.name}")
@@ -383,9 +383,9 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-dropped = sql(conn):
+dropped = sql(conn)
   ALTER TABLE people DROP COLUMN admin
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, admin FROM people ORDER BY id
 for r in rows?
   println("${r.id} ${r.admin}")
@@ -398,7 +398,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-done = sql(conn):
+done = sql(conn)
   BEGIN
 ''')
     r = moxie(d, "check")
@@ -406,7 +406,7 @@ done = sql(conn):
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id FROM people INTERSECT SELECT id FROM people WHERE admin = TRUE EXCEPT SELECT 2 ORDER BY id
 for r in rows?
   println("${r.id}")
@@ -419,9 +419,9 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-added = sql(conn):
+added = sql(conn)
   INSERT INTO people (id, name, admin) SELECT id + 10, name, admin FROM people
-n = sql(conn):
+n = sql(conn)
   SELECT COUNT(*) AS n FROM people
 for c in n?
   println("${c.n}")
@@ -434,7 +434,7 @@ for c in n?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT s.name FROM (SELECT name, age FROM people WHERE age IS NOT NULL) AS s ORDER BY s.name
 for r in rows?
   println("${r.name}")
@@ -446,9 +446,9 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-done = sql(conn):
+done = sql(conn)
   REPLACE INTO people (id, name, admin) VALUES (1, 'Ada2', TRUE)
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people ORDER BY id
 for r in rows?
   println("${r.name}")
@@ -460,9 +460,9 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-done = sql(conn):
+done = sql(conn)
   INSERT INTO people (id, name, admin) SELECT id, 'Ada3', admin FROM people WHERE id = 1 ON CONFLICT (id) DO UPDATE SET name = excluded.name
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people ORDER BY id
 for r in rows?
   println("${r.name}")
@@ -496,7 +496,7 @@ check("a library with JSON1 and math passes the feature check",
 with tempfile.TemporaryDirectory() as d:
     # the SET value names a FROM table's Int column, and the people.name column is a String
     project(d, '''conn = Connection.open("data.db")?
-sql(conn):
+sql(conn)
   UPDATE people SET name = pets.owner FROM pets WHERE pets.owner = people.id
 ''')
     with open(os.path.join(d, "schema.sql"), "a") as fh:
@@ -511,7 +511,7 @@ sql(conn):
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT x FROM (SELECT age + 1 AS x FROM people WHERE id = 1)
 for r in rows?
   println(r.x)
@@ -522,7 +522,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people WHERE id IN (WITH c AS (SELECT owner FROM pets) SELECT owner FROM c) ORDER BY id
 for r in rows?
   println(r.name)
@@ -540,7 +540,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name, row_number() OVER (ORDER BY id) AS n, sum(age) OVER () AS total FROM people ORDER BY id
 for r in rows?
   println("${r.name} ${r.n} ${r.total}")
@@ -551,7 +551,7 @@ for r in rows?
 
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id FROM people WHERE row_number() OVER () = 1
 for r in rows?
   println(r.id)

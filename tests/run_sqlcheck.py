@@ -24,18 +24,18 @@ def run(body, manifest=MAN, cmd="check"):
     r = subprocess.run([sys.executable, "-m", "moxie", cmd, os.path.join(d, "main.mxi")], cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=ROOT), input="")
     return r.returncode, r.stdout + r.stderr
-def sel(sql): return "rows = sql(conn):\n" + "".join("    " + l + "\n" for l in sql.strip().split("\n"))
+def sel(sql): return "rows = sql(conn)\n" + "".join("    " + l + "\n" for l in sql.strip().split("\n"))
 GOOD = [
  ("a select with where and order", sel("SELECT id, value FROM telemetry\nWHERE value >= $min_value AND active = true\nORDER BY id")),
  ("a join with aliases", sel("SELECT t.id, a.balance FROM telemetry t JOIN accounts a ON t.id = a.id WHERE a.balance > 0")),
  ("aggregates, group by, limit, offset", sel("SELECT owner, COUNT(id), SUM(balance) FROM accounts GROUP BY owner ORDER BY owner LIMIT 5 OFFSET 2")),
- ("an update", "debit = sql(conn):\n    UPDATE accounts SET balance = balance - $amount WHERE id = 1\n"),
- ("an insert", "r = sql(conn):\n    INSERT INTO accounts (id, balance, owner) VALUES (1, 2, 'a')\n"),
- ("a delete", "r = sql(conn):\n    DELETE FROM accounts WHERE balance < $amount\n"),
+ ("an update", "debit = sql(conn)\n    UPDATE accounts SET balance = balance - $amount WHERE id = 1\n"),
+ ("an insert", "r = sql(conn)\n    INSERT INTO accounts (id, balance, owner) VALUES (1, 2, 'a')\n"),
+ ("a delete", "r = sql(conn)\n    DELETE FROM accounts WHERE balance < $amount\n"),
  ("HAVING with GROUP BY", sel("SELECT owner FROM accounts GROUP BY owner HAVING COUNT(id) > 1")),
  ("a subquery in IN", sel("SELECT id FROM accounts WHERE id IN (SELECT id FROM telemetry)")),
  ("AVG", sel("SELECT AVG(balance) FROM accounts")),
- ("a DROP statement is checked by SQLite, not typed", "r = sql(conn):\n    DROP TABLE accounts\n"),
+ ("a DROP statement is checked by SQLite, not typed", "r = sql(conn)\n    DROP TABLE accounts\n"),
 ]
 BAD = [
  ("an unknown column", sel("SELECT id, valu FROM telemetry"), "unknown column `valu` (did you mean `value`?)"),
@@ -43,7 +43,7 @@ BAD = [
  ("an unknown table", sel("SELECT id FROM telemetri"), "unknown table `telemetri` (did you mean `telemetry`?)"),
  ("a column from the other table", sel("SELECT balance FROM telemetry"), "unknown column `balance`"),
  ("an unknown qualified column", sel("SELECT t.nope FROM telemetry t"), "unknown column `nope` in table `telemetry`"),
- ("an unknown column in UPDATE", "r = sql(conn):\n    UPDATE accounts SET balanc = 1 WHERE id = 1\n", "unknown column `balanc`"),
+ ("an unknown column in UPDATE", "r = sql(conn)\n    UPDATE accounts SET balanc = 1 WHERE id = 1\n", "unknown column `balanc`"),
 ]
 fails = []
 def report(name, ok, o=""):

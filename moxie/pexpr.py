@@ -1139,10 +1139,9 @@ class ExprParser(PBase):
             return (Ref if v == "ref" else Move)(e, line=line)
         if v == "sql" and self.at_op("(", 1) and not self.peek(1).sp:
             m = self.matching(1)
-            if m is not None and self.toks[m + 1].kind == "OP" and self.toks[m + 1].val == ":" and self.toks[m + 2].kind == "SQL":
+            if m is not None and self.toks[m + 1].kind == "SQL":
                 self.next()
                 args = self.parse_args()
-                self.expect_op(":")
                 tk = self.next()
                 from .sqlpipe import rewrite_block, PipeError, NeedSchema
                 raw = split_sql(tk.val, self)

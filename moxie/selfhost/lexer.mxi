@@ -283,9 +283,9 @@ fn scan_operator(cs List[Char], st Lx) Lx
       else op
     emit(st, "OP", name, st.i + len(op))
 
-// A `sql(...):` head line opens a block of raw SQL: the lines indented deeper than the head (blank lines inside count, trailing blank lines do not).
+// A `sql(...)` head line opens a block of raw SQL: the lines indented deeper than the head (blank lines inside count, trailing blank lines do not).
 // The head line itself is lexed as usual; then a SQL token holds the block's text, and the line break after it.
-// `sql_head_line` checks the head line with the regex \bsql\s*\(.*\)\s*:\s*(//.*)?$ of moxie/lexer.py.
+// `sql_head_line` checks the head line with the regex SQL_HEAD of moxie/lexer.py.
 fn is_space(c Char) Bool
   c == ' ' or c == '\t'
 
@@ -297,34 +297,36 @@ fn last_close(cs List[Char], i Int, b Int, best Int) Int
   else
     last_close(cs, i + 1, b, best)
 
-// After the closing parenthesis: `:`, spaces, then nothing or a comment.
+// After the closing parenthesis: spaces, then nothing or a comment (no colon).
 fn tail_ok(cs List[Char], i Int, b Int) Bool
-  j = skip_while(cs, i, is_space)
-  if j >= b or cs(j) ~= ':'
-    false
-  else
-    k = skip_while(cs, j + 1, is_space)
-    k >= b or pair_at(cs, k, '/', '/')
+  k = skip_while(cs, i, is_space)
+  k >= b or pair_at(cs, k, '/', '/')
 
-// `sql` at p, then optional spaces and `(`, then a last `)` on the line and the tail.
-fn sql_at(cs List[Char], p Int, b Int) Bool
-  q = skip_while(cs, p + 3, is_space)
-  if q >= b or cs(q) ~= '('
-    false
+// Where the statement starts, past indentation, and past `\` or `name =` before it: the position of `sql`, or -1 when none.
+fn head_start(cs List[Char], a Int, b Int) Int
+  p = skip_while(cs, a, is_space)
+  if p < b and cs(p) == '\\'
+    skip_while(cs, p + 1, is_space)
   else
-    close = last_close(cs, q + 1, b, -1)
-    close >= 0 and tail_ok(cs, close + 1, b)
+    name_end = skip_while(cs, p, is_id_char)
+    eq = skip_while(cs, name_end, is_space)
+    if name_end > p and eq < b and cs(eq) == '='
+      skip_while(cs, eq + 1, is_space)
+    else
+      p
 
-fn sql_search(cs List[Char], p Int, a Int, b Int) Bool
-  if p + 3 > b
-    false
-  elif cs(p) == 's' and cs(p + 1) == 'q' and cs(p + 2) == 'l' and (p == a or not is_id_char(cs(p - 1))) and sql_at(cs, p, b)
-    true
-  else
-    sql_search(cs, p + 1, a, b)
-
+// A sql block head: `sql` at the head start, then `(`, then a last `)` on the line and the tail.
 fn sql_head_line(cs List[Char], a Int, b Int) Bool
-  sql_search(cs, a, a, b)
+  p = head_start(cs, a, b)
+  if p < 0 or p + 3 > b or cs(p) ~= 's' or cs(p + 1) ~= 'q' or cs(p + 2) ~= 'l'
+    false
+  else
+    q = skip_while(cs, p + 3, is_space)
+    if q >= b or cs(q) ~= '('
+      false
+    else
+      close = last_close(cs, q + 1, b, -1)
+      close >= 0 and tail_ok(cs, close + 1, b)
 
 // The state of the scan of a SQL block: where the next line starts, how many lines so far, how many kept, where the last kept line ends.
 tuple Sb

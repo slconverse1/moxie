@@ -1,4 +1,4 @@
-"""Column types for `sql(conn):` statements (SQL plan step 2).
+"""Column types for `sql(conn)` statements (SQL plan step 2).
 
 Works on the same tokens as sqlcheck. For one statement it gives:
   - problems: type errors, such as a `?` compared with a column of another type;
@@ -203,7 +203,7 @@ def writes(sql):
 
 
 def block_type(sql, shape):
-    """The type of an `sql(conn):` block: Result[Stream[row], Error] for rows, Result[Int, Error] for a count."""
+    """The type of an `sql(conn)` block: Result[Stream[row], Error] for rows, Result[Int, Error] for a count."""
     if statement_kind(sql) == "count":
         return ("app", "Result", ("Int", ("named", "Error")))
     row = row_type(shape) if shape is not None else None

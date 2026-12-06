@@ -467,7 +467,7 @@ You have now used most of the language. Here is where each idea goes deeper:
 - **`for` comprehensions** chain steps that each might fail, or that each yield several values (chapter 24).
 - **Interfaces** (`interface`, `impl`) are moxie's version of typeclasses and traits, and the prelude gives you `Equatable`, `Ordered`, `Hashable`, `Show`, `Read`, `Addable`, and `Numeric` to build on.
 - **Daemons, timers, `select`, and futures** are the rest of the concurrency story (chapters 16 and 17).
-- **SQLite** queries are checked against your schema when you write `sql(conn):` (chapter 22).
+- **SQLite** queries are checked against your schema when you write `sql(conn)` (chapter 22).
 - **Input, files, sockets, permissions, and C libraries** each have a lesson in [the Mixer’s Guide](learn/).
 
 When you want a bigger challenge, try this one on your gradebook:

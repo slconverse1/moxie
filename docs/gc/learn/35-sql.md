@@ -9,7 +9,7 @@ title: "Databases with SQLite · Moxie/gc Mixer’s Guide"
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}
 
-Moxie checks SQLite queries the way it checks everything else: before the program runs. A query is written in place with `sql(conn):` and the SQL indented below, and its result has a type the compiler knows.
+Moxie checks SQLite queries the way it checks everything else: before the program runs. A query is written in place with `sql(conn)` and the SQL indented below, and its result has a type the compiler knows.
 
 A real project names its schema in `Moxie.toml`, and the compiler then checks every query against it, so an unknown column is a compile error:
 
@@ -27,12 +27,12 @@ A statement that changes data returns a `Result` with the number of rows affecte
 
 ```moxie
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE telemetry (id INTEGER, value REAL, active BOOLEAN)
-n = sql(conn):
+n = sql(conn)
   INSERT INTO telemetry VALUES (1, 0.9, true), (2, 0.2, true), (3, 0.7, true)
 println(n)
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, value FROM telemetry ORDER BY id
 for t in rows?
   println("${t.id}: ${t.value}")
@@ -65,12 +65,12 @@ A `$name` inside the SQL is a *bound parameter*: moxie sends its value separatel
 
 ```moxie
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE telemetry (id INTEGER, value REAL, active BOOLEAN)
-_ = sql(conn):
+\sql(conn)
   INSERT INTO telemetry VALUES (1, 0.9, true), (2, 0.2, true), (3, 0.7, true)
 min_value = 0.5
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, value FROM telemetry
   WHERE value >= $min_value AND active = true
   ORDER BY id
@@ -96,15 +96,15 @@ tuple Telemetry
   value Double
 
 inline fn fetch_active(conn Connection, min_value Double) Result[Stream[Telemetry], Error]
-  sql(conn):
+  sql(conn)
     SELECT id, value FROM telemetry
     WHERE value >= $min_value AND active = true
     ORDER BY id
 
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE telemetry (id INTEGER, value REAL, active BOOLEAN)
-_ = sql(conn):
+\sql(conn)
   INSERT INTO telemetry VALUES (1, 0.9, true), (2, 0.2, true), (3, 0.7, true)
 rows = fetch_active(conn, 0.5)?
 for t in rows
@@ -121,14 +121,14 @@ A stream turns into a collection the usual way. Here the rows of a `config` tabl
 
 ```moxie
 fn load_config(conn Connection) Result[List[(key String, value String)], Error]
-  rows = sql(conn):
+  rows = sql(conn)
     SELECT key, value FROM config
   Ok(rows? |> collect())
 
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE config (key TEXT, value TEXT)
-_ = sql(conn):
+\sql(conn)
   INSERT INTO config VALUES ('mode', 'fast'), ('level', '3')
 cfg = load_config(conn)?
 for row in cfg
@@ -150,13 +150,13 @@ fn adult(r (age Int, ...)) Bool = r.age >= 18
 fn greet(r (name String, ...)) String = "hi ${r.name}"
 
 inline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]
-  sql(conn):
+  sql(conn)
     SELECT name, age FROM staff WHERE dept = $dept ORDER BY id
 
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE staff (id INTEGER, name TEXT, age INTEGER, dept TEXT)
-_ = sql(conn):
+\sql(conn)
   INSERT INTO staff VALUES (1, 'Ana', 34, 'eng'), (2, 'Bo', 17, 'eng'), (3, 'Cy', 40, 'ops')
 for p in staff(conn, "eng")? |> filter(adult)
   println(greet(p))
@@ -175,10 +175,10 @@ A transaction commits when its function returns `Ok` and rolls back when it retu
 
 ```moxie
 fn move_funds(tx Connection, from_id Int, to_id Int, amount Int) Result[Unit, Error]
-  debit = sql(tx):
+  debit = sql(tx)
     UPDATE accounts SET balance = balance - $amount WHERE id = $from_id
   _ = debit?
-  credit = sql(tx):
+  credit = sql(tx)
     UPDATE accounts SET balance = balance + $amount WHERE id = $to_id
   _ = credit?
   Ok(())
@@ -187,9 +187,9 @@ fn transfer(conn Connection, from_id Int, to_id Int, amount Int) Result[Unit, Er
   transaction(conn, move_funds(_, from_id, to_id, amount))
 
 conn = Connection.memory()?
-_ = sql(conn):
+\sql(conn)
   CREATE TABLE accounts (id INTEGER, balance INTEGER)
-_ = sql(conn):
+\sql(conn)
   INSERT INTO accounts VALUES (1, 100), (2, 50)
 println
   transfer
@@ -197,7 +197,7 @@ println
     1
     2
     30
-bal = sql(conn):
+bal = sql(conn)
   SELECT id, balance FROM accounts ORDER BY id
 for r in bal?
   println("${r.id} ${r.balance}")
@@ -218,7 +218,7 @@ A statement the database rejects is an `Err`, not a crash:
 
 ```moxie
 conn = Connection.memory()?
-bad = sql(conn):
+bad = sql(conn)
   SELEKT nonsense
 println(bad)
 ```
@@ -232,7 +232,7 @@ With a schema in `Moxie.toml`, many mistakes never reach this point: an unknown 
 
 ## What to remember
 
-- `sql(conn):` with the SQL indented below; `$name` is a bound parameter, never pasted in.
+- `sql(conn)` with the SQL indented below; `$name` is a bound parameter, never pasted in.
 - Writes give the rows affected; a `SELECT` gives a stream of named tuples.
 - A function that returns a query's stream is `inline fn`.
 - `transaction(conn, f)` commits on `Ok` and rolls back on `Err`.

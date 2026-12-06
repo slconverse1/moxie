@@ -22,7 +22,7 @@ So inferred row types need no new kind of type. They need only a rule that gives
 Sketch, with the syntax to be checked against the Spec:
 
 ```moxie
-rows = sql(conn):
+rows = sql(conn)
   SELECT name, age FROM people WHERE admin = $admin
 for row in rows
   println(row.name)

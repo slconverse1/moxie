@@ -8,20 +8,20 @@ T = os.path.join(ROOT, "tests")
 EXPECT_HTTP = "200 hello, mixer\n200 you said: héllo\n404 nothing at /nope\n"
 
 SQL_HEAD = '''conn = Connection.memory()?
-_ = sql(conn):
+_ = sql(conn)
   CREATE TABLE telemetry (id INTEGER, value REAL, active BOOLEAN)
-_ = sql(conn):
+_ = sql(conn)
   CREATE TABLE accounts (id INTEGER, balance INTEGER)
-_ = sql(conn):
+_ = sql(conn)
   INSERT INTO telemetry VALUES (1, 0.9, true), (2, 0.2, true), (3, 0.7, true)
-_ = sql(conn):
+_ = sql(conn)
   INSERT INTO accounts VALUES (1, 100), (2, 50)
 '''
 TRANSFER = '''fn move_funds(tx Connection, from_id Int, to_id Int, amount Int) Result[Unit, Error]
-  debit = sql(tx):
+  debit = sql(tx)
     UPDATE accounts SET balance = balance - $amount WHERE id = $from_id
   _ = debit?
-  credit = sql(tx):
+  credit = sql(tx)
     UPDATE accounts SET balance = balance + $amount WHERE id = $to_id
   _ = credit?
   Ok(())
@@ -41,11 +41,11 @@ CASES = [
  ("fp", "map with a function for the wrong element type", 'println(List(1, 2) |> map((s String) -> s) |> collect())\n', "reject", None),
  ("fp", "fmap over Some with a clash", 'println(hs{(_ + 1) <$> Some("a")})\n', "reject", None),
  ("fp", "a list of functions must share one signature", 'hs = List((x Int) -> x + 1, (x String) -> x)\nprintln(hs)\n', "reject", None),
- ("sql", "insert, then select the rows that match", SQL_HEAD + 'rows = sql(conn):\n  SELECT id FROM telemetry WHERE value >= 0.5 ORDER BY id\nfor r in rows?\n  println(r.id)\n',
+ ("sql", "insert, then select the rows that match", SQL_HEAD + 'rows = sql(conn)\n  SELECT id FROM telemetry WHERE value >= 0.5 ORDER BY id\nfor r in rows?\n  println(r.id)\n',
   "run", "1\n3"),
- ("sql", "a transaction moves money as one step", SQL_HEAD + TRANSFER + 'println(transfer(conn, 1, 2, 30))\nbal = sql(conn):\n  SELECT id, balance FROM accounts ORDER BY id\nfor r in bal?\n  println("${r.id} ${r.balance}")\n',
+ ("sql", "a transaction moves money as one step", SQL_HEAD + TRANSFER + 'println(transfer(conn, 1, 2, 30))\nbal = sql(conn)\n  SELECT id, balance FROM accounts ORDER BY id\nfor r in bal?\n  println("${r.id} ${r.balance}")\n',
   "run", "Ok(())\n1 70\n2 80"),
- ("sql", "? in a function that does not return Result", SQL_HEAD + 'fn count(conn Connection) Int\n  rows = sql(conn):\n    SELECT id FROM telemetry\n  rows?\n  0\nprintln(count(conn))\n',
+ ("sql", "? in a function that does not return Result", SQL_HEAD + 'fn count(conn Connection) Int\n  rows = sql(conn)\n    SELECT id FROM telemetry\n  rows?\n  0\nprintln(count(conn))\n',
   "reject", None),
  ("net", "client and server over loopback", None, "http", EXPECT_HTTP),
  ("net", "a fiber abort ends the program while another fiber waits on a socket", None, "abort", None),

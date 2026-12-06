@@ -2001,22 +2001,22 @@
  ],
  [
   4075,
-  "tuple Telemetry\n  id Int,\n  value Double\ninline fn fetch_active_telemetry(\n  conn Connection\n  min_value Double\n) Result[Stream[Telemetry], Error]\n  sql(conn):\n    SELECT id, value FROM telemetry\n    WHERE value >= $min_value AND active = true\n    ORDER BY id\nrows = fetch_active_telemetry(conn, 0.5)?\nfor t in rows\n  println(\"${t.id}: ${t.value}\")\n",
+  "tuple Telemetry\n  id Int,\n  value Double\ninline fn fetch_active_telemetry(\n  conn Connection\n  min_value Double\n) Result[Stream[Telemetry], Error]\n  sql(conn)\n    SELECT id, value FROM telemetry\n    WHERE value >= $min_value AND active = true\n    ORDER BY id\nrows = fetch_active_telemetry(conn, 0.5)?\nfor t in rows\n  println(\"${t.id}: ${t.value}\")\n",
   null
  ],
  [
   4094,
-  "fn load_config(conn Connection) Result[Dict[String, String][64], Error]\n  rows = sql(conn):\n    SELECT key, value FROM config\n  rows? |> collect()\n",
+  "fn load_config(conn Connection) Result[Dict[String, String][64], Error]\n  rows = sql(conn)\n    SELECT key, value FROM config\n  rows? |> collect()\n",
   null
  ],
  [
   4103,
-  "fn adult(r (age Int, ...)) Bool = r.age >= 18\nfn greet(r (name String, ...)) String = \"hi ${r.name}\"\ninline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]\n  sql(conn):\n    SELECT name, age FROM staff WHERE dept = $dept ORDER BY id\nfn report(conn Connection) Result[Unit, Error]\n  rows = staff(conn, \"eng\")?\n  for p in rows |> filter(adult)\n    println(greet(p))\n  Ok(())\n",
+  "fn adult(r (age Int, ...)) Bool = r.age >= 18\nfn greet(r (name String, ...)) String = \"hi ${r.name}\"\ninline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]\n  sql(conn)\n    SELECT name, age FROM staff WHERE dept = $dept ORDER BY id\nfn report(conn Connection) Result[Unit, Error]\n  rows = staff(conn, \"eng\")?\n  for p in rows |> filter(adult)\n    println(greet(p))\n  Ok(())\n",
   null
  ],
  [
   4120,
-  "fn move_funds(\n  tx Connection\n  from_id Int\n  to_id Int\n  amount Int\n) Result[Unit, Error]\n  debit = sql(tx):\n    UPDATE accounts SET balance = balance - $amount WHERE id = $from_id\n  \\debit?\n  credit = sql(tx):\n    UPDATE accounts SET balance = balance + $amount WHERE id = $to_id\n  \\credit?\n  Ok(())\n\nfn transfer(\n  conn Connection\n  from_id Int\n  to_id Int\n  amount Int\n) Result[Unit, Error]\n  transaction(conn, move_funds(_, from_id, to_id, amount))\n",
+  "fn move_funds(\n  tx Connection\n  from_id Int\n  to_id Int\n  amount Int\n) Result[Unit, Error]\n  debit = sql(tx)\n    UPDATE accounts SET balance = balance - $amount WHERE id = $from_id\n  \\debit?\n  credit = sql(tx)\n    UPDATE accounts SET balance = balance + $amount WHERE id = $to_id\n  \\credit?\n  Ok(())\n\nfn transfer(\n  conn Connection\n  from_id Int\n  to_id Int\n  amount Int\n) Result[Unit, Error]\n  transaction(conn, move_funds(_, from_id, to_id, amount))\n",
   null
  ],
  [

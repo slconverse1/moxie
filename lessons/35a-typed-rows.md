@@ -39,7 +39,7 @@ The program reads the rows. `age` is nullable, so it is an `Option`, and `get_or
 ```moxie
 //! command: check
 conn = Connection.open("staff.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name, age, active FROM staff ORDER BY id
 for r in rows?
   println("${r.name}: ${r.age.get_or(0)} ${r.active}")
@@ -72,7 +72,7 @@ create table staff (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, dept TE
 //! command: check
 conn = Connection.open("staff.db")?
 n = 3
-rows = sql(conn):
+rows = sql(conn)
   SELECT id, name, age FROM staff WHERE name = $n ORDER BY id
 for r in rows?
   println(r.age + 1)

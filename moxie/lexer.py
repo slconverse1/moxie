@@ -110,7 +110,10 @@ CONT_STARTERS = {"|>", "|>>", "~>", "<$>", "<*>"}
 ESC_STR = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", '"': '"', "$": "$"}
 ESC_CHR = {"n": "\n", "t": "\t", "r": "\r", "\\": "\\", "'": "'"}
 
-SQL_HEAD = re.compile(r"\bsql\s*\(.*\)\s*:\s*(//.*)?$")
+# a sql block header is a statement: `sql(conn)`, `rows = sql(conn)`, or `\sql(conn)`, with no colon
+SQL_PREFIX = r"^\s*(?:\\\s*|[A-Za-z_]\w*\s*=\s*)?sql\s*\(.*\)"
+SQL_HEAD = re.compile(SQL_PREFIX + r"\s*(//.*)?$")
+SQL_COLON = re.compile(SQL_PREFIX + r"\s*:")
 
 
 def is_id_start(c):
@@ -267,13 +270,17 @@ class Lexer:
             self.spans.append((start_line + 1, self.line))
 
     def _maybe_sql_line(self):
-        """If this physical line is `... sql(conn):` capture the indented lines that follow as raw text."""
+        """If this physical line is `... sql(conn)` capture the indented lines that follow as raw text."""
         src = self.src
         eol = src.find("\n", self.i)
         if eol < 0:
             eol = self.n
         text = src[self.i:eol]
-        if "sql" not in text or not SQL_HEAD.search(text):
+        if "sql" not in text:
+            return False
+        if SQL_COLON.search(text):
+            self.err("a sql block has no colon: write `sql(conn)` and put the SQL on the lines indented below it")
+        if not SQL_HEAD.search(text):
             return False
         # tokenize the head line normally, then add a SQL token
         head_indent = self.raw[-1].val

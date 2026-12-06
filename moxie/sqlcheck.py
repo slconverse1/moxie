@@ -1,4 +1,4 @@
-"""Compile-time check of `sql(conn):` blocks against the schema named in Moxie.toml's [database] table (Spec section 21).
+"""Compile-time check of `sql(conn)` blocks against the schema named in Moxie.toml's [database] table (Spec section 21).
 
 A first version: the accepted SQL subset, and that every table and column named exists.  Column types and row types
 are not worked out here."""

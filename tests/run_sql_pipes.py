@@ -168,7 +168,7 @@ check("resolve_node rewrites a kept block once the schema is known",
       and "SELECT name FROM moxie_pipe_1" in node.parts[0])
 
 RUN = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> WHERE age > 30 |> SELECT name, age
 for r in rows?
   println("${r.name} ${r.age}")
@@ -176,49 +176,49 @@ for r in rows?
 
 COUNT = '''conn = Connection.open("data.db")?
 min = 30
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> SELECT name, age |> WHERE age > $min |> AGGREGATE COUNT(*) AS n
 for r in rows?
   println("${r.n}")
 '''
 
 SUB = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   SELECT name FROM people WHERE id IN (FROM people |> WHERE age > 30 |> SELECT id) ORDER BY name
 for r in rows?
   println(r.name)
 '''
 
 BAD_COLUMN = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> WHERE nope > 1 |> SELECT name
 for r in rows?
   println(r.name)
 '''
 
 SETOP = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> SELECT name |> UNION DISTINCT (FROM people |> SELECT name) |> ORDER BY name
 for r in rows?
   println(r.name)
 '''
 
 DROPPED = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> DROP nope |> SELECT name
 for r in rows?
   println(r.name)
 '''
 
 DROP_RUN = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> DROP age, admin |> SELECT name |> ORDER BY name
 for r in rows?
   println(r.name)
 '''
 
 SET_RUN = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> SET age = age + 1 |> SELECT name, age |> ORDER BY name
 for r in rows?
   println("${r.name} ${r.age}")
@@ -230,7 +230,7 @@ ORDER_RUN = '''fn show(n Int) Int
   n
 
 conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> WHERE age > ${show(1)} |> SELECT name, ${show(2)} AS k |> ORDER BY name
 for r in rows?
   println("${r.name} ${r.k}")
@@ -447,7 +447,7 @@ except PipeError as e:
 check("a parameter that spans lines is counted when a later error is reported", _pl == 14, repr(_pl))
 
 PIPE_MULTI_PARAM = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people
   |> WHERE age > ${1 +
     1}
@@ -457,7 +457,7 @@ for r in rows?
 '''
 
 PIPE_LINE = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people
   |> WHERE age > 1
   |> NOPE age
@@ -466,7 +466,7 @@ for r in rows?
 '''
 
 PIPE_DROP_LINE = '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people
   |> SELECT name, age
   |> DROP nope
@@ -558,7 +558,7 @@ check("a qualified name in ON is not read as a bare shared name",
 # --- a pipe query SQLite cannot compile is refused by check, at the line of its block ---
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> WHERE age > |> SELECT name
 for r in rows?
   println("${r.name}")
@@ -569,7 +569,7 @@ for r in rows?
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people
   |> SELECT name, age
   |> EXTEND age + * AS older
@@ -582,7 +582,7 @@ for r in rows?
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
     project(d, '''conn = Connection.open("data.db")?
-rows = sql(conn):
+rows = sql(conn)
   FROM people |> SELECT id, name |> WHERE people.age > 1 |> SELECT *
 for r in rows?
   println("${r.name}")
@@ -595,7 +595,7 @@ for r in rows?
 # --- AGGREGATE, PIVOT values, and RENAME keywords are reported at their operator's line ---
 def _block_check(pipe_line):
     with tempfile.TemporaryDirectory() as d:
-        project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  FROM people\n  |> SELECT id, name, age\n  '
+        project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn)\n  FROM people\n  |> SELECT id, name, age\n  '
                    + pipe_line + '\nfor r in rows?\n  println("${r.name}")\n')
         r = moxie(d, "check")
         return r.returncode, r.stdout + r.stderr
@@ -634,20 +634,20 @@ check("a DROP with a comma and no name says it needs a name",
       rc != 0 and "needs a column name after each comma" in out, out)
 
 with tempfile.TemporaryDirectory() as d:
-    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE id >\nfor r in rows?\n  println("${r.name}")\n')
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn)\n  SELECT id,\n         name\n  FROM people\n  WHERE id >\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a plain SQL block with an unfinished WHERE is refused by check, at the line where it ends",
           r.returncode != 0 and "main.mxi:6: error: It ends before it is complete, after this line: `WHERE id >`" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 with tempfile.TemporaryDirectory() as d:
-    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id,\n         name\n  FROM people\n  WHERE age = 1 AND\n        name ==\nfor r in rows?\n  println("${r.name}")\n')
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn)\n  SELECT id,\n         name\n  FROM people\n  WHERE age = 1 AND\n        name ==\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a plain SQL syntax error names its own token, and its line when the token occurs once",
           r.returncode != 0 and "main.mxi:" in r.stdout + r.stderr and "It ends before it is complete" in r.stdout + r.stderr,
           r.stdout + r.stderr)
 
 with tempfile.TemporaryDirectory() as d:
-    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn):\n  SELECT id FROM people\n  WHERE id = 1\n  AND name = \'x\' 1\nfor r in rows?\n  println("${r.name}")\n')
+    project(d, 'conn = Connection.open("data.db")?\nrows = sql(conn)\n  SELECT id FROM people\n  WHERE id = 1\n  AND name = \'x\' 1\nfor r in rows?\n  println("${r.name}")\n')
     r = moxie(d, "check")
     check("a repeated token is reported on the line where the syntax error is, not the first line that has it",
           r.returncode != 0 and "main.mxi:5: error: A syntax error near `1`, on this line: `AND name = 'x' 1`" in r.stdout + r.stderr,
