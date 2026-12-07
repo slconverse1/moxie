@@ -1,0 +1,50 @@
+//! uuid: UUIDs (RFC 9562): random version 4 identifiers, the canonical text form, validation and parsing, as `import uuid`.
+//! Random identifiers come from the system's random source, so they are unpredictable. The text form is lowercase, 8-4-4-4-12 hex digits.
+
+import encoding
+
+/// The canonical text of 16 bytes: `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`.
+export fn format(bs Array[Byte]) String
+  h = encoding.hex_encode(bs)
+  h(0..<8) + "-" + h(8..<12) + "-" + h(12..<16) + "-" + h(16..<20) + "-" + h(20..<32)
+
+forward fn set_v4(bs Array[Byte]) Array[Byte]
+
+/// A random version 4 UUID: 122 random bits, with the version and variant bits set.
+export fn v4() String
+  bs = random_bytes(16)
+  format(set_v4(bs))
+
+fn set_v4(bs Array[Byte]) Array[Byte]
+  (0..<16) |> map((i) -> if i == 6 then (bs(6) & cast[Byte](15)) | cast[Byte](64) else if i == 8 then (bs(8) & cast[Byte](63)) | cast[Byte](128) else bs(i)) |> collect()
+
+/// The nil UUID, all zeros.
+export fn nil() String
+  "00000000-0000-0000-0000-000000000000"
+
+fn is_hex(c String) Bool
+  (c >= "0" and c <= "9") or (c >= "a" and c <= "f") or (c >= "A" and c <= "F")
+
+/// True when `s` is a UUID in the 8-4-4-4-12 form, with hex digits in either case.
+export fn is_valid(s String) Bool
+  if len(s) ~= 36
+    false
+  else
+    mutable
+      ok = true
+      for i in 0..<36
+        c = s(i..<i + 1)
+        if i == 8 or i == 13 or i == 18 or i == 23
+          if c ~= "-"
+            ok = false
+        else
+          if not is_hex(c)
+            ok = false
+      ok
+
+/// The 16 bytes of a UUID in its text form, or an error when the text is not a UUID.
+export fn parse(s String) Result[Array[Byte], Error]
+  if is_valid(s)
+    encoding.hex_decode(s(0..<8) + s(9..<13) + s(14..<18) + s(19..<23) + s(24..<36))
+  else
+    Err(Error(code: 20, message: "not a UUID: " + s))
