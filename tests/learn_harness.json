@@ -1,9 +1,49 @@
 [
- {"page": "28-input-output-files", "match": "name = read_line().get_or(\"nobody\")", "stdin": "Ada"},
- {"page": "28-input-output-files", "match": "stdin_lines() |> map", "stdin": "5\n7"},
- {"page": "44-the-system-around-your-program", "match": "raw_terminal()", "skip": true},
- {"page": "44-the-system-around-your-program", "match": "read_file(\"other/b.txt\")", "skip": true},
- {"page": "33-networking", "match": "connect_tls(\"example.com\"", "skip": true},
- {"page": "54-calling-c", "match": "foreign \"store\"", "skip": true},
- {"page": "54-calling-c", "match": "foreign \"sensor\"", "skip": true}
+ {
+  "page": "28-input-output-files",
+  "match": "name = read_line().get_or(\"nobody\")",
+  "stdin": "Ada",
+  "reason": "reads one line from standard input"
+ },
+ {
+  "page": "28-input-output-files",
+  "match": "stdin_lines() |> map",
+  "stdin": "5\n7",
+  "reason": "reads numbers from standard input"
+ },
+ {
+  "page": "44-the-system-around-your-program",
+  "match": "raw_terminal()",
+  "error": "standard input is not a terminal",
+  "reason": "needs a terminal; run without one, it reports that"
+ },
+ {
+  "page": "44-the-system-around-your-program",
+  "match": "read_file(\"other/b.txt\")",
+  "args": [
+   "--allow-read=data"
+  ],
+  "files": {
+   "data/a.txt": "hi\n"
+  },
+  "reason": "run with --allow-read=data, so data/ is readable and other/ is refused"
+ },
+ {
+  "page": "33-networking",
+  "match": "connect_tls(\"example.com\"",
+  "skip": true,
+  "reason": "needs the internet"
+ },
+ {
+  "page": "54-calling-c",
+  "match": "foreign \"store\"",
+  "skip": true,
+  "reason": "shown, not run: needs the store C library (the lesson says so)"
+ },
+ {
+  "page": "54-calling-c",
+  "match": "foreign \"sensor\"",
+  "skip": true,
+  "reason": "shown, not run: needs the sensor C library"
+ }
 ]

@@ -93,7 +93,8 @@ def run(job):
             open(os.path.join(d, fname), "w").write(ftext)
         verb = (re.findall(r"^//! command: (\w+)", src, re.M) or [default_verb(src)])[0]
         open(p, "w").write(re.sub(r"^//! .*\n", "", src, flags=re.M))      # what the reader sees is what runs, line numbers included
-        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [verb, p]
+        extra = re.findall(r"^//! args: (.*)$", src, re.M)            # command-line flags the example is run with
+        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [verb] + extra + [p]
         try:
             r = subprocess.run(cmd, cwd=d, input=stdin + ("\n" if stdin else ""), capture_output=True, text=True, timeout=60, env=ENV)
             rc, out, err = r.returncode, r.stdout, r.stderr
@@ -120,6 +121,12 @@ if __name__ == "__main__":
                     continue
                 if h and h.get("stdin") is not None:
                     src = "".join(f"//! stdin: {x}\n" for x in h["stdin"].split("\n")) + src
+                if h and h.get("args"):
+                    src = "".join(f"//! args: {a}\n" for a in h["args"]) + src
+                if h and h.get("files"):
+                    files = {**files, **h["files"]}
+                if h and h.get("error") is not None:
+                    kind, want = "error", h["error"]
                 jobs.append((slug, line, src, kind, want, gc, files))
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(run, jobs))
