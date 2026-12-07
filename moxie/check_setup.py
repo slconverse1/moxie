@@ -44,6 +44,42 @@ def _Checker():
     return Checker
 
 
+def _tp_names(st):
+    """The type parameter names of an impl (or any declaration), whatever shape the parser gave them."""
+    out = set()
+    for x in getattr(st, "tparams", None) or []:
+        out.add(x if isinstance(x, str) else x[0] if isinstance(x, tuple) else getattr(x, "name", None))
+    return out
+
+def _unifies(a, b, wa, wb):
+    """Can one type written with the variables `wa` and another with `wb` stand for the same concrete type?
+    Each variable is bound consistently, so `impl[E] Eval[E] for Add[E]` and `impl Eval[Int] for Add[String]` do not overlap."""
+    env = {}
+    def var(t, side):
+        return t.__class__ is TName and not t.groups and len(t.path) == 1 and t.path[0] in (wa if side == "a" else wb)
+    def res(t, side):
+        while var(t, side) and (side, t.path[0]) in env:
+            t, side = env[(side, t.path[0])]
+        return t, side
+    def go(x, xs, y, ys):
+        x, xs = res(x, xs)
+        y, ys = res(y, ys)
+        if var(x, xs):
+            if var(y, ys) and y.path[0] == x.path[0] and xs == ys:
+                return True
+            env[(xs, x.path[0])] = (y, ys)
+            return True
+        if var(y, ys):
+            env[(ys, y.path[0])] = (x, xs)
+            return True
+        if x.__class__ is TName and y.__class__ is TName:
+            if x.path != y.path or len(x.groups or []) != len(y.groups or []):
+                return False
+            return all(len(gx) == len(gy) and all(go(u, xs, v, ys) for u, v in zip(gx, gy))
+                       for gx, gy in zip(x.groups or [], y.groups or []))
+        return type_key(x) == type_key(y)
+    return go(a, "a", b, "b")
+
 class SetupMixin:
     def __init__(self, prelude_names):
         self.diags = []
@@ -552,6 +588,11 @@ class SetupMixin:
                     self.methods[(tn, m.name)] = m
                     if m.name in self.OP_NAMES and len(m.params or []) == 2:
                         # every impl of an operator is kept, one per right-hand type (`impl Add[Feet] for Meters` next to `impl Add[Int] for Meters`)
+                        prior = self.op_impls.get((tn, m.name), [])
+                        for ost, orty, _ in prior:
+                            if ost is not st and m.params[1].type is not None and orty is not None and \
+                                    _unifies(m.params[1].type, orty, _tp_names(st), _tp_names(ost)):
+                                self.err(st.line, f"`{m.name}` for `{tn}` already takes `{type_key(orty)}` (line {ost.line}), so a `{m.name}` taking `{type_key(m.params[1].type)}` would be ambiguous: change one of the right-hand types")
                         self.op_impls.setdefault((tn, m.name), []).append((st, m.params[1].type, m.ret))
                     ps = m.params or []
                     generic_target = tn in self.tuples and bool(getattr(self.tuples[tn], "tparams", None))
@@ -1169,6 +1210,16 @@ class SetupMixin:
                         self.err(st.line, f"`{key[1]}` already implements `{key[0]}`; a second impl would change what existing code means, "
                                           "so delete this one")
                     seen.add(key)
+                if getattr(st, "origin", None) is None and st.iface.__class__ is TName and st.target.__class__ is TName:
+                    heads = self.__dict__.setdefault("impl_heads", [])
+                    mine = (type_key(st.iface), type_key(st.target))
+                    for hname, hst in heads:
+                        if hname != iname or hst is st or (type_key(hst.iface), type_key(hst.target)) == mine:
+                            continue                  # the same text is reported by the duplicate check above
+                        # the interface and the target share one set of bindings: `impl[E] Eval[E] for Add[E]` vs `impl Eval[Int] for Add[String]` do not overlap
+                        if _unifies(TName(["pair"], [[st.iface, st.target]]), TName(["pair"], [[hst.iface, hst.target]]), _tp_names(st), _tp_names(hst)):
+                            self.err(st.line, f"`{type_key(st.target)}` implements `{type_key(st.iface)}` here and on line {hst.line}: the two impls overlap, so one of them could never be used; keep one, or make the types different")
+                    heads.append((iname, st))
                 if getattr(st, "origin", None) is not None:
                     self.add_impl(tname, iname, "blanket", origin=st.origin)
                 else:
