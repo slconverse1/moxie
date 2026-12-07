@@ -26,14 +26,14 @@ impl[E] arith.Eval[E] for Mul[E]
 PRETTY = '''interface Pretty[E]
   fn pretty(self, rec (E) -> String) String
 impl[E] Pretty[E] for arith.Lit
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${self.value}"
 impl[E] Pretty[E] for arith.Add[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "(${rec(self.left)} + ${rec(self.right)})"
 '''
 PRETTY_MUL = '''impl[E] Pretty[E] for Mul[E]
-  fn pretty(self, rec (E) -> String) String
+  override fn pretty(self, rec (E) -> String) String
     "${rec(self.left)} * ${rec(self.right)}"
 '''
 UNION = "union type Full = arith.Lit | arith.Add[Full] | Mul[Full]\n"
