@@ -8,7 +8,7 @@ title: "Byte streams: Reader and Writer · Moxie Mixer’s Guide"
 In the Spec: [Files and sockets](../spec.html#s21c)
 {: .specref}
 
-Files, sockets, standard input and output, and a buffer in memory all move bytes. The `io` package gives them two interfaces, so a function written once works on any of them. `Reader` has `read(ref self, n Int)`, which returns up to `n` bytes and an empty array at the end, and `Writer` has `write(ref self, bytes Array[Byte])`, which takes all of the bytes or gives an `Err`.
+Files, sockets, standard input and output, and a buffer in memory all move bytes. The `io` package gives them two interfaces, so a function written once works on any of them. `Reader` has `read(ref self, n Int)`, which returns up to `n` bytes and an empty array at the end, and `Writer` has `write(ref self, bytes Array[Byte])`, which takes all of the bytes or gives an `Err`. An `Array[Byte]` is what other languages call a blob: a run of bytes that no one can change after it is made, so moxie has no separate `Blob` type.
 
 The reference page for this library, with every function and its description, is [Byte streams](../libraries/io.html).
 

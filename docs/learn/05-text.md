@@ -309,7 +309,7 @@ she said "hi"
 
 ## Bytes
 
-Byte literals are for protocols and binary data. `b"GET /"` is an `Array[Byte]` of known length, and `b'\x7F'` is one `Byte`. Only ASCII and a few escapes are allowed in them.
+Byte literals are for protocols and binary data. `b"GET /"` is an `Array[Byte]` of known length, and `b'\x7F'` is one `Byte`. Only ASCII and a few escapes are allowed in them. An `Array[Byte]` is what other languages call a blob: a run of bytes that no one can change after it is made, so moxie has no separate `Blob` type.
 
 ```moxie
 request = b"GET /"
