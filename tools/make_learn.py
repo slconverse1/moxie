@@ -171,10 +171,10 @@ def build(gc):
     open(os.path.join(base, "index.md"), "w", encoding="utf-8").write("\n".join(idx) + "\n")
     sl = spec_lines()
     links = links_table()
-    nums = {re.sub(r'^[0-9]+-', '', s): num_of(s) for (p, s, t, txt) in flat}
-    titles = {re.sub(r'^[0-9]+-', '', s): t for (p, s, t, txt) in flat}
+    nums = {re.sub(r'^[0-9]+[a-z]?-', '', s): num_of(s) for (p, s, t, txt) in flat}
+    titles = {re.sub(r'^[0-9]+[a-z]?-', '', s): t for (p, s, t, txt) in flat}
     for s_ in flat:
-        assert re.sub(r'^[0-9]+-', '', s_[1]) in links, "no _links.txt entry for " + s_[1]
+        assert re.sub(r'^[0-9]+[a-z]?-', '', s_[1]) in links, "no _links.txt entry for " + s_[1]
     for i, (p, s, t, txt) in enumerate(flat):
         body = render(txt, gc).replace("{{FP}}", "../../" if gc else "../")   # the FP Overview sits at the site root
         body = resolve(body, s + ".md", links, nums, titles)
