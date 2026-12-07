@@ -679,3 +679,127 @@ def b_days_in_month(I, a, kw, ta):
         raise Abort("days_in_month needs a year 1 to 9999 and a month 1 to 12")
     import calendar
     return calendar.monthrange(y, m)[1]
+
+
+# calendar arithmetic: Date, Time, Period (no fixed length, so no nanosecond count), and the parts of a DateTime
+def _date_arg(v, who):
+    if not isinstance(v, TupleV) or v.tname != "Date":
+        raise Abort(f"{who} needs a Date, not {type_name(v)}")
+    return _dtm.date(*[int(x) for x in v.vals])
+
+
+def _date_val(d):
+    return TupleV([d.year, d.month, d.day], ["year", "month", "day"], "Date")
+
+
+def _time_arg(v, who):
+    if not isinstance(v, TupleV) or v.tname != "Time":
+        raise Abort(f"{who} needs a Time, not {type_name(v)}")
+    return [int(x) for x in v.vals]
+
+
+def _time_val(h, mi, s, ns):
+    return TupleV([h, mi, s, ns], ["hour", "minute", "second", "nano"], "Time")
+
+
+def _period_arg(v, who):
+    if not isinstance(v, TupleV) or v.tname != "Period":
+        raise Abort(f"{who} needs a Period, not {type_name(v)}")
+    return [int(x) for x in v.vals]
+
+
+def _add_months(d, n, who):
+    total = d.year * 12 + (d.month - 1) + n
+    y, m0 = divmod(total, 12)
+    if not 1 <= y <= 9999:
+        raise Abort(f"{who}: the year {y} is outside 1 to 9999")
+    m = m0 + 1
+    if y == 9999 and m == 12:
+        last = 31
+    else:
+        last = (_dtm.date(y + (m // 12), m % 12 + 1, 1) - _dtm.timedelta(days=1)).day
+    return _dtm.date(y, m, min(d.day, last))   # a day past the end of a short month is clamped to its last day
+
+
+def _add_days(d, n, who):
+    try:
+        return d + _dtm.timedelta(days=n)
+    except OverflowError:
+        raise Abort(f"{who}: the date is outside the range the calendar covers")
+
+
+@bi("add_days")
+def b_add_days(I, a, kw, ta):
+    return _date_val(_add_days(_date_arg(a[0], "add_days"), int(a[1]), "add_days"))
+
+
+@bi("add_months")
+def b_add_months(I, a, kw, ta):
+    return _date_val(_add_months(_date_arg(a[0], "add_months"), int(a[1]), "add_months"))
+
+
+@bi("add_years")
+def b_add_years(I, a, kw, ta):
+    return _date_val(_add_months(_date_arg(a[0], "add_years"), 12 * int(a[1]), "add_years"))
+
+
+@bi("add_period")
+def b_add_period(I, a, kw, ta):
+    d = _date_arg(a[0], "add_period")
+    years, months, days = _period_arg(a[1], "add_period")
+    d = _add_months(d, 12 * years + months, "add_period")
+    return _date_val(_add_days(d, days, "add_period"))
+
+
+@bi("days_between")
+def b_days_between(I, a, kw, ta):
+    return (_date_arg(a[1], "days_between") - _date_arg(a[0], "days_between")).days
+
+
+@bi("period_between")
+def b_period_between(I, a, kw, ta):
+    x = _date_arg(a[0], "period_between")
+    y = _date_arg(a[1], "period_between")
+    sign = 1
+    if y < x:
+        x, y, sign = y, x, -1
+    months = (y.year - x.year) * 12 + (y.month - x.month)
+    if months > 0 and y.day < x.day:
+        months -= 1
+    anchor = _add_months(x, months, "period_between")
+    days = (y - anchor).days
+    return TupleV([sign * (months // 12), sign * (months % 12), sign * days],
+                  ["years", "months", "days"], "Period")
+
+
+@bi("date_of")
+def b_date_of(I, a, kw, ta):
+    vals = _check_dt(a[0], "date_of")
+    return _date_val(_dtm.date(vals[0], vals[1], vals[2]))
+
+
+@bi("time_of")
+def b_time_of(I, a, kw, ta):
+    vals = _check_dt(a[0], "time_of")
+    return _time_val(vals[3], vals[4], vals[5], vals[6])
+
+
+@bi("add_time")
+def b_add_time(I, a, kw, ta):
+    h, mi, s, ns = _time_arg(a[0], "add_time")
+    day_ns = 86400 * 10 ** 9
+    total = ((h * 60 + mi) * 60 + s) * 10 ** 9 + ns + a[1].ns
+    if not 0 <= total < day_ns:
+        return err_reserved("OUT_OF_RANGE", "add_time: the time would pass midnight, so the result is not a time of day")
+    secs, ns = divmod(total, 10 ** 9)
+    mins, s = divmod(secs, 60)
+    hh, mi = divmod(mins, 60)
+    return Ok(_time_val(hh, mi, s, ns))
+
+
+@bi("time_between")
+def b_time_between(I, a, kw, ta):
+    def nanos_of(t):
+        h, mi, s, ns = _time_arg(t, "time_between")
+        return ((h * 60 + mi) * 60 + s) * 10 ** 9 + ns
+    return Dur(nanos_of(a[1]) - nanos_of(a[0]))

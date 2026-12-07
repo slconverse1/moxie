@@ -37,6 +37,25 @@ tuple DateTime
   second Int = 0
   nano Int = 0
 
+/// A calendar day, with no time of day.
+tuple Date
+  year Int
+  month Int
+  day Int
+
+/// A time of day, with no date.
+tuple Time
+  hour Int = 0
+  minute Int = 0
+  second Int = 0
+  nano Int = 0
+
+/// A span of calendar time: years, months and days, which have no fixed length in nanoseconds.
+tuple Period
+  years Int = 0
+  months Int = 0
+  days Int = 0
+
 enum Key
   Typed(c Char)
   Ctrl(c Char)
