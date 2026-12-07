@@ -19,6 +19,7 @@ LIBS = [
     ("algo", "Algorithms", "algo.mxi", "56-mutable-blocks", ""),
     ("combin", "Combinatorics", "combin.mxi", "88-combinatorics-and-combinators", ""),
     ("fp-combinators", "fp.combinators: combinators", "fp/combinators.mxi", "88-combinatorics-and-combinators", ""),
+    ("fp-validated", "fp.validated: errors that add up", "fp/validated.mxi", "38-for-comprehensions", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
@@ -147,7 +148,7 @@ def index():
     # the libraries in alphabetical order by title, then the fp.* packages in alphabetical order by title
     for slug, title, src, lesson, note in sorted(LIBS, key=lambda r: (r[0].startswith("fp-"), r[1].lower())):
         _, items = entries(os.path.join(STD, src))
-        rows.append(f"- [{title}]({slug}.html): {len(items)} functions and types.")
+        rows.append(f"- [{title}]({slug}.html): {len(items)} declared names.")
     return "\n".join([
         "---",
         "layout: default",

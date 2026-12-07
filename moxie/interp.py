@@ -1336,8 +1336,58 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     # ------------------------------------------------------------ for: comprehension
     def ev_ForM(self, n, env):
+        if any(l[0] == "and" for l in n.lines):
+            return (yield from self.for_ap(n, env))
         r = yield from self.for_m(n, 0, Env(env))
         return UNIT if r is FOR_SKIP else r
+
+    def for_ap(self, n, env):
+        """A block with a leading `and`: the first generator and the `and` generators are independent, so they combine with
+        `fmap` and `ap`, and the block needs only an Applicative.  The results are gathered in order, then the yield runs on them."""
+        lines = n.lines
+        if any(l[0] != "and" or l[3] is not None for l in lines[1:]):
+            raise Abort("`and` joins independent generators: a block starts with one generator, then only `and` generators", n.line)
+        def call(recv, name, args):
+            if isinstance(recv, EnumV) and recv.et is RESULT_T:      # a Result: its first error wins, as for `<*>`
+                if name == "fmap":
+                    return Ok((yield from self.apply(args[0], [recv.vals[0]]))) if recv.case == "Ok" else recv
+                if recv.case == "Err":
+                    return recv
+                if args[0].case == "Err":
+                    return args[0]
+                return Ok((yield from self.apply(recv.vals[0], [args[0].vals[0]])))
+            f = self.find_method_for(recv, name)
+            if f is not None:
+                return (yield from self.apply_method(f, recv, args))
+            return (yield from self.apply(self.prelude.lookup(name), [recv] + args))
+        m = yield from self.ev(lines[0][2], env)
+        pats = [l[1] for l in lines]
+        rest = []
+        for l in lines[1:]:
+            rest.append((yield from self.ev(l[2], env)))
+        def start(I, pos, named, targs=None):
+            return ListV([pos[0]], 1)
+        acc = yield from call(m, "fmap", [Builtin(start, "<for>")])
+        for v in rest:
+            def make(xs):
+                def add(I, p2, n2, targs=None):
+                    return ListV(list(xs.items) + [p2[0]], len(xs.items) + 1)
+                return Builtin(add, "<for>")
+            def keep(I, pos, named, targs=None):
+                return make(pos[0])
+            g = yield from call(acc, "fmap", [Builtin(keep, "<for>")])
+            acc = yield from call(g, "ap", [v])
+        def body(I, pos, named, targs=None):
+            xs = pos[0]
+            env2 = Env(env)
+            for pat, x in zip(pats, xs.items):
+                b = {}
+                if not self.pmatch(pat, x, b, env2):
+                    raise Abort("pattern did not match in for:", n.line)
+                env2.vars.update(b)
+            r = (yield from self.ev_body(n.yield_, env2)) if n.yield_ is not None else UNIT
+            return r
+        return (yield from call(acc, "fmap", [Builtin(body, "<for>", gen=True)]))
 
     def for_m(self, n, i, env):
         lines = n.lines

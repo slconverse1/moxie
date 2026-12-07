@@ -152,6 +152,8 @@ println(both(Ok(1), Ok(2)))
 Ok(3)
 ```
 
+A type that keeps every error, such as `Validated` from the standard package `fp.validated`, works the same way: `and` lines combine the errors instead of stopping at the first. The `Result` example above stops at its first `Err`, while `Validated` reports them all.
+
 ## Comprehensions that build a collection
 
 A one-line `for` inside `List(...)`, `Set(...)`, or `Dict(...)` builds a collection. It takes one generator and, optionally, one filter; the collection's size comes from its declared type:

@@ -463,7 +463,7 @@ def build(gc):
     for slug, title, src, _lesson, note in sorted(ML.LIBS, key=lambda r: (r[0].startswith("fp-"), r[1].lower())):
         count = len(ML.entries(os.path.join(ML.STD, src))[1])
         tag = " (%s)" % note if note and not gc else ""
-        out.append("- [%s](%s%s.html): %d functions and types%s." % (title, "../libraries/" if gc else "libraries/", slug, count, tag))
+        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug, count, tag))
     out.append("")
     out.append('<div class="az" aria-label="Jump to a letter">' + "".join(
         ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>")

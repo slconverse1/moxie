@@ -1917,7 +1917,8 @@ class ExprParser(PBase):
             self.skip_nl()
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
-            if self.at_name("and") :
+            and_ = self.at_name("and")
+            if and_:
                 self.next()
             if self.at_name("yield"):
                 self.next()
@@ -1934,7 +1935,7 @@ class ExprParser(PBase):
             pat = self.parse_pattern()
             if self.at_name("in"):
                 self.next()
-                kind = "in"
+                kind = "and" if and_ else "in"      # a generator joined by a leading `and` is independent of the others
             else:
                 self.expect_op("=")
                 kind = "="

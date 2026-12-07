@@ -1231,10 +1231,10 @@ shift : add { ( '<<' | '>>' ) add } ;
 add : mul { ( '+' | '-' | '+%' | '-%' ) mul } ;
 mul : unary { ( '*' | '/' | '%' ) unary } ;
 unary : ( 'not' | '-' | '~' ) unary | range ;
-range : postfix [ ( '..' | '..=' | '..<' ) [ postfix ] [ 'step' unary ] ] ;
+range : postfix [ ( '..' | '..<' ) [ postfix ] [ 'step' unary ] ] ;
 postfix : primary { '(' [ args ] ')' | '(' [ params ] ')' '->' ( expr | block ) | '.' 'do' block | '.' 'update' updblock | '.' ident | '.' INT | '?' | '[' type_args ']' | '@' INT } ;
 args : arg { ',' arg } [ ',' ] ;
-arg : '...' | '..' [ postfix ] | '..=' | '$' ident [ '->' expr ] | [ 'ref' | 'using' | 'move' ] [ ident ':' ] [ '...' ] expr [ ':' expr ] [ '->' expr ] [ 'for' pattern 'in' expr [ 'if' expr ] ] | 'using' ;
+arg : '...' | ( '..' | '..<' ) [ postfix ] | '$' ident [ '->' expr ] | [ 'ref' | 'using' | 'move' ] [ ident ':' ] [ '...' ] expr [ ':' expr ] [ '->' expr ] [ 'for' pattern 'in' expr [ 'if' expr ] ] | 'using' ;
 primary : 'hs' '{' expr '}' | '(' 'in' expr ')' | '\\' ident [ '(' [ args ] ')' ] | '/' ident { '/' ident } | '{' expr { ',' expr } '}' | 'try_go' postfix | 'ref' postfix | 'when' expr armsx | 'sql' '(' expr ')' SQL | 'for' NL INDENT { ( pattern 'in' expr | pattern '=' expr | 'if' expr | 'and' pattern 'in' expr | pattern '=' expr 'else' expr ) NL } 'yield' expr NL DEDENT | '(' binop ')' | '(' binop expr ')' | '(' expr binop ')' | 'go' [ 'fn' ] ( expr | lambda ) | '&' | '\\' ident '(' [ args ] ')' | '@' postfix | 'fn' [ tparams ] '(' [ params ] ')' [ type ] ( '=' expr | block ) | 'seq' armsx | 'todo' [ expr ] | HASH | ifexpr | lambda | tuplelit | ( INT | FLOAT ) [ unitexpr ] | STR | CHAR | DEC | DUR | BYTES | 'true' | 'false' | ident | '_' ;
 tuplelit : '(' [ titem { ( ',' | ';' { ';' } ) titem } [ ',' ] ] ')' ;
 titem : '...' | [ ident ] ':' expr | [ ident ':' ] [ '...' ] expr ;
@@ -1244,7 +1244,7 @@ pattern : ident '@' pattern_atom | pattern_atom ;
 pattern_atom : 'in' range_pat | 'not' 'in' range_pat | '_' | ident | literal | '-' literal | '^' ident | '^' '(' expr ')' | ( '...' | '*' ) [ ident ]
              | '(' [ pat_item { ',' pat_item } ] ')' | ident { '.' ident } '(' [ pat_item { ',' pat_item } ] ')'
              | ( '<' | '>' | '<=' | '>=' ) literal | 'in' range_pat | 'not' 'in' range_pat
-             | literal ( '..' | '..=' | '..<' ) literal ;
+             | literal ( '..' | '..<' ) literal ;
 pat_item : [ ident ':' ] pattern ;
 range_pat : range ;
 literal : INT | FLOAT | STR | CHAR | DEC | 'true' | 'false' ;
@@ -1254,7 +1254,7 @@ type : type_atom { '|' type_atom } ;
 type_item : type | ident type | '...' [ type ] | ident '...' ;
 type_atom : '[' tparam { ',' tparam } ']' '->' type | '(' type ')' '[' type_args ']' | ident { '.' ident } [ '[' type_args ']' ] { '[' type_args ']' } | '(' [ type_item { ',' type_item } [ ',' ] ] ')' [ '->' type ] | type_atom '.' '(' [ type_item { ',' type_item } ] ')' '->' type | 'any' ident { '+' ident } | 'readonly' type ;
 type_args : type_arg { ',' type_arg } ;
-type_arg : type | '_' | STR | INT [ ( '..' | '..=' ) INT ] | unitexpr | '1' '/' unitexpr | '(' unitexpr ')' '^' INT ;
+type_arg : type | '_' | STR | INT [ ( '..' | '..<' ) INT ] | unitexpr | '1' '/' unitexpr | '(' unitexpr ')' '^' INT ;
 
 # ---------------------------------------------------------------- declarations
 decl : { 'prints' | 'parks' | 'impure' | 'unsafe' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;

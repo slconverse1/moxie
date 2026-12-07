@@ -1,0 +1,32 @@
+//! Validated: a value that is either valid or carries errors. Unlike `Result`, which stops at the first error, two independent
+//! `Validated` values combine their errors with `Semigroup`, so a `for` block with `and` generators reports every failure at once.
+//! Errors are any type with a `Semigroup` (`String` joins, `List` appends).
+
+/// A `Validated` holds either a valid `value` of type `T`, or the combined `errors` of type `E`.
+export enum Validated[T, E]
+  Valid(value T)
+  Invalid(errors E)
+
+impl[E Semigroup] Functor[Validated[_, E]]
+  /// Applies `f` to a valid value and leaves errors as they are.
+  fn fmap[A, B](self Validated[A, E], f (A) -> B) Validated[B, E]
+    when self
+      Valid(a) -> Valid(f(a))
+      Invalid(e) -> Invalid(e)
+
+impl[E Semigroup] Applicative[Validated[_, E]]
+  /// A valid value holding `a`.
+  static fn pure[A](a A) Validated[A, E]
+    Valid(a)
+
+  /// Applies a function inside `self` to the value `x`. When both sides have errors, their errors are combined.
+  fn ap[A, B](self Validated[(A) -> B, E], x Validated[A, E]) Validated[B, E]
+    when self
+      Valid(f) ->
+        when x
+          Valid(a) -> Valid(f(a))
+          Invalid(e) -> Invalid(e)
+      Invalid(e1) ->
+        when x
+          Valid(_) -> Invalid(e1)
+          Invalid(e2) -> Invalid(e1.combine(e2))

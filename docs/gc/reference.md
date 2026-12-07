@@ -132,22 +132,24 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 The library packages, each imported by name, such as `import stats`. Each page lists its functions with signatures and descriptions.
 
-- [Algorithms](../libraries/algo.html): 12 functions and types.
-- [Byte streams](../libraries/io.html): 10 functions and types.
-- [CBOR: the binary form of JSON data](../libraries/cbor.html): 2 functions and types.
-- [Combinatorics](../libraries/combin.html): 5 functions and types.
-- [JSON and data from outside](../libraries/json.html): 4 functions and types.
-- [Machine learning, lite](../libraries/ml.html): 7 functions and types.
-- [Networking: the http package](../libraries/http.html): 14 functions and types.
-- [Regular expressions](../libraries/regex.html): 15 functions and types.
-- [Session types](../libraries/session.html): 15 functions and types.
-- [Statistics and prediction](../libraries/stats.html): 19 functions and types.
-- [fp.cont: continuations](../libraries/fp-cont.html): 5 functions and types.
-- [fp.freer: the freer monad](../libraries/fp-freer.html): 4 functions and types.
-- [fp.reader: the reader monad](../libraries/fp-reader.html): 6 functions and types.
-- [fp.state: the state monad](../libraries/fp-state.html): 9 functions and types.
-- [fp.trans: monad transformers](../libraries/fp-trans.html): 26 functions and types.
-- [fp.writer: the writer monad](../libraries/fp-writer.html): 8 functions and types.
+- [Algorithms](../libraries/algo.html): 12 declared names.
+- [Byte streams](../libraries/io.html): 10 declared names.
+- [CBOR: the binary form of JSON data](../libraries/cbor.html): 2 declared names.
+- [Combinatorics](../libraries/combin.html): 5 declared names.
+- [JSON and data from outside](../libraries/json.html): 4 declared names.
+- [Machine learning, lite](../libraries/ml.html): 7 declared names.
+- [Networking: the http package](../libraries/http.html): 14 declared names.
+- [Regular expressions](../libraries/regex.html): 15 declared names.
+- [Session types](../libraries/session.html): 15 declared names.
+- [Statistics and prediction](../libraries/stats.html): 19 declared names.
+- [fp.combinators: combinators](../libraries/fp-combinators.html): 7 declared names.
+- [fp.cont: continuations](../libraries/fp-cont.html): 5 declared names.
+- [fp.freer: the freer monad](../libraries/fp-freer.html): 4 declared names.
+- [fp.reader: the reader monad](../libraries/fp-reader.html): 6 declared names.
+- [fp.state: the state monad](../libraries/fp-state.html): 9 declared names.
+- [fp.trans: monad transformers](../libraries/fp-trans.html): 26 declared names.
+- [fp.validated: errors that add up](../libraries/fp-validated.html): 1 declared names.
+- [fp.writer: the writer monad](../libraries/fp-writer.html): 8 declared names.
 
 <div class="az" aria-label="Jump to a letter"><a href="#a">a</a><a href="#b">b</a><a href="#c">c</a><a href="#d">d</a><a href="#e">e</a><a href="#f">f</a><a href="#g">g</a><a href="#h">h</a><a href="#i">i</a><a href="#j">j</a><a href="#k">k</a><a href="#l">l</a><a href="#m">m</a><a href="#n">n</a><a href="#o">o</a><a href="#p">p</a><span>q</span><a href="#r">r</a><a href="#s">s</a><a href="#t">t</a><a href="#u">u</a><a href="#v">v</a><a href="#w">w</a><span>x</span><a href="#y">y</a><a href="#z">z</a></div>
 

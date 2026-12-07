@@ -21,7 +21,9 @@ verbose = "-v" in sys.argv
 G = Grammar(open(os.path.join(ROOT, "docs", "grammar.ebnf")).read())
 
 def toks(src):
-    return [(t.kind, t.val) for t in tokenize(src, "t")]
+    # the lexer spells a closed range `a..b` as the token `..=` and a half-open `a..<b` as `..`; the grammar is written in the source spelling
+    spell = {"..=": "..", "..": "..<"}
+    return [(t.kind, spell.get(t.val, t.val) if t.kind == "OP" else t.val) for t in tokenize(src, "t")]
 
 def parses(src):
     """True when moxie's own parser accepts the source."""
@@ -87,12 +89,16 @@ if verbose:
         print("    " + src.strip().splitlines()[0][:100])
 # a grammar that accepts everything proves nothing: these are rejected by the parser, and must be by the grammar
 BAD = ["x = = 1\n", "x = (1\n", "fn\n", "if\n", "x = 1 +\n", "when x\n", "for x in\n", "tuple\n", "enum\n", "x = )\n",
-       "fn f(a Int b Int) Int = a\n", "x = List(1,, 2)\n", "fn f() Int =\n", "import\n", "x |> \n", "1 = x\n", "interface I\n  override fn f(self) Int\n"]
+       "fn f(a Int b Int) Int = a\n", "x = List(1,, 2)\n", "fn f() Int =\n", "import\n", "x |> \n", "1 = x\n", "interface I\n  override fn f(self) Int\n", "x = 0..=3\n"]
 wrong = []
 for src in BAD:
     if parses(src):
         continue
-    good, _at = G.recognize(toks(src))
+    try:
+        tk = toks(src)
+    except BaseException:                 # the lexer rejects it before the grammar sees it
+        continue
+    good, _at = G.recognize(tk)
     if good:
         wrong.append(src)
 # and the other way round: programs the parser accepts that the guides do not happen to show must be recognized too
