@@ -13,6 +13,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [Byte streams](io.html): 10 declared names.
 - [CBOR: the binary form of JSON data](cbor.html): 2 declared names.
 - [Combinatorics](combin.html): 5 declared names.
+- [Encoding](encoding.html): 8 declared names.
 - [JSON and data from outside](json.html): 4 declared names.
 - [Machine learning, lite](ml.html): 7 declared names.
 - [Networking: the http package](http.html): 14 declared names.

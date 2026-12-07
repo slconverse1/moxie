@@ -1,0 +1,193 @@
+//! encoding: hex, base64 (RFC 4648, the standard and the URL-safe alphabets), and percent-encoding of text (RFC 3986), as `import encoding`.
+//! Encoders return text. Decoders return the bytes, or an `Err` for input that is not valid: a bad digit, a bad character, or a length
+//! that no encoding of any bytes could have.
+
+/// The digit or letter at position `n` of `alpha`, as text.
+fn at(alpha String, n Int) String
+  alpha(n..<n + 1)
+
+/// The position of `c` in `alpha`, or -1 when it is not there.
+fn index_of(alpha String, c String) Int
+  mutable
+    found = -1
+    for i in 0..<len(alpha)
+      if found < 0 and at(alpha, i) == c
+        found = i
+    found
+
+/// The value of one hex digit, in either case, or -1 when the text is not a digit.
+fn digit(c String) Int
+  n = index_of("0123456789abcdefABCDEF", c)
+  when n < 0
+    true -> -1
+    _ -> if n < 16 then n else n - 6
+
+/// The bytes as lowercase hex: two digits for each byte.
+export fn hex_encode(bs Array[Byte]) String
+  digits = "0123456789abcdef"
+  mutable
+    out = ""
+    for b in bs
+      hi = cast[Int](b) / 16
+      lo = cast[Int](b) % 16
+      out = out + at(digits, hi) + at(digits, lo)
+    out
+
+/// The bytes as uppercase hex, the form percent-encoding uses.
+fn upper_hex(bs Array[Byte]) String
+  digits = "0123456789ABCDEF"
+  mutable
+    out = ""
+    for b in bs
+      hi = cast[Int](b) / 16
+      lo = cast[Int](b) % 16
+      out = out + at(digits, hi) + at(digits, lo)
+    out
+
+/// The bytes of a hex string, two digits to a byte. Upper and lower case digits are both accepted.
+export fn hex_decode(s String) Result[Array[Byte], Error]
+  if len(s) % 2 ~= 0
+    Err(Error(code: 1, message: "hex text has an odd number of digits"))
+  else
+    mutable
+      out List[Byte] = List()
+      bad = false
+      for i in 0..<len(s) / 2
+        hi = digit(at(s, 2 * i))
+        lo = digit(at(s, 2 * i + 1))
+        if hi < 0 or lo < 0
+          bad = true
+        out = out + List(cast[Byte](max(hi, 0) * 16 + max(lo, 0)))
+      if bad
+        Err(Error(code: 2, message: "hex text has a character that is not a digit"))
+      else
+        Ok(out |> collect())
+
+/// Base64 of the bytes. `url` picks the URL-safe alphabet (`-` and `_`), and `pad` keeps the trailing `=` signs.
+fn b64(bs Array[Byte], url Bool, pad Bool) String
+  alpha = if url then "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" else "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  mutable
+    out = ""
+    n = len(bs)
+    for i in 0..<n / 3
+      b0 = cast[Int](bs(3 * i))
+      b1 = cast[Int](bs(3 * i + 1))
+      b2 = cast[Int](bs(3 * i + 2))
+      out = out + at(alpha, b0 >> 2) + at(alpha, ((b0 & 3) << 4) | (b1 >> 4)) + at(alpha, ((b1 & 15) << 2) | (b2 >> 6)) + at(alpha, b2 & 63)
+    rest = n % 3
+    if rest == 1
+      b0 = cast[Int](bs(n - 1))
+      out = out + at(alpha, b0 >> 2) + at(alpha, (b0 & 3) << 4) + (if pad then "==" else "")
+    if rest == 2
+      b0 = cast[Int](bs(n - 2))
+      b1 = cast[Int](bs(n - 1))
+      out = out + at(alpha, b0 >> 2) + at(alpha, ((b0 & 3) << 4) | (b1 >> 4)) + at(alpha, (b1 & 15) << 2) + (if pad then "=" else "")
+    out
+
+/// Standard base64 (RFC 4648 section 4), with `=` padding.
+export fn base64_encode(bs Array[Byte]) String
+  b64(bs, false, true)
+
+/// URL-safe base64 (RFC 4648 section 5), with `=` padding.
+export fn base64url_encode(bs Array[Byte]) String
+  b64(bs, true, true)
+
+/// The text without up to `k` trailing `=` signs.
+fn strip_pad(s String, k Int) String
+  when k > 0 and len(s) > 0 and at(s, len(s) - 1) == "="
+    true -> strip_pad(s(..<len(s) - 1), k - 1)
+    _ -> s
+
+/// The bytes of base64 text in either alphabet. Padding is optional; whitespace is not allowed.
+fn unb64(s String, url Bool) Result[Array[Byte], Error]
+  alpha = if url then "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_" else "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+  body = strip_pad(s, 2)
+  if len(body) % 4 == 1
+    Err(Error(code: 3, message: "base64 text has a length that no bytes give"))
+  else
+    mutable
+      out List[Byte] = List()
+      bits = 0
+      acc = 0
+      bad = false
+      for i in 0..<len(body)
+        v = index_of(alpha, at(body, i))
+        if v < 0
+          bad = true
+        acc = ((acc << 6) | max(v, 0)) & 16777215
+        bits = bits + 6
+        if bits >= 8
+          bits = bits - 8
+          out = out + List(cast[Byte]((acc >> bits) & 255))
+      if bad
+        Err(Error(code: 2, message: "base64 text has a character that is not in the alphabet"))
+      else
+        Ok(out |> collect())
+
+/// The bytes of standard base64 (RFC 4648 section 4).
+export fn base64_decode(s String) Result[Array[Byte], Error]
+  unb64(s, false)
+
+/// The bytes of URL-safe base64 (RFC 4648 section 5).
+export fn base64url_decode(s String) Result[Array[Byte], Error]
+  unb64(s, true)
+
+/// A one-byte array.
+fn one(b Byte) Array[Byte]
+  List(b) |> collect()
+
+/// The text of a byte array that holds valid UTF-8 (the caller has checked it is ASCII).
+fn text_of(bs Array[Byte]) String
+  when from_utf8(bs)
+    Ok(t) -> t
+    _ -> ""
+
+/// The text with every byte that is not an unreserved character written as `%` and two hex digits. Unreserved characters
+/// are letters, digits, `-`, `.`, `_`, and `~`.
+export fn percent_encode(s String) String
+  mutable
+    out = ""
+    for b in to_utf8(s)
+      c = cast[Int](b)
+      keep = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 45 or c == 46 or c == 95 or c == 126
+      if keep
+        out = out + text_of(one(b))
+      else
+        out = out + "%" + upper_hex(one(b))
+    out
+
+/// The value of a hex digit byte, or -1 when the byte is not one.
+fn hexval(b Byte) Int
+  digit(text_of(one(b)))
+
+/// The byte of the escape `%XX` that starts at `i`, or -1 when there is no valid escape there.
+fn escape_at(raw Array[Byte], i Int) Int
+  when i + 2 < len(raw)
+    true ->
+      hi = hexval(raw(i + 1))
+      lo = hexval(raw(i + 2))
+      when hi < 0 or lo < 0
+        true -> -1
+        _ -> hi * 16 + lo
+    _ -> -1
+
+/// The text of a percent-encoded string. `%` must be followed by two hex digits, and the bytes must be valid UTF-8.
+export fn percent_decode(s String) Result[String, Error]
+  raw = to_utf8(s) |> collect()
+  mutable
+    out List[Byte] = List()
+    i = 0
+    bad = false
+    for i < len(raw)
+      c = cast[Int](raw(i))
+      if c == 37
+        v = escape_at(raw, i)
+        if v < 0
+          bad = true
+        out = out + List(cast[Byte](max(v, 0)))
+        i = i + 3
+      if c ~= 37
+        out = out + List(raw(i))
+        i = i + 1
+    result = if bad then Err(Error(code: 4, message: "percent-encoded text has a bad escape")) else from_utf8(out |> collect())
+    result
