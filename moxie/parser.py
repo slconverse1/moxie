@@ -747,7 +747,12 @@ class Parser(ExprParser):
         i = 0
         mods = []
         while self.peek(i).kind == "NAME" and self.peek(i).val in MODS and not (self.peek(i).val in EFFMODS and not (self.peek(i + 1).kind == "NAME" and self.peek(i + 1).val in MODS | {"fn", "type"})):
-            mods.append(self.peek(i).val)
+            v = self.peek(i).val
+            if v in mods:
+                self.err_at(self.peek(i).line, f"`{v}` twice: a declaration takes each modifier once")
+            if (v == "export" and "internal" in mods) or (v == "internal" and "export" in mods):
+                self.err_at(self.peek(i).line, "`export` and `internal` together: a declaration is visible to other packages or to this one, not both")
+            mods.append(v)
             if self.peek(i).val == "fiber" and self.peek(i + 1).kind == "OP" and self.peek(i + 1).val == "[" \
                     and self.peek(i + 2).kind == "INT" and self.peek(i + 3).kind == "OP" and self.peek(i + 3).val == "]":
                 mods.append("fiber:" + str(self.peek(i + 2).val))        # fiber[3] fn: at most 3 alive at once
@@ -1362,6 +1367,15 @@ class Parser(ExprParser):
             self.skip_nl()
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
+            # the modifiers of a member may come in any order (the order is not checked yet): `override` goes first, so the rule below sees it
+            run = []
+            while self.peek(len(run)).kind == "NAME" and self.peek(len(run)).val in ("export", "internal", "override", "static", "dynamic"):
+                run.append(len(run))
+            if len(run) > 1 and any(self.peek(x).val == "override" for x in run):
+                ms = [self.toks[self.p + x] for x in run]
+                ms = [m for m in ms if m.val == "override"] + [m for m in ms if m.val != "override"]
+                for x, m in zip(run, ms):
+                    self.toks[self.p + x] = m
             t = self.peek()
             if t.kind == "NAME" and t.val == "override" and self.peek(1).kind == "NAME" \
                     and self.peek(1).val in ("fn", "static", "property", "lazy", "inline", "export", "internal", "fiber", "pure", "prints", "parks", "impure", "unsafe", "dynamic", "forward"):

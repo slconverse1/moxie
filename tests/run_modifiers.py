@@ -4,6 +4,9 @@ ROOT = os.path.dirname(os.path.abspath(__file__)) + "/.."
 CASES = [
  ("pure with impure is an error", "pure impure fn f(x Int) Int\n  x\nprintln(f(1))\n", "`pure` and `impure`"),
  ("pure with prints is an error", "pure prints fn f(x Int) Int\n  println(\"x\")\n  x\nprintln(f(1))\n", "can't also be declared prints"),
+ ("a repeated modifier is an error", "pure pure fn f(x Int) Int\n  x\nprintln(f(1))\n", "`pure` twice"),
+ ("export with internal is an error", "export internal fn f(x Int) Int\n  x\nprintln(f(1))\n", "`export` and `internal`"),
+ ("impl member modifiers in any order", "interface I\n  static fn f() Int\nimpl I for Int\n  export override static fn f() Int\n    1\nprintln(\"ok\")\n", None),
  ("impure alone is fine", "impure fn f(x Int) Int\n  println(\"x\")\n  x\nprintln(f(1))\n", None),
  ("pure alone is fine", "pure fn f(x Int) Int\n  x\nprintln(f(1))\n", None),
 ]
