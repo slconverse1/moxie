@@ -269,6 +269,37 @@ For calendar amounts such as months and years, use a `Date` with a `Period`, for
 
 All of these are pure except `to_local`, which depends on the computer it runs on. Mistakes: parsing a time with an offset such as `+02:00` with `parse_iso` (it refuses, since a `DateTime` has no zone), using `to_local` where a test needs the same answer everywhere, and adding a month by adding 30 days.
 
+### Calendar arithmetic
+
+A `Date` has arithmetic of its own, so you can work with days and months without a time. Adding a `Period` moves a date by whole months and years first and then by days, and a day that doesn't exist in the new month is clamped to that month's last day:
+
+```moxie
+start = Date(year: 2026, month: 1, day: 31)
+println(start + Period(years: 0, months: 1, days: 0))
+println(add_days(start, 30))
+```
+**Output:**
+
+```
+Date(year: 2026, month: 2, day: 28)
+Date(year: 2026, month: 3, day: 2)
+```
+
+Subtracting one `Date` from another gives the `Period` between them, and a `Time` takes a `Duration` in the same way. A time of day can't pass midnight: `add_time` gives an `Err` for that, and the operators abort:
+
+```moxie
+println(Date(year: 2026, month: 12, day: 25) - start)
+println(time_between(Time(hour: 8), Time(hour: 17, minute: 30)))
+```
+**Output:**
+
+```
+Period(years: 0, months: 10, days: 25)
+570m
+```
+
+Every calendar function is in the reference: [`add_days`](../ref/add_days.html), [`add_months`](../ref/add_months.html), [`add_years`](../ref/add_years.html), [`add_period`](../ref/add_period.html), [`days_between`](../ref/days_between.html), [`period_between`](../ref/period_between.html), [`date_of`](../ref/date_of.html), [`time_of`](../ref/time_of.html), [`add_time`](../ref/add_time.html), and [`time_between`](../ref/time_between.html).
+
 ## Reading single keys
 
 `read_line` waits for Enter. A menu, a game, or a pager wants each key as it is pressed, and for that you open the terminal in *raw mode*. This needs a real terminal, so it is shown but not run:

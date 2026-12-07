@@ -103,6 +103,10 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 <p class="topic"><a href="#fn-now"><code>now</code></a>, <a href="#fn-monotonic"><code>monotonic</code></a>, <a href="#fn-millis"><code>millis</code></a>, <a href="#fn-nanos"><code>nanos</code></a>, <a href="#fn-seconds"><code>seconds</code></a>, <a href="#fn-weekday"><code>weekday</code></a>, <a href="#fn-day_of_year"><code>day_of_year</code></a>, <a href="#fn-days_in_month"><code>days_in_month</code></a>, <a href="#fn-iso"><code>iso</code></a>, <a href="#fn-format_time"><code>format_time</code></a>, <a href="#fn-parse_iso"><code>parse_iso</code></a>, <a href="#fn-parse_time"><code>parse_time</code></a>, <a href="#fn-to_instant"><code>to_instant</code></a>, <a href="#fn-to_utc"><code>to_utc</code></a>, <a href="#fn-to_local"><code>to_local</code></a>, <a href="#fn-to_zone"><code>to_zone</code></a></p>
 
+### Calendar
+
+<p class="topic"><a href="#fn-add_days"><code>add_days</code></a>, <a href="#fn-add_months"><code>add_months</code></a>, <a href="#fn-add_years"><code>add_years</code></a>, <a href="#fn-add_period"><code>add_period</code></a>, <a href="#fn-days_between"><code>days_between</code></a>, <a href="#fn-period_between"><code>period_between</code></a>, <a href="#fn-date_of"><code>date_of</code></a>, <a href="#fn-time_of"><code>time_of</code></a>, <a href="#fn-add_time"><code>add_time</code></a>, <a href="#fn-time_between"><code>time_between</code></a></p>
+
 ### Files and paths
 
 <p class="topic"><a href="#fn-read_file"><code>read_file</code></a>, <a href="#fn-write_file"><code>write_file</code></a>, <a href="#fn-make_dir"><code>make_dir</code></a>, <a href="#fn-remove_file"><code>remove_file</code></a>, <a href="#fn-remove_dir"><code>remove_dir</code></a>, <a href="#fn-rename_path"><code>rename_path</code></a>, <a href="#fn-list_dir"><code>list_dir</code></a>, <a href="#fn-path_exists"><code>path_exists</code></a>, <a href="#fn-file_info"><code>file_info</code></a>, <a href="#fn-path_join"><code>path_join</code></a>, <a href="#fn-path_name"><code>path_name</code></a>, <a href="#fn-path_parent"><code>path_parent</code></a>, <a href="#fn-path_stem"><code>path_stem</code></a>, <a href="#fn-path_ext"><code>path_ext</code></a>, <a href="#fn-cwd"><code>cwd</code></a>, <a href="#fn-temp_dir"><code>temp_dir</code></a>, <a href="#fn-home_dir"><code>home_dir</code></a></p>
@@ -125,6 +129,7 @@ The library packages, each imported by name, such as `import stats`. Each page l
 
 - [Algorithms](libraries/algo.html): 12 functions and types.
 - [Byte streams](libraries/io.html): 10 functions and types.
+- [CBOR: the binary form of JSON data](libraries/cbor.html): 2 functions and types.
 - [JSON and data from outside](libraries/json.html): 4 functions and types.
 - [Machine learning, lite](libraries/ml.html): 7 functions and types.
 - [Networking: the http package](libraries/http.html): 14 functions and types.
@@ -148,6 +153,16 @@ The library packages, each imported by name, such as `import stats`. Each page l
 fn abs(x Double) Double</code></dd>
 <dt id="fn-accept"><a href="ref/accept.html"><code>accept</code></a> <span class="tag">function</span></dt>
 <dd>Waits for a connection. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/accept.html">Full description</a><br><code class="sig">fn accept(l Listener) Result[Io, Error]</code><br><span class="eff">Effect: parks</span></dd>
+<dt id="fn-add_days"><a href="ref/add_days.html"><code>add_days</code></a> <span class="tag">function</span></dt>
+<dd>A Date moved by a number of days. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/add_days.html">Full description</a><br><code class="sig">fn add_days(d Date, n Int) Date</code></dd>
+<dt id="fn-add_months"><a href="ref/add_months.html"><code>add_months</code></a> <span class="tag">function</span></dt>
+<dd>A Date moved by months, clamped to the month's end. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/add_months.html">Full description</a><br><code class="sig">fn add_months(d Date, n Int) Date</code></dd>
+<dt id="fn-add_period"><a href="ref/add_period.html"><code>add_period</code></a> <span class="tag">function</span></dt>
+<dd>A Date moved by a Period: months and years, then days. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/add_period.html">Full description</a><br><code class="sig">fn add_period(d Date, p Period) Date</code></dd>
+<dt id="fn-add_time"><a href="ref/add_time.html"><code>add_time</code></a> <span class="tag">function</span></dt>
+<dd>A Time moved by a Duration, or an Err past midnight. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/add_time.html">Full description</a><br><code class="sig">fn add_time(t Time, d Duration) Result[Time, Error]</code></dd>
+<dt id="fn-add_years"><a href="ref/add_years.html"><code>add_years</code></a> <span class="tag">function</span></dt>
+<dd>A Date moved by years. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/add_years.html">Full description</a><br><code class="sig">fn add_years(d Date, n Int) Date</code></dd>
 <dt id="fn-after"><a href="ref/after.html"><code>after</code></a> <span class="tag">function</span></dt>
 <dd>A timer that fires once after a duration. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/after.html">Full description</a><br><code class="sig">fn after(d Duration) Timer</code><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="kw-alias"><code>alias</code> <span class="tag">soft keyword</span></dt>
@@ -279,10 +294,14 @@ fn contains[K, V](d Dict[K, V], k K) Bool</code></dd>
 <dl class="ref">
 <dt id="kw-daemon"><code>daemon</code> <span class="tag">hard keyword</span></dt>
 <dd>The main cycle of a server program, which runs until it is stopped. <a href="spec.html#s17">Concurrency overview</a></dd>
+<dt id="fn-date_of"><a href="ref/date_of.html"><code>date_of</code></a> <span class="tag">function</span></dt>
+<dd>The Date part of a DateTime. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/date_of.html">Full description</a><br><code class="sig">fn date_of(t DateTime) Date</code></dd>
 <dt id="ty-DateTime"><code>DateTime</code> <span class="tag">type</span></dt>
 <dd>A calendar date and time of day.</dd>
 <dt id="fn-day_of_year"><a href="ref/day_of_year.html"><code>day_of_year</code></a> <span class="tag">function</span></dt>
 <dd>1 to 366. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/day_of_year.html">Full description</a><br><code class="sig">fn day_of_year(t DateTime) Int</code></dd>
+<dt id="fn-days_between"><a href="ref/days_between.html"><code>days_between</code></a> <span class="tag">function</span></dt>
+<dd>The number of days from one Date to another. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/days_between.html">Full description</a><br><code class="sig">fn days_between(a Date, b Date) Int</code></dd>
 <dt id="fn-days_in_month"><a href="ref/days_in_month.html"><code>days_in_month</code></a> <span class="tag">function</span></dt>
 <dd>Days in a month, leap years included. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/days_in_month.html">Full description</a><br><code class="sig">fn days_in_month(y Int, m Int) Int</code></dd>
 <dt id="fn-dbg"><a href="ref/dbg.html"><code>dbg</code></a> <span class="tag">function</span></dt>
@@ -705,6 +724,8 @@ fn parse_time(s String, fmt String, loc Locale) Result[DateTime, Error]</code></
 <dd>A path without its last piece. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/path_parent.html">Full description</a><br><code class="sig">fn path_parent(p String) String</code></dd>
 <dt id="fn-path_stem"><a href="ref/path_stem.html"><code>path_stem</code></a> <span class="tag">function</span></dt>
 <dd>The file name without its extension. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/path_stem.html">Full description</a><br><code class="sig">fn path_stem(p String) String</code></dd>
+<dt id="fn-period_between"><a href="ref/period_between.html"><code>period_between</code></a> <span class="tag">function</span></dt>
+<dd>The Period from one Date to another. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/period_between.html">Full description</a><br><code class="sig">fn period_between(a Date, b Date) Period</code></dd>
 <dt id="fn-port_of"><a href="ref/port_of.html"><code>port_of</code></a> <span class="tag">function</span></dt>
 <dd>The port a listener or socket uses. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/port_of.html">Full description</a><br><code class="sig">fn port_of(l Listener) Int
 fn port_of(u Udp) Int</code></dd>
@@ -923,6 +944,10 @@ fn starts_with(s String, c Char) Bool</code></dd>
 <dd>The temporary directory. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/temp_dir.html">Full description</a><br><code class="sig">fn temp_dir() String</code><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="kw-test"><code>test</code> <span class="tag">soft keyword</span></dt>
 <dd>At the start of a statement, before a string, declares a test block. <a href="spec.html#s24">Tooling, tests, and checks</a></dd>
+<dt id="fn-time_between"><a href="ref/time_between.html"><code>time_between</code></a> <span class="tag">function</span></dt>
+<dd>The Duration from one Time to another. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/time_between.html">Full description</a><br><code class="sig">fn time_between(a Time, b Time) Duration</code></dd>
+<dt id="fn-time_of"><a href="ref/time_of.html"><code>time_of</code></a> <span class="tag">function</span></dt>
+<dd>The Time part of a DateTime. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/time_of.html">Full description</a><br><code class="sig">fn time_of(t DateTime) Time</code></dd>
 <dt id="ty-Timer"><code>Timer</code> <span class="tag">type</span></dt>
 <dd>A resource that fires once or repeatedly after a duration.</dd>
 <dt id="fn-to_instant"><a href="ref/to_instant.html"><code>to_instant</code></a> <span class="tag">function</span></dt>

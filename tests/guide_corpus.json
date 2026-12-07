@@ -1126,6 +1126,22 @@
   ]
  ],
  [
+  3970,
+  "start = Date(year: 2026, month: 1, day: 31)\nprintln(start + Period(years: 0, months: 1, days: 0))\nprintln(add_days(start, 30))\n",
+  [
+   "Date(year: 2026, month: 2, day: 28)",
+   "Date(year: 2026, month: 3, day: 2)"
+  ]
+ ],
+ [
+  3970,
+  "start = Date(year: 2026, month: 1, day: 31)\nprintln(Date(year: 2026, month: 12, day: 25) - start)\nprintln(time_between(Time(hour: 8), Time(hour: 17, minute: 30)))\n",
+  [
+   "Period(years: 0, months: 10, days: 25)",
+   "570m"
+  ]
+ ],
+ [
   2265,
   "impl Addable for Money\n  override fn +(other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
   [

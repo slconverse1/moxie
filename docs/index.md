@@ -181,7 +181,7 @@ Moxie ships with its packages. Each is imported by name, such as `import stats`,
 - **[Machine learning, lite](libraries/ml.html):** a small `ml` package for learning the ideas.
 - **Functional programming:** [continuations](libraries/fp-cont.html), the [freer monad](libraries/fp-freer.html), the [reader](libraries/fp-reader.html), [state](libraries/fp-state.html), and [writer](libraries/fp-writer.html) monads, and [monad transformers](libraries/fp-trans.html).
 
-**Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); and the fiber and channel features of the runtime.
+**Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); dates and times, with `Date`, `Time` and `Period` arithmetic; and the fiber and channel features of the runtime.
 
 ## Two styles to choose from
 

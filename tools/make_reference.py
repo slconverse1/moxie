@@ -275,6 +275,13 @@ FUNCS = [
   ("to_instant", "A DateTime as a Duration since the epoch."), ("to_utc", "A Duration as a UTC DateTime."),
   ("to_local", "A Duration as a DateTime in the system's zone."), ("to_zone", "A Duration as a DateTime in a named zone."),
  ]),
+ ("Calendar", "s21e", [
+  ("add_days", "A Date moved by a number of days."), ("add_months", "A Date moved by months, clamped to the month's end."),
+  ("add_years", "A Date moved by years."), ("add_period", "A Date moved by a Period: months and years, then days."),
+  ("days_between", "The number of days from one Date to another."), ("period_between", "The Period from one Date to another."),
+  ("date_of", "The Date part of a DateTime."), ("time_of", "The Time part of a DateTime."),
+  ("add_time", "A Time moved by a Duration, or an Err past midnight."), ("time_between", "The Duration from one Time to another."),
+ ]),
  ("Files and paths", "s21c", [
   ("read_file", "A file's text."), ("write_file", "Writes text to a file."), ("make_dir", "Creates a directory."),
   ("remove_file", "Deletes a file."), ("remove_dir", "Deletes a directory."), ("rename_path", "Renames a file or directory."),

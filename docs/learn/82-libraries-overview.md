@@ -64,7 +64,7 @@ These are the packages that come with moxie, each imported by name, and the less
 - **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
 - **Session types** ([Session types](../libraries/session.html)) typed protocols between the parts of a program.
 
-SQLite, files, and the standard streams are built into the language and need no import; see [SQLite](35-sql.html) and [Input and output](28-input-output-files.html).
+SQLite, files, the standard streams, and dates and times are built into the language and need no import; see [SQLite](35-sql.html), [Input and output](28-input-output-files.html), and [Calendar arithmetic](44-the-system-around-your-program.html#calendar-arithmetic).
 - **Functional programming** ([fp.cont](../libraries/fp-cont.html), [fp.freer](../libraries/fp-freer.html), [fp.reader](../libraries/fp-reader.html), [fp.state](../libraries/fp-state.html), [fp.writer](../libraries/fp-writer.html), and [fp.trans](../libraries/fp-trans.html)) continuations, the freer, reader, state, and writer monads, and monad transformers.
 
 Here is a regular expression, imported like any other package:
