@@ -1,0 +1,128 @@
+//! csv: comma-separated values (RFC 4180), as `import csv`.  `parse` reads text into rows of fields, and `write` makes text from rows.
+//! A field may be quoted; inside quotes a comma or a line break is part of the field, and `""` stands for one quote.  Both `\n` and
+//! `\r\n` end a row, and blank lines are skipped.  `write` quotes any field that needs it and ends each row with `\n`.
+
+/// The character at position `i` of `s`.
+fn at(s String, i Int) String
+  s(i..<i + 1)
+
+/// True when a field must be quoted to be read back: it holds a comma, a quote, or a line break.
+fn needs_quote(f String) Bool
+  mutable
+    found = false
+    for i in 0..<len(f)
+      c = at(f, i)
+      if c == "," or c == "\"" or c == "\n" or c == "\r"
+        found = true
+    found
+
+/// The text with each quote written twice, as CSV needs inside a quoted field.
+fn double_quotes(f String) String
+  mutable
+    out = ""
+    for i in 0..<len(f)
+      c = at(f, i)
+      out = out + c
+      if c == "\""
+        out = out + "\""
+    out
+
+/// The rows of CSV text, each a list of fields. An unclosed quote is an `Err`.
+export fn parse(text String) Result[List[List[String]], Error]
+  mutable
+    rows List[List[String]] = List()
+    row List[String] = List()
+    field = ""
+    inq = false
+    bad = false
+    i = 0
+    for i < len(text)
+      c = at(text, i)
+      if inq
+        if c == "\""
+          if i + 1 < len(text) and at(text, i + 1) == "\""
+            field = field + "\""
+            i = i + 1
+          else
+            inq = false
+        else
+          field = field + c
+        i = i + 1
+      else
+        if c == "\""
+          if field ~= ""
+            bad = true
+          inq = true
+          i = i + 1
+        else
+          if c == ","
+            row = row + List(field)
+            field = ""
+            i = i + 1
+          else
+            if c == "\n" or c == "\r"
+              if len(row) > 0 or field ~= ""
+                row = row + List(field)
+                rows = rows + List(row)
+              row = List()
+              field = ""
+              i = i + 1
+              if c == "\r" and i < len(text) and at(text, i) == "\n"
+                i = i + 1
+            else
+              field = field + c
+              i = i + 1
+    if inq
+      bad = true
+    if len(row) > 0 or field ~= ""
+      row = row + List(field)
+      rows = rows + List(row)
+    result = if bad then Err(Error(code: 1, message: "CSV text has a quote that is never closed, or a quote inside an unquoted field")) else Ok(rows)
+    result
+
+/// The text of rows of fields, as CSV: each row on its own line, and each field quoted when it needs it.
+export fn write(rows List[List[String]]) String
+  mutable
+    out = ""
+    for row in rows
+      line = ""
+      for j in 0..<len(row)
+        f = row(j)
+        if j > 0
+          line = line + ","
+        if needs_quote(f)
+          line = line + "\"" + double_quotes(f) + "\""
+        else
+          line = line + f
+      out = out + line + "\n"
+    out
+
+/// The rows after the first, each as a list of (header name, field) pairs. Every row must have as many fields as the header; a row that
+/// does not is an `Err`, and empty text gives no records. Use `field` to read one value by its name.
+export fn records(text String) Result[List[List[(String, String)]], Error]
+  rows = parse(text)?
+  if len(rows) == 0
+    Ok(List())
+  else
+    header = rows(0)
+    mutable
+      out List[List[(String, String)]] = List()
+      bad = false
+      for i in 1..<len(rows)
+        if len(rows(i)) ~= len(header)
+          bad = true
+        out = out + List(zip(header, rows(i)) |> collect())
+      result = if bad then Err(Error(code: 2, message: "a CSV row has a different number of fields from its header")) else Ok(out)
+      result
+
+/// The field of a record with this name. An unknown name is an `Err`.
+export fn field(rec List[(String, String)], name String) Result[String, Error]
+  mutable
+    found = ""
+    seen = false
+    for (k, v) in rec
+      if k == name and not seen
+        found = v
+        seen = true
+    result = if seen then Ok(found) else Err(Error(code: 3, message: "no field named " + name))
+    result

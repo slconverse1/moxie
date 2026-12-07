@@ -21,6 +21,7 @@ LIBS = [
     ("fp-combinators", "fp.combinators: combinators", "fp/combinators.mxi", "88-combinatorics-and-combinators", ""),
     ("fp-validated", "fp.validated: errors that add up", "fp/validated.mxi", "38-for-comprehensions", ""),
     ("encoding", "Encoding", "encoding.mxi", "30-json", ""),
+    ("csv", "CSV: comma-separated values", "csv.mxi", "30-json", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
