@@ -15,6 +15,7 @@ import signal as _signal
 from .values import *   # noqa
 from .core import ProgramExit, type_name, show_plain
 from . import sched as S_
+from .calops import CAL_OPS
 from .prelude import bi, denied, io_error, StdStream, IoV, GenR, _fs_guard
 
 _T0 = time.monotonic_ns()
@@ -758,18 +759,7 @@ def b_days_between(I, a, kw, ta):
 
 @bi("period_between")
 def b_period_between(I, a, kw, ta):
-    x = _date_arg(a[0], "period_between")
-    y = _date_arg(a[1], "period_between")
-    sign = 1
-    if y < x:
-        x, y, sign = y, x, -1
-    months = (y.year - x.year) * 12 + (y.month - x.month)
-    if months > 0 and y.day < x.day:
-        months -= 1
-    anchor = _add_months(x, months, "period_between")
-    days = (y - anchor).days
-    return TupleV([sign * (months // 12), sign * (months % 12), sign * days],
-                  ["years", "months", "days"], "Period")
+    return _period_between(_date_arg(a[0], "period_between"), _date_arg(a[1], "period_between"))
 
 
 @bi("date_of")
@@ -784,22 +774,101 @@ def b_time_of(I, a, kw, ta):
     return _time_val(vals[3], vals[4], vals[5], vals[6])
 
 
-@bi("add_time")
-def b_add_time(I, a, kw, ta):
-    h, mi, s, ns = _time_arg(a[0], "add_time")
-    day_ns = 86400 * 10 ** 9
-    total = ((h * 60 + mi) * 60 + s) * 10 ** 9 + ns + a[1].ns
-    if not 0 <= total < day_ns:
-        return err_reserved("OUT_OF_RANGE", "add_time: the time would pass midnight, so the result is not a time of day")
+_DAY_NS = 86400 * 10 ** 9
+
+
+def _period_between(x, y):
+    """The Period from date `x` to date `y` (negative when `y` is earlier): whole months first, then days."""
+    sign = 1
+    if y < x:
+        x, y, sign = y, x, -1
+    months = (y.year - x.year) * 12 + (y.month - x.month)
+    if months > 0 and y.day < x.day:
+        months -= 1
+    anchor = _add_months(x, months, "period_between")
+    days = (y - anchor).days
+    return TupleV([sign * (months // 12), sign * (months % 12), sign * days],
+                  ["years", "months", "days"], "Period")
+
+
+def _time_nanos(vals):
+    h, mi, s, ns = vals
+    return ((h * 60 + mi) * 60 + s) * 10 ** 9 + ns
+
+
+def _time_plus_ns(vals, ns):
+    """The Time `ns` nanoseconds after the time of day `vals`, or None when that passes midnight."""
+    total = _time_nanos(vals) + ns
+    if not 0 <= total < _DAY_NS:
+        return None
     secs, ns = divmod(total, 10 ** 9)
     mins, s = divmod(secs, 60)
     hh, mi = divmod(mins, 60)
-    return Ok(_time_val(hh, mi, s, ns))
+    return _time_val(hh, mi, s, ns)
+
+
+def _dt_ns(vals):
+    """The nanoseconds from the start of day 1 of the calendar to the DateTime `vals`."""
+    y, mo, d, h, mi, s, ns = vals
+    return _dtm.date(y, mo, d).toordinal() * _DAY_NS + _time_nanos([h, mi, s, ns])
+
+
+def _dt_plus_ns(vals, ns, who):
+    """The DateTime `ns` nanoseconds after `vals`; an abort when the result is outside years 1 to 9999."""
+    days, rem = divmod(_dt_ns(vals) + ns, _DAY_NS)
+    if not 1 <= days <= _dtm.date.max.toordinal():
+        raise Abort(f"{who}: the result is outside the range the calendar covers (years 1 to 9999)")
+    day = _dtm.date.fromordinal(days)
+    secs, nano = divmod(rem, 10 ** 9)
+    mins, s = divmod(secs, 60)
+    hh, mi = divmod(mins, 60)
+    return TupleV([day.year, day.month, day.day, hh, mi, s, nano], list(_DT_FIELDS), "DateTime")
+
+
+def _cal_kind(v):
+    if isinstance(v, TupleV) and v.tname in ("Date", "Time", "DateTime", "Period"):
+        return v.tname
+    if isinstance(v, Dur):
+        return "Duration"
+    return None
+
+
+def cal_binop(op, l, r):
+    """`l op r` for the calendar pairs in moxie/calops.py, or None when the pair is not one of them."""
+    kl, kr = _cal_kind(l), _cal_kind(r)
+    if kl is None or kr is None or (op, kl, kr) not in CAL_OPS:
+        return None
+    if kl == "Date":
+        if kr == "Date":
+            return _period_between(_date_arg(r, "-"), _date_arg(l, "-"))
+        years, months, days = _period_arg(r, op)
+        sign = 1 if op == "+" else -1
+        d = _add_months(_date_arg(l, op), sign * (12 * years + months), op)
+        return _date_val(_add_days(d, sign * days, op))
+    if kl in ("Period", "Duration"):          # `p + d` is `d + p`
+        return cal_binop("+", r, l)
+    if kl == "Time":
+        if kr == "Time":
+            return Dur(_time_nanos(_time_arg(l, "-")) - _time_nanos(_time_arg(r, "-")))
+        sign = 1 if op == "+" else -1
+        out = _time_plus_ns(_time_arg(l, op), sign * r.ns)
+        if out is None:
+            raise Abort(f"{op}: the time would pass midnight, so the result is not a time of day")
+        return out
+    if kr == "DateTime":
+        return Dur(_dt_ns(_check_dt(l, "-")) - _dt_ns(_check_dt(r, "-")))
+    sign = 1 if op == "+" else -1
+    return _dt_plus_ns(_check_dt(l, op), sign * r.ns, op)
+
+
+@bi("add_time")
+def b_add_time(I, a, kw, ta):
+    out = _time_plus_ns(_time_arg(a[0], "add_time"), a[1].ns)
+    if out is None:
+        return err_reserved("OUT_OF_RANGE", "add_time: the time would pass midnight, so the result is not a time of day")
+    return Ok(out)
 
 
 @bi("time_between")
 def b_time_between(I, a, kw, ta):
-    def nanos_of(t):
-        h, mi, s, ns = _time_arg(t, "time_between")
-        return ((h * 60 + mi) * 60 + s) * 10 ** 9 + ns
-    return Dur(nanos_of(a[1]) - nanos_of(a[0]))
+    return Dur(_time_nanos(_time_arg(a[1], "time_between")) - _time_nanos(_time_arg(a[0], "time_between")))

@@ -804,6 +804,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         u = self.find_op(op, l, r, env)
         if u is not None:
             return (yield from self.apply_method(u, l, [r]))
+        if op in ("+", "-"):
+            from .system import cal_binop        # lazy: system imports the interpreter's own modules
+            v = cal_binop(op, l, r)
+            if v is not None:
+                return v
         if op == "~=":
             u = self.find_op("==", l, r, env)
             if u is not None:

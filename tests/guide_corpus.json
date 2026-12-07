@@ -1969,9 +1969,9 @@
  ],
  [
   3970,
-  "d = DateTime(2026, 12, 30)\nlater = (to_instant(d)? + 3 * 24h).to_utc()\nprintln(iso(later))\n",
+  "placed = DateTime(2026, 12, 30, 18, 0)\ndue = placed + 3 * 24h\nprintln(iso(due))\nprintln(due - placed)\n",
   [
-   "2027-01-02T00:00:00"
+   "2027-01-02T18:00:00", "72h"
   ]
  ],
  [

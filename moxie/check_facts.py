@@ -8,6 +8,7 @@ from .pexpr import MUT_RE, max_ph, ph_lambda
 from .values import UTAGS
 from . import tys
 from . import rxtype, units
+from .calops import CAL_OPS
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
@@ -424,6 +425,9 @@ class FactsMixin:
                 if xt.__class__ is tuple and xt[0] == "unionv":
                     self.err(n.line, f"`{op}` can't take `{xt[1]}`: a value of a union is one of its members, so test it first (`if x is T` or a `when`)")
                     return None, None
+        cal = lambda t: t[1] if t.__class__ is tuple and len(t) == 2 and t[0] == "named" else None
+        if op in ("+", "-") and cal(a) and cal(b) and (op, cal(a), cal(b)) in CAL_OPS:
+            return ("named", CAL_OPS[(op, cal(a), cal(b))]), None      # Date + Period, DateTime - DateTime, ...
         self.check_op_bound(n, sc)
         if op in ("+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=") and self.check_num_mix(n, sc, lt, rt, a, b):
             return ("Bool" if op in ("==", "!=", "<", ">", "<=", ">=") else None), None

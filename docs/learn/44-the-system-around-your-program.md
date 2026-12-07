@@ -250,18 +250,22 @@ Err(Error(code: 6, message: "parse_iso: February 2026 has no day 30"))
 
 `weekday` counts Monday as 1, so 3 is Wednesday.
 
-There is no date arithmetic on a `DateTime`. To add days, go through the moment, and remember that a day here is always 24 hours:
+A `DateTime` is the usual type for a timestamp, such as when an order was placed or a log line was written. It has no zone, so adding to it is clock arithmetic: `+` and `-` take a `Duration`, and `-` between two `DateTime`s gives the `Duration` between them. A day here is always 24 hours, so write `24h`:
 
 ```moxie
-d = DateTime(2026, 12, 30)
-later = (to_instant(d)? + 3 * 24h).to_utc()
-println(iso(later))
+placed = DateTime(2026, 12, 30, 18, 0)
+due = placed + 3 * 24h
+println(iso(due))
+println(due - placed)
 ```
 **Output:**
 
 ```
-2027-01-02T00:00:00
+2027-01-02T18:00:00
+72h
 ```
+
+For calendar amounts such as months and years, use a `Date` with a `Period`, for example `Date + Period(years: 0, months: 1, days: 0)`. A `Duration` can't say how long a month is, so it isn't used for that.
 
 All of these are pure except `to_local`, which depends on the computer it runs on. Mistakes: parsing a time with an offset such as `+02:00` with `parse_iso` (it refuses, since a `DateTime` has no zone), using `to_local` where a test needs the same answer everywhere, and adding a month by adding 30 days.
 
