@@ -23,6 +23,13 @@ d("flip", """Makes a version of a two-argument function that takes its arguments
 - `f`: a function of two arguments.
 
 **Returns** a function `g` with `g(b, a) == f(a, b)`.""", ["flip((a, b) -> a - b)(1, 10)"])
+d("compose", """Joins functions into one. `compose(f, g)(x)` is `f(g(x))`: the last function is applied first. Every function in the chain must take and return the same type.
+
+**Parameters**
+
+- `fs`: any number of functions of one type, each taking and returning that type.
+
+**Returns** a function that applies them in reverse order.""", ["compose((x) -> x + 1, (x) -> x * 2)(5)", "compose((x) -> x * 2, (x) -> x + 1)(5)"])
 d("tap", """Runs a function on a value for its effect, such as printing, and then gives back the original value, so it can sit in the middle of a `|>` chain.
 
 **Parameters**

@@ -78,7 +78,7 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 ### Collections
 
-<p class="topic"><a href="#fn-len"><code>len</code></a>, <a href="#fn-is_empty"><code>is_empty</code></a>, <a href="#fn-get"><code>get</code></a>, <a href="#fn-get_or"><code>get_or</code></a>, <a href="#fn-contains"><code>contains</code></a>, <a href="#fn-keys"><code>keys</code></a>, <a href="#fn-values"><code>values</code></a>, <a href="#fn-items"><code>items</code></a>, <a href="#fn-set"><code>set</code></a>, <a href="#fn-remove"><code>remove</code></a>, <a href="#fn-remove_at"><code>remove_at</code></a>, <a href="#fn-clear"><code>clear</code></a>, <a href="#fn-indices"><code>indices</code></a>, <a href="#fn-join"><code>join</code></a>, <a href="#fn-replace"><code>replace</code></a>, <a href="#fn-modify"><code>modify</code></a></p>
+<p class="topic"><a href="#fn-fold_all"><code>fold_all</code></a>, <a href="#fn-fold_map"><code>fold_map</code></a>, <a href="#fn-len"><code>len</code></a>, <a href="#fn-is_empty"><code>is_empty</code></a>, <a href="#fn-get"><code>get</code></a>, <a href="#fn-get_or"><code>get_or</code></a>, <a href="#fn-contains"><code>contains</code></a>, <a href="#fn-keys"><code>keys</code></a>, <a href="#fn-values"><code>values</code></a>, <a href="#fn-items"><code>items</code></a>, <a href="#fn-set"><code>set</code></a>, <a href="#fn-remove"><code>remove</code></a>, <a href="#fn-remove_at"><code>remove_at</code></a>, <a href="#fn-clear"><code>clear</code></a>, <a href="#fn-indices"><code>indices</code></a>, <a href="#fn-join"><code>join</code></a>, <a href="#fn-replace"><code>replace</code></a>, <a href="#fn-modify"><code>modify</code></a></p>
 
 ### Numbers
 
@@ -92,9 +92,13 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 <p class="topic"><a href="#fn-is_ok"><code>is_ok</code></a>, <a href="#fn-is_err"><code>is_err</code></a>, <a href="#fn-ok"><code>ok</code></a>, <a href="#fn-ok_or"><code>ok_or</code></a>, <a href="#fn-unwrap"><code>unwrap</code></a>, <a href="#fn-map_ok"><code>map_ok</code></a>, <a href="#fn-map_err"><code>map_err</code></a>, <a href="#fn-or_else"><code>or_else</code></a>, <a href="#fn-recover"><code>recover</code></a>, <a href="#fn-ensure"><code>ensure</code></a>, <a href="#fn-guard"><code>guard</code></a>, <a href="#fn-fail"><code>fail</code></a>, <a href="#fn-traverse"><code>traverse</code></a>, <a href="#fn-sequence"><code>sequence</code></a>, <a href="#fn-validate"><code>validate</code></a>, <a href="#fn-collect_errors"><code>collect_errors</code></a>, <a href="#fn-partition_results"><code>partition_results</code></a>, <a href="#fn-map_all"><code>map_all</code></a>, <a href="#fn-par_map_all"><code>par_map_all</code></a>, <a href="#fn-non_empty"><code>non_empty</code></a></p>
 
+### Values and types
+
+<p class="topic"><a href="#fn-hash"><code>hash</code></a>, <a href="#fn-index"><code>index</code></a>, <a href="#fn-secret_eq"><code>secret_eq</code></a></p>
+
 ### Functions and combinators
 
-<p class="topic"><a href="#fn-identity"><code>identity</code></a>, <a href="#fn-const"><code>const</code></a>, <a href="#fn-flip"><code>flip</code></a>, <a href="#fn-tap"><code>tap</code></a>, <a href="#fn-fold_all"><code>fold_all</code></a>, <a href="#fn-fold_map"><code>fold_map</code></a>, <a href="#fn-hash"><code>hash</code></a>, <a href="#fn-index"><code>index</code></a>, <a href="#fn-secret_eq"><code>secret_eq</code></a></p>
+<p class="topic"><a href="#fn-identity"><code>identity</code></a>, <a href="#fn-const"><code>const</code></a>, <a href="#fn-flip"><code>flip</code></a>, <a href="#fn-compose"><code>compose</code></a>, <a href="#fn-tap"><code>tap</code></a></p>
 
 ### Concurrency
 
@@ -131,6 +135,7 @@ The library packages, each imported by name, such as `import stats`. Each page l
 - [Algorithms](../libraries/algo.html): 12 functions and types.
 - [Byte streams](../libraries/io.html): 10 functions and types.
 - [CBOR: the binary form of JSON data](../libraries/cbor.html): 2 functions and types.
+- [Combinatorics](../libraries/combin.html): 5 functions and types.
 - [JSON and data from outside](../libraries/json.html): 4 functions and types.
 - [Machine learning, lite](../libraries/ml.html): 7 functions and types.
 - [Networking: the http package](../libraries/http.html): 14 functions and types.
@@ -268,6 +273,8 @@ fn clear[T](xs List[T]) List[T]</code></dd>
 <dd>Gathers a stream into a List. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/collect.html">Full description</a><br><code class="sig">fn collect[T](xs Seq[T]) List[T]</code></dd>
 <dt id="fn-collect_errors"><a href="ref/collect_errors.html"><code>collect_errors</code></a> <span class="tag">function</span></dt>
 <dd>Ok of all values, or Err of all errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/collect_errors.html">Full description</a><br><code class="sig">fn collect_errors[T, E](rs Seq[Result[T, E]]) Result[List[T], List[E]]</code></dd>
+<dt id="fn-compose"><a href="ref/compose.html"><code>compose</code></a> <span class="tag">function</span></dt>
+<dd>Joins functions into one; the last one runs first. <a href="spec.html#s25">Functional programming support</a> <a href="ref/compose.html">Full description</a><br><code class="sig">fn compose(…)</code></dd>
 <dt id="fn-connect"><a href="ref/connect.html"><code>connect</code></a> <span class="tag">function</span></dt>
 <dd>Opens a connection. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/connect.html">Full description</a><br><code class="sig">fn connect(host String, port Int) Result[Io, Error]</code><br><span class="eff">Effect: parks · Needs permission: net</span></dd>
 <dt id="fn-connect_tls"><a href="ref/connect_tls.html"><code>connect_tls</code></a> <span class="tag">function</span></dt>
@@ -417,9 +424,9 @@ fn fmap[T, U](f (T) -&gt; U, r Result[T, Error]) Result[U, Error]</code></dd>
 <dt id="kw-fn"><code>fn</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares a function, <code>fn name(params) Result = body</code>, or a function value. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-fold_all"><a href="ref/fold_all.html"><code>fold_all</code></a> <span class="tag">function</span></dt>
-<dd>Combines the items of a collection with their Monoid. <a href="spec.html#s25">Functional programming support</a> <a href="ref/fold_all.html">Full description</a><br><code class="sig">fn fold_all[T Monoid](xs Seq[T]) T</code></dd>
+<dd>Combines the items of a collection with their Monoid. <a href="spec.html#s8">Collections</a> <a href="ref/fold_all.html">Full description</a><br><code class="sig">fn fold_all[T Monoid](xs Seq[T]) T</code></dd>
 <dt id="fn-fold_map"><a href="ref/fold_map.html"><code>fold_map</code></a> <span class="tag">function</span></dt>
-<dd>Maps each item to a Monoid value, then combines them. <a href="spec.html#s25">Functional programming support</a> <a href="ref/fold_map.html">Full description</a><br><code class="sig">fn fold_map[T, M Monoid](f (T) -&gt; M, xs Seq[T]) M</code></dd>
+<dd>Maps each item to a Monoid value, then combines them. <a href="spec.html#s8">Collections</a> <a href="ref/fold_map.html">Full description</a><br><code class="sig">fn fold_map[T, M Monoid](f (T) -&gt; M, xs Seq[T]) M</code></dd>
 <dt id="kw-for"><code>for</code> <span class="tag">hard keyword</span></dt>
 <dd>Moxie's only loop: over a collection or range, or on a condition, and it can produce a value. <a href="spec.html#s19">Fibers, loops, streams</a></dd>
 <dt id="kw-foreign"><code>foreign</code> <span class="tag">soft keyword</span></dt>
@@ -471,7 +478,7 @@ fn get_or[T](xs List[T], i Int, d T) T</code></dd>
 
 <dl class="ref">
 <dt id="fn-hash"><a href="ref/hash.html"><code>hash</code></a> <span class="tag">function</span></dt>
-<dd>A hash code for a value. <a href="spec.html#s25">Functional programming support</a> <a href="ref/hash.html">Full description</a><br><code class="sig">fn hash[T](x T) Int</code></dd>
+<dd>A hash code for a value. <a href="spec.html#s7">Tuples, enums, aliases, unions</a> <a href="ref/hash.html">Full description</a><br><code class="sig">fn hash[T](x T) Int</code></dd>
 <dt id="fn-home_dir"><a href="ref/home_dir.html"><code>home_dir</code></a> <span class="tag">function</span></dt>
 <dd>The user's home directory. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/home_dir.html">Full description</a><br><code class="sig">fn home_dir() Result[String, Error]</code><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="fn-hostname"><a href="ref/hostname.html"><code>hostname</code></a> <span class="tag">function</span></dt>
@@ -494,7 +501,7 @@ fn get_or[T](xs List[T], i Int, d T) T</code></dd>
 <dt id="kw-in"><code>in</code> <span class="tag">hard keyword</span></dt>
 <dd>Separates the name from the collection in <code>for x in xs</code>, and tests membership. <a href="spec.html#s19">Fibers, loops, streams</a></dd>
 <dt id="fn-index"><a href="ref/index.html"><code>index</code></a> <span class="tag">function</span></dt>
-<dd>The position of an enum case in its declaration. <a href="spec.html#s25">Functional programming support</a> <a href="ref/index.html">Full description</a><br><code class="sig">fn index[E](x E) Int</code></dd>
+<dd>The position of an enum case in its declaration. <a href="spec.html#s7">Tuples, enums, aliases, unions</a> <a href="ref/index.html">Full description</a><br><code class="sig">fn index[E](x E) Int</code></dd>
 <dt id="fn-indices"><a href="ref/indices.html"><code>indices</code></a> <span class="tag">function</span></dt>
 <dd>The range of valid positions. <a href="spec.html#s8">Collections</a> <a href="ref/indices.html">Full description</a><br><code class="sig">fn indices[T](xs Seq[T]) Range
 fn indices(s String) Range</code></dd>
@@ -855,7 +862,7 @@ fn run_command(program String, args List[String]) Result[Output, Error]</code><b
 <dt id="ty-Secret"><code>Secret</code> <span class="tag">type</span></dt>
 <dd>A value that cannot be printed or compared with <code>==</code>.</dd>
 <dt id="fn-secret_eq"><a href="ref/secret_eq.html"><code>secret_eq</code></a> <span class="tag">function</span></dt>
-<dd>Compares two secrets in constant time. <a href="spec.html#s25">Functional programming support</a> <a href="ref/secret_eq.html">Full description</a><br><code class="sig">fn secret_eq[T](a Secret[T], b Secret[T]) Bool</code></dd>
+<dd>Compares two secrets in constant time. <a href="spec.html#s7">Tuples, enums, aliases, unions</a> <a href="ref/secret_eq.html">Full description</a><br><code class="sig">fn secret_eq[T](a Secret[T], b Secret[T]) Bool</code></dd>
 <dt id="kw-select"><code>select</code> <span class="tag">hard keyword</span></dt>
 <dd>Waits on several channel, timer or future operations and runs the arm for the first that is ready. <a href="spec.html#s18">Atoms, futures, channels, timers</a></dd>
 <dt id="kw-Self"><code>Self</code> <span class="tag">hard keyword</span></dt>

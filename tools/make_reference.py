@@ -180,6 +180,7 @@ FUNCS = [
   ("transpose", "Turns rows into columns."), ("to_stream", "Treats any collection as a stream."),
  ]),
  ("Collections", "s8", [
+  ("fold_all", "Combines the items of a collection with their Monoid."), ("fold_map", "Maps each item to a Monoid value, then combines them."),
   ("len", "The number of items in a collection, or of bytes in a String."),
   ("is_empty", "True when there are no items."),
   ("get", "The item at a key or position; an Err if absent."),
@@ -243,13 +244,14 @@ FUNCS = [
   ("par_map_all", "Like `map_all`, with slow checks run in parallel."),
   ("non_empty", "Ok of a NonEmpty from a List, or an Err if it is empty."),
  ]),
- ("Functions and combinators", "s25", [
-  ("identity", "Gives its argument back."), ("const", "A function that always gives one value."),
-  ("flip", "Swaps the order of a two-parameter function's arguments."),
-  ("tap", "Calls a function on a value for its effect and gives the value back."),
-  ("fold_all", "Combines the items of a collection with their Monoid."), ("fold_map", "Maps each item to a Monoid value, then combines them."),
+ ("Values and types", "s7", [
   ("hash", "A hash code for a value."), ("index", "The position of an enum case in its declaration."),
   ("secret_eq", "Compares two secrets in constant time."),
+ ]),
+ ("Functions and combinators", "s25", [
+  ("identity", "Gives its argument back."), ("const", "A function that always gives one value."),
+  ("flip", "Swaps the order of a two-parameter function's arguments."), ("compose", "Joins functions into one; the last one runs first."),
+  ("tap", "Calls a function on a value for its effect and gives the value back."),
  ]),
  ("Concurrency", "s18", [
   ("swap", "Changes an Atom's value with a function and gives the new value."), ("reset", "Sets an Atom's value."),
