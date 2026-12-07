@@ -50,7 +50,15 @@ Composition joins two functions into one. `~>` is forward composition: `f ~> g` 
 
 ### Combinators {#combinator}
 
-A combinator is a function that builds a new function out of other functions and uses none of its own names inside its body. The name comes from combining things without any free variables. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the two arguments of `f`. Composition is a combinator too: `compose(f, g)` takes two functions and returns one. Combinators are the everyday building blocks of functional code, because they let you write a program by joining small functions instead of naming every step. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*, and *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)* for combinators used with a zipper, power series and species.
+A combinator is a function that builds a new function out of other functions and has no free names of its own. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the arguments of `f`. Composition is a combinator too. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
+
+### Combinatorics {#combinatorics}
+
+Combinatorics counts and lists the ways to choose and arrange items. The `combin` package has `choose`, `factorial`, `powerset`, `combinations` and `permutations`, and each returns a new list. See *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)*.
+
+### Combinatorics (Advanced) {#combinatorics-advanced}
+
+Combinators and combinatorics meet in three structures. A **zipper** is a tree with one hole, which lets you move and edit it in place. A **truncated power series** keeps the first n coefficients of a formal series, so addition and the Cauchy product work on finite lists. A **species** says which structures can be built on any set of labels, and one generic function can count them for every species. See *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)*.
 
 ### Pipes {#pipe}
 
