@@ -119,6 +119,9 @@ if __name__ == "__main__":
                 h = harness_for(slug, src)
                 if h and h.get("skip"):
                     continue
+                if h and h.get("check"):                       # cannot run here: it must still compile
+                    src = "//! command: check\n" + src
+                    kind, want = "output", "main.mxi: ok"
                 if h and h.get("stdin") is not None:
                     src = "".join(f"//! stdin: {x}\n" for x in h["stdin"].split("\n")) + src
                 if h and h.get("args"):

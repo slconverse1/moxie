@@ -31,19 +31,19 @@
  {
   "page": "33-networking",
   "match": "connect_tls(\"example.com\"",
-  "skip": true,
-  "reason": "needs the internet"
+  "reason": "needs the internet (type-checked, not run)",
+  "check": true
  },
  {
   "page": "54-calling-c",
   "match": "foreign \"store\"",
-  "skip": true,
-  "reason": "shown, not run: needs the store C library (the lesson says so)"
+  "reason": "shown, not run: needs the store C library (the lesson says so) (type-checked, not run)",
+  "check": true
  },
  {
   "page": "54-calling-c",
   "match": "foreign \"sensor\"",
-  "skip": true,
-  "reason": "shown, not run: needs the sensor C library"
+  "reason": "shown, not run: needs the sensor C library (type-checked, not run)",
+  "check": true
  }
 ]
