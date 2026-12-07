@@ -3,6 +3,7 @@ import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.abspath(__file__)) + "/.."
 CASES = [
  ("pure with impure is an error", "pure impure fn f(x Int) Int\n  x\nprintln(f(1))\n", "`pure` and `impure`"),
+ ("pure with prints is an error", "pure prints fn f(x Int) Int\n  println(\"x\")\n  x\nprintln(f(1))\n", "can't also be declared prints"),
  ("impure alone is fine", "impure fn f(x Int) Int\n  println(\"x\")\n  x\nprintln(f(1))\n", None),
  ("pure alone is fine", "pure fn f(x Int) Int\n  x\nprintln(f(1))\n", None),
 ]

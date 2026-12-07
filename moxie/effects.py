@@ -540,7 +540,8 @@ class Effects:
         dec = self.declared(d)
         f = d.flags or ()
         if ("pure" in f) and (("parks" in f) or ("prints" in f) or ("impure" in f)):
-            self.diags.append((d.line, f"'{d.name}' is declared both pure and impure"))
+            other = " and ".join(x for x in ("prints", "parks", "impure") if x in f)
+            self.diags.append((d.line, f"'{d.name}' is declared pure, so it can't also be declared {other}"))
             return
         if d.body is None:
             return
