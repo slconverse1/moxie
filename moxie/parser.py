@@ -812,6 +812,8 @@ class Parser(ExprParser):
     # fn declaration (with optional receiver spec, operator names, aliasing)
     def parse_fn_decl(self, mods):
         line = self.next().line   # fn
+        if "pure" in mods and "impure" in mods:
+            self.err("`pure` and `impure` together: a function either has no effects (`pure`) or may have them (`impure`), not both")
         flags = set(mods)
         if "pattern" in flags:
             flags.add("pure")                 # a recognizer runs inside a match, so it may not have effects
