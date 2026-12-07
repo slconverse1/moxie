@@ -138,6 +138,7 @@ The library packages, each imported by name, such as `import stats`. Each page l
 - [Combinatorics](../libraries/combin.html): 5 declared names.
 - [Command-line arguments](../libraries/cli.html): 4 declared names.
 - [CSV: comma-separated values](../libraries/csv.html): 4 declared names.
+- [Digest: SHA-256 and HMAC](../libraries/digest.html): 4 declared names.
 - [Encoding](../libraries/encoding.html): 8 declared names.
 - [JSON and data from outside](../libraries/json.html): 4 declared names.
 - [Logging](../libraries/logging.html): 9 declared names.

@@ -1,0 +1,119 @@
+//! digest: SHA-256 and HMAC-SHA-256 (FIPS 180-4, RFC 2104), as `import digest`.
+//! Each function takes bytes (or text, through its `_hex` form) and returns the digest as bytes; `_hex` forms return lowercase hex.
+//! A digest is a fingerprint, not a password hash: for passwords use a dedicated slow function.
+
+import encoding
+
+/// The 64 round constants: the first 32 bits of the fractional parts of the cube roots of the first 64 primes.
+fn round_constants() List[Int]
+  List(1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993, 2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987, 1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774, 264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986, 2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711, 113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291, 1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411, 3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344, 430227734, 506948616, 659060556, 883997877, 958139571, 1322822218, 1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424, 2428436474, 2756734187, 3204031479, 3329325298)
+
+/// The initial hash value: the first 32 bits of the fractional parts of the square roots of the first 8 primes.
+fn initial_state() List[Int]
+  List(1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225)
+
+/// `x` rotated right by `n` bits.
+fn rotr(x UInt32, n Int) UInt32
+  (x >> n) | (x << (32 - n))
+
+fn big_sigma0(x UInt32) UInt32
+  rotr(x, 2) ^ rotr(x, 13) ^ rotr(x, 22)
+
+fn big_sigma1(x UInt32) UInt32
+  rotr(x, 6) ^ rotr(x, 11) ^ rotr(x, 25)
+
+fn small_sigma0(x UInt32) UInt32
+  rotr(x, 7) ^ rotr(x, 18) ^ (x >> 3)
+
+fn small_sigma1(x UInt32) UInt32
+  rotr(x, 17) ^ rotr(x, 19) ^ (x >> 10)
+
+fn choose(e UInt32, f UInt32, g UInt32) UInt32
+  (e & f) ^ (~e & g)
+
+fn majority(a UInt32, b UInt32, c UInt32) UInt32
+  (a & b) ^ (a & c) ^ (b & c)
+
+/// The padded message as bytes: the message, a 1 bit, zeros, then the length in bits as 64 bits, to a multiple of 64 bytes.
+fn padded_length(n Int) Int
+  ((n + 9 + 63) / 64) * 64
+
+fn padded_byte(bs Array[Byte], i Int) Byte
+  n = len(bs)
+  total = padded_length(n)
+  bits = cast[UInt64](n) * 8
+  if i < n
+    bs(i)
+  else
+    if i == n
+      cast[Byte](128)
+    else
+      if i >= total - 8
+        cast[Byte]((bits >> cast[UInt64](8 * (total - 1 - i))) & 255)
+      else
+        cast[Byte](0)
+
+/// The 32-bit big-endian word at byte offset `at` of the padded message.
+fn word_at(pad Array[Byte], at Int) UInt32
+  (cast[UInt32](pad(at)) << 24) | (cast[UInt32](pad(at + 1)) << 16) | (cast[UInt32](pad(at + 2)) << 8) | cast[UInt32](pad(at + 3))
+
+/// One 64-byte block folded into the state `hs`.
+fn compress(pad Array[Byte], blk Int, hs List[UInt32]) List[UInt32]
+  mutable
+    w List[UInt32] = List()
+    for t in 0..<16
+      w = w + List(word_at(pad, blk * 64 + 4 * t))
+    for t in 16..<64
+      w = w + List(wrapping_add(wrapping_add(small_sigma1(w(t - 2)), w(t - 7)), wrapping_add(small_sigma0(w(t - 15)), w(t - 16))))
+    a = hs(0)
+    b = hs(1)
+    c = hs(2)
+    d = hs(3)
+    e = hs(4)
+    f = hs(5)
+    g = hs(6)
+    h = hs(7)
+    for t in 0..<64
+      t1 = wrapping_add(wrapping_add(h, big_sigma1(e)), wrapping_add(wrapping_add(choose(e, f, g), cast[UInt32](round_constants()(t))), w(t)))
+      t2 = wrapping_add(big_sigma0(a), majority(a, b, c))
+      h = g
+      g = f
+      f = e
+      e = wrapping_add(d, t1)
+      d = c
+      c = b
+      b = a
+      a = wrapping_add(t1, t2)
+    List(wrapping_add(hs(0), a), wrapping_add(hs(1), b), wrapping_add(hs(2), c), wrapping_add(hs(3), d), wrapping_add(hs(4), e), wrapping_add(hs(5), f), wrapping_add(hs(6), g), wrapping_add(hs(7), h))
+
+/// The SHA-256 digest of `bs`: 32 bytes.
+export fn sha256(bs Array[Byte]) Array[Byte]
+  mutable
+    total = padded_length(len(bs))
+    pad = (0..<total) |> map((i) -> padded_byte(bs, i)) |> collect()
+    hs List[UInt32] = initial_state() |> map((x) -> cast[UInt32](x)) |> collect()
+    for blk in 0..<total / 64
+      hs = compress(pad, blk, hs)
+    (0..<32) |> map((i) -> cast[Byte]((hs(i / 4) >> cast[UInt32](24 - 8 * (i % 4))) & 255)) |> collect()
+
+/// The SHA-256 digest of the UTF-8 bytes of `text`, in lowercase hex.
+export fn sha256_hex(text String) String
+  encoding.hex_encode(sha256(to_utf8(text)))
+
+fn concat(a Array[Byte], b Array[Byte]) Array[Byte]
+  (0..<len(a) + len(b)) |> map((i) -> if i < len(a) then a(i) else b(i - len(a))) |> collect()
+
+fn repeat_byte(n Int, b Byte) Array[Byte]
+  (0..<n) |> map((i) -> b) |> collect()
+
+/// HMAC-SHA-256 of `msg` under `key`: 32 bytes.
+export fn hmac_sha256(key Array[Byte], msg Array[Byte]) Array[Byte]
+  k0 = if len(key) > 64 then sha256(key) else key
+  k = concat(k0, repeat_byte(64 - len(k0), cast[Byte](0)))
+  ipad = (0..<64) |> map((i) -> k(i) ^ cast[Byte](54)) |> collect()
+  opad = (0..<64) |> map((i) -> k(i) ^ cast[Byte](92)) |> collect()
+  sha256(concat(opad, sha256(concat(ipad, msg))))
+
+/// HMAC-SHA-256 of the UTF-8 bytes of `msg` under the UTF-8 bytes of `key`, in lowercase hex.
+export fn hmac_sha256_hex(key String, msg String) String
+  encoding.hex_encode(hmac_sha256(to_utf8(key), to_utf8(msg)))
