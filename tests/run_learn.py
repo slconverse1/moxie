@@ -28,18 +28,28 @@ def dialect_blocks(txt, gc):
                 j += 1
             src = "\n".join(lines[i + 1:j]) + "\n"
             k = j + 1
-            while k < len(lines) and (lines[k].strip() == "" or re.match(r"^\*\*\w+:\*\*$", lines[k].strip())):
+            label = None
+            while k < len(lines) and (lines[k].strip() == "" or re.match(r"^\*\*[^*]+\*\*$", lines[k].strip())):
+                if lines[k].strip().startswith("**"):
+                    label = lines[k].strip()
                 k += 1
             kind, want = None, None
-            if k < len(lines) and lines[k].strip() in ("```output", "```error"):
-                kind = lines[k].strip()[3:]
+            labelled = {"**Output:**": "output", "**The compiler says:**": "error"}.get(label)
+            if k < len(lines) and (lines[k].strip() in ("```output", "```error") or (labelled and lines[k].strip() == "```")):
+                kind = labelled or lines[k].strip()[3:]
                 e = k + 1
                 while lines[e].strip() != "```":
                     e += 1
                 want = "\n".join(lines[k + 1:e])
                 j = e
             m = re.match(r"//! file: (\S+)\n", src)
-            if m:                                     # a supporting file: it belongs to the next program
+            before = i - 1
+            while before >= 0 and lines[before].strip() == "":
+                before -= 1
+            lab = re.match(r"^\*\*`([^`]+\.mxi)`\*\*$", lines[before].strip()) if before >= 0 else None
+            if lab and not m:                         # the docs label a supporting file by its name above the block
+                files[lab.group(1)] = src
+            elif m:                                   # a supporting file: it belongs to the next program
                 files[m.group(1)] = src[m.end():]
             else:
                 out.append((i + 1, src, kind, want, dict(files)))
