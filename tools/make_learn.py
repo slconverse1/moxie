@@ -1,3 +1,4 @@
+import sys
 """Builds the teaching guide ("Mixer’s Guide") for both dialects from one source, lessons/.
 
 lessons/_toc.txt lists the course:  a line `# Part title` starts a part; every other non-blank line is a lesson file name
@@ -194,5 +195,8 @@ def build(gc):
 
 
 if __name__ == "__main__":
+    if "--from-lessons" not in sys.argv:
+        raise SystemExit("The published guide (docs/learn, docs/gc/learn) is now the source. "
+                         "Regenerating from lessons/ overwrites it: pass --from-lessons to do that on purpose.")
     for gc in (False, True):
         print(("gc  " if gc else "GC-free ") + str(build(gc)) + " lessons")
