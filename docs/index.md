@@ -110,7 +110,7 @@ Moxie owes an enormous debt to the pioneering languages that came before it, who
 - **Swift:** keypaths that act as [lenses](fp.html#lens), named tuples, and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
 - **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
 
-If we have seen further than we could have, it is by standing on the shoulders of Giants. Thanks!
+If we have seen further than we could have, “it is by standing on the shoulders of Giants.” Thanks!
 
 </details>
 
