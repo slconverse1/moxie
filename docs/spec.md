@@ -1133,7 +1133,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 3. **Currying** ([Functional programming support](#s25)): `curry` for any arity is settled. The checker's rules for `curry` and `uncurry[n]` are built as shape rules (parameter counts, the excluded parameter kinds, the number of arguments in each call of the result); full function types in the checker are not.
 4. **`clone` in loops** ([Atoms, futures, channels, timers](#s18)) is a starting rule, to be revisited when real programs need it.
 5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts, impls that overlap, and two operator impls that take the same right-hand type), and not everything that [Departures from compile-time type safety](#s28) lists.
-6. **Modifier order.** The order described in the modifier-order bullet of the declarations section is not enforced: the checker accepts modifiers in any order, and does not yet reject a repeated modifier or `export` with `internal`.
+6. **Modifier order.** The order described in the modifier-order bullet of the declarations section is not enforced: the checker accepts modifiers in any order, and does not yet reject a repeated modifier or `export` with `internal`. The parser also orders the modifiers of an impl member differently from this list: it accepts `override export fn` and `export static fn`, and rejects `export override static fn`, which the list allows.
 
 
 ## 30. Grammar {#s30}
@@ -1238,7 +1238,7 @@ type_args : type_arg { ',' type_arg } ;
 type_arg : type | '_' | STR | INT [ ( '..' | '..=' ) INT ] | unitexpr | '1' '/' unitexpr | '(' unitexpr ')' '^' INT ;
 
 # ---------------------------------------------------------------- declarations
-decl : { 'prints' | 'impure' | 'dynamic' | 'export' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
+decl : { 'prints' | 'impure' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
 fwdtype : 'forward' ( 'tuple' | 'enum' ) ident [ tparams ] NL ;
 fndecl : 'fn' [ '(' [ 'ref' ] ident ')' ] fname [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] [ '(' ident { ',' ident } ')' ] [ 'if' expr ] ( '=' expr NL | '=' expr_b | fnbody | NL ) ;
 hk : '_' [ '[' '_' { ',' '_' } ']' ] ;
@@ -1260,7 +1260,7 @@ ifacedecl : 'interface' ident [ tparams ] NL INDENT { member { ',' member } [ ',
 member : fnsig | 'type' ident | field | 'property' ident type | { 'static' | 'dynamic' } fnsig ;
 fnsig : 'fn' [ '(' [ 'ref' ] ident ')' ] [ fname ] [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] ;
 fname : ident | '+' | '-' | '*' | '/' | '==' | '<' | '>' | '<=' | '>=' | '%' | '|>>' | '<$>' | '~>' | '++' | '<<' | '>>' | '&' | '|' | '^' | '~=' ;
-impldecl : 'impl' [ tparams ] type [ 'for' type ] [ 'proxy' '(' ident ')' ] NL [ INDENT { [ 'override' ] [ 'static' { 'dynamic' } ] fndecl | 'type' ident '=' type NL | 'forward' fndecl } DEDENT ] ;
+impldecl : 'impl' [ tparams ] type [ 'for' type ] [ 'proxy' '(' ident ')' ] NL [ INDENT { { 'export' | 'internal' | 'override' | 'static' | 'dynamic' } fndecl | 'type' ident '=' type NL | 'forward' fndecl } DEDENT ] ;
 unitdecl : 'unit' ident [ '=' [ INT | FLOAT ] unitexpr ] NL ;
 unitexpr : unitfactor { ( '*' | '/' ) unitfactor } ;
 unitfactor : ident [ '^' INT ] ;

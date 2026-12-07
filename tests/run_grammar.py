@@ -87,7 +87,7 @@ if verbose:
         print("    " + src.strip().splitlines()[0][:100])
 # a grammar that accepts everything proves nothing: these are rejected by the parser, and must be by the grammar
 BAD = ["x = = 1\n", "x = (1\n", "fn\n", "if\n", "x = 1 +\n", "when x\n", "for x in\n", "tuple\n", "enum\n", "x = )\n",
-       "fn f(a Int b Int) Int = a\n", "x = List(1,, 2)\n", "fn f() Int =\n", "import\n", "x |> \n", "1 = x\n"]
+       "fn f(a Int b Int) Int = a\n", "x = List(1,, 2)\n", "fn f() Int =\n", "import\n", "x |> \n", "1 = x\n", "interface I\n  override fn f(self) Int\n"]
 wrong = []
 for src in BAD:
     if parses(src):
@@ -95,6 +95,24 @@ for src in BAD:
     good, _at = G.recognize(toks(src))
     if good:
         wrong.append(src)
+# and the other way round: programs the parser accepts that the guides do not happen to show must be recognized too
+MUST = [
+    "export tuple P\n  x Int\n", "internal tuple P\n  x Int\n", "export fn f() Int\n  1\n", "internal fn f() Int\n  1\n",
+    "interface I\n  fn f(self) Int\nimpl I for Int\n  override fn f(self) Int\n    1\n",
+    "interface I\n  fn f(self) Int\nimpl I for Int\n  export fn f(self) Int\n    1\n",
+    "interface I\n  fn f(self) Int\nimpl I for Int\n  internal override fn f(self) Int\n    1\n",
+    "interface I\n  static fn f() Int\nimpl I for Int\n  override static fn f() Int\n    1\n",
+    "interface I\n  static fn f() Int\nimpl I for Int\n  export static fn f() Int\n    1\n",
+    "interface I\n  fn f(self) Int\nimpl I for Int\n  override export fn f(self) Int\n    1\n",
+    "interface Sub[R, O]\n  fn -(self, other R) O\n",
+    "impl[E] Eval[E] for Add[E]\n  override fn eval(self) Int\n    0\n",
+]
+missing = [src for src in MUST if parses(src) and not G.recognize(toks(src))[0]]
+for src in missing:
+    print("  accepted by the parser but not by the grammar:", repr(src))
+print(f"grammar recognizes {len(MUST) - len(missing)} of {len(MUST)} extra programs the parser accepts")
+if missing:
+    sys.exit(1)
 print(f"grammar rejects {len(BAD) - len(wrong)} of {len(BAD)} malformed programs the parser rejects")
 for src in wrong:
     print("  accepted by the grammar but not by the parser:", repr(src))
