@@ -167,6 +167,12 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="64-where-to-go-next.html">Where to go next</a></li>
 </ol>
 
+## Combinatorics
+
+<ol class="lessons" start="88">
+<li><a href="88-combinatorics-and-combinators.html">Combinatorics and combinators</a></li>
+</ol>
+
 ## Reference
 
 <ol class="lessons" start="86">

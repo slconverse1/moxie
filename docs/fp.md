@@ -48,6 +48,10 @@ These three replace most explicit loops over a collection. `map` transforms each
 
 Composition joins two functions into one. `~>` is forward composition: `f ~> g` means "apply `f`, then `g`." Because `~>` applies stages in the order written, backward composition is written by reversing the stages. For mathematical order, `compose` takes any number of functions and applies the last one first: `compose(f, g, h)(x)` is `f(g(h(x)))`. A chain of functions passed to `compose` must all take and return the same type. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
 
+### Combinators {#combinator}
+
+A combinator is a function that builds a new function out of other functions and uses none of its own names inside its body. The name comes from combining things without any free variables. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the two arguments of `f`. Composition is a combinator too: `compose(f, g)` takes two functions and returns one. Combinators are the everyday building blocks of functional code, because they let you write a program by joining small functions instead of naming every step. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*, and *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)* for combinators used with a zipper, power series and species.
+
 ### Pipes {#pipe}
 
 `|>` passes a value into a call: `xs |> f()` passes `xs` into `f`. The compiler places the piped value in the first or last mandatory parameter, whichever fits. If both fit, the call is ambiguous and you mark the slot with `&`. A middle slot also needs `&`. See *[Pipe slots and caching](learn/50-pipe-slots-and-caching.html)*.
