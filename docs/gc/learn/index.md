@@ -171,7 +171,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 ## Combinatorics
 
 <ol class="lessons" start="88">
-<li><a href="88-combinatorics-and-combinators.html">Combinatorics and combinators</a></li>
+<li><a href="88-combinatorics-and-combinators.html">Combinators and combinatorics</a></li>
 </ol>
 
 ## Reference

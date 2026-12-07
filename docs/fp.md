@@ -52,14 +52,6 @@ Composition joins two functions into one. `~>` is forward composition: `f ~> g` 
 
 A combinator is a function that builds a new function out of other functions and has no free names of its own. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the arguments of `f`. Composition is a combinator too. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
 
-### Combinatorics {#combinatorics}
-
-Combinatorics counts and lists the ways to choose and arrange items. The `combin` package has `choose`, `factorial`, `powerset`, `combinations` and `permutations`, and each returns a new list. See *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)*.
-
-### Combinatorics (Advanced) {#combinatorics-advanced}
-
-Combinators and combinatorics meet in three structures. A **zipper** is a tree with one hole, which lets you move and edit it in place. A **truncated power series** keeps the first n coefficients of a formal series, so addition and the Cauchy product work on finite lists. A **species** says which structures can be built on any set of labels, and one generic function can count them for every species. See *[Combinatorics and combinators](learn/88-combinatorics-and-combinators.html)*.
-
 ### Pipes {#pipe}
 
 `|>` passes a value into a call: `xs |> f()` passes `xs` into `f`. The compiler places the piped value in the first or last mandatory parameter, whichever fits. If both fit, the call is ambiguous and you mark the slot with `&`. A middle slot also needs `&`. See *[Pipe slots and caching](learn/50-pipe-slots-and-caching.html)*.

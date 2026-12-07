@@ -1,16 +1,34 @@
 ---
 layout: default
 learn: true
-title: "Combinatorics and combinators · Moxie Mixer’s Guide"
+title: "Combinators and combinatorics · Moxie Mixer’s Guide"
 ---
-# 88. Combinatorics and combinators
+# 88. Combinators and combinatorics
 
 In the Spec: [Collections](../spec.html#s8), [Packages, modules, imports, exports, linking](../spec.html#s5), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
 Combinatorics is the study of how many ways things can be chosen and arranged, and of the programs that list them. Combinators are small functions built from other functions, with no names of their own inside them. This lesson shows the `combin` package, then three examples built with the same ideas: a zipper, power series, and a species.
 
-## Choosing and arranging
+## Combinators
+
+A **combinator** is a function that builds a new function out of other functions and has no free names of its own. `identity` returns its argument, `const` ignores its second argument, `flip` swaps the arguments of a function, and `compose` joins two functions into one. Combinators let you build a program by joining small functions instead of naming every step.
+
+```moxie
+{basic}
+```
+
+**Output:**
+```
+5
+7
+9
+16
+```
+
+`twice` takes a function and returns a new one that applies it twice. Its body names only `compose` and `f`, so it is a combinator built on the combinator `compose`.
+
+## Combinatorics
 
 The `combin` package counts and lists the ways to pick and order the items of a list. It is a standard package, so `import combin` is enough:
 
@@ -32,7 +50,9 @@ List(List(1, 2, 3), List(1, 3, 2), List(2, 1, 3), List(2, 3, 1), List(3, 1, 2), 
 
 `choose(n, k)` counts the ways to pick `k` items out of `n`, and `combinations` lists them. `powerset` lists every subset, so a list of `n` items has `2` to the power `n` subsets. `permutations` lists every order, and a list of `n` items has `factorial(n)` of them. The `combin` functions return new lists and leave the input alone.
 
-## A zipper: editing a tree in place
+## Combinatorics (Advanced)
+
+### A zipper: editing a tree in place
 
 A tree is immutable, so changing one value would normally mean rebuilding the whole tree. A **zipper** avoids that. It holds the subtree in focus and a list of *crumbs*, one for each step down from the root, so you can move around the tree and edit it one place at a time. Each move and edit costs only the steps it takes, not the size of the tree.
 
@@ -98,7 +118,7 @@ println(show(top(put(go_left(z), 10))))
 
 The zipper is the tree with one hole in it. This is the derivative of the tree's type: a `Node` is one value, a left subtree, and a right subtree, and the crumbs record which side the hole came from.
 
-## Power series, truncated
+### Power series, truncated
 
 A **formal power series** is an infinite list of coefficients, `a0 + a1 x + a2 x² + ...`. Addition adds coefficients position by position, and multiplication is the Cauchy product, where coefficient `k` of the result is the sum of `a(i) * b(k - i)`. Infinite lists aren't available here, so this example keeps the first `n` coefficients and drops the rest. For the coefficients you keep, the results are exact.
 
@@ -136,7 +156,7 @@ List(1, 2)
 
 The geometric series `1 + x + x² + ...` is `1/(1 - x)`, and squaring it gives `1, 2, 3, 4, 5`, which is `1/(1 - x)²`. Squaring `1 + x` gives `1 + 2x + x²`, so the first two coefficients are `1, 2`.
 
-## Species: one function for many structures
+### Species: one function for many structures
 
 A **species** says, for any set of labels, which structures can be built on them. Sets, arrangements and many other shapes are species. Writing a species as an interface lets one function count the structures of any species, which the three steps of the example below show.
 
