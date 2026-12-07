@@ -171,6 +171,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
 
 - **[Algorithms](libraries/algo.html):** common algorithms over lists and collections.
+- **[Combinatorics](libraries/combin.html):** choosing and arranging items: subsets, permutations, and counts.
 - **[Byte streams](libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
 - **[JSON](libraries/json.html):** reading and writing structured data.
 - **[CBOR](libraries/cbor.html):** the binary CBOR format (RFC 8949) for the same data: `encode` and `decode`, byte for byte.

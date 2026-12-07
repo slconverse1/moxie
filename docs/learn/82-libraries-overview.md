@@ -55,6 +55,7 @@ The second and third forms keep your code short. The first keeps it clear about 
 These are the packages that come with moxie, each imported by name, and the lessons that cover them:
 
 - **Algorithms** ([Algorithms](../libraries/algo.html)) sorting, searching, and other common routines over collections.
+- **Combinatorics** ([Combinatorics](../libraries/combin.html)) choosing and arranging items: subsets, permutations, and counts.
 - **Byte streams** ([Byte streams](65-byte-streams.html)) the `Reader` and `Writer` interfaces, and in-memory buffers.
 - **JSON** ([JSON](30-json.html)) reads and writes structured data.
 - **CBOR** ([CBOR](../libraries/cbor.html)) the binary form of the same data (RFC 8949), with `encode` and `decode`.

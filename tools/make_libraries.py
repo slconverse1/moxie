@@ -17,6 +17,7 @@ LIBS = [
     ("io", "Byte streams", "io.mxi", "65-byte-streams", ""),
     ("session", "Session types", "session.mxi", "52-session-types", ""),
     ("algo", "Algorithms", "algo.mxi", "56-mutable-blocks", ""),
+    ("combin", "Combinatorics", "combin.mxi", "88-combinatorics-and-combinators", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
@@ -123,7 +124,11 @@ def page(slug, title, src, lesson, note):
     ]
     if note:
         head += [f"*Available in {note.replace('moxie/gc only', 'moxie/gc')} (the GC-free dialect does not ship this package).*", ""]
-    lesson_title = open(os.path.join(ROOT, "lessons", lesson + ".md"), encoding="utf-8").readline().lstrip("# ").strip()
+    lesson_path = os.path.join(ROOT, "lessons", lesson + ".md")
+    if not os.path.exists(lesson_path):          # lessons/ is frozen; newer lessons live in docs/learn
+        lesson_path = os.path.join(ROOT, "docs", "learn", lesson + ".md")
+    lesson_lines = open(lesson_path, encoding="utf-8").read().split("\n")
+    lesson_title = next(l for l in lesson_lines if l.startswith("# ")).lstrip("# ").strip()
     head += [f"*Learn it in the Mixer’s Guide: [{lesson_title}](../learn/{lesson}.html)*", ""]
     if module_doc:
         head += [f"<p>{html.escape(module_doc)}</p>", ""]

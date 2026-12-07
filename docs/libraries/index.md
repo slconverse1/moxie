@@ -12,6 +12,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [Algorithms](algo.html): 12 functions and types.
 - [Byte streams](io.html): 10 functions and types.
 - [CBOR: the binary form of JSON data](cbor.html): 2 functions and types.
+- [Combinatorics](combin.html): 5 functions and types.
 - [JSON and data from outside](json.html): 4 functions and types.
 - [Machine learning, lite](ml.html): 7 functions and types.
 - [Networking: the http package](http.html): 14 functions and types.
