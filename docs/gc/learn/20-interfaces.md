@@ -88,7 +88,7 @@ Woof! My name is Rover
 Beep. Serial 101
 ```
 
-`make_them_speak` takes *anything* that is a `Speaker`. A `Dog` and a `Robot` have nothing else in common, and the function doesn't need them to. A type becomes a `Speaker` by having an `impl` of the interface, which makes "can do X" an explicit promise rather than an accident of naming.
+`make_them_speak` takes *anything* that is a `Speaker`. A `Dog` and a `Robot` have nothing else in common, and the function doesn't need them to. A type becomes a `Speaker` by having an `impl` of the interface, which makes "can do X" an explicit promise rather than an accident of naming. Each method in the `impl` is written `override`. That names it as the interface's method, so the compiler checks that the name really is one of the interface's methods, and a misspelled method is an error rather than a silent extra. The interface itself never writes `override`.
 
 ## Generic functions with a bound
 
