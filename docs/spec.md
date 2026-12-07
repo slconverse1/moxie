@@ -1091,7 +1091,7 @@ A small library for learning the ideas of machine learning, in both dialects. It
 *In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Text](learn/05-text.html), […moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
 <!-- /guide -->
 
-Signatures only, grouped. Names with an asterisk are planned.
+Signatures only, grouped.
 - **Numbers:** `abs`, `min`, `max`, `pow`, `sqrt`, `cast[T]`, `try_cast[T]`, `wrap_to[T]`, `checked_add/sub/mul/div`, `wrapping_*`, `saturating_*`, `is_nan`, `is_inf`, `is_finite`, `finite(x)`, `round_to[n](x, mode)`, `div(a, b, scale, mode)` (Decimal), `parse_number`.
 - **Secrets:** `secret`, `reveal`, `secret_eq`.
 - **Text:** `len` (bytes), `char_count`, `chars`, `graphemes`, `grapheme_count`, `pad_left`, `pad_right`, `fmt`, `try_fmt`, `split`, `split_once` (`Option[(String, String)]`, at the first separator), `join`, `trim`, `strip_prefix` and `strip_suffix` (`Option[String]`), `starts_with`, `ends_with`, `contains`, `lower` and `upper` (case change), `replace_text(s, old, new)` (every occurrence of `old`), `show`, `read[T]`, `println`, `print`.
@@ -1132,7 +1132,8 @@ Everything else in this Spec is settled, including every call that earlier draft
 2. **Tooling designs** ([Tooling, tests, and checks](#s24)): the doctest example syntax, and the Markdown subset and page layout for `moxie doc`, are sketches.
 3. **Currying** ([Functional programming support](#s25)): `curry` for any arity is settled. The checker's rules for `curry` and `uncurry[n]` are built as shape rules (parameter counts, the excluded parameter kinds, the number of arguments in each call of the result); full function types in the checker are not.
 4. **`clone` in loops** ([Atoms, futures, channels, timers](#s18)) is a starting rule, to be revisited when real programs need it.
-5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts), and not everything that [Departures from compile-time type safety](#s28) lists.
+5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts, impls that overlap, and two operator impls that take the same right-hand type), and not everything that [Departures from compile-time type safety](#s28) lists.
+6. **Modifier order.** The order described in the modifier-order bullet of the declarations section is not enforced: the checker accepts modifiers in any order, and does not yet reject a repeated modifier or `export` with `internal`.
 
 
 ## 30. Grammar {#s30}
