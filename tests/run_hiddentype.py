@@ -31,11 +31,11 @@ tuple Names deriving show
   xs List[String]
 impl Container for Names
   type Item = String
-  fn get(i Int) Result[String, Error]
+  override fn get(i Int) Result[String, Error]
     Ok(xs(i))
-  fn put(x String) Names
+  override fn put(x String) Names
     Names(xs + List(x))
-  fn size() Int
+  override fn size() Int
     len(xs)
 """
 chk("get_or with an Int on the hidden Item is an error", "fn f(c any Container) Int\n  c.get(0).get_or(0)\n", 1, "c.Item")

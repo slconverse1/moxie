@@ -14,7 +14,7 @@ IFACE = '''interface Sink
 tuple Mem deriving show
   data List[Int]
 impl Sink for Mem
-  fn put(ref self, x Int) Unit
+  override fn put(ref self, x Int) Unit
     self = Mem(data: self.data + x)
 fn fill[S Sink](ref s S, n Int) Unit
   for i in 1..n
