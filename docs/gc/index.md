@@ -250,6 +250,9 @@ Free style can be used in three places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
 
+  <details markdown="1">
+  <summary>Example</summary>
+
   ```
   fn greet(name String, greeting String) String
     "${greeting}, ${name}"
@@ -265,6 +268,8 @@ Free style can be used in three places:
   ```output
   Hi, Ada
   ```
+
+  </details>
 
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists.
 
@@ -290,6 +295,10 @@ Free style can be used in three places:
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
+
+<details markdown="1">
+<summary>Example</summary>
+
 ```
 fn box_volume(
   w Int
@@ -298,6 +307,8 @@ fn box_volume(
 ) Int
   w * h * d
 ```
+
+</details>
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](../fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
 
