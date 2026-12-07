@@ -190,6 +190,16 @@ to_instant
 to_utc
 to_local
 to_zone
+add_days
+add_months
+add_years
+add_period
+days_between
+period_between
+date_of
+time_of
+add_time
+time_between
 read_file
 write_file
 make_dir
