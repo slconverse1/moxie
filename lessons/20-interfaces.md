@@ -206,6 +206,28 @@ true
 true
 ```
 
+## Operators with a different right-hand type
+
+The right side of an operator needn't be the same type as the left. Declare an interface with a type for the right side (and one for the result, if it isn't the same as the left), then write an `impl` for each pair of types. The impl is chosen by the type of the right side:
+
+```moxie
+tuple Stamp deriving show
+  t Int
+tuple Gap deriving show
+  n Int
+interface Sub[R, O]
+  fn -(self, other R) O
+impl Sub[Stamp, Gap] for Stamp
+  override fn -(self, other Stamp) Gap
+    Gap(n: self.t - other.t)
+println(Stamp(t: 10) - Stamp(t: 4))
+```
+```output
+Gap(n: 6)
+```
+
+A right side that no impl takes is a compile error, and so is a result that doesn't match the impl's.
+
 ## Extending a type you don't own
 
 You can't edit `Int` or someone else's type, but you can add plain methods to it with an `impl` block. Such an extension adds a method; it doesn't make the type satisfy an interface:

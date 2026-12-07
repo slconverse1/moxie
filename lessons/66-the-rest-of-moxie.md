@@ -256,7 +256,7 @@ println(days_in_month(2023, 2))
 28
 ```
 
-A `DateTime` also has `weekday` (1 for Monday to 7 for Sunday) and `day_of_year`. There is no date arithmetic, which keeps time zones and calendars out of the language. The system functions around the clock are in [{{T:the-system-around-your-program}}]({{L:the-system-around-your-program}}).
+A `DateTime` also has `weekday` (1 for Monday to 7 for Sunday) and `day_of_year`. A `DateTime` adds and subtracts `Duration`s with `+` and `-`, and it has no zone, so zones stay in the functions for moments. The system functions around the clock are in [{{T:the-system-around-your-program}}]({{L:the-system-around-your-program}}).
 
 ## More that is there
 
