@@ -262,7 +262,7 @@ tuple Logger
   calls Int
 
 impl Printer for Logger proxy(printer)
-  fn print_message(msg String) Unit
+  override fn print_message(msg String) Unit
     println("log: ${calls} earlier calls")
     printer.print_message(msg)
 

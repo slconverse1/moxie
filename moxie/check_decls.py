@@ -135,12 +135,14 @@ class DeclsMixin:
         target = n.target.path[-1] if n.target.__class__ is TName and n.target.path else "this type"
         written = []
         for m in n.members or []:
+            if "generated" in (getattr(m, "flags", None) or ()):
+                continue                 # a forwarder that `proxy(...)` wrote for the impl: nobody wrote it, so it has no keyword
             if m.__class__ is FnDecl:
                 written.append(m)
             elif m.__class__ is FnGroup and m.clauses:
                 written.append(m.clauses[0])
         shown = lambda m: m.name[6:] if m.name.startswith("__get_") else m.name
-        if n.iface.__class__ is not TName or len(n.iface.path) != 1 or n.proxy is not None:
+        if n.iface.__class__ is not TName or len(n.iface.path) != 1:
             for m in written:
                 if getattr(m, "override", False):
                     self.err(m.line, f"`override {shown(m)}` in `impl {target}` has no interface to override: an impl with no interface has no overrides")

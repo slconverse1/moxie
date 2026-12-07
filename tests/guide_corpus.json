@@ -1012,7 +1012,7 @@
  ],
  [
   1996,
-  "interface Printer\n  fn print_message(msg String) Unit,\n  fn print_status() Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  override fn print_message(msg String) Unit\n    println(\"${prefix}: ${msg}\")\n  override fn print_status() Unit\n    println(\"${prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  fn print_message(msg String) Unit\n    println(\"log: ${calls} earlier calls\")\n    printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
+  "interface Printer\n  fn print_message(msg String) Unit,\n  fn print_status() Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  override fn print_message(msg String) Unit\n    println(\"${prefix}: ${msg}\")\n  override fn print_status() Unit\n    println(\"${prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  override fn print_message(msg String) Unit\n    println(\"log: ${calls} earlier calls\")\n    printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
   [
    "log: 2 earlier calls",
    "console: hello",

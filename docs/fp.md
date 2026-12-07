@@ -363,7 +363,7 @@ impl Logger for ConsoleLogger
 tuple Stamped
   base ConsoleLogger
 impl Logger for Stamped proxy(base)
-  fn info(self, msg String) Unit
+  override fn info(self, msg String) Unit
     self.base.info("12:00 $msg")
 
 s = Stamped(base: ConsoleLogger(prefix: "t"))
