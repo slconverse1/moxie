@@ -142,12 +142,12 @@ class DeclsMixin:
             elif m.__class__ is FnGroup and m.clauses:
                 written.append(m.clauses[0])
         shown = lambda m: m.name[6:] if m.name.startswith("__get_") else m.name
-        if n.iface.__class__ is not TName or len(n.iface.path) != 1:
+        if n.iface.__class__ is not TName:
             for m in written:
                 if getattr(m, "override", False):
                     self.err(m.line, f"`override {shown(m)}` in `impl {target}` has no interface to override: an impl with no interface has no overrides")
             return
-        iname = n.iface.path[0]
+        iname = n.iface.path[-1]             # `impl lib.Show for T` names the interface Show in package lib
         d = self.iface_decls.get(iname) or self.builtin_ifaces().get(iname)
         if d is None:
             return                           # an unknown interface is reported where it is named

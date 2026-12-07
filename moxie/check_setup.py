@@ -1214,8 +1214,13 @@ class SetupMixin:
                     heads = self.__dict__.setdefault("impl_heads", [])
                     mine = (type_key(st.iface), type_key(st.target))
                     for hname, hst in heads:
-                        if hname != iname or hst is st or (type_key(hst.iface), type_key(hst.target)) == mine:
-                            continue                  # the same text is reported by the duplicate check above
+                        if hname != iname or hst is st:
+                            continue
+                        if (type_key(hst.iface), type_key(hst.target)) == mine:
+                            # the same text: the duplicate check above reports impls without type parameters; a generic one is reported here
+                            if st.tparams or hst.tparams:
+                                self.err(st.line, f"`{type_key(st.target)}` already implements `{type_key(st.iface)}` (line {hst.line}); a second impl would change what existing code means, so delete this one")
+                            continue
                         # the interface and the target share one set of bindings: `impl[E] Eval[E] for Add[E]` vs `impl Eval[Int] for Add[String]` do not overlap
                         if _unifies(TName(["pair"], [[st.iface, st.target]]), TName(["pair"], [[hst.iface, hst.target]]), _tp_names(st), _tp_names(hst)):
                             self.err(st.line, f"`{type_key(st.target)}` implements `{type_key(st.iface)}` here and on line {hst.line}: the two impls overlap, so one of them could never be used; keep one, or make the types different")
