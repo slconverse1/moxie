@@ -17,6 +17,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [CSV: comma-separated values](csv.html): 4 declared names.
 - [Encoding](encoding.html): 8 declared names.
 - [JSON and data from outside](json.html): 4 declared names.
+- [Logging](logging.html): 9 declared names.
 - [Machine learning, lite](ml.html): 7 declared names.
 - [Networking: the http package](http.html): 14 declared names.
 - [Regular expressions](regex.html): 15 declared names.

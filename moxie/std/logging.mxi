@@ -1,0 +1,64 @@
+//! logging: levelled messages to standard error, as `import logging`.  A `Logger` has a name and a threshold; a message below the threshold
+//! is dropped.  Each line reads `LEVEL name: message key=value ...`, so a program can tell its own output from a library's by the name.
+//! Lines carry no timestamp, which keeps the output the same from run to run; write `now()` into a field when you want one.
+
+/// How serious a message is. Ordered from least to most serious.
+export enum Level
+  Debug
+  Info
+  Warn
+  Severe
+
+/// A named logger that drops messages below its threshold.
+export tuple Logger
+  name String
+  threshold Level
+
+/// A logger with this name that writes messages at `threshold` and above.
+export fn logger(name String, threshold Level) Logger
+  Logger(name: name, threshold: threshold)
+
+/// The rank of a level: a larger number is more serious.
+fn rank(l Level) Int
+  when l
+    Debug -> 0
+    Info -> 1
+    Warn -> 2
+    Severe -> 3
+
+/// The label that starts a line of this level.
+fn label(l Level) String
+  when l
+    Debug -> "DEBUG"
+    Info -> "INFO"
+    Warn -> "WARN"
+    Severe -> "SEVERE"
+
+/// True when a message of this level would be written.
+export fn enabled(lg Logger, level Level) Bool
+  rank(level) >= rank(lg.threshold)
+
+/// Writes one message with its fields, when the level is at or above the threshold. Fields are (name, value) pairs, written in order.
+export fn emit(lg Logger, level Level, msg String, fields List[(String, String)])
+  if enabled(lg, level)
+    mutable
+      line = label(level) + " " + lg.name + ": " + msg
+      for (k, v) in fields
+        line = line + " " + k + "=" + v
+      eprintln(line)
+
+/// Writes a `Debug` message.
+export fn debug(lg Logger, msg String)
+  emit(lg, Debug, msg, List())
+
+/// Writes an `Info` message.
+export fn info(lg Logger, msg String)
+  emit(lg, Info, msg, List())
+
+/// Writes a `Warn` message.
+export fn warn(lg Logger, msg String)
+  emit(lg, Warn, msg, List())
+
+/// Writes a `Severe` message.
+export fn severe(lg Logger, msg String)
+  emit(lg, Severe, msg, List())

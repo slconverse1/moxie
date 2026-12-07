@@ -23,6 +23,7 @@ LIBS = [
     ("encoding", "Encoding", "encoding.mxi", "30-json", ""),
     ("csv", "CSV: comma-separated values", "csv.mxi", "30-json", ""),
     ("cli", "Command-line arguments", "cli.mxi", "44-the-system-around-your-program", ""),
+    ("logging", "Logging", "logging.mxi", "44-the-system-around-your-program", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
