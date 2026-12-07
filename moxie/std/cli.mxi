@@ -1,0 +1,68 @@
+//! cli: reads a program's command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program's name, as
+//! `List(args...)`), and read them back with `option`, `has`, and `positional`.
+//! The rules: `--name=value` sets an option; a bare `--name` or a short `-x` sets a flag to "true"; anything else is a positional argument;
+//! `--` ends the options, and every argument after it is positional. A value that starts with a dash must be written with `=`. A repeated
+//! option keeps its last value.
+
+/// The parsed arguments: the positional arguments in order, and the (name, value) options in the order they were given.
+export tuple Parsed
+  positional List[String]
+  options List[(String, String)]
+
+/// The position of the first `=` in `s`, or -1.
+fn eq_at(s String) Int
+  mutable
+    at = -1
+    for i in 0..<len(s)
+      if at < 0 and s(i..<i + 1) == "="
+        at = i
+    at
+
+/// True when `s` begins with the text `p`.
+fn starts(s String, p String) Bool
+  len(s) >= len(p) and s(0..<len(p)) == p
+
+/// Reads the arguments into positional arguments and options.
+export fn parse(args List[String]) Parsed
+  mutable
+    pos List[String] = List()
+    opts List[(String, String)] = List()
+    rest = false
+    for a in args
+      if rest
+        pos = pos + List(a)
+      else
+        if a == "--"
+          rest = true
+        else
+          if starts(a, "--")
+            body = a(2..)
+            eq = eq_at(body)
+            if eq < 0
+              opts = opts + List((body, "true"))
+            else
+              opts = opts + List((body(..<eq), body(eq + 1..)))
+          else
+            if starts(a, "-") and len(a) > 1
+              opts = opts + List((a(1..), "true"))
+            else
+              pos = pos + List(a)
+    Parsed(positional: pos, options: opts)
+
+/// The value of the last option with this name, or `None` when it was not given.
+export fn option(p Parsed, name String) Option[String]
+  mutable
+    found Option[String] = None
+    for (k, v) in p.options
+      if k == name
+        found = Some(v)
+    found
+
+/// True when the option or flag was given.
+export fn has(p Parsed, name String) Bool
+  mutable
+    seen = false
+    for (k, v) in p.options
+      if k == name
+        seen = true
+    seen
