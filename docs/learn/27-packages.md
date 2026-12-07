@@ -142,7 +142,7 @@ A package of several files has its own folder with a `Moxie.toml` that lists the
 
 **`shapes/Moxie.toml`**
 
-```moxie
+```toml
 files = ["base.mxi", "area.mxi"]
 ```
 **`shapes/base.mxi`**

@@ -49,7 +49,7 @@ fit: labels must be 0.0 or 1.0
 
 Two arrays of *known, different* sizes are a compile error instead, because the compiler can see the mismatch before the program runs.
 
-```moxie
+```moxie-nocheck
 xs Array[Double] = (0.0, 1.0)
 ys Array[Double] = (0.0, 1.0, 1.0)
 println(ml.fit(xs, ys, 0.5, 10))

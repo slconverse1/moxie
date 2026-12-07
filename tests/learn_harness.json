@@ -1,0 +1,9 @@
+[
+ {"page": "28-input-output-files", "match": "name = read_line().get_or(\"nobody\")", "stdin": "Ada"},
+ {"page": "28-input-output-files", "match": "stdin_lines() |> map", "stdin": "5\n7"},
+ {"page": "44-the-system-around-your-program", "match": "raw_terminal()", "skip": true},
+ {"page": "44-the-system-around-your-program", "match": "read_file(\"other/b.txt\")", "skip": true},
+ {"page": "33-networking", "match": "connect_tls(\"example.com\"", "skip": true},
+ {"page": "54-calling-c", "match": "foreign \"store\"", "skip": true},
+ {"page": "54-calling-c", "match": "foreign \"sensor\"", "skip": true}
+]

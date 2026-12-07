@@ -3,7 +3,7 @@
 An example is a ```moxie block.  If a ```output block follows it, the program's whole standard output must equal it; if an ```error block
 follows it, the program must fail and its message must contain the text; with neither, the program must run and print nothing.
 ```moxie-nocheck blocks are skipped.  A block may carry `//! stdin: text` lines to feed its input, and `//! command: test` (or `check`) to run that command instead of `run`."""
-import os, re, subprocess, sys, tempfile
+import json, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENV = dict(os.environ, PYTHONPATH=ROOT)   # examples run in a scratch directory, so files they write never collide
@@ -22,7 +22,18 @@ def pages(args, gc):
 def dialect_blocks(txt, gc):
     lines, out, i, files = txt.split("\n"), [], 0, {}
     while i < len(lines):
-        if lines[i].strip() == "```moxie":
+        if lines[i].strip() == "```toml":            # a manifest or config: it only matters as a file of a package
+            j = i + 1
+            while lines[j].strip() != "```":
+                j += 1
+            before = i - 1
+            while before >= 0 and lines[before].strip() == "":
+                before -= 1
+            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml))`\*\*$", lines[before].strip()) if before >= 0 else None
+            if lab:
+                files[lab.group(1)] = "\n".join(lines[i + 1:j]) + "\n"
+            i = j + 1
+        elif lines[i].strip() == "```moxie":
             j = i + 1
             while lines[j].strip() != "```":
                 j += 1
@@ -46,7 +57,7 @@ def dialect_blocks(txt, gc):
             before = i - 1
             while before >= 0 and lines[before].strip() == "":
                 before -= 1
-            lab = re.match(r"^\*\*`([^`]+\.mxi)`\*\*$", lines[before].strip()) if before >= 0 else None
+            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml))`\*\*$", lines[before].strip()) if before >= 0 else None
             if lab and not m:                         # the docs label a supporting file by its name above the block
                 files[lab.group(1)] = src
             elif m:                                   # a supporting file: it belongs to the next program
@@ -59,6 +70,19 @@ def dialect_blocks(txt, gc):
             i += 1
     return out
 
+def default_verb(src):
+    """A program with `test` blocks or doc-test lines is run with `moxie test`, which is what the page shows."""
+    return "test" if re.search(r'^test "', src, re.M) or "/// > " in src else "run"
+
+HARNESS = json.load(open(os.path.join(ROOT, "tests", "learn_harness.json"), encoding="utf-8")) if os.path.exists(os.path.join(ROOT, "tests", "learn_harness.json")) else []
+
+def harness_for(slug, src):
+    """Sidecar rules for examples the page cannot express: input to send, or a reason to skip (a terminal, a network, a native library)."""
+    for r in HARNESS:
+        if r["page"] == slug and r["match"] in src:
+            return r
+    return None
+
 def run(job):
     name, line, src, kind, want, gc, files = job
     stdin = "\n".join(re.findall(r"^//! stdin: ?(.*)$", src, re.M))
@@ -67,7 +91,7 @@ def run(job):
         for fname, ftext in files.items():
             os.makedirs(os.path.dirname(os.path.join(d, fname)) or d, exist_ok=True)
             open(os.path.join(d, fname), "w").write(ftext)
-        verb = (re.findall(r"^//! command: (\w+)", src, re.M) or ["run"])[0]
+        verb = (re.findall(r"^//! command: (\w+)", src, re.M) or [default_verb(src)])[0]
         open(p, "w").write(re.sub(r"^//! .*\n", "", src, flags=re.M))      # what the reader sees is what runs, line numbers included
         cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [verb, p]
         try:
@@ -91,6 +115,11 @@ if __name__ == "__main__":
     for gc in (False, True):
         for slug, txt in pages(args, gc):
             for line, src, kind, want, files in dialect_blocks(txt, gc):
+                h = harness_for(slug, src)
+                if h and h.get("skip"):
+                    continue
+                if h and h.get("stdin") is not None:
+                    src = "".join(f"//! stdin: {x}\n" for x in h["stdin"].split("\n")) + src
                 jobs.append((slug, line, src, kind, want, gc, files))
     with ThreadPoolExecutor(8) as ex:
         res = list(ex.map(run, jobs))

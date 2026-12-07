@@ -137,7 +137,7 @@ for i in 1..3
 $ moxie bindgen sensor.h --package sensorx --lib sensor --wrap
 ```
 
-```moxie
+```toml
 [functions.sensor_subscribe]
 keeps = ["cb"]
 ```
@@ -148,7 +148,7 @@ A declaration that doesn't match the real C signature (an `Int32` where C takes 
 
 A package may contain `foreign` blocks only when its manifest has a `[native]` section, which lists the libraries it may name and where to look for them:
 
-```moxie
+```toml
 [native]
 libs = ["z"]
 paths = ["native"]

@@ -13,7 +13,7 @@ Moxie checks SQLite queries the way it checks everything else: before the progra
 
 A real project names its schema in `Moxie.toml`, and the compiler then checks every query against it, so an unknown column is a compile error:
 
-```moxie
+```toml
 [database]
 schema = "schema.sql"
 driver = "postgres"

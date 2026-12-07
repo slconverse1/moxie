@@ -48,7 +48,7 @@ The program is then held to the header's numbers: a pool that would go over its 
 
 The manifest can also set a memory budget:
 
-```moxie
+```toml
 [fibers]
 memory = "64KiB"
 stack = "16KiB"

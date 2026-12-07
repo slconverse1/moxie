@@ -26,7 +26,7 @@ A program that wasn't given a permission can't use it. The permissions are:
 
 Printing to `stdout` and `stderr` and reading `args` are always allowed. Permissions are granted in the project's `Moxie.toml`:
 
-```moxie
+```toml
 [permissions]
 fs.read = ["data/"]
 fs.write = ["out/"]
@@ -62,7 +62,7 @@ The compiler also follows permissions through function calls, as it follows effe
 
 A package can be given less than the program. Add a table named for the package inside `[permissions]`:
 
-```moxie
+```toml
 [permissions]
 all = true
 
@@ -289,6 +289,7 @@ Date(year: 2026, month: 3, day: 2)
 Subtracting one `Date` from another gives the `Period` between them, and a `Time` takes a `Duration` in the same way. A time of day can't pass midnight: `add_time` gives an `Err` for that, and the operators abort:
 
 ```moxie
+start = Date(year: 2026, month: 1, day: 31)
 println(Date(year: 2026, month: 12, day: 25) - start)
 println(time_between(Time(hour: 8), Time(hour: 17, minute: 30)))
 ```
