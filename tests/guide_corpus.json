@@ -1119,6 +1119,13 @@
   ]
  ],
  [
+  2250,
+  "tuple Stamp deriving show\n  t Int\ntuple Gap deriving show\n  n Int\ninterface Sub[R, O]\n  fn -(self, other R) O\nimpl Sub[Stamp, Gap] for Stamp\n  override fn -(self, other Stamp) Gap\n    Gap(n: self.t - other.t)\nprintln(Stamp(t: 10) - Stamp(t: 4))\n",
+  [
+   "Gap(n: 6)"
+  ]
+ ],
+ [
   2265,
   "impl Addable for Money\n  override fn +(other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
   [

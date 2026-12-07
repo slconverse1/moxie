@@ -82,6 +82,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
     SCALAR_TYPES = {"Int", "Float", "Double", "LongDouble", "Decimal", "String", "Bool", "Char", "Unit", "Self", "Secret", "Never", "Any", "BigInt",
                     "Duration", "Instant", "Time", "Date", "Error", "Range", "Timer", "Cancel", "Io", "Listener", "Udp", "Child", "Terminal",
                     "Connection", "Packet", "Stream", "Ring", "MultiArray", "Atom", "Future", "Chan", "Byte", "UInt", "Locale", "Gen", "Wire"}
+    OP_NAMES = {"+", "-", "*", "/", "%"}           # the operators an `impl` can give a type with a right-hand type of its own
     BOUND_FNS = {"sort": ("Ordered", "ord"), "max": ("Ordered", "ord"), "min": ("Ordered", "ord"),
                  "contains": ("Equatable", "eq"), "distinct": ("Equatable", "eq")}
 

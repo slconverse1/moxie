@@ -525,6 +525,10 @@ class FactsMixin:
                 if "Float" in (a, b):
                     return "Float", None
                 return (a if a == b else None), None
+            if a.__class__ is tuple and a[0] == "named" and isinstance(a[1], str) and (a[1] in self.tuples or a[1] in self.enums) and op in self.OP_NAMES:
+                r = self.user_op_result(n, op, a, b)
+                if r is not NOANY:
+                    return r
             for u, v in ((a, b), (b, a)):
                 if u is a and u.__class__ is tuple and u[0] == "tup":
                     self.err(n.line, f"cannot apply `{op}` to a tuple: a tuple has no arithmetic; apply it to the parts, or declare a tuple type with an `impl` that has `fn {op}`")

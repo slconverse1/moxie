@@ -205,15 +205,23 @@ class CallsMixin:
             if ms:
                 ms = self.visible(ms, env)
             if ms:
-                return self.pick_overload(ms, [r])
+                return self.pick_op(ms, r)
         if l.__class__ in (int, float, bool, str) or isinstance(l, FixedInt):
-            tn2 = type_name(r)
             # extension on the left operand's type
             d = self.impls.get(tn)
             if d is not None:
                 ms = d.get(op)
                 if ms:
-                    return self.pick_overload(ms, [r])
+                    return self.pick_op(ms, r)
+        return None
+
+    def pick_op(self, ms, r):
+        """The impl of an operator whose right-hand parameter takes the value `r`, or None when no impl does.
+        The first parameter is `self`, so the right-hand one is the second."""
+        for c in ms:
+            ps = c.node.params if isinstance(c.node, FnDecl) else None
+            if ps is None or len(ps) < 2 or ps[1].type is None or self.type_matches(r, ps[1].type, c.env):
+                return c
         return None
 
     def pick_overload(self, ms, args):

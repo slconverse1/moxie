@@ -98,6 +98,7 @@ class SetupMixin:
         self.consumes = {}         # function name -> parameter positions it takes ownership of
         self.method_consumes = set()
         self.methods = {}
+        self.op_impls = {}              # (type, operator) -> [(impl node, right-hand type, result type)], one per `impl` of that operator
         self.local_methods = set()       # ids of the methods this file's own impls declare (the order rule applies to them)
         self.fwd_methods = {}            # (type, method) -> line of its `forward fn` signature
         self.first_line = {}             # (type, method) -> line of its first definition (a later impl may define it again)
@@ -549,6 +550,9 @@ class SetupMixin:
                         mine = m if "generated" not in (m.flags or ()) else old
                         self.err(mine.line, f"`{m.name}` is generated for a property or delegate of `{tn}` whose setter returns a `Result`, so it can't also be written by hand; drop yours, or drop the `Result` from the setter")
                     self.methods[(tn, m.name)] = m
+                    if m.name in self.OP_NAMES and len(m.params or []) == 2:
+                        # every impl of an operator is kept, one per right-hand type (`impl Add[Feet] for Meters` next to `impl Add[Int] for Meters`)
+                        self.op_impls.setdefault((tn, m.name), []).append((st, m.params[1].type, m.ret))
                     ps = m.params or []
                     generic_target = tn in self.tuples and bool(getattr(self.tuples[tn], "tparams", None))
                     if ps and ps[0].name == "self" and (ps[0].type is None or generic_target) and (self.is_res_type(st.target) or generic_target) and keeps(m, "self"):
@@ -1158,9 +1162,10 @@ class SetupMixin:
             if iname and tname:
                 if not st.tparams and st.iface.__class__ is TName and st.target.__class__ is TName:
                     full = ".".join(st.target.path)
-                    key = (".".join(st.iface.path), full)
+                    # an interface with type arguments (`Sub[Stamp, Gap]`) may be implemented once for each set of arguments
+                    key = (type_key(st.iface), full)
                     seen = self.__dict__.setdefault("impl_seen", set())
-                    if key in seen or iname in self.impls.get(full, ()) and "." in full:
+                    if key in seen or not st.iface.groups and iname in self.impls.get(full, ()) and "." in full:
                         self.err(st.line, f"`{key[1]}` already implements `{key[0]}`; a second impl would change what existing code means, "
                                           "so delete this one")
                     seen.add(key)

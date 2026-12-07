@@ -51,6 +51,36 @@ class OperatorsMixin:
             return None, None
         return NOANY
 
+    def op_side(self, impl, t, tn):
+        """The checker type of a written type `t` in an operator impl for the tuple or enum `tn`: `Self` is `tn`.  None when it can't be told."""
+        if t is None:
+            return None
+        if t.__class__ is TName and t.path == ["Self"] and not t.groups:
+            return ("named", tn)
+        try:
+            return self.ty_of_type(t)
+        except Exception:
+            return None
+
+    def user_op_result(self, n, op, a, b):
+        """`x op y` where `x` is a tuple or enum with `impl`s of `op`: the impl whose right-hand type is `y`'s gives the result type.
+        A right-hand type that no impl takes is an error, and so is a right-hand type the impls can't be told apart from."""
+        cands = self.op_impls.get((a[1], op))
+        if not cands or b is None or not (isinstance(b, str) or (b.__class__ is tuple and b[0] == "named")):
+            return NOANY
+        shown = []
+        for st, rt, ret in cands:
+            want = self.op_side(st, rt, a[1])
+            if want is None:
+                return NOANY
+            if want == b:
+                return self.op_side(st, ret, a[1]), None
+            shown.append(tshow(want))
+        art = lambda x: ("an " if x[:1] in "AEIOU" else "a ") + x
+        takes = "the impl takes" if len(shown) == 1 else "the impls take"
+        self.err(n.line, f"no `{op}` for `{a[1]}` taking {art(tshow(b))}: {takes} {', '.join(art(x) for x in shown)}")
+        return None, None
+
     def e_Q(self, n, sc):
         t = self.base(self.ev(n.e, sc)[0])
         self.check_question(n, t)
