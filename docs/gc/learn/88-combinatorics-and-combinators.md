@@ -15,7 +15,14 @@ Combinatorics is the study of how many ways things can be chosen and arranged, a
 A **combinator** is a function that builds a new function out of other functions and has no free names of its own. `identity` returns its argument, `const` ignores its second argument, `flip` swaps the arguments of a function, and `compose` joins two functions into one. Combinators let you build a program by joining small functions instead of naming every step.
 
 ```moxie
-{basic}
+fn twice(f (Int) -> Int) (Int) -> Int
+  compose(f, f)
+
+add_three = (x) -> x + 3
+println(identity(5))
+println(const(7)("ignored"))
+println(flip((a, b) -> a - b)(1, 10))
+println(twice(add_three)(10))
 ```
 
 **Output:**
