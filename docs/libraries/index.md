@@ -19,6 +19,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [Regular expressions](regex.html): 15 functions and types.
 - [Session types](session.html): 15 functions and types.
 - [Statistics and prediction](stats.html): 19 functions and types.
+- [fp.combinators: combinators](fp-combinators.html): 7 functions and types.
 - [fp.cont: continuations](fp-cont.html): 5 functions and types.
 - [fp.freer: the freer monad](fp-freer.html): 4 functions and types.
 - [fp.reader: the reader monad](fp-reader.html): 6 functions and types.

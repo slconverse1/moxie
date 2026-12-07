@@ -1,0 +1,30 @@
+//! Combinators: functions built out of other functions, with no free names of their own. They are the classic set from combinatory logic,
+//! named after the letter that Haskell and the logic literature use, plus `on` and the fixpoint `fix` that makes recursion without a name.
+
+/// The identity combinator I: gives its argument back. `I(x)` is `x`.
+export fn I[A](x A) A
+  x
+
+/// The constant combinator K: `K(x)` is a function that ignores its argument and gives `x`.
+export fn K[A, B](x A) (B) -> A
+  (y) -> x
+
+/// The S combinator: `S(f)(g)(x)` is `f(x)(g(x))`, so it shares `x` between two functions.
+export fn S[A, B, C](f (A) -> (B) -> C) (A) -> (B) -> C
+  (g (A) -> B) -> (x A) -> f(x)(g(x))
+
+/// The composition combinator B: `B(f)(g)(x)` is `f(g(x))`.
+export fn B[A, B, C](f (B) -> C) (A) -> (B) -> C
+  (g (A) -> B) -> (x A) -> f(g(x))
+
+/// The flip combinator C: `C(f)(x)(y)` is `f(y)(x)`.
+export fn C[A, B, R](f (A) -> (B) -> R) (B) -> (A) -> R
+  (y B) -> (x A) -> f(x)(y)
+
+/// `on(g, f)(a, b)` is `g(f(a), f(b))`: it compares two values by a key, as in `on(compare, key)`.
+export fn on[A, B, R](g (B, B) -> R, f (A) -> B) (A, A) -> R
+  (a A, b A) -> g(f(a), f(b))
+
+/// The fixpoint combinator Y, in the form that delays the recursion: `fix(f)` is a function `g` with `g(x) == f(g)(x)`.
+export fn fix[A, B](f ((A) -> B) -> (A) -> B) (A) -> B
+  (x A) -> f(fix(f))(x)

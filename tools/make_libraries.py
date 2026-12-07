@@ -18,6 +18,7 @@ LIBS = [
     ("session", "Session types", "session.mxi", "52-session-types", ""),
     ("algo", "Algorithms", "algo.mxi", "56-mutable-blocks", ""),
     ("combin", "Combinatorics", "combin.mxi", "88-combinatorics-and-combinators", ""),
+    ("fp-combinators", "fp.combinators: combinators", "fp/combinators.mxi", "88-combinatorics-and-combinators", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),

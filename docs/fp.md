@@ -50,7 +50,7 @@ Composition joins two functions into one. `~>` is forward composition: `f ~> g` 
 
 ### Combinators {#combinator}
 
-A combinator is a function that builds a new function out of other functions and has no free names of its own. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the arguments of `f`. Composition is a combinator too. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
+A combinator is a function that builds a new function out of other functions and has no free names of its own. `identity(x)` returns `x`, `const(x)` returns a function that always gives `x`, and `flip(f)` swaps the arguments of `f`. Composition is a combinator too. The standard package `fp.combinators` adds `I`, `K`, `S`, `B`, `C`, `on`, and the fixpoint `fix`. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
 
 ### Pipes {#pipe}
 
