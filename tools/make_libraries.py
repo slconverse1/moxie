@@ -22,6 +22,7 @@ LIBS = [
     ("fp-validated", "fp.validated: errors that add up", "fp/validated.mxi", "38-for-comprehensions", ""),
     ("encoding", "Encoding", "encoding.mxi", "30-json", ""),
     ("csv", "CSV: comma-separated values", "csv.mxi", "30-json", ""),
+    ("toml", "TOML: configuration files", "toml.mxi", "30-json", ""),
     ("cli", "Command-line arguments", "cli.mxi", "44-the-system-around-your-program", ""),
     ("logging", "Logging", "logging.mxi", "44-the-system-around-your-program", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),

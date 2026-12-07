@@ -1,0 +1,630 @@
+//! toml: TOML configuration text (v1.0), as `import toml`.  `parse` reads text into a `json.Dyn` map, and `write` makes text from one.
+//! Supported: comments, keys (bare, quoted, and dotted), `[table]` headers, basic and literal strings, integers (with `_`), floats,
+//! booleans, arrays (which may span lines), and inline tables.  Not supported, and reported as errors: `[[array tables]]`, multi-line
+//! strings, dates and times, and hexadecimal, octal, or binary numbers.
+
+import json
+import json (DBool, DInt, DFloat, DText, DList, DMap, Entry)
+
+/// The character at position `i` of `s`.
+fn at(s String, i Int) String
+  s(i..<i + 1)
+
+/// `s` without spaces and tabs at either end.
+fn trim(s String) String
+  mutable
+    a = 0
+    b = len(s)
+    for i in 0..<len(s)
+      if at(s, i) == " " or at(s, i) == "\t"
+        if a == i
+          a = i + 1
+    for j in 0..<len(s)
+      k = len(s) - 1 - j
+      if k >= a and (at(s, k) == " " or at(s, k) == "\t")
+        if b == k + 1
+          b = k
+    s(a..<b)
+
+/// `s` with its underscores removed (TOML allows them inside numbers).
+fn no_underscores(s String) String
+  mutable
+    out = ""
+    for i in 0..<len(s)
+      if at(s, i) ~= "_"
+        out = out + at(s, i)
+    out
+
+/// Splits `s` at each `sep` that is outside quotes and outside brackets and braces.
+fn split_top(s String, sep String) List[String]
+  mutable
+    parts List[String] = List()
+    cur = ""
+    depth = 0
+    q = ""
+    esc = false
+    for i in 0..<len(s)
+      c = at(s, i)
+      if q ~= ""
+        cur = cur + c
+        if esc
+          esc = false
+        else
+          if q == "\"" and c == "\\"
+            esc = true
+          else
+            if c == q
+              q = ""
+      else
+        if c == "\"" or c == "'"
+          q = c
+          cur = cur + c
+        else
+          if c == "[" or c == "{"
+            depth = depth + 1
+          if c == "]" or c == "}"
+            depth = depth - 1
+          if c == sep and depth == 0
+            parts = parts + List(cur)
+            cur = ""
+          else
+            cur = cur + c
+    parts + List(cur)
+
+/// The position of the first `=` that is outside quotes, or -1.
+fn equals_at(s String) Int
+  mutable
+    found = -1
+    q = ""
+    esc = false
+    for i in 0..<len(s)
+      c = at(s, i)
+      if q ~= ""
+        if esc
+          esc = false
+        else
+          if q == "\"" and c == "\\"
+            esc = true
+          else
+            if c == q
+              q = ""
+      else
+        if c == "\"" or c == "'"
+          q = c
+        else
+          if c == "=" and found < 0
+            found = i
+    found
+
+/// `s` without a comment: everything from a `#` that is outside quotes.
+fn strip_comment(s String) String
+  mutable
+    out = ""
+    q = ""
+    esc = false
+    done = false
+    for i in 0..<len(s)
+      c = at(s, i)
+      if not done
+        if q ~= ""
+          out = out + c
+          if esc
+            esc = false
+          else
+            if q == "\"" and c == "\\"
+              esc = true
+            else
+              if c == q
+                q = ""
+        else
+          if c == "#"
+            done = true
+          else
+            if c == "\"" or c == "'"
+              q = c
+            out = out + c
+    out
+
+/// The number of open brackets and braces in `s` that are not closed, outside quotes.
+fn open_count(s String) Int
+  mutable
+    d = 0
+    q = ""
+    esc = false
+    for i in 0..<len(s)
+      c = at(s, i)
+      if q ~= ""
+        if esc
+          esc = false
+        else
+          if q == "\"" and c == "\\"
+            esc = true
+          else
+            if c == q
+              q = ""
+      else
+        if c == "\"" or c == "'"
+          q = c
+        else
+          if c == "[" or c == "{"
+            d = d + 1
+          if c == "]" or c == "}"
+            d = d - 1
+    d
+
+/// The text of the inside of a basic string, with its escapes read.
+fn unescape(s String) Result[String, Error]
+  mutable
+    out = ""
+    bad = false
+    esc = false
+    for i in 0..<len(s)
+      c = at(s, i)
+      if esc
+        if c == "n"
+          out = out + "\n"
+        else
+          if c == "t"
+            out = out + "\t"
+          else
+            if c == "r"
+              out = out + "\r"
+            else
+              if c == "\"" or c == "\\"
+                out = out + c
+              else
+                bad = true
+        esc = false
+      else
+        if c == "\\"
+          esc = true
+        else
+          if c == "\""
+            bad = true
+          out = out + c
+    if bad or esc
+      Err(Error(code: 11, message: "a basic string has a bad escape or an unescaped quote"))
+    else
+      Ok(out)
+
+/// A key: a bare key (letters, digits, `-`, `_`), or a quoted key.
+fn key_of(s String) Result[String, Error]
+  t = trim(s)
+  if len(t) >= 2 and at(t, 0) == "\"" and at(t, len(t) - 1) == "\""
+    unescape(t(1..<len(t) - 1))
+  else
+    mutable
+      ok = len(t) > 0
+      for i in 0..<len(t)
+        c = at(t, i)
+        if not ((c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_")
+          ok = false
+      if ok
+        Ok(t)
+      else
+        Err(Error(code: 10, message: "not a valid key: " + t))
+
+/// A number, as an integer or a float.
+fn number_of(t String) Result[json.Dyn, Error]
+  clean = no_underscores(t)
+  mutable
+    is_float = false
+    for i in 0..<len(clean)
+      c = at(clean, i)
+      if c == "." or c == "e" or c == "E"
+        is_float = true
+    if is_float
+      Ok(DFloat(read[Float](clean)?))
+    else
+      Ok(DInt(read[Int](clean)?))
+
+/// Splits `s` at every `\n`, whatever the brackets say.
+fn lines_of(s String) List[String]
+  mutable
+    out List[String] = List()
+    cur = ""
+    for i in 0..<len(s)
+      c = at(s, i)
+      if c == "\n"
+        out = out + List(cur)
+        cur = ""
+      else
+        cur = cur + c
+    out + List(cur)
+
+forward fn value_of(t String) Result[json.Dyn, Error]
+forward fn basic_value(t String) Result[json.Dyn, Error]
+forward fn literal_value(t String) Result[json.Dyn, Error]
+forward fn bare_value(t String) Result[json.Dyn, Error]
+forward fn array_of(t String) Result[json.Dyn, Error]
+forward fn inline_of(t String) Result[json.Dyn, Error]
+
+/// Each TOML value, written in its syntax, as a `json.Dyn`.
+export fn value(s String) Result[json.Dyn, Error]
+  t = trim(s)
+  if len(t) == 0
+    Err(Error(code: 12, message: "a key has no value"))
+  else
+    value_of(t)
+
+fn value_of(t String) Result[json.Dyn, Error]
+  first = at(t, 0)
+  when first
+    "\"" -> basic_value(t)
+    "'" -> literal_value(t)
+    "[" -> array_of(t)
+    "{" -> inline_of(t)
+    _ -> bare_value(t)
+
+fn basic_value(t String) Result[json.Dyn, Error]
+  if len(t) >= 2 and at(t, len(t) - 1) == "\""
+    Ok(DText(unescape(t(1..<len(t) - 1))?))
+  else
+    Err(Error(code: 11, message: "a basic string is not closed"))
+
+fn literal_value(t String) Result[json.Dyn, Error]
+  if len(t) >= 2 and at(t, len(t) - 1) == "'"
+    Ok(DText(t(1..<len(t) - 1)))
+  else
+    Err(Error(code: 11, message: "a literal string is not closed"))
+
+fn bare_value(t String) Result[json.Dyn, Error]
+  when t
+    "true" -> Ok(DBool(true))
+    "false" -> Ok(DBool(false))
+    _ -> number_of(t)
+
+/// An array: its items are values, separated by commas; a trailing comma is allowed.
+fn array_of(t String) Result[json.Dyn, Error]
+  if len(t) < 2 or at(t, len(t) - 1) ~= "]"
+    Err(Error(code: 13, message: "an array is not closed"))
+  else
+    mutable
+      out List[json.Dyn] = List()
+      failure = ""
+      for part in split_top(t(1..<len(t) - 1), ",")
+        if trim(part) ~= ""
+          when value(part)
+            Ok(v) ->
+              out = out + List(v)
+            Err(e) ->
+              failure = e.message
+      if failure ~= ""
+        Err(Error(code: 13, message: failure))
+      else
+        Ok(DList(out))
+
+/// An inline table: `{ key = value, ... }`.
+fn inline_of(t String) Result[json.Dyn, Error]
+  if len(t) < 2 or at(t, len(t) - 1) ~= "}"
+    Err(Error(code: 14, message: "an inline table is not closed"))
+  else
+    mutable
+      out List[Entry] = List()
+      failure = ""
+      for part in split_top(t(1..<len(t) - 1), ",")
+        if trim(part) ~= ""
+          at_eq = equals_at(part)
+          if at_eq < 0
+            failure = "an inline table item has no '='"
+          else
+            when key_of(part(..<at_eq))
+              Ok(k) ->
+                when value(part(at_eq + 1..))
+                  Ok(v) ->
+                    out = out + List(Entry(key: k, value: v))
+                  Err(e) ->
+                    failure = e.message
+              Err(e) ->
+                failure = e.message
+      if failure ~= ""
+        Err(Error(code: 14, message: failure))
+      else
+        Ok(DMap(out))
+
+forward fn key_path(parts List[String]) Result[List[String], Error]
+forward fn contains_char(s String, c String) Bool
+forward fn keys_text(path List[String]) List[String]
+
+/// Joins the physical lines of `text` into statements: comments are removed, and an array or inline table that spans lines is one statement.
+fn logical_lines(text String) List[String]
+  mutable
+    out List[String] = List()
+    pending = ""
+    for raw in lines_of(text)
+      t = trim(strip_comment(raw))
+      if pending ~= ""
+        pending = pending + " " + t
+      else
+        pending = t
+      if open_count(pending) <= 0
+        if pending ~= ""
+          out = out + List(pending)
+        pending = ""
+    if pending ~= ""
+      out = out + List(pending)
+    out
+
+/// The keys of a `[table]` header, or an error.
+fn header_path(st String) Result[List[String], Error]
+  if len(st) < 2 or at(st, len(st) - 1) ~= "]"
+    Err(Error(code: 15, message: "a table header is not closed: " + st))
+  else
+    if at(st, 1) == "["
+      Err(Error(code: 15, message: "array tables [[...]] are not supported"))
+    else
+      key_path(split_top(st(1..<len(st) - 1), "."))
+
+/// Each key of a dotted key, checked.
+fn key_path(parts List[String]) Result[List[String], Error]
+  mutable
+    out List[String] = List()
+    failure = ""
+    for p in parts
+      when key_of(p)
+        Ok(k) ->
+          out = out + List(k)
+        Err(e) ->
+          failure = e.message
+    if failure ~= ""
+      Err(Error(code: 10, message: failure))
+    else
+      Ok(out)
+
+fn find_index(entries List[Entry], k String) Int
+  mutable
+    found = -1
+    for i in 0..<len(entries)
+      if found < 0 and entries(i).key == k
+        found = i
+    found
+
+/// The table chain `path` ending in `v`: wrap(["a", "b"], v) is `a.b = v`, as a table.
+fn wrap(path List[String], v Dyn) Dyn
+  if len(path) == 1
+    DMap(List(Entry(key: path(0), value: v)))
+  else
+    DMap(List(Entry(key: path(0), value: wrap(path(1..), v))))
+
+fn replace_value(entries List[Entry], idx Int, v Dyn) List[Entry]
+  entries(..<idx) + List(Entry(key: entries(idx).key, value: v)) + entries(idx + 1..)
+
+/// Puts `v` at the dotted `path` inside `entries`, creating tables on the way. A key already set is an error,
+/// except that a table header (`header` true) may name a table that was created by an earlier dotted key.
+fn place(entries List[Entry], path List[String], v Dyn, header Bool) Result[List[Entry], Error]
+  head = path(0)
+  idx = find_index(entries, head)
+  if len(path) == 1
+    if idx < 0
+      Ok(entries + List(Entry(key: head, value: v)))
+    else
+      if header
+        when entries(idx).value
+          DMap(_) -> Ok(entries)
+          _ -> Err(Error(code: 15, message: "key is already a value: " + head))
+      else
+        Err(Error(code: 15, message: "duplicate key: " + head))
+  else
+    tail = path(1..)
+    if idx < 0
+      Ok(entries + List(Entry(key: head, value: wrap(tail, v))))
+    else
+      when entries(idx).value
+        DMap(es) ->
+          when place(es, tail, v, header)
+            Ok(es2) -> Ok(replace_value(entries, idx, DMap(es2)))
+            Err(e) -> Err(e)
+        _ -> Err(Error(code: 15, message: "key is not a table: " + head))
+
+fn dotted(path List[String]) String
+  mutable
+    out = ""
+    for i in 0..<len(path)
+      if i > 0
+        out = out + "."
+      out = out + path(i)
+    out
+
+fn has_text(xs List[String], s String) Bool
+  mutable
+    found = false
+    for x in xs
+      if x == s
+        found = true
+    found
+
+/// Reads TOML text into a `json.Dyn` table. Errors name the first statement that is wrong.
+export fn parse(text String) Result[json.Dyn, Error]
+  mutable
+    entries List[Entry] = List()
+    prefix List[String] = List()
+    headers List[String] = List()
+    failure = ""
+    for st in logical_lines(text)
+      if failure == ""
+        if at(st, 0) == "["
+          when header_path(st)
+            Ok(path) ->
+              if has_text(headers, dotted(path))
+                failure = "table defined twice: [" + dotted(path) + "]"
+              else
+                headers = headers + List(dotted(path))
+                prefix = path
+                when place(entries, path, DMap(List()), true)
+                  Ok(es2) ->
+                    entries = es2
+                  Err(e) ->
+                    failure = e.message
+            Err(e) ->
+              failure = e.message
+        else
+          eq = equals_at(st)
+          if eq < 0
+            failure = "expected key = value: " + st
+          else
+            when key_path(split_top(st(..<eq), "."))
+              Ok(kp) ->
+                when value(st(eq + 1..))
+                  Ok(v) ->
+                    when place(entries, prefix + kp, v, false)
+                      Ok(es2) ->
+                        entries = es2
+                      Err(e) ->
+                        failure = e.message
+                  Err(e) ->
+                    failure = e.message
+              Err(e) ->
+                failure = e.message
+    if failure ~= ""
+      Err(Error(code: 15, message: failure))
+    else
+      Ok(DMap(entries))
+
+fn bare_ok(k String) Bool
+  mutable
+    ok = len(k) > 0
+    for i in 0..<len(k)
+      c = at(k, i)
+      if not ((c >= "a" and c <= "z") or (c >= "A" and c <= "Z") or (c >= "0" and c <= "9") or c == "-" or c == "_")
+        ok = false
+    ok
+
+fn quote(s String) String
+  mutable
+    out = "\""
+    for i in 0..<len(s)
+      c = at(s, i)
+      if c == "\\"
+        out = out + "\\\\"
+      else
+        if c == "\""
+          out = out + "\\\""
+        else
+          if c == "\n"
+            out = out + "\\n"
+          else
+            if c == "\t"
+              out = out + "\\t"
+            else
+              out = out + c
+    out + "\""
+
+fn key_text(k String) String
+  if bare_ok(k)
+    k
+  else
+    quote(k)
+
+fn is_table(v Dyn) Bool
+  when v
+    DMap(_) -> true
+    _ -> false
+
+fn join_text(parts List[String], sep String) String
+  mutable
+    out = ""
+    for i in 0..<len(parts)
+      if i > 0
+        out = out + sep
+      out = out + parts(i)
+    out
+
+/// A value written inline, as it appears on the right of `=`.
+fn inline_text(v Dyn) Result[String, Error]
+  when v
+    DNull -> Err(Error(code: 16, message: "TOML has no null value"))
+    DBool(b) ->
+      if b
+        Ok("true")
+      else
+        Ok("false")
+    DInt(i) -> Ok("$i")
+    DFloat(x) ->
+      text = "$x"
+      if contains_char(text, ".") or contains_char(text, "e") or contains_char(text, "n")
+        Ok(text)
+      else
+        Ok(text + ".0")
+    DText(s) -> Ok(quote(s))
+    DList(xs) ->
+      mutable
+        parts List[String] = List()
+        failure = ""
+        for x in xs
+          when inline_text(x)
+            Ok(t) ->
+              parts = parts + List(t)
+            Err(e) ->
+              failure = e.message
+        if failure ~= ""
+          Err(Error(code: 16, message: failure))
+        else
+          Ok("[" + join_text(parts, ", ") + "]")
+    DMap(es) ->
+      mutable
+        parts List[String] = List()
+        failure = ""
+        for e in es
+          when inline_text(e.value)
+            Ok(t) ->
+              parts = parts + List(key_text(e.key) + " = " + t)
+            Err(err) ->
+              failure = err.message
+        if failure ~= ""
+          Err(Error(code: 16, message: failure))
+        else
+          if len(parts) == 0
+            Ok("{}")
+          else
+            Ok("{ " + join_text(parts, ", ") + " }")
+
+fn contains_char(s String, c String) Bool
+  mutable
+    found = false
+    for i in 0..<len(s)
+      if at(s, i) == c
+        found = true
+    found
+
+/// Writes the scalars of a table, then its sub-tables under their `[headers]`.
+fn write_table(es List[Entry], path List[String]) Result[String, Error]
+  mutable
+    out = ""
+    failure = ""
+    if len(path) > 0
+      out = "[" + join_text(keys_text(path), ".") + "]\n"
+    for e in es
+      if failure == "" and not is_table(e.value)
+        when inline_text(e.value)
+          Ok(t) ->
+            out = out + key_text(e.key) + " = " + t + "\n"
+          Err(err) ->
+            failure = err.message
+    for e in es
+      if failure == "" and is_table(e.value)
+        when e.value
+          DMap(sub) ->
+            when write_table(sub, path + List(e.key))
+              Ok(t) ->
+                out = out + "\n" + t
+              Err(err) ->
+                failure = err.message
+          _ ->
+            failure = "internal: expected a table"
+    if failure ~= ""
+      Err(Error(code: 16, message: failure))
+    else
+      Ok(out)
+
+fn keys_text(path List[String]) List[String]
+  mutable
+    out List[String] = List()
+    for p in path
+      out = out + List(key_text(p))
+    out
+
+/// Makes TOML text from a `json.Dyn` table. Lists of tables are written as inline arrays of inline tables.
+export fn write(d Dyn) Result[String, Error]
+  when d
+    DMap(es) -> write_table(es, List())
+    _ -> Err(Error(code: 16, message: "only a table can be written as TOML"))

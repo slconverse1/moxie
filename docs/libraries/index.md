@@ -23,6 +23,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [Regular expressions](regex.html): 15 declared names.
 - [Session types](session.html): 15 declared names.
 - [Statistics and prediction](stats.html): 19 declared names.
+- [TOML: configuration files](toml.html): 3 declared names.
 - [fp.combinators: combinators](fp-combinators.html): 7 declared names.
 - [fp.cont: continuations](fp-cont.html): 5 declared names.
 - [fp.freer: the freer monad](fp-freer.html): 4 declared names.
