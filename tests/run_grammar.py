@@ -113,6 +113,29 @@ for src in missing:
 print(f"grammar recognizes {len(MUST) - len(missing)} of {len(MUST)} extra programs the parser accepts")
 if missing:
     sys.exit(1)
+# every modifier and declaration keyword the parser knows must be recognized by the grammar, in a declaration of each kind
+from moxie.parser import MODS, DECL_START
+KW_TEMPLATES = ["{w} fn f(x Int) Int\n  x\n", "{w} tuple P\n  x Int\n", "{w} interface I\n  fn f(self) Int\n", "{w} enum E\n  A\n", "{w} impl I for Int\n  fn f(self) Int\n    1\n"]
+kw_checked, kw_missing = 0, []
+for w in sorted(MODS | DECL_START):
+    for tpl in KW_TEMPLATES:
+        src = tpl.format(w=w)
+        if not parses(src):
+            continue                          # this keyword does not start this declaration in this form
+        kw_checked += 1
+        if not G.recognize(toks(src))[0]:
+            kw_missing.append(src)
+for src in kw_missing:
+    print("  keyword declaration the parser accepts but the grammar does not:", repr(src))
+print(f"grammar recognizes {kw_checked - len(kw_missing)} of {kw_checked} keyword declarations the parser accepts")
+# parser-only rules: the grammar accepts these on purpose (a modifier set is not checked there), the parser must still reject them
+PARSER_ONLY = ["pure pure fn f() Int\n  1\n", "export internal fn f() Int\n  1\n", "pure impure fn f() Int\n  1\n"]
+po_bad = [src for src in PARSER_ONLY if parses(src) or not G.recognize(toks(src))[0]]
+for src in po_bad:
+    print("  parser-only rule not held (the parser must reject, and the grammar accept):", repr(src))
+print(f"parser rejects {len(PARSER_ONLY) - len(po_bad)} of {len(PARSER_ONLY)} parser-only rule programs (the grammar accepts them by design)")
+if kw_missing or po_bad:
+    sys.exit(1)
 print(f"grammar rejects {len(BAD) - len(wrong)} of {len(BAD)} malformed programs the parser rejects")
 for src in wrong:
     print("  accepted by the grammar but not by the parser:", repr(src))
