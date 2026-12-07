@@ -19,13 +19,18 @@ if fast:
         quick = {l.strip() for l in fh if l.strip() and not l.startswith("#")}
     files = [f for f in files if os.path.basename(f) in quick]
 
+def failed_count(line):
+    """A summary line that reports failures: `3 failed`, or `3 of 20 failed`. `0 of 23 failed` is a pass."""
+    m = re.search(r"\b(\d+)(?: of \d+)? failed", line)
+    return bool(m) and int(m.group(1)) > 0
+
 def one(f):
     try:
         r = subprocess.run([sys.executable, f], cwd=ROOT, capture_output=True, timeout=900)
         out, rc = (r.stdout + r.stderr).decode(errors="replace"), r.returncode
     except subprocess.TimeoutExpired:
         out, rc = "timeout", 124
-    bad = [l for l in out.splitlines() if l.startswith("FAIL") or "Traceback" in l or "CRASH" in l or re.search(r"\b[1-9]\d* failed", l)]
+    bad = [l for l in out.splitlines() if l.startswith("FAIL") or "Traceback" in l or "CRASH" in l or failed_count(l)]
     gc = re.findall(r"'err': ([1-9]\d*)", out)
     tail = out.strip().splitlines()[-12:] if (rc != 0 or bad or gc) else []
     return f, rc, bad + [f"guide err {g}" for g in gc], tail
