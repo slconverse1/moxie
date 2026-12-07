@@ -273,7 +273,7 @@ fn clear[T](xs List[T]) List[T]</code></dd>
 <dt id="fn-collect_errors"><a href="ref/collect_errors.html"><code>collect_errors</code></a> <span class="tag">function</span></dt>
 <dd>Ok of all values, or Err of all errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/collect_errors.html">Full description</a><br><code class="sig">fn collect_errors[T, E](rs Seq[Result[T, E]]) Result[List[T], List[E]]</code></dd>
 <dt id="fn-compose"><a href="ref/compose.html"><code>compose</code></a> <span class="tag">function</span></dt>
-<dd>Joins functions into one; the last one runs first. <a href="spec.html#s25">Functional programming support</a> <a href="ref/compose.html">Full description</a><br><code class="sig">fn compose(…)</code></dd>
+<dd>Joins functions into one; the last one runs first. <a href="spec.html#s25">Functional programming support</a> <a href="ref/compose.html">Full description</a><br><code class="sig">fn compose[A](fs ...(A) -&gt; A) (A) -&gt; A</code></dd>
 <dt id="fn-connect"><a href="ref/connect.html"><code>connect</code></a> <span class="tag">function</span></dt>
 <dd>Opens a connection. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/connect.html">Full description</a><br><code class="sig">fn connect(host String, port Int) Result[Io, Error]</code><br><span class="eff">Effect: parks · Needs permission: net</span></dd>
 <dt id="fn-connect_tls"><a href="ref/connect_tls.html"><code>connect_tls</code></a> <span class="tag">function</span></dt>

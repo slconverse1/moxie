@@ -321,6 +321,7 @@ FUNCS = [
 # signatures that the checker's table only approximates, or lacks
 SIGS = {
  "const": "const[A, B](x A) (B) -> A", "index": "index[E](x E) Int", "hash": "hash[T](x T) Int",
+ "compose": "compose[A](fs ...(A) -> A) (A) -> A",
  "read": "read[T](c ChanR[T]) Result[T, Error]\nread[T](f FutureR[T]) T",
  "cast": "cast[T Numeric, N Numeric](x N) T", "try_cast": "try_cast[T Numeric, N Numeric](x N) Result[T, Error]", "wrap_to": "wrap_to[T Numeric, N Numeric](x N) T",
  "round_to": "round_to[n](x Decimal, mode Mode) Decimal", "div": "div(a Decimal, b Decimal, scale Int, mode Mode) Result[Decimal, Error]",

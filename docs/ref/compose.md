@@ -12,7 +12,7 @@ title: "compose · moxie function"
 ## Signature {#signature}
 
 ```
-fn compose(…)
+fn compose[A](fs ...(A) -> A) (A) -> A
 ```
 
 ## Description {#description}
