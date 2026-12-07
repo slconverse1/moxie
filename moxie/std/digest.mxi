@@ -1,6 +1,7 @@
 //! digest: SHA-256 and HMAC-SHA-256 (FIPS 180-4, RFC 2104), as `import digest`.
 //! Each function takes bytes (or text, through its `_hex` form) and returns the digest as bytes; `_hex` forms return lowercase hex.
 //! A digest is a fingerprint, not a password hash: for passwords use a dedicated slow function.
+//! Unreviewed: this is tested against hashlib and hmac, but no cryptography expert has reviewed it. Use it knowingly.
 
 import encoding
 
