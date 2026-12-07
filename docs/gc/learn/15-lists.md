@@ -144,6 +144,8 @@ List(1, 4, 9, 16, 25)
 
 `List[Int]()` is an empty list of integers. (Often a [comprehension](../../fp.html#comprehension) or `map` is a better way to build a list, below.)
 
+Each `+` copies the list, so a loop that adds one element at a time does work that grows with the square of its length. For a long list, build it in one pass instead: a comprehension, or a `map` followed by `collect()`, makes the list from the source in a single step.
+
 In moxie/gc a list grows as needed and has no size in its type. A capacity is only an optional hint, as in `List[Int][100]()`, which reserves room and changes nothing else. `+`, `set`, and `remove` build a new version that shares most of its storage with the old one, so each costs O(log n) rather than a copy of the whole list.
 
 ## Looping and testing membership
