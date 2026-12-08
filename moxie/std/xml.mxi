@@ -22,7 +22,7 @@ forward fn content(bs Array[Byte], start Int, name String, depth Int, scope List
 
 fn byte_at(bs Array[Byte], i Int) Int
   if i >= 0 and i < len(bs)
-    [Int](bs(i))
+    cast[Int](bs(i))
   else
     -1
 
@@ -121,7 +121,7 @@ fn colon_count(name String) Int
 
 /// The value of one hexadecimal or decimal digit, or -1.
 fn digit_value(c Char, base Int) Int
-  v = [Int](c)
+  v = cast[Int](c)
   mutable
     d = -1
     if v >= 48 and v <= 57
@@ -167,7 +167,7 @@ fn numeric_text(ent String) String
   if n < 0
     ""
   else
-    [String : Char](n)
+    cast[String](cast[Char](n))
 
 /// The text an entity stands for (the part between `&` and `;`), or "" when it is not supported.
 fn entity_text(ent String) String
