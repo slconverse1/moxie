@@ -106,7 +106,9 @@ fn codes(bs Array[Byte], pos Int, out List[Int], lit Huff, dist Huff) Result[(Li
     done = false
     failure = ""
     for i in 0..<1000000000
-      if not done and failure == ""
+      if done or failure ~= ""
+        break
+      if true
         s = decode_sym(bs, p, lit)?
         p = s.1
         if s.0 < 256
@@ -168,7 +170,9 @@ fn dynamic_tables(bs Array[Byte], pos Int) Result[(Huff, Huff, Int), Error]
     lengths List[Int] = List()
     failure = ""
     for i in 0..<1000000000
-      if failure == "" and len(lengths) < hlit + hdist
+      if failure ~= "" or len(lengths) >= hlit + hdist
+        break
+      if true
         sym = decode_sym(bs, p, clh)?
         p = sym.1
         if sym.0 < 16
@@ -284,11 +288,12 @@ fn after_zero(bs Array[Byte], i Int) Result[Int, Error]
     j = i
     found = -1
     for k in 0..<1000000000
-      if found < 0
-        if byte_at(bs, j)? == 0
-          found = j + 1
-        else
-          j = j + 1
+      if found >= 0
+        break
+      if byte_at(bs, j)? == 0
+        found = j + 1
+      else
+        j = j + 1
     Ok(found)
 
 /// Reads a gzip file (RFC 1952): its header fields, the DEFLATE data, and the CRC-32 and size checked against the result.
