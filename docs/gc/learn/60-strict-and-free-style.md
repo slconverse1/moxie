@@ -9,11 +9,11 @@ title: "Strict and free style · Moxie/gc Mixer’s Guide"
 In the Spec: [Functions](../spec.html#s10)
 {: .specref}
 
-[Running moxie](01-run.html) wrote calls in strict style. This lesson covers the two styles for calls, collections, and declarations, and when each one reads best.
+[Running moxie](01-run.html) writes calls in strict style. This lesson covers the two styles for calls, collections, and declarations, and when each one reads best.
 
 Long declarations, calls, and collections can be written in one of two styles. **Strict style** puts a list on one line, inside parentheses, with commas between the items: `println(scale(area(2, 3), 10))`. **Free style** has no brackets and no commas. Each item goes on its own line, indented under the name it belongs to.
 
-Free style exists to get rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call with no parentheses at all:
+Free style gets rid of all those darn parentheses. Every nested call normally needs a pair of them, and the pairs have to match, but in free style the indentation does that job instead. Here is a nested call with no parentheses at all:
 
 ```moxie
 fn area(w Int, h Int) Int
