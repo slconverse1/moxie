@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{var ua=navigator.userAgent,ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);if(ipad&&!/iPhone/.test(ua))document.documentElement.classList.add('ipad');}catch(e){}</script>
 <link rel="expect" href="#mxend" blocking="render">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -100,8 +101,8 @@ nav a.here:hover{text-decoration:none}
   html,body{height:100%;overflow:hidden}
   body{display:flex;flex-direction:column;height:100dvh}
   nav{position:static;flex:none}
-  #tcbar{flex:none;position:relative;z-index:25;height:44px;border-bottom:2px solid var(--sep)}
-  #toc-small{position:absolute;top:0;left:0;right:0;max-height:calc(100dvh - var(--navh,40px) - 8px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 6px 14px rgba(0,0,0,.12);border-bottom:2px solid var(--sep)}
+  #tcbar{flex:none;position:relative;z-index:25;height:44px}
+  #toc-small{position:absolute;top:0;left:0;right:0;max-height:calc(100dvh - var(--navh,40px) - 8px);overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 6px 14px rgba(0,0,0,.12)}
   #toc-small:not([open]){box-shadow:none}
   #toc-small summary{height:43px;line-height:43px;padding:0}
   .page{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -120,9 +121,11 @@ html,body{overscroll-behavior-x:none}
 @media (min-width:1100px){
   body.hastoc .page{display:grid;grid-template-columns:16.5rem minmax(0,50rem);gap:32px;max-width:72rem;margin:0 auto;padding:0 16px}
   body.hastoc main{margin:0;max-width:none;padding:8px 0 64px}
-  body.hastoc #toc{display:block;position:sticky;top:var(--navh,48px);align-self:start;border-right:2px solid var(--sep);padding-right:12px!important;max-height:calc(100vh - var(--navh,48px));max-height:calc(100dvh - var(--navh,48px));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0 0 24px;font-size:14px;line-height:1.35}
+  body.hastoc #toc{display:block;position:sticky;top:var(--navh,48px);align-self:start;max-height:calc(100vh - var(--navh,48px));max-height:calc(100dvh - var(--navh,48px));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0 0 24px;font-size:14px;line-height:1.35}
   body.hastoc #toc-small,body.hastoc #tcbar{display:none}
 }
+/* iPad only: a vertical green rule between the Contents sidebar and the text */
+html.ipad body.hastoc #toc{border-right:2px solid var(--sep);padding-right:12px!important}
 :root{--target:#fff1a8;--sep:#1e9e4e}
 @media (prefers-color-scheme:dark){:root{--target:#5a4d10;--sep:#3fbf74}}
 :root[data-theme="light"]{--target:#fff1a8;--sep:#1e9e4e}
