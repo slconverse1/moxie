@@ -1,4 +1,4 @@
-//! xml: a subset of XML 1.0 as `import xml`. `parse` reads a document into a `Node` tree; `write` makes text from one.
+//! xml: a practical subset of XML 1.0 as `import xml`. `parse` reads a document into a `Node` tree; `write` makes text from one.
 //! Supported: elements, attributes in double or single quotes, text, self-closing tags, comments, the XML declaration (skipped),
 //! CDATA sections (read as text), the entities `&lt;` `&gt;` `&amp;` `&quot;` `&apos;`, and numeric character references `&#n;` and `&#xh;`.
 //! Whitespace-only text between elements is dropped.

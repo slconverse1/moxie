@@ -1,7 +1,7 @@
-//! yaml: a YAML subset (YAML 1.2, core types) as `import yaml`. `parse` reads text into a `json.Dyn`; `write` makes text from one.
+//! yaml: a practical subset of YAML (YAML 1.2, core types) as `import yaml`. `parse` reads text into a `json.Dyn`; `write` makes text from one.
 //! Supported: block mappings and sequences by indentation, plain, single-quoted and double-quoted scalars, flow sequences
 //! `[a, b]` and flow mappings `{a: 1}`, comments, and `---` and `...` markers (ignored).
-//! Restrictions, reported as errors: block scalars (`|` and `>`), anchors and aliases (`&`, `*`), tags (`!`), and the reserved
+//! This is a practical subset: it leaves out what is hard to make safe. Restrictions, reported as errors: block scalars (`|` and `>`), anchors and aliases (`&`, `*`), tags (`!`), and the reserved
 //! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
 //! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
 //! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
