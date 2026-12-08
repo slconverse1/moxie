@@ -22,6 +22,8 @@ DOCS = [
     "a: >\n  one\n  two\n\n  three\nb: 1\n",
     "a: |-\n  x\n\n\nb: 2\n",
     "a: |+\n  x\n\nb: 2\n",
+    "k: |+\n  x\n",
+    "k: |+\n  x\n\n",
     "- |\n  seq\n- >-\n  f\n  g\n",
     "hex: 0x1F\npos: .inf\nneg: -.inf\n",
     "a: [1,\n  2, [3,\n  4]]\nb: {x: 1,\n  y: 2}\n",

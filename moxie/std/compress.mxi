@@ -108,35 +108,34 @@ fn codes(bs Array[Byte], pos Int, out List[Int], lit Huff, dist Huff) Result[(Li
     for i in 0..<1000000000
       if done or failure ~= ""
         break
-      if true
-        s = decode_sym(bs, p, lit)?
-        p = s.1
-        if s.0 < 256
-          o += List(s.0)
+      s = decode_sym(bs, p, lit)?
+      p = s.1
+      if s.0 < 256
+        o += List(s.0)
+      else
+        if s.0 == 256
+          done = true
         else
-          if s.0 == 256
-            done = true
+          li = s.0 - 257
+          if li > 28
+            failure = "a length symbol is out of range"
           else
-            li = s.0 - 257
-            if li > 28
-              failure = "a length symbol is out of range"
+            e = bits(bs, p, len_extra()(li))?
+            p = e.1
+            length = len_base()(li) + e.0
+            d = decode_sym(bs, p, dist)?
+            p = d.1
+            if d.0 > 29
+              failure = "a distance symbol is out of range"
             else
-              e = bits(bs, p, len_extra()(li))?
-              p = e.1
-              length = len_base()(li) + e.0
-              d = decode_sym(bs, p, dist)?
-              p = d.1
-              if d.0 > 29
-                failure = "a distance symbol is out of range"
+              de = bits(bs, p, dist_extra()(d.0))?
+              p = de.1
+              distance = dist_base()(d.0) + de.0
+              if distance > len(o)
+                failure = "a match reaches before the start of the data"
               else
-                de = bits(bs, p, dist_extra()(d.0))?
-                p = de.1
-                distance = dist_base()(d.0) + de.0
-                if distance > len(o)
-                  failure = "a match reaches before the start of the data"
-                else
-                  for k in 0..<length
-                    o += List(o(len(o) - distance))
+                for k in 0..<length
+                  o += List(o(len(o) - distance))
     if failure ~= ""
       Err(Error(code: 23, message: failure))
     else
@@ -172,32 +171,31 @@ fn dynamic_tables(bs Array[Byte], pos Int) Result[(Huff, Huff, Int), Error]
     for i in 0..<1000000000
       if failure ~= "" or len(lengths) >= hlit + hdist
         break
-      if true
-        sym = decode_sym(bs, p, clh)?
-        p = sym.1
-        if sym.0 < 16
-          lengths += List(sym.0)
-        else
-          if sym.0 == 16
-            if len(lengths) == 0
-              failure = "a repeat has nothing to repeat"
-            else
-              rep = bits(bs, p, 2)?
-              p = rep.1
-              prev = lengths(len(lengths) - 1)
-              for k in 0..<3 + rep.0
-                lengths += List(prev)
+      sym = decode_sym(bs, p, clh)?
+      p = sym.1
+      if sym.0 < 16
+        lengths += List(sym.0)
+      else
+        if sym.0 == 16
+          if len(lengths) == 0
+            failure = "a repeat has nothing to repeat"
           else
-            if sym.0 == 17
-              rep = bits(bs, p, 3)?
-              p = rep.1
-              for k in 0..<3 + rep.0
-                lengths += List(0)
-            else
-              rep = bits(bs, p, 7)?
-              p = rep.1
-              for k in 0..<11 + rep.0
-                lengths += List(0)
+            rep = bits(bs, p, 2)?
+            p = rep.1
+            prev = lengths(len(lengths) - 1)
+            for k in 0..<3 + rep.0
+              lengths += List(prev)
+        else
+          if sym.0 == 17
+            rep = bits(bs, p, 3)?
+            p = rep.1
+            for k in 0..<3 + rep.0
+              lengths += List(0)
+          else
+            rep = bits(bs, p, 7)?
+            p = rep.1
+            for k in 0..<11 + rep.0
+              lengths += List(0)
     if failure ~= "" or len(lengths) ~= hlit + hdist
       Err(Error(code: 25, message: "the code lengths do not fit the block"))
     else
