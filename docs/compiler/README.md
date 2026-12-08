@@ -16,5 +16,5 @@
 ## Target
 
 - **WebAssembly is the only compiler target.** The compiler produces WebAssembly, and the existing spike in `moxie/wasm/` is where that starts.
-- **Native code, if wanted later, comes from translating WebAssembly.** That translation is a separate step after the WebAssembly output, so it does not change the compiler.
-- **Licensing of the translation step is open.** Existing WebAssembly-to-C or native tools, such as WABT's `wasm2c`, are not known to be public domain (I believe they use permissive licenses such as Apache-2.0; this is unverified). Before using or copying any of them, check their licenses. If none is suitable, write our own translation from the public WebAssembly specification.
+- **Native code comes from a WebAssembly engine, not from a translator of ours.** An engine such as wasmtime, V8 or another JIT compiles WebAssembly to machine code when a module loads, or ahead of time. The compiler does not change for this.
+- **The licence question is about the engine.** Check the engine's licence before choosing it. Translators such as WABT's `wasm2c` are a fallback, and their licences also need checking; this has not been verified.
