@@ -1,0 +1,434 @@
+//! compress: DEFLATE (RFC 1951) with its zlib (RFC 1950) and gzip (RFC 1952) wrappers, and the CRC-32 and Adler-32 checksums, as `import compress`.
+//! Reading takes every block kind: stored, fixed Huffman and dynamic Huffman, and checks the checksums. Writing uses LZ77 matches
+//! with the fixed Huffman code, which every inflater reads; it compresses repeated text well but does not search for the best match.
+//! Unreviewed: tested against Python's zlib in both directions, but not checked against other implementations for malformed input.
+
+/// The CRC-32 (IEEE) of `bs`: the checksum gzip stores.
+export fn crc32(bs Array[Byte]) UInt32
+  mutable
+    crc UInt32 = 4294967295
+    for x in bs
+      crc = crc ^ cast[UInt32](x)
+      for k in 0..<8
+        if (crc & 1) == 1
+          crc = cast[UInt32](3988292384) ^ (crc >> 1)
+        else
+          crc = crc >> 1
+    crc ^ 4294967295
+
+/// The Adler-32 of `bs`: the checksum zlib stores.
+export fn adler32(bs Array[Byte]) UInt32
+  mutable
+    a = 1
+    b = 0
+    for x in bs
+      a = (a + cast[Int](x)) % 65521
+      b = (b + a) % 65521
+    cast[UInt32](b * 65536 + a)
+
+fn byte_at(bs Array[Byte], i Int) Result[Int, Error]
+  if i < 0 or i >= len(bs)
+    Err(Error(code: 21, message: "compressed data ends early"))
+  else
+    Ok(cast[Int](bs(i)))
+
+/// The bit at position `i` (counting from the first byte, least significant bit first).
+fn bit_at(bs Array[Byte], i Int) Result[Int, Error]
+  r = byte_at(bs, i / 8)?
+  Ok((r >> (i % 8)) & 1)
+
+/// `n` bits starting at `pos`, read least significant first: the value and the position after them.
+fn bits(bs Array[Byte], pos Int, n Int) Result[(Int, Int), Error]
+  mutable
+    v = 0
+    for k in 0..<n
+      b = bit_at(bs, pos + k)?
+      v = v + b * (1 << k)
+    Ok((v, pos + n))
+
+/// A canonical Huffman code: how many codes have each length (0 to 15), and the symbols in code order.
+tuple Huff(counts List[Int], symbols List[Int])
+
+fn build_huff(lengths List[Int]) Huff
+  mutable
+    counts List[Int] = List()
+    for l in 0..<16
+      counts = counts + List(len(lengths |> filter((x) -> x == l) |> collect()))
+    symbols List[Int] = List()
+    for l in 1..<16
+      for s in 0..<len(lengths)
+        if lengths(s) == l
+          symbols = symbols + List(s)
+    Huff(counts, symbols)
+
+/// One symbol, read bit by bit with the canonical code: the symbol and the position after it.
+fn decode_sym(bs Array[Byte], pos Int, h Huff) Result[(Int, Int), Error]
+  mutable
+    code = 0
+    first = 0
+    index = 0
+    p = pos
+    found = -1
+    for l in 1..<16
+      if found < 0
+        b = bit_at(bs, p)?
+        p = p + 1
+        code = code + b
+        count = h.counts(l)
+        if code - count < first
+          found = h.symbols(index + (code - first))
+        else
+          index = index + count
+          first = (first + count) * 2
+          code = code * 2
+    if found < 0
+      Err(Error(code: 22, message: "a Huffman code is not in the table"))
+    else
+      Ok((found, p))
+
+/// Base values and extra-bit counts for length symbols 257 to 285 and distance symbols 0 to 29.
+fn len_base() List[Int]
+  List(3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258)
+fn len_extra() List[Int]
+  List(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0)
+fn dist_base() List[Int]
+  List(1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577)
+fn dist_extra() List[Int]
+  List(0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13)
+
+forward fn lookup_len(order List[Int], vals List[Int], s Int) Int
+
+/// The compressed codes of one block, appended to `out` up to the end-of-block symbol.
+fn codes(bs Array[Byte], pos Int, out List[Int], lit Huff, dist Huff) Result[(List[Int], Int), Error]
+  mutable
+    o = out
+    p = pos
+    done = false
+    failure = ""
+    for i in 0..<1000000000
+      if not done and failure == ""
+        s = decode_sym(bs, p, lit)?
+        p = s.1
+        if s.0 < 256
+          o += List(s.0)
+        else
+          if s.0 == 256
+            done = true
+          else
+            li = s.0 - 257
+            if li > 28
+              failure = "a length symbol is out of range"
+            else
+              e = bits(bs, p, len_extra()(li))?
+              p = e.1
+              length = len_base()(li) + e.0
+              d = decode_sym(bs, p, dist)?
+              p = d.1
+              if d.0 > 29
+                failure = "a distance symbol is out of range"
+              else
+                de = bits(bs, p, dist_extra()(d.0))?
+                p = de.1
+                distance = dist_base()(d.0) + de.0
+                if distance > len(o)
+                  failure = "a match reaches before the start of the data"
+                else
+                  for k in 0..<length
+                    o += List(o(len(o) - distance))
+    if failure ~= ""
+      Err(Error(code: 23, message: failure))
+    else
+      Ok((o, p))
+
+/// The fixed Huffman tables of RFC 1951, section 3.2.6.
+fn fixed_lit() Huff
+  build_huff((0..<288) |> map((i) -> if i < 144 then 8 else if i < 256 then 9 else if i < 280 then 7 else 8) |> collect())
+
+fn fixed_dist() Huff
+  build_huff((0..<30) |> map((i) -> 5) |> collect())
+
+/// The dynamic Huffman tables of a block, read after its 3-bit header: the literal table, the distance table, and the position after them.
+fn dynamic_tables(bs Array[Byte], pos Int) Result[(Huff, Huff, Int), Error]
+  h = bits(bs, pos, 5)?
+  hlit = h.0 + 257
+  h2 = bits(bs, h.1, 5)?
+  hdist = h2.0 + 1
+  h3 = bits(bs, h2.1, 4)?
+  hclen = h3.0 + 4
+  order = List(16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15)
+  mutable
+    p = h3.1
+    vals List[Int] = List()
+    for i in 0..<hclen
+      v = bits(bs, p, 3)?
+      p = v.1
+      vals += List(v.0)
+    cl = (0..<19) |> map((s) -> lookup_len(order, vals, s)) |> collect()
+    clh = build_huff(cl)
+    lengths List[Int] = List()
+    failure = ""
+    for i in 0..<1000000000
+      if failure == "" and len(lengths) < hlit + hdist
+        sym = decode_sym(bs, p, clh)?
+        p = sym.1
+        if sym.0 < 16
+          lengths += List(sym.0)
+        else
+          if sym.0 == 16
+            if len(lengths) == 0
+              failure = "a repeat has nothing to repeat"
+            else
+              rep = bits(bs, p, 2)?
+              p = rep.1
+              prev = lengths(len(lengths) - 1)
+              for k in 0..<3 + rep.0
+                lengths += List(prev)
+          else
+            if sym.0 == 17
+              rep = bits(bs, p, 3)?
+              p = rep.1
+              for k in 0..<3 + rep.0
+                lengths += List(0)
+            else
+              rep = bits(bs, p, 7)?
+              p = rep.1
+              for k in 0..<11 + rep.0
+                lengths += List(0)
+    if failure ~= "" or len(lengths) ~= hlit + hdist
+      Err(Error(code: 25, message: "the code lengths do not fit the block"))
+    else
+      Ok((build_huff(lengths |> take(hlit) |> collect()), build_huff(lengths |> drop(hlit) |> collect()), p))
+
+/// The code length of symbol `s` in the code-length code: its value, in the order the block sent them, or 0.
+fn lookup_len(order List[Int], vals List[Int], s Int) Int
+  mutable
+    v = 0
+    for i in 0..<len(order)
+      if i < len(vals) and order(i) == s
+        v = vals(i)
+    v
+
+/// A stored block at byte-aligned position: its bytes are copied as they are.
+fn stored(bs Array[Byte], pos Int, out List[Int]) Result[(List[Int], Int), Error]
+  i = (pos + 7) / 8
+  l = byte_at(bs, i)?
+  h = byte_at(bs, i + 1)?
+  n = l + 256 * h
+  nl = byte_at(bs, i + 2)? + 256 * byte_at(bs, i + 3)?
+  if nl ~= 65535 - n
+    Err(Error(code: 26, message: "a stored block's length check fails"))
+  else
+    mutable
+      o = out
+      for k in 0..<n
+        o += List(byte_at(bs, i + 4 + k)?)
+      Ok((o, (i + 4 + n) * 8))
+
+/// One block: its output, the position after it, and whether it was the last.
+fn block(bs Array[Byte], pos Int, out List[Int]) Result[(List[Int], Int, Bool), Error]
+  h = bits(bs, pos, 3)?
+  final = (h.0 & 1) == 1
+  t = (h.0 >> 1) & 3
+  when t
+    0 ->
+      r = stored(bs, h.1, out)?
+      Ok((r.0, r.1, final))
+    1 ->
+      r = codes(bs, h.1, out, fixed_lit(), fixed_dist())?
+      Ok((r.0, r.1, final))
+    2 ->
+      d = dynamic_tables(bs, h.1)?
+      r = codes(bs, d.2, out, d.0, d.1)?
+      Ok((r.0, r.1, final))
+    _ ->
+      Err(Error(code: 27, message: "a block has an unknown type"))
+
+/// Blocks from `pos` up to the last one: the output and the position after the last block.
+fn stream(bs Array[Byte], pos Int, out List[Int]) Result[(List[Int], Int), Error]
+  r = block(bs, pos, out)?
+  if r.2
+    Ok((r.0, r.1))
+  else
+    stream(bs, r.1, r.0)
+
+fn to_bytes(xs List[Int]) Array[Byte]
+  xs |> map((x) -> cast[Byte](x)) |> collect()
+
+fn to_ints(bs Array[Byte]) List[Int]
+  bs |> map((x) -> cast[Int](x)) |> collect()
+
+/// Reads a DEFLATE stream (RFC 1951): raw, with no header and no checksum.
+export fn inflate(bs Array[Byte]) Result[Array[Byte], Error]
+  r = stream(bs, 0, List())?
+  Ok(to_bytes(r.0))
+
+/// Reads a zlib stream (RFC 1950): a two-byte header, the DEFLATE data, and an Adler-32 checked against the result.
+export fn zlib_decompress(bs Array[Byte]) Result[Array[Byte], Error]
+  cmf = byte_at(bs, 0)?
+  flg = byte_at(bs, 1)?
+  if cmf & 15 ~= 8 or (cmf * 256 + flg) % 31 ~= 0
+    Err(Error(code: 28, message: "not zlib data"))
+  else
+    r = stream(bs, 16, List())?
+    end = (r.1 + 7) / 8
+    out = to_bytes(r.0)
+    given = byte_at(bs, end)? * 16777216 + byte_at(bs, end + 1)? * 65536 + byte_at(bs, end + 2)? * 256 + byte_at(bs, end + 3)?
+    if given ~= cast[Int](adler32(out))
+      Err(Error(code: 29, message: "the zlib checksum does not match"))
+    else
+      Ok(out)
+
+/// The position after a zero-terminated field starting at byte `i` (gzip's name and comment).
+fn after_zero(bs Array[Byte], i Int) Result[Int, Error]
+  mutable
+    j = i
+    found = -1
+    for k in 0..<1000000000
+      if found < 0
+        if byte_at(bs, j)? == 0
+          found = j + 1
+        else
+          j = j + 1
+    Ok(found)
+
+/// Reads a gzip file (RFC 1952): its header fields, the DEFLATE data, and the CRC-32 and size checked against the result.
+export fn gzip_decompress(bs Array[Byte]) Result[Array[Byte], Error]
+  id1 = byte_at(bs, 0)?
+  id2 = byte_at(bs, 1)?
+  method = byte_at(bs, 2)?
+  flags = byte_at(bs, 3)?
+  if id1 ~= 31 or id2 ~= 139 or method ~= 8
+    Err(Error(code: 30, message: "not gzip data"))
+  else
+    mutable
+      i = 10
+      failure = ""
+      if (flags & 4) ~= 0
+        xl = byte_at(bs, i)? + 256 * byte_at(bs, i + 1)?
+        i = i + 2 + xl
+      if (flags & 8) ~= 0
+        i = after_zero(bs, i)?
+      if (flags & 16) ~= 0
+        i = after_zero(bs, i)?
+      if (flags & 2) ~= 0
+        i = i + 2
+      r = stream(bs, i * 8, List())?
+      end = (r.1 + 7) / 8
+      out = to_bytes(r.0)
+      crc = byte_at(bs, end)? + 256 * byte_at(bs, end + 1)? + 65536 * byte_at(bs, end + 2)? + 16777216 * byte_at(bs, end + 3)?
+      size = byte_at(bs, end + 4)? + 256 * byte_at(bs, end + 5)? + 65536 * byte_at(bs, end + 6)? + 16777216 * byte_at(bs, end + 7)?
+      if crc ~= cast[Int](crc32(out))
+        Err(Error(code: 29, message: "the gzip checksum does not match"))
+      else
+        if size ~= len(out) % 4294967296
+          Err(Error(code: 29, message: "the gzip size does not match"))
+        else
+          Ok(out)
+
+/// Appends `n` bits of `v`, least significant first.
+fn push_lsb(bo List[Int], v Int, n Int) List[Int]
+  mutable
+    o = bo
+    for k in 0..<n
+      o += List((v >> k) & 1)
+    o
+
+/// Appends the `n`-bit Huffman code `code`, most significant bit first.
+fn push_code(bo List[Int], code Int, n Int) List[Int]
+  mutable
+    o = bo
+    for k in 0..<n
+      o += List((code >> (n - 1 - k)) & 1)
+    o
+
+/// A literal or length symbol in the fixed code.
+fn push_sym(bo List[Int], sym Int) List[Int]
+  if sym < 144
+    push_code(bo, 48 + sym, 8)
+  else
+    if sym < 256
+      push_code(bo, 400 + sym - 144, 9)
+    else
+      if sym < 280
+        push_code(bo, sym - 256, 7)
+      else
+        push_code(bo, 192 + sym - 280, 8)
+
+/// The index of the largest base at most `v`.
+fn base_index(bases List[Int], v Int) Int
+  mutable
+    best = 0
+    for i in 0..<len(bases)
+      if bases(i) <= v
+        best = i
+    best
+
+/// Packs bits, least significant first, into bytes, padding the last with zeros.
+fn pack(bo List[Int]) List[Int]
+  mutable
+    out List[Int] = List()
+    for j in 0..<(len(bo) + 7) / 8
+      v = 0
+      for k in 0..<8
+        if 8 * j + k < len(bo)
+          v = v + bo(8 * j + k) * (1 << k)
+      out += List(v)
+    out
+
+/// The match length (3 to 258) and distance (1 to 64) at position `i`, the longest among the 64 positions before it.
+fn best_match(xs List[Int], i Int) List[Int]
+  mutable
+    best_len = 0
+    best_dist = 0
+    limit = len(xs) - i
+    if limit > 258
+      limit = 258
+    for d in 1..<65
+      if d <= i and xs(i) == xs(i - d)
+        mutable
+          k = 0
+          for t in 0..<limit
+            if xs(i + t) == xs(i + t - d)
+              k = k + 1
+            else
+              break
+        if k > best_len
+          best_len = k
+          best_dist = d
+    List(best_len, best_dist)
+
+/// DEFLATE with LZ77 matches and the fixed Huffman code: one block, final.
+fn compress_bits(xs List[Int]) List[Int]
+  mutable
+    bo = push_lsb(push_lsb(List(), 1, 1), 1, 2)
+    i = 0
+    for step in 0..<len(xs)
+      if i < len(xs)
+        m = best_match(xs, i)
+        if m(0) >= 3
+          li = base_index(len_base(), m(0))
+          bo = push_sym(bo, 257 + li)
+          bo = push_lsb(bo, m(0) - len_base()(li), len_extra()(li))
+          di = base_index(dist_base(), m(1))
+          bo = push_code(bo, di, 5)
+          bo = push_lsb(bo, m(1) - dist_base()(di), dist_extra()(di))
+          i = i + m(0)
+        else
+          bo = push_sym(bo, xs(i))
+          i = i + 1
+    push_sym(bo, 256)
+
+/// Compresses `bs` as a raw DEFLATE stream.
+export fn deflate(bs Array[Byte]) Array[Byte]
+  to_bytes(pack(compress_bits(to_ints(bs))))
+
+/// Compresses `bs` as a zlib stream: the header, the DEFLATE data, and the Adler-32.
+export fn zlib_compress(bs Array[Byte]) Array[Byte]
+  a = cast[Int](adler32(bs))
+  to_bytes(List(120, 156) + pack(compress_bits(to_ints(bs))) + List(a / 16777216, (a / 65536) % 256, (a / 256) % 256, a % 256))
+
+/// Compresses `bs` as a gzip file, with no name, time or comment.
+export fn gzip_compress(bs Array[Byte]) Array[Byte]
+  c = cast[Int](crc32(bs))
+  n = len(bs)
+  to_bytes(List(31, 139, 8, 0, 0, 0, 0, 0, 0, 3) + pack(compress_bits(to_ints(bs))) + List(c % 256, (c / 256) % 256, (c / 65536) % 256, c / 16777216, n % 256, (n / 256) % 256, (n / 65536) % 256, n / 16777216))
