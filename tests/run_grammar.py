@@ -103,6 +103,7 @@ for src in BAD:
         wrong.append(src)
 # and the other way round: programs the parser accepts that the guides do not happen to show must be recognized too
 MUST = [
+    "f() Int\n  [Int](\"7\")\n", "f(s String) Int\n  [String : Char](65)\n  [Int : Char](s)\n",
     "export tuple P\n  x Int\n", "internal tuple P\n  x Int\n", "export fn f() Int\n  1\n", "internal fn f() Int\n  1\n",
     "interface I\n  fn f(self) Int\nimpl I for Int\n  override fn f(self) Int\n    1\n",
     "interface I\n  fn f(self) Int\nimpl I for Int\n  export fn f(self) Int\n    1\n",
