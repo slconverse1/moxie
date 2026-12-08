@@ -155,7 +155,7 @@ fn numeric_text(ent String) String
   if n < 0
     ""
   else
-    [String]([Char](n))
+    [String : Char](n)
 
 /// The text an entity stands for (the part between `&` and `;`), or "" when it is not supported.
 fn entity_text(ent String) String
