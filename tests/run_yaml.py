@@ -20,6 +20,12 @@ DOCS = [
     "---\nmarked: yes\n...\n",
 ]
 PYERR = ["a: \"unclosed", "a: 1\na: 2", "a:\n  b\n  c", "a: [1, 2"]
+# Restrictions of this subset: PyYAML accepts some of these, so they are checked only as Moxie errors.
+RESTRICT = [
+    "a: &x 1\n", "b: *x\n", "c: !!str 2\n", "c: |\n  x\n", "c: >\n  x\n", "- &a 1\n", "p: %x\n", "p: @x\n",
+    "a: 1\n---\nb: 2\n", "a: 1\n...\nb: 2\n", "--- a: 1\n", "a: {x: 1, x: 2}\n", "a:\tb\n", "a: 1\t\n",
+    "&k a: 1\n", "a: 1\n...\n---\nb: 2\n",
+]
 
 def run(src, flags=()):
     with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False, encoding="utf-8") as f:
@@ -34,7 +40,7 @@ def build():
              "  when r", "    Ok(d) -> yaml.write(d) + \"|END|\"", "    Err(e) -> \"ERR \" + e.message + \"|END|\""]
     for d in DOCS:
         lines.append(f"println(show(yaml.parse({json.dumps(d, ensure_ascii=False)})))")
-    for d in PYERR:
+    for d in PYERR + RESTRICT:
         lines.append(f"println(show(yaml.parse({json.dumps(d)})))")
     return "\n".join(lines) + "\n"
 
@@ -43,7 +49,7 @@ for flags in ((), ("--gc",)):
     tag = " (gc)" if flags else ""
     rc, out = run(build(), flags)
     chunks = out.split("|END|\n")
-    ok = rc == 0 and len(chunks) >= len(DOCS) + len(PYERR)
+    ok = rc == 0 and len(chunks) >= len(DOCS) + len(PYERR) + len(RESTRICT)
     if ok:
         for i, d in enumerate(DOCS):
             if not ok:
@@ -57,9 +63,9 @@ for flags in ((), ("--gc",)):
         fails.append("docs")
         print(f"      rc={rc}: {out[:400]!r}")
     if ok:
-        errs = chunks[len(DOCS):len(DOCS) + len(PYERR)]
+        errs = chunks[len(DOCS):len(DOCS) + len(PYERR) + len(RESTRICT)]
         bad = [e for e in errs if not e.startswith("ERR ")]
-        ok_err = not bad and len(errs) == len(PYERR)
+        ok_err = not bad and len(errs) == len(PYERR) + len(RESTRICT)
         print(("ok    " if ok_err else "FAIL  ") + "malformed text is an error" + tag + ("" if ok_err else f"  {errs}"))
         if not ok_err: fails.append("errors")
 print(f"{len(fails)} failed")

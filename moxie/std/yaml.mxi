@@ -1,8 +1,11 @@
 //! yaml: a YAML subset (YAML 1.2, core types) as `import yaml`. `parse` reads text into a `json.Dyn`; `write` makes text from one.
 //! Supported: block mappings and sequences by indentation, plain, single-quoted and double-quoted scalars, flow sequences
 //! `[a, b]` and flow mappings `{a: 1}`, comments, and `---` and `...` markers (ignored).
-//! Not supported, and reported as errors: block scalars (`|` and `>`), anchors and aliases, tags, multiple documents, and tabs
-//! for indentation. Unreviewed: tested against round trips and examples, not against the full YAML test suite.
+//! Restrictions, reported as errors: block scalars (`|` and `>`), anchors and aliases (`&`, `*`), tags (`!`), and the reserved
+//! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
+//! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
+//! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
+//! Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
 import json (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry)
@@ -229,6 +232,10 @@ fn unescape_double(s String) Result[String, Error]
     else
       Ok(out)
 
+/// True for the characters that cannot start an unquoted value or key in this subset.
+fn reserved_start(c String) Bool
+  c == "&" or c == "*" or c == "!" or c == "%" or c == "@" or c == "`" or c == "|" or c == ">"
+
 /// A scalar or flow collection, read from its text.
 fn scalar_of(t String) Result[Dyn, Error]
   if ends_with_quote(t, "\"")
@@ -255,7 +262,10 @@ fn scalar_of(t String) Result[Dyn, Error]
               if at(t, 0) == "[" or at(t, 0) == "{"
                 Err(Error(code: 41, message: "a flow collection is not closed: " + t))
               else
-                Ok(plain_value(t))
+                if len(t) > 0 and reserved_start(at(t, 0))
+                  Err(Error(code: 44, message: "not supported at the start of a plain value (anchors, aliases, tags, block scalars, and reserved indicators): " + t))
+                else
+                  Ok(plain_value(t))
 
 fn replace_all(s String, from String, to String) String
   mutable
@@ -298,7 +308,11 @@ fn flow_map(inner String) Result[Dyn, Error]
           when key_of(trim(part)(..<c))
             Ok(k) ->
               when scalar_of(trim(trim(part)(c + 1..)))
-                Ok(v) -> entries += List(Entry(key: k, value: v))
+                Ok(v) ->
+                  if has_key(entries, k)
+                    failure = "duplicate key: " + k
+                  else
+                    entries += List(Entry(key: k, value: v))
                 Err(e) -> failure = e.message
             Err(e) -> failure = e.message
     if failure ~= ""
@@ -314,7 +328,10 @@ fn key_of(t String) Result[String, Error]
     if ends_with_quote(t, "'")
       Ok(replace_all(t(1..<len(t) - 1), "''", "'"))
     else
-      Ok(t)
+      if len(t) > 0 and reserved_start(at(t, 0))
+        Err(Error(code: 44, message: "not supported at the start of a key: " + t))
+      else
+        Ok(t)
 
 /// The number of leading spaces in `raw`.
 fn indent_of(raw String) Int
@@ -327,23 +344,43 @@ fn indent_of(raw String) Int
 
 /// The lines of a document, without blanks, comments, and the `---` and `...` markers.
 fn document_lines(text String) Result[List[Line], Error]
-  mutable
-    out List[Line] = List()
-    failure = ""
-    for raw in lines_of(text)
-      if failure == ""
-        n = indent_of(raw)
-        body = raw(n..)
-        if len(body) > 0 and at(body, 0) == "\t"
-          failure = "tabs cannot indent a YAML line"
-        else
-          t = trim(strip_comment(body))
-          if t ~= "" and t ~= "---" and t ~= "..."
-            out += List(Line(indent: n, text: t))
-    if failure ~= ""
-      Err(Error(code: 42, message: failure))
-    else
-      Ok(out)
+  if len(text) > 1000000
+    Err(Error(code: 42, message: "the document is larger than 1000000 bytes"))
+  else
+    mutable
+      out List[Line] = List()
+      failure = ""
+      ended = false
+      for raw in lines_of(text)
+        if failure == ""
+          n = indent_of(raw)
+          body = raw(n..)
+          if contains_text(raw, "\t")
+            failure = "tabs are not allowed in a YAML line"
+          else
+            if n > 200
+              failure = "a line is indented more than 200 spaces"
+            else
+              t = trim(strip_comment(body))
+              if t == "---"
+                if len(out) > 0 or ended
+                  failure = "a second document is not supported"
+              else
+                if t == "..."
+                  ended = true
+                else
+                  if ended and t ~= ""
+                    failure = "content after ... is not supported"
+                  else
+                    if len(t) > 3 and at(t, 3) == " " and (t(0..<3) == "---" or t(0..<3) == "...")
+                      failure = "a document marker with content on its line is not supported"
+                    else
+                      if t ~= ""
+                        out += List(Line(indent: n, text: t))
+      if failure ~= ""
+        Err(Error(code: 42, message: failure))
+      else
+        Ok(out)
 
 forward fn node(ls List[Line]) Result[Dyn, Error]
 
