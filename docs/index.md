@@ -235,7 +235,7 @@ println
 
 Free style can be used in three places:
 
-- **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way: `greet` on one line, then `"Ada"`, then `greeting: "Hi"`, each indented under it.
+- **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way.
 
   <details markdown="1">
   <summary>Example</summary>
