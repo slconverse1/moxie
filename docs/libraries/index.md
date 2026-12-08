@@ -14,6 +14,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [CBOR: the binary form of JSON data](cbor.html): 2 declared names.
 - [Combinatorics](combin.html): 5 declared names.
 - [Command-line arguments](cli.html): 4 declared names.
+- [Compression: DEFLATE, zlib, gzip (unreviewed)](compress.html): 8 declared names.
 - [CSV: comma-separated values](csv.html): 4 declared names.
 - [Digest: SHA-256 and HMAC (unreviewed)](digest.html): 4 declared names.
 - [Encoding](encoding.html): 8 declared names.

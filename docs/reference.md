@@ -136,6 +136,7 @@ The library packages, each imported by name, such as `import stats`. Each page l
 - [CBOR: the binary form of JSON data](libraries/cbor.html): 2 declared names.
 - [Combinatorics](libraries/combin.html): 5 declared names.
 - [Command-line arguments](libraries/cli.html): 4 declared names.
+- [Compression: DEFLATE, zlib, gzip (unreviewed)](libraries/compress.html): 8 declared names.
 - [CSV: comma-separated values](libraries/csv.html): 4 declared names.
 - [Digest: SHA-256 and HMAC (unreviewed)](libraries/digest.html): 4 declared names.
 - [Encoding](libraries/encoding.html): 8 declared names.

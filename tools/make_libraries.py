@@ -27,6 +27,7 @@ LIBS = [
     ("logging", "Logging", "logging.mxi", "44-the-system-around-your-program", ""),
     ("digest", "Digest: SHA-256 and HMAC (unreviewed)", "digest.mxi", "44-the-system-around-your-program", ""),
     ("uuid", "UUIDs: random version 4 identifiers", "uuid.mxi", "44-the-system-around-your-program", ""),
+    ("compress", "Compression: DEFLATE, zlib, gzip (unreviewed)", "compress.mxi", "44-the-system-around-your-program", ""),
     ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
     ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
     ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
