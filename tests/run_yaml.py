@@ -23,6 +23,9 @@ DOCS = [
     "a: |-\n  x\n\n\nb: 2\n",
     "a: |+\n  x\n\nb: 2\n",
     "- |\n  seq\n- >-\n  f\n  g\n",
+    "hex: 0x1F\npos: .inf\nneg: -.inf\n",
+    "a: [1,\n  2, [3,\n  4]]\nb: {x: 1,\n  y: 2}\n",
+    "a: [don't, 1]\n",
     "a: \"\\u0041\\u00e9 \\U0001F600\\n\"\n",
 ]
 PYERR = ["a: \"unclosed", "a: 1\na: 2", "a:\n  b\n  c", "a: [1, 2"]
@@ -30,7 +33,7 @@ PYERR = ["a: \"unclosed", "a: 1\na: 2", "a:\n  b\n  c", "a: [1, 2"]
 RESTRICT = [
     "a: &x 1\n", "b: *x\n", "c: !!str 2\n", "- &a 1\n", "p: %x\n", "p: @x\n",
     "a: 1\n---\nb: 2\n", "a: 1\n...\nb: 2\n", "--- a: 1\n", "a: {x: 1, x: 2}\n", "a:\tb\n", "a: 1\t\n",
-    "&k a: 1\n", "a: 1\n...\n---\nb: 2\n", "a: one\n  two\n", "a: |2\n  x\n", "a: >\n  x\n   more\n", "a: |\n  x\n bad\n", "a: \"\\uZZZZ\"\n", "a: \"\\uD800\"\n", "a: \"\\U00110000\"\n",
+    "&k a: 1\n", "a: 1\n...\n---\nb: 2\n", "a: one\n  two\n", "a: |2\n  x\n", "a: >\n  x\n   more\n", "a: |\n  x\n bad\n", "a: \"\\uZZZZ\"\n", "a: \"\\uD800\"\n", "a: \"\\U00110000\"\n", "a: 0x\n", "a: 0x1G\n", "a: [1,\n", "a: [1,\n---\n2]\n", "a: " + "[" * 101 + "]" * 101 + "\n",
 ]
 
 def run(src, flags=()):

@@ -6,7 +6,7 @@
 //! an encoding other than UTF-8; `<` in attribute values; duplicate attributes; names that do not start with a letter, `_` or `:`
 //! (or have more than one colon); a namespace prefix that is not declared in scope; `]]>` in text; any other entity; documents over
 //! 1000000 bytes; elements nested deeper than 100; and control characters below 0x20 other than tab, line feed and carriage return,
-//! as bytes or as numeric references. Names are ASCII only.
+//! as bytes or as numeric references, and U+FFFE and U+FFFF. Names are ASCII only.
 //! Unreviewed: tested against Python's ElementTree, not a conformance suite.
 
 /// An attribute: its name and its value, with entities read.
@@ -60,12 +60,14 @@ fn slice_text(bs Array[Byte], a Int, b Int) String
     Ok(t) -> t
     Err(_) -> ""
 
-/// True when the document has a byte below 0x20 other than tab, line feed and carriage return.
+/// True when the document has a byte below 0x20 other than tab, line feed and carriage return, or U+FFFE or U+FFFF.
 fn has_control(bs Array[Byte]) Bool
   mutable
     found = false
     for i in 0..<len(bs)
       if byte_at(bs, i) >= 0 and byte_at(bs, i) < 32 and byte_at(bs, i) ~= 9 and byte_at(bs, i) ~= 10 and byte_at(bs, i) ~= 13
+        found = true
+      if byte_at(bs, i) == 239 and byte_at(bs, i + 1) == 191 and (byte_at(bs, i + 2) == 190 or byte_at(bs, i + 2) == 191)
         found = true
     found
 
@@ -155,7 +157,7 @@ fn code_point(ent String) Int
             if n > 1114111
               bad = true
       idx += 1
-    if bad or digits == 0 or n < 1 or (n >= 55296 and n <= 57343) or (n < 32 and n ~= 9 and n ~= 10 and n ~= 13)
+    if bad or digits == 0 or n < 1 or (n >= 55296 and n <= 57343) or (n < 32 and n ~= 9 and n ~= 10 and n ~= 13) or n == 65534 or n == 65535
       -1
     else
       n

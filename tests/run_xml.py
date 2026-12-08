@@ -22,7 +22,7 @@ PYERR = ["<a><b></a>", "<a>", "<a/><b/>", "text only", '<a x=1/>', "<!DOCTYPE a>
 RESTRICT = ['<a x="1" x="2"/>', '<a t="x<y"/>', '<1a/>', '<?xml version="1.0" encoding="ISO-8859-1"?><a/>',
             '<?pi x?><a/>', '<p:a/>', '<a p:x="1"/>', '<a>]]></a>', '<a>&foo;</a>', '<a>&#0;</a>', '<a>&#xD800;</a>',
             '<a>&#x110000;</a>', '<a>a & b</a>', '<a x="a&b"/>', '<a:b:c/>',
-            '<?xml version = "1.0" encoding = "ISO-8859-1" ?><a/>', '<a>&#1;</a>', '<a>&#x7;</a>']
+            '<?xml version = "1.0" encoding = "ISO-8859-1" ?><a/>', '<a>&#1;</a>', '<a>\ufffe</a>', '<a>&#xFFFF;</a>', '<a>&#x7;</a>']
 
 def canon(e):
     return (e.tag, sorted(e.attrib.items()), (e.text or "").strip(), [canon(c) for c in e])

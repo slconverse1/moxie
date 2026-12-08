@@ -1,20 +1,24 @@
 //! yaml: a practical subset of YAML (YAML 1.2, core types) as `import yaml`. `parse` reads text into a `json.Dyn`; `write` makes text from one.
 //! Supported: block mappings and sequences by indentation, plain, single-quoted and double-quoted scalars, flow sequences
-//! `[a, b]` and flow mappings `{a: 1}`, block scalars `|` and `>` with `-` and `+` chomping (indentation found from the first line),
+//! `[a, b]` and flow mappings `{a: 1}` (which may span lines), block scalars `|` and `>` with `-` and `+` chomping (indentation found from the first line),
 //! comments, and `---` and `...` markers (ignored).
 //! This is a practical subset: it leaves out what is hard to make safe. Restrictions, reported as errors: explicit indentation digits
 //! (`|2`), more-indented lines in a folded block, anchors and aliases (`&`, `*`), tags (`!`), and the reserved
 //! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
 //! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
 //! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
-//! Major items left out: multi-line scalars (a value continuing on the next line is an error), explicit keys (`? k`),
-//! and hex or infinity numbers, which read as text. Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
+//! Major items left out: multi-line plain and quoted scalars (a value continuing on the next line is an error), and explicit keys
+//! (`? k`). Hexadecimal and octal integers (`0x`, `0o`), `.inf` and `.nan` are numbers, and a malformed `0x` or `0o` is an error.
+//! Flow collections may span lines, up to 100 levels deep. Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
 import json (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry)
 
 /// A line of the document: its indentation (spaces) and its text, with comments and surrounding space removed.
 tuple Line(indent Int, text String)
+
+/// How a flow collection's brackets balance: the open depth at the end, and the deepest point.
+tuple FlowScan(depth Int, deepest Int)
 
 forward fn int_value(t String) Dyn
 forward fn float_value(t String) Dyn
@@ -31,6 +35,10 @@ forward fn contains_text(s String, sub String) Bool
 forward fn ends_colon(s String) Bool
 forward fn empty_coll(d Dyn) Bool
 forward fn flow_text(d Dyn) String
+forward fn hex_value(c Char) Int
+forward fn is_radix(t String) Bool
+forward fn radix_value(t String) Dyn
+forward fn special_value(t String) Dyn
 
 fn at(s String, i Int) String
   b = to_utf8(s)
@@ -101,13 +109,14 @@ fn split_top(s String, sep String) List[String]
     start = 0
     depth = 0
     q = ""
+    prev = ""
     for i in 0..<len(s)
       c = at(s, i)
       if q ~= ""
         if c == q
           q = ""
       else
-        if c == "\"" or c == "'"
+        if (c == "\"" or c == "'") and (prev == "" or prev == "[" or prev == "{" or prev == "," or prev == ":" or prev == "-")
           q = c
         else
           if c == "[" or c == "{"
@@ -117,6 +126,8 @@ fn split_top(s String, sep String) List[String]
           if c == sep and depth == 0
             parts += List(s(start..<i))
             start = i + 1
+      if c ~= " "
+        prev = c
     parts + List(s(start..<len(s)))
 
 fn ends_with_quote(t String, q String) Bool
@@ -187,7 +198,54 @@ fn plain_value(t String) Dyn
           if is_float(t)
             float_value(t)
           else
-            DText(t)
+            if is_radix(t)
+              radix_value(t)
+            else
+              special_value(t)
+
+/// True for a hexadecimal (`0x`) or octal (`0o`) integer of at most 15 digits.
+fn is_radix(t String) Bool
+  if len(t) < 3 or len(t) > 17 or at(t, 0) ~= "0" or not (at(t, 1) == "x" or at(t, 1) == "o")
+    false
+  else
+    mutable
+      base = if at(t, 1) == "x" then 16 else 8
+      ok = true
+      for c in chars(t(2..))
+        d = hex_value(c)
+        if d < 0 or d >= base
+          ok = false
+      ok
+
+/// True when `t` starts like a hexadecimal or octal integer (so a malformed one is an error, not text).
+fn looks_radix(t String) Bool
+  len(t) >= 2 and at(t, 0) == "0" and (at(t, 1) == "x" or at(t, 1) == "o")
+
+/// The value of a hexadecimal or octal integer that `is_radix` accepted.
+fn radix_value(t String) Dyn
+  base = if at(t, 1) == "x" then 16 else 8
+  mutable
+    n = 0
+    for c in chars(t(2..))
+      n = n * base + hex_value(c)
+    DInt(n)
+
+/// `.inf`, `-.inf`, `.nan` and their usual spellings; any other text stays text.
+fn special_value(t String) Dyn
+  when t
+    ".inf" -> DFloat(INF)
+    ".Inf" -> DFloat(INF)
+    ".INF" -> DFloat(INF)
+    "+.inf" -> DFloat(INF)
+    "+.Inf" -> DFloat(INF)
+    "+.INF" -> DFloat(INF)
+    "-.inf" -> DFloat(-INF)
+    "-.Inf" -> DFloat(-INF)
+    "-.INF" -> DFloat(-INF)
+    ".nan" -> DFloat(NAN)
+    ".NaN" -> DFloat(NAN)
+    ".NAN" -> DFloat(NAN)
+    _ -> DText(t)
 
 /// The integer in `t` (which may start with `+`).
 fn int_value(t String) Dyn
@@ -306,7 +364,10 @@ fn scalar_of(t String) Result[Dyn, Error]
                 if len(t) > 0 and reserved_start(at(t, 0))
                   Err(Error(code: 44, message: "not supported at the start of a plain value (anchors, aliases, tags, block scalars, and reserved indicators): " + t))
                 else
-                  Ok(plain_value(t))
+                  if looks_radix(t) and not is_radix(t)
+                    Err(Error(code: 44, message: "a hexadecimal or octal integer is malformed or has more than 15 digits: " + t))
+                  else
+                    Ok(plain_value(t))
 
 fn replace_all(s String, from String, to String) String
   mutable
@@ -479,6 +540,66 @@ fn block_value(raws List[String], from Int, n Int, token String) Result[(String,
           else
             Ok((value + "\n", end))
 
+/// How the brackets of `s` balance, outside quotes. A quote opens only at the start of a scalar (after a bracket, a comma, a colon
+/// or a dash), so an apostrophe inside a plain word is just text.
+fn flow_scan(s String) FlowScan
+  mutable
+    q = ""
+    esc = false
+    prev = ""
+    depth = 0
+    deepest = 0
+    for c in chars(s)
+      if q ~= ""
+        if esc
+          esc = false
+        else
+          if q == "\"" and c == "\\"
+            esc = true
+          else
+            if c == q
+              q = ""
+      else
+        if (c == "\"" or c == "'") and (prev == "" or prev == "[" or prev == "{" or prev == "," or prev == ":" or prev == "-")
+          q = c
+        else
+          if c == "[" or c == "{"
+            depth += 1
+            deepest = max(deepest, depth)
+          if c == "]" or c == "}"
+            depth -= 1
+      if c ~= " "
+        prev = c
+    FlowScan(depth: depth, deepest: deepest)
+
+/// The text of a flow collection that is still open at `t`, joined with the lines after it until its brackets close.
+fn join_flow(raws List[String], from Int, t String) Result[(String, Int), Error]
+  mutable
+    text = t
+    j = from
+    failure = ""
+    for k in 0..<len(raws)
+      if failure == "" and flow_scan(text).depth > 0 and j < len(raws)
+        raw = raws(j)
+        if contains_text(raw, "\t")
+          failure = "tabs are not allowed in a YAML line"
+        else
+          piece = trim(strip_comment(raw(indent_of(raw)..)))
+          if piece == "---" or piece == "..."
+            failure = "a document marker inside a flow collection is not supported"
+          else
+            if piece ~= ""
+              text = text + " " + piece
+        j += 1
+    if failure == "" and flow_scan(text).depth > 0
+      failure = "a flow collection is not closed: " + t
+    if failure == "" and flow_scan(text).deepest > 100
+      failure = "flow collections are nested more than 100 levels deep"
+    if failure ~= ""
+      Err(Error(code: 42, message: failure))
+    else
+      Ok((text, j))
+
 /// The lines of a document, without blanks, comments, and the `---` and `...` markers. A block scalar becomes one line whose
 /// value is a double-quoted string holding the block's text.
 fn document_lines(text String) Result[List[Line], Error]
@@ -528,7 +649,14 @@ fn document_lines(text String) Result[List[Line], Error]
                               next = v.1
                             Err(e) -> failure = e.message
                         else
-                          out += List(Line(indent: n, text: t))
+                          if flow_scan(t).depth > 0 or flow_scan(t).deepest > 100
+                            when join_flow(raws, i + 1, t)
+                              Ok(v) ->
+                                out += List(Line(indent: n, text: v.0))
+                                next = v.1
+                              Err(e) -> failure = e.message
+                          else
+                            out += List(Line(indent: n, text: t))
           i = next
       if failure ~= ""
         Err(Error(code: 42, message: failure))
@@ -713,11 +841,20 @@ fn scalar_text(d Dyn) String
         "false"
     DInt(i) -> "$i"
     DFloat(x) ->
-      t = "$x"
-      if contains_text(t, ".") or contains_text(t, "e") or contains_text(t, "n")
-        t
+      if is_nan(x)
+        ".nan"
       else
-        t + ".0"
+        if is_inf(x)
+          if x > 0
+            ".inf"
+          else
+            "-.inf"
+        else
+          t = "$x"
+          if contains_text(t, ".") or contains_text(t, "e")
+            t
+          else
+            t + ".0"
     DText(s) -> text_of(s)
     _ -> ""
 
