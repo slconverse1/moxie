@@ -25,5 +25,5 @@ The full current view is in `INTERPRETER.md`, under "Future backends". In short:
 
 - WebAssembly is the only compiler target.
 - Debugging runs the WebAssembly in an engine. Production pre-assembles it to native code, per target, for both packages and library code.
-- The compiler is Python for now. Running it as native code from the start needs PyPy (JIT, not pre-compiled) or Nuitka (Python to C to native); either needs a licence check.
+- The compiler is Python and runs on CPython, the reference implementation, which the project's tests use. PyPy and Nuitka are not used.
 - Licences: WebAssembly is free to use; each engine's licence is checked before choosing it.
