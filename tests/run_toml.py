@@ -18,6 +18,7 @@ CASES = [
  ("a float", HEAD + 'println(toml.value("1_000.5"))\n', 0, "Ok(Dyn.DFloat(1000.5))"),
  ("a basic string", HEAD + 'println(toml.value("\\"hi there\\""))\n', 0, 'Ok(Dyn.DText("hi there"))'),
  ("a literal string", HEAD + "println(toml.value(\"'lit'\"))\n", 0, 'Ok(Dyn.DText("lit"))'),
+ ("non-ASCII text is kept", HEAD + 'println(toml.parse("s = \\"héllo ✓\\"\\n"))\n', 0, 'DText("héllo ✓")'),
  ("a boolean", HEAD + 'println(toml.value("true"))\n', 0, "Ok(Dyn.DBool(true))"),
  ("an array", HEAD + 'println(toml.value("[1, 2, 3]"))\n', 0, "Ok(Dyn.DList(List(Dyn.DInt(1), Dyn.DInt(2), Dyn.DInt(3))))"),
  ("an inline table", HEAD + 'println(toml.value("{ a = 1, b = \\"x\\" }"))\n', 0, 'Dyn.DMap(List(Entry(key: "a", value: Dyn.DInt(1)), Entry(key: "b", value: Dyn.DText("x"))))'),

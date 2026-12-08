@@ -150,6 +150,7 @@ The library packages, each imported by name, such as `import stats`. Each page l
 - [Statistics and prediction](../libraries/stats.html): 19 declared names.
 - [TOML: configuration files](../libraries/toml.html): 3 declared names.
 - [UUIDs: random version 4 identifiers](../libraries/uuid.html): 5 declared names.
+- [YAML: a subset for configuration files](../libraries/yaml.html): 2 declared names.
 - [fp.combinators: combinators](../libraries/fp-combinators.html): 7 declared names.
 - [fp.cont: continuations](../libraries/fp-cont.html): 5 declared names.
 - [fp.freer: the freer monad](../libraries/fp-freer.html): 4 declared names.

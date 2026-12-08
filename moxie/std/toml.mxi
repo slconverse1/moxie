@@ -7,8 +7,13 @@ import json
 import json (DBool, DInt, DFloat, DText, DList, DMap, Entry)
 
 /// The character at position `i` of `s`.
+/// The character at byte `i` when it is ASCII, or "?" when it is part of a longer character (which no TOML syntax uses).
 fn at(s String, i Int) String
-  s(i..<i + 1)
+  b = to_utf8(s)
+  if i >= 0 and i < len(b) and cast[Int](b(i)) < 128
+    s(i..<i + 1)
+  else
+    "?"
 
 /// `s` without spaces and tabs at either end.
 fn trim(s String) String
@@ -30,9 +35,9 @@ fn trim(s String) String
 fn no_underscores(s String) String
   mutable
     out = ""
-    for i in 0..<len(s)
-      if at(s, i) ~= "_"
-        out = out + at(s, i)
+    for c in chars(s)
+      if c ~= "_"
+        out = out + c
     out
 
 /// Splits `s` at each `sep` that is outside quotes and outside brackets and braces.
@@ -43,8 +48,7 @@ fn split_top(s String, sep String) List[String]
     depth = 0
     q = ""
     esc = false
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if q ~= ""
         cur = cur + c
         if esc
@@ -103,8 +107,7 @@ fn strip_comment(s String) String
     q = ""
     esc = false
     done = false
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if not done
         if q ~= ""
           out = out + c
@@ -131,8 +134,7 @@ fn open_count(s String) Int
     d = 0
     q = ""
     esc = false
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if q ~= ""
         if esc
           esc = false
@@ -158,8 +160,7 @@ fn unescape(s String) Result[String, Error]
     out = ""
     bad = false
     esc = false
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if esc
         if c == "n"
           out = out + "\n"
@@ -223,8 +224,7 @@ fn lines_of(s String) List[String]
   mutable
     out List[String] = List()
     cur = ""
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if c == "\n"
         out = out + List(cur)
         cur = ""
@@ -492,8 +492,7 @@ fn bare_ok(k String) Bool
 fn quote(s String) String
   mutable
     out = "\""
-    for i in 0..<len(s)
-      c = at(s, i)
+    for c in chars(s)
       if c == "\\"
         out = out + "\\\\"
       else
