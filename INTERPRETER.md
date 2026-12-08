@@ -607,6 +607,18 @@ One backend for both dialects would run wherever WebAssembly runs (browsers, ser
 
 Either way the tree-walker stays as the reference, and every suite and example runs through both for comparison.
 
+### Current view (2026-12-08)
+
+This supersedes the choice above. Plan A's Python step is dropped. WebAssembly is the only compiler target.
+
+* **One target, one code generator.** Moxie is compiled to WebAssembly. Everything else follows from that.
+* **Two ways to run moxie code.** During debugging, the WebAssembly is run in an engine, which compiles it in memory when it loads, so there is no separate build step. For production, the same WebAssembly is ahead-of-time compiled to native code for the target. The mixer chooses which. Both paths must give the same output; that is tested by running each program both ways.
+* **Packages and library code are pre-assembled to native code** for production. Their WebAssembly is built once, then compiled ahead of time for each target.
+* **The compiler is Python for now.** It runs under CPython. To run the compiler as native code from the start, there are two options: PyPy, which JIT-compiles at run time (it warms up; it does not pre-compile), or Nuitka, which translates Python to C and then to native code. The licence of either needs checking before use.
+* **Licences.** WebAssembly is an open W3C standard with no fee. The engines have their own licences (from memory, wasmtime is Apache-2.0 with an LLVM exception and V8 is BSD-style; both to be confirmed). Translators such as WABT's `wasm2c` are a fallback, with licences to be checked.
+* **Independence.** Compiler work lives on the `compiler-work` branch, apart from interpreter work. Shared front-end changes go through `main` first. Compiler tests read golden outputs produced by the interpreter, so they do not need the interpreter to run. The rules are in `docs/compiler/README.md`.
+* **Tree-walker.** The interpreter remains the reference, and every suite and example still runs through both paths for comparison.
+
 ### Spike status (2026-11-30, Plan B)
 
 `moxie/wasm/` holds a first WebAssembly spike. `compile.py` writes the binary directly (no assembler is needed) for a subset: top-level functions over `Int` (64-bit) with `+ - * / %`, comparisons, `and`, `or`, `not`, unary minus, `if`/`then`/`else`, calls between such functions, and top-level `println` of an `Int`. `run.js` runs the module under Node 22. `tests/run_wasm.py` checks six programs against the reference interpreter (identical output) and refuses programs outside the subset (a `String`, a `Float` function).

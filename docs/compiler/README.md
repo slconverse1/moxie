@@ -18,3 +18,12 @@
 - **WebAssembly is the only compiler target.** The compiler produces WebAssembly, and the existing spike in `moxie/wasm/` is where that starts.
 - **Native code comes from a WebAssembly engine, not from a translator of ours.** An engine such as wasmtime, V8 or another JIT compiles WebAssembly to machine code when a module loads, or ahead of time. The compiler does not change for this.
 - **The licence question is about the engine.** Check the engine's licence before choosing it. Translators such as WABT's `wasm2c` are a fallback, and their licences also need checking; this has not been verified.
+
+## Current view (2026-12-08)
+
+The full current view is in `INTERPRETER.md`, under "Future backends". In short:
+
+- WebAssembly is the only compiler target.
+- Debugging runs the WebAssembly in an engine. Production pre-assembles it to native code, per target, for both packages and library code.
+- The compiler is Python for now. Running it as native code from the start needs PyPy (JIT, not pre-compiled) or Nuitka (Python to C to native); either needs a licence check.
+- Licences: WebAssembly is free to use; each engine's licence is checked before choosing it.
