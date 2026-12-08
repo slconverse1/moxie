@@ -77,8 +77,12 @@ fn strip_comment(s String) String
             q = c
     s(0..<cut)
 
+/// The lines of `s`. A final line break ends the last line; it does not start an empty one.
 fn lines_of(s String) List[String]
-  s |> split("\n") |> collect()
+  if len(s) > 0 and at(s, len(s) - 1) == "\n"
+    s(0..<len(s) - 1) |> split("\n") |> collect()
+  else
+    s |> split("\n") |> collect()
 
 /// The position of the `:` that separates a key from its value (a colon followed by a space or the end, outside quotes), or -1.
 fn colon_at(s String) Int
