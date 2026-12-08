@@ -1,8 +1,12 @@
 //! xml: a subset of XML 1.0 as `import xml`. `parse` reads a document into a `Node` tree; `write` makes text from one.
-//! Supported: elements, attributes in double or single quotes, text, self-closing tags, comments and the XML declaration (both skipped),
-//! CDATA sections (read as text), and the entities `&lt;` `&gt;` `&amp;` `&quot;` `&apos;`. Whitespace-only text between elements is dropped.
-//! Not supported, and reported as errors: DTDs, processing instructions other than the declaration, numeric character references, and
-//! non-ASCII names. Namespaces are kept as part of the name (`a:b`). Unreviewed: tested against Python's ElementTree, not a conformance suite.
+//! Supported: elements, attributes in double or single quotes, text, self-closing tags, comments, the XML declaration (skipped),
+//! CDATA sections (read as text), the entities `&lt;` `&gt;` `&amp;` `&quot;` `&apos;`, and numeric character references `&#n;` and `&#xh;`.
+//! Whitespace-only text between elements is dropped.
+//! Restrictions, reported as errors: DTDs and other markup declarations; processing instructions other than the XML declaration;
+//! an encoding other than UTF-8; `<` in attribute values; duplicate attributes; names that do not start with a letter, `_` or `:`
+//! (or have more than one colon); a namespace prefix that is not declared in scope; `]]>` in text; any other entity; documents over
+//! 1000000 bytes; and elements nested deeper than 100. Names are ASCII only.
+//! Unreviewed: tested against Python's ElementTree, not a conformance suite.
 
 /// An attribute: its name and its value, with entities read.
 export tuple Attribute(name String, value String) deriving eq, show
@@ -13,16 +17,19 @@ export enum Node deriving eq, show
   Text(value String)
 
 forward fn trim_text(s String) String
-forward fn content(bs Array[Byte], start Int, name String) Result[(List[Node], Int), Error]
+forward fn content(bs Array[Byte], start Int, name String, depth Int, scope List[String]) Result[(List[Node], Int), Error]
 
 fn byte_at(bs Array[Byte], i Int) Int
   if i >= 0 and i < len(bs)
-    cast[Int](bs(i))
+    [Int](bs(i))
   else
     -1
 
 fn is_space(b Int) Bool
   b == 32 or b == 9 or b == 10 or b == 13
+
+fn is_name_start(b Int) Bool
+  (b >= 97 and b <= 122) or (b >= 65 and b <= 90) or b == 95 or b == 58
 
 fn is_name(b Int) Bool
   (b >= 97 and b <= 122) or (b >= 65 and b <= 90) or (b >= 48 and b <= 57) or b == 45 or b == 95 or b == 46 or b == 58
@@ -52,13 +59,184 @@ fn slice_text(bs Array[Byte], a Int, b Int) String
     Ok(t) -> t
     Err(_) -> ""
 
-/// True when `s` has an `&` that does not begin one of the five supported entities (numeric references, unknown names, a bare `&`).
-fn has_bad_entity(s String) Bool
-  t = replace_text(replace_text(replace_text(replace_text(replace_text(s, "&amp;", ""), "&lt;", ""), "&gt;", ""), "&quot;", ""), "&apos;", "")
-  len(t |> split("&") |> collect()) > 1
+/// True when `pat` occurs in `s`.
+fn has_text(s String, pat String) Bool
+  len(s |> split(pat) |> collect()) > 1
 
-fn replace_entities(s String) String
-  replace_text(replace_text(replace_text(replace_text(replace_text(s, "&lt;", "<"), "&gt;", ">"), "&quot;", "\""), "&apos;", "'"), "&amp;", "&")
+fn has_str(xs List[String], s String) Bool
+  mutable
+    found = false
+    for x in xs
+      if x == s
+        found = true
+    found
+
+fn has_attr(attrs List[Attribute], name String) Bool
+  mutable
+    found = false
+    for at in attrs
+      if at.name == name
+        found = true
+    found
+
+/// The part of a name before its colon, or "" when there is no colon.
+fn prefix_of(name String) String
+  mutable
+    out = ""
+    seen = false
+    for c in chars(name)
+      if not seen
+        if c == ":"
+          seen = true
+        else
+          out += c
+    if seen then out else ""
+
+/// The part of a name after its colon, or "" when there is no colon.
+fn local_of(name String) String
+  mutable
+    out = ""
+    seen = false
+    for c in chars(name)
+      if seen
+        out += c
+      if c == ":"
+        seen = true
+    out
+
+fn colon_count(name String) Int
+  len(name |> split(":") |> collect()) - 1
+
+/// The value of one hexadecimal or decimal digit, or -1.
+fn digit_value(c Char, base Int) Int
+  v = [Int](c)
+  mutable
+    d = -1
+    if v >= 48 and v <= 57
+      d = v - 48
+    if base == 16 and v >= 97 and v <= 102
+      d = v - 87
+    if base == 16 and v >= 65 and v <= 70
+      d = v - 55
+    d
+
+/// The code point of a numeric reference such as "#65" or "#x41", or -1 when it is not a legal character.
+fn code_point(ent String) Int
+  mutable
+    idx = 0
+    base = 10
+    n = 0
+    digits = 0
+    bad = false
+    for c in chars(ent)
+      if idx == 0
+        if c ~= "#"
+          bad = true
+      else
+        if idx == 1 and c == "x"
+          base = 16
+        else
+          d = digit_value(c, base)
+          if d < 0
+            bad = true
+          else
+            n = n * base + d
+            digits += 1
+            if n > 1114111
+              bad = true
+      idx += 1
+    if bad or digits == 0 or n < 1 or (n >= 55296 and n <= 57343)
+      -1
+    else
+      n
+
+fn numeric_text(ent String) String
+  n = code_point(ent)
+  if n < 0
+    ""
+  else
+    [String]([Char](n))
+
+/// The text an entity stands for (the part between `&` and `;`), or "" when it is not supported.
+fn entity_text(ent String) String
+  when ent
+    "lt" -> "<"
+    "gt" -> ">"
+    "amp" -> "&"
+    "quot" -> "\""
+    "apos" -> "'"
+    _ -> numeric_text(ent)
+
+/// The text with its entities read. Anything after an `&` that is not a supported entity is an error.
+fn decode_refs(s String) Result[String, Error]
+  mutable
+    out = ""
+    ent = ""
+    inside = false
+    bad = ""
+    for c in chars(s)
+      if inside
+        if c == ";"
+          inside = false
+          t = entity_text(ent)
+          if t == ""
+            bad = "an unsupported entity: &" + ent + ";"
+          else
+            out += t
+          ent = ""
+        else
+          ent += c
+          if len(ent) > 12
+            bad = "an entity is not closed"
+      else
+        if c == "&"
+          inside = true
+        else
+          out += c
+    if inside and bad == ""
+      bad = "a bare & in text or an attribute"
+    if bad == ""
+      Ok(out)
+    else
+      Err(Error(code: 55, message: bad))
+
+/// The scope after an element's own `xmlns:p` declarations.
+fn declare(attrs List[Attribute], scope List[String]) List[String]
+  mutable
+    out = scope
+    for at in attrs
+      if prefix_of(at.name) == "xmlns"
+        out += List(local_of(at.name))
+    out
+
+/// An error message when the element's name or an attribute's prefix is not declared in scope, or "" when all are.
+fn prefix_problem(name String, attrs List[Attribute], scope List[String]) String
+  mutable
+    msg = ""
+    p = prefix_of(name)
+    if p ~= "" and p ~= "xml" and not has_str(scope, p)
+      msg = "an undeclared prefix: " + p
+    for at in attrs
+      ap = prefix_of(at.name)
+      if msg == "" and ap ~= "" and ap ~= "xml" and ap ~= "xmlns" and not has_str(scope, ap)
+        msg = "an undeclared prefix: " + ap
+    msg
+
+/// A name starting at `i`: the name and the position after it.
+fn read_name(bs Array[Byte], i Int) Result[(String, Int), Error]
+  if not is_name_start(byte_at(bs, i))
+    Err(Error(code: 50, message: "expected a name"))
+  else
+    mutable
+      j = i
+      for k in 0..<len(bs)
+        if j < len(bs) and is_name(byte_at(bs, j))
+          j += 1
+      name = slice_text(bs, i, j)
+      if colon_count(name) > 1
+        Err(Error(code: 50, message: "a name has more than one colon: " + name))
+      else
+        Ok((name, j))
 
 fn skip_space(bs Array[Byte], i Int) Int
   mutable
@@ -68,81 +246,83 @@ fn skip_space(bs Array[Byte], i Int) Int
         j += 1
     j
 
-/// A name starting at `i`: the name and the position after it.
-fn read_name(bs Array[Byte], i Int) Result[(String, Int), Error]
-  mutable
-    j = i
-    for k in 0..<len(bs)
-      if j < len(bs) and is_name(byte_at(bs, j))
-        j += 1
-    if j == i
-      Err(Error(code: 50, message: "expected a name"))
-    else
-      Ok((slice_text(bs, i, j), j))
-
-/// An element starting at its `<`: the element and the position after its end tag.
-fn element(bs Array[Byte], i Int) Result[(Node, Int), Error]
-  if byte_at(bs, i) ~= 60
-    Err(Error(code: 51, message: "expected an element"))
+/// An element starting at its `<`, at nesting `depth` (the root is 1), with the namespace prefixes in `scope`:
+/// the element and the position after its end tag.
+fn element(bs Array[Byte], i Int, depth Int, scope List[String]) Result[(Node, Int), Error]
+  if depth > 100
+    Err(Error(code: 56, message: "elements are nested too deeply"))
   else
-    n = read_name(bs, i + 1)?
-    name = n.0
-    mutable
-      attrs List[Attribute] = List()
-      p = n.1
-      empty = false
-      in_tag = true
-      failure = ""
-      for k in 0..<1000000
-        if not in_tag or failure ~= ""
-          break
-        if in_tag and failure == ""
-          p = skip_space(bs, p)
-          if byte_at(bs, p) == 47
-            if byte_at(bs, p + 1) == 62
-              empty = true
-              in_tag = false
-              p = p + 2
-            else
-              failure = "a tag is not closed: " + name
-          else
-            if byte_at(bs, p) == 62
-              in_tag = false
-              p = p + 1
-            else
-              if is_name(byte_at(bs, p))
-                an = read_name(bs, p)?
-                eq = skip_space(bs, an.1)
-                if byte_at(bs, eq) ~= 61
-                  failure = "an attribute has no '=': " + an.0
-                else
-                  q = skip_space(bs, eq + 1)
-                  quote = byte_at(bs, q)
-                  if quote ~= 34 and quote ~= 39
-                    failure = "an attribute value is not quoted: " + an.0
-                  else
-                    close = find_from(bs, q + 1, if quote == 34 then "\"" else "'")
-                    if close < 0
-                      failure = "an attribute value is not closed: " + an.0
-                    else
-                      raw_value = slice_text(bs, q + 1, close)
-                      if has_bad_entity(raw_value)
-                        failure = "an unsupported entity or a bare & in an attribute: " + an.0
-                      attrs += List(Attribute(name: an.0, value: replace_entities(raw_value)))
-                      p = close + 1
+    if byte_at(bs, i) ~= 60
+      Err(Error(code: 51, message: "expected an element"))
+    else
+      n = read_name(bs, i + 1)?
+      name = n.0
+      mutable
+        attrs List[Attribute] = List()
+        p = n.1
+        empty = false
+        in_tag = true
+        failure = ""
+        for k in 0..<1000000
+          if not in_tag or failure ~= ""
+            break
+          if in_tag and failure == ""
+            p = skip_space(bs, p)
+            if byte_at(bs, p) == 47
+              if byte_at(bs, p + 1) == 62
+                empty = true
+                in_tag = false
+                p = p + 2
               else
-                failure = "bad tag syntax in <" + name + ">"
-      if failure ~= ""
-        Err(Error(code: 52, message: failure))
-      else
-        if empty
-          Ok((Element(name, attrs, List()), p))
+                failure = "a tag is not closed: " + name
+            else
+              if byte_at(bs, p) == 62
+                in_tag = false
+                p = p + 1
+              else
+                if is_name_start(byte_at(bs, p))
+                  an = read_name(bs, p)?
+                  eq = skip_space(bs, an.1)
+                  if byte_at(bs, eq) ~= 61
+                    failure = "an attribute has no '=': " + an.0
+                  else
+                    q = skip_space(bs, eq + 1)
+                    quote = byte_at(bs, q)
+                    if quote ~= 34 and quote ~= 39
+                      failure = "an attribute value is not quoted: " + an.0
+                    else
+                      close = find_from(bs, q + 1, if quote == 34 then "\"" else "'")
+                      if close < 0
+                        failure = "an attribute value is not closed: " + an.0
+                      else
+                        raw_value = slice_text(bs, q + 1, close)
+                        if has_text(raw_value, "<")
+                          failure = "a < in an attribute value: " + an.0
+                        else
+                          if has_attr(attrs, an.0)
+                            failure = "a duplicate attribute: " + an.0
+                          else
+                            v = decode_refs(raw_value)?
+                            attrs += List(Attribute(name: an.0, value: v))
+                            p = close + 1
+                else
+                  failure = "bad tag syntax in <" + name + ">"
+        if failure ~= ""
+          Err(Error(code: 52, message: failure))
         else
-          c = content(bs, p, name)?
-          Ok((Element(name, attrs, c.0), c.1))
+          inner = declare(attrs, scope)
+          bad = prefix_problem(name, attrs, inner)
+          if bad ~= ""
+            Err(Error(code: 57, message: bad))
+          else
+            if empty
+              Ok((Element(name, attrs, List()), p))
+            else
+              c = content(bs, p, name, depth, inner)?
+              Ok((Element(name, attrs, c.0), c.1))
 
 /// The content of an element after its start tag, through its end tag: the children, and the position after the end tag.
-fn content(bs Array[Byte], start Int, name String) Result[(List[Node], Int), Error]
+fn content(bs Array[Byte], start Int, name String, depth Int, scope List[String]) Result[(List[Node], Int), Error]
   mutable
     kids List[Node] = List()
     p = start
@@ -179,7 +359,7 @@ fn content(bs Array[Byte], start Int, name String) Result[(List[Node], Int), Err
               p = e + 3
           else
             if byte_at(bs, p) == 60
-              r = element(bs, p)?
+              r = element(bs, p, depth + 1, scope)?
               kids += List(r.0)
               p = r.1
             else
@@ -189,10 +369,12 @@ fn content(bs Array[Byte], start Int, name String) Result[(List[Node], Int), Err
                 e = find_from(bs, p, "<")
                 stop = if e < 0 then len(bs) else e
                 raw = slice_text(bs, p, stop)
-                if has_bad_entity(raw)
-                  fail2 = "an unsupported entity or a bare & in text"
-                if trim_text(raw) ~= "" and fail2 == ""
-                  kids += List(Text(replace_entities(raw)))
+                if has_text(raw, "]]>")
+                  fail2 = "]]> is not allowed in text"
+                else
+                  t = decode_refs(raw)?
+                  if trim_text(t) ~= ""
+                    kids += List(Text(t))
                 p = stop
     if fail2 ~= ""
       Err(Error(code: 53, message: fail2))
@@ -210,51 +392,59 @@ fn trim_text(s String) String
 /// Reads an XML document: the declaration, comments and whitespace are skipped, and the root element is returned.
 export fn parse(text String) Result[Node, Error]
   bs = to_utf8(text)
-  mutable
-    p = skip_space(bs, 0)
-    failure = ""
-    for k in 0..<1000
-      if failure == ""
-        if matches_at(bs, p, "<?")
-          e = find_from(bs, p + 2, "?>")
-          if e < 0
-            failure = "the declaration is not closed"
-          else
-            p = skip_space(bs, e + 2)
+  if len(bs) > 1000000
+    Err(Error(code: 56, message: "the document is larger than 1000000 bytes"))
+  else
+    mutable
+      failure = ""
+      p = 0
+      if matches_at(bs, 0, "<?xml") and is_space(byte_at(bs, 5))
+        e = find_from(bs, 2, "?>")
+        if e < 0
+          failure = "the declaration is not closed"
         else
-          if matches_at(bs, p, "<!--")
-            e = find_from(bs, p + 4, "-->")
-            if e < 0
-              failure = "a comment is not closed"
-            else
-              p = skip_space(bs, e + 3)
+          decl = slice_text(bs, 0, e)
+          if has_text(decl, "encoding=") and not (has_text(decl, "\"utf-8\"") or has_text(decl, "'utf-8'") or has_text(decl, "\"UTF-8\"") or has_text(decl, "'UTF-8'"))
+            failure = "only UTF-8 is supported"
+          p = skip_space(bs, e + 2)
+      for k in 0..<1000
+        if failure == "" and matches_at(bs, p, "<!--")
+          e = find_from(bs, p + 4, "-->")
+          if e < 0
+            failure = "a comment is not closed"
           else
-            if matches_at(bs, p, "<!")
+            p = skip_space(bs, e + 3)
+        else
+          if failure == "" and matches_at(bs, p, "<?")
+            failure = "processing instructions are not supported"
+          else
+            if failure == "" and matches_at(bs, p, "<!")
               failure = "DOCTYPE and other markup declarations are not supported"
-    if failure ~= ""
-      Err(Error(code: 54, message: failure))
-    else
-      if byte_at(bs, p) ~= 60
-        Err(Error(code: 54, message: "a document needs a root element"))
+      if failure ~= ""
+        Err(Error(code: 54, message: failure))
       else
-        r = element(bs, p)?
-        mutable
-          q = skip_space(bs, r.1)
-          bad = ""
-          for k in 0..<1000
-            if bad == "" and q < len(bs)
-              if matches_at(bs, q, "<!--")
-                e = find_from(bs, q + 4, "-->")
-                if e < 0
-                  bad = "a comment is not closed"
+        if byte_at(bs, p) ~= 60
+          Err(Error(code: 54, message: "a document needs a root element"))
+        else
+          top List[String] = List()
+          r = element(bs, p, 1, top)?
+          mutable
+            q = skip_space(bs, r.1)
+            bad = ""
+            for k in 0..<1000
+              if bad == "" and q < len(bs)
+                if matches_at(bs, q, "<!--")
+                  e = find_from(bs, q + 4, "-->")
+                  if e < 0
+                    bad = "a comment is not closed"
+                  else
+                    q = skip_space(bs, e + 3)
                 else
-                  q = skip_space(bs, e + 3)
-              else
-                bad = "content after the root element"
-          if bad ~= ""
-            Err(Error(code: 54, message: bad))
-          else
-            Ok(r.0)
+                  bad = "content after the root element"
+            if bad ~= ""
+              Err(Error(code: 54, message: bad))
+            else
+              Ok(r.0)
 
 fn escape_text(s String) String
   replace_text(replace_text(replace_text(s, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")

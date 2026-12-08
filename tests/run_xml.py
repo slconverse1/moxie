@@ -13,8 +13,14 @@ DOCS = [
     "<empty></empty>",
     "<m>héllo ✓</m>",
     '<deep><a><b><c k="v">text</c></b></a></deep>',
+    '<a t="&#x41;&#233;">&#x2713; &#65; &#x1F600;</a>',
+    '<x:r xmlns:x="urn:a"><x:c x:k="1"/></x:r>',
 ]
-PYERR = ["<a><b></a>", "<a>", "<a/><b/>", "text only", '<a x=1/>', "<!DOCTYPE a><a/>", "<a>&#65;</a>"]
+PYERR = ["<a><b></a>", "<a>", "<a/><b/>", "text only", '<a x=1/>', "<!DOCTYPE a><a/>"]
+# Restrictions of this subset: Python's parser accepts some of these, so they are checked only as Moxie errors.
+RESTRICT = ['<a x="1" x="2"/>', '<a t="x<y"/>', '<1a/>', '<?xml version="1.0" encoding="ISO-8859-1"?><a/>',
+            '<?pi x?><a/>', '<p:a/>', '<a p:x="1"/>', '<a>]]></a>', '<a>&foo;</a>', '<a>&#0;</a>', '<a>&#xD800;</a>',
+            '<a>&#x110000;</a>', '<a>a & b</a>', '<a x="a&b"/>', '<a:b:c/>']
 
 def canon(e):
     return (e.tag, sorted(e.attrib.items()), (e.text or "").strip(), [canon(c) for c in e])
@@ -29,7 +35,7 @@ def run(src, flags=()):
 def build():
     lines = ["import xml", "fn show(r Result[xml.Node, Error]) String",
              "  when r", "    Ok(n) -> xml.write(n) + \"|END|\"", "    Err(e) -> \"ERR \" + e.message + \"|END|\""]
-    for d in DOCS + PYERR:
+    for d in DOCS + PYERR + RESTRICT:
         lines.append(f"println(show(xml.parse({json.dumps(d, ensure_ascii=False)})))")
     return "\n".join(lines) + "\n"
 
@@ -38,7 +44,7 @@ for flags in ((), ("--gc",)):
     tag = " (gc)" if flags else ""
     rc, out = run(build(), flags)
     chunks = out.split("|END|\n")
-    ok = rc == 0 and len(chunks) >= len(DOCS) + len(PYERR)
+    ok = rc == 0 and len(chunks) >= len(DOCS) + len(PYERR) + len(RESTRICT)
     if ok:
         for i, d in enumerate(DOCS):
             written = chunks[i].strip("\n")
@@ -53,11 +59,11 @@ for flags in ((), ("--gc",)):
     print(("ok    " if ok else "FAIL  ") + "Moxie's parse and write agree with ElementTree on every document in the subset" + tag)
     if not ok:
         fails.append("docs")
-        print(f"      rc={rc}: {out[:400]!r}")
-    if rc == 0 and len(chunks) >= len(DOCS) + len(PYERR):
-        errs = chunks[len(DOCS):len(DOCS) + len(PYERR)]
+        print(f"      rc={rc}: {out[-400:]!r}")
+    if rc == 0 and len(chunks) >= len(DOCS) + len(PYERR) + len(RESTRICT):
+        errs = chunks[len(DOCS):len(DOCS) + len(PYERR) + len(RESTRICT)]
         bad = [e for e in errs if not e.startswith("ERR ")]
-        ok_err = not bad and len(errs) == len(PYERR)
+        ok_err = not bad and len(errs) == len(PYERR) + len(RESTRICT)
         print(("ok    " if ok_err else "FAIL  ") + "malformed input is an error" + tag + ("" if ok_err else f"  {errs}"))
         if not ok_err:
             fails.append("errors")
