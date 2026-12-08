@@ -9,7 +9,7 @@
 ## Independence from the interpreter
 
 - **Compiler code is kept apart.** The compiler's own modules and tests live in `moxie/wasm/` and `tests/compiler/` on this branch. The interpreter (`moxie/interp.py` and its tests) is left as it is here.
-- **Shared front end changes go through `main` first.** The parser, lexer and checker are shared. A change to them is made on `main` and then merged into `compiler-work`, so the interpreter keeps working on its own schedule.
+- **Shared front end changes go through `sql-pipes-2` first.** `main` changes only by an explicit merge, so the development branch takes the front-end work and `compiler-work` merges from it. The parser, lexer and checker are shared. A change to them is made on `main` and then merged into `compiler-work`, so the interpreter keeps working on its own schedule.
 - **The interpreter is not needed to run compiler tests.** Expected outputs come from the interpreter once, as golden files under `tests/compiler/golden/`, and the compiler tests compare against those files.
 - **Interpreter bugs found by compiler tests are reported, not fixed here**, unless they block the compiler.
 
