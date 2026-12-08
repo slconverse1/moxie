@@ -1,7 +1,9 @@
 //! yaml: a practical subset of YAML (YAML 1.2, core types) as `import yaml`. `parse` reads text into a `json.Dyn`; `write` makes text from one.
 //! Supported: block mappings and sequences by indentation, plain, single-quoted and double-quoted scalars, flow sequences
-//! `[a, b]` and flow mappings `{a: 1}`, comments, and `---` and `...` markers (ignored).
-//! This is a practical subset: it leaves out what is hard to make safe. Restrictions, reported as errors: block scalars (`|` and `>`), anchors and aliases (`&`, `*`), tags (`!`), and the reserved
+//! `[a, b]` and flow mappings `{a: 1}`, block scalars `|` and `>` with `-` and `+` chomping (indentation found from the first line),
+//! comments, and `---` and `...` markers (ignored).
+//! This is a practical subset: it leaves out what is hard to make safe. Restrictions, reported as errors: explicit indentation digits
+//! (`|2`), more-indented lines in a folded block, anchors and aliases (`&`, `*`), tags (`!`), and the reserved
 //! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
 //! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
 //! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
@@ -344,16 +346,117 @@ fn indent_of(raw String) Int
     n
 
 /// The lines of a document, without blanks, comments, and the `---` and `...` markers.
+/// The position of the last space in `t`, or -1.
+fn last_space(t String) Int
+  mutable
+    found = -1
+    for i in 0..<len(t)
+      if at(t, i) == " "
+        found = i
+    found
+
+/// The block scalar indicators this subset reads: `|` and `>`, with an optional `-` or `+`.
+fn is_indicator(tok String) Bool
+  tok == "|" or tok == ">" or tok == "|-" or tok == "|+" or tok == ">-" or tok == ">+"
+
+/// `k` line breaks.
+fn newlines(k Int) String
+  mutable
+    out = ""
+    for j in 0..<k
+      out += "\n"
+    out
+
+/// Text in double quotes, with the characters that need escaping written as escapes.
+fn escape_double(s String) String
+  replace_all(replace_all(replace_all(s, "\\", "\\\\"), "\"", "\\\""), "\n", "\\n")
+
+/// The value of a block scalar that starts at line `from` with its owner indented at `n`, and the line after its last line.
+/// The block's indentation is that of its first non-blank line. `|` keeps line breaks; `>` folds them into spaces, and a blank
+/// line becomes a line break. The chomping indicator decides the final break: none keeps one, `-` removes it, `+` keeps all.
+fn block_value(raws List[String], from Int, n Int, token String) Result[(String, Int), Error]
+  mutable
+    end = from
+    stop = false
+    for k in 0..<len(raws)
+      if not stop and end < len(raws)
+        if trim(raws(end)) == "" or indent_of(raws(end)) > n
+          end += 1
+        else
+          stop = true
+    style = at(token, 0)
+    chomp = if len(token) == 2 then at(token, 1) else ""
+    m = -1
+    for k in 0..<len(raws)
+      if m < 0 and from + k < end and trim(raws(from + k)) ~= ""
+        m = indent_of(raws(from + k))
+    value = ""
+    blanks = 0
+    first = true
+    failure = ""
+    for k in 0..<len(raws)
+      if from + k < end and failure == ""
+        raw = raws(from + k)
+        if contains_text(raw, "\t")
+          failure = "tabs are not allowed in a YAML line"
+        else
+          if trim(raw) == ""
+            blanks += 1
+          else
+            ind = indent_of(raw)
+            if ind < m
+              failure = "a block scalar line is indented less than its first line"
+            else
+              if style == ">" and ind > m
+                failure = "more-indented lines in a folded block scalar are not supported"
+              else
+                content = raw(m..)
+                if first
+                  value += newlines(blanks)
+                else
+                  if style == "|"
+                    value += "\n" + newlines(blanks)
+                  else
+                    if blanks == 0
+                      value += " "
+                    else
+                      value += newlines(blanks)
+                value += content
+                first = false
+                blanks = 0
+    if failure ~= ""
+      Err(Error(code: 44, message: failure))
+    else
+      if first
+        if chomp == "+"
+          Ok((newlines(blanks), end))
+        else
+          Ok(("", end))
+      else
+        if chomp == "-"
+          Ok((value, end))
+        else
+          if chomp == "+"
+            Ok((value + newlines(1 + blanks), end))
+          else
+            Ok((value + "\n", end))
+
+/// The lines of a document, without blanks, comments, and the `---` and `...` markers. A block scalar becomes one line whose
+/// value is a double-quoted string holding the block's text.
 fn document_lines(text String) Result[List[Line], Error]
   if len(text) > 1000000
     Err(Error(code: 42, message: "the document is larger than 1000000 bytes"))
   else
     mutable
+      raws = lines_of(text)
       out List[Line] = List()
       failure = ""
       ended = false
-      for raw in lines_of(text)
-        if failure == ""
+      i = 0
+      for k in 0..<len(raws)
+        if i < len(raws) and failure == ""
+          next = i + 1
+          raw = raws(i)
           n = indent_of(raw)
           body = raw(n..)
           if contains_text(raw, "\t")
@@ -377,7 +480,18 @@ fn document_lines(text String) Result[List[Line], Error]
                       failure = "a document marker with content on its line is not supported"
                     else
                       if t ~= ""
-                        out += List(Line(indent: n, text: t))
+                        sp = last_space(t)
+                        token = if sp < 0 then t else t(sp + 1..)
+                        prefix = if sp < 0 then "" else t(0..<sp + 1)
+                        if is_indicator(token) and (trim(prefix) == "" or trim(prefix) == "-" or ends_colon(trim(prefix)))
+                          when block_value(raws, i + 1, n, token)
+                            Ok(v) ->
+                              out += List(Line(indent: n, text: prefix + "\"" + escape_double(v.0) + "\""))
+                              next = v.1
+                            Err(e) -> failure = e.message
+                        else
+                          out += List(Line(indent: n, text: t))
+          i = next
       if failure ~= ""
         Err(Error(code: 42, message: failure))
       else
