@@ -5,7 +5,8 @@
 //! Restrictions, reported as errors: DTDs and other markup declarations; processing instructions other than the XML declaration;
 //! an encoding other than UTF-8; `<` in attribute values; duplicate attributes; names that do not start with a letter, `_` or `:`
 //! (or have more than one colon); a namespace prefix that is not declared in scope; `]]>` in text; any other entity; documents over
-//! 1000000 bytes; and elements nested deeper than 100. Names are ASCII only.
+//! 1000000 bytes; elements nested deeper than 100; and control characters below 0x20 other than tab, line feed and carriage return,
+//! as bytes or as numeric references. Names are ASCII only.
 //! Unreviewed: tested against Python's ElementTree, not a conformance suite.
 
 /// An attribute: its name and its value, with entities read.
@@ -58,6 +59,15 @@ fn slice_text(bs Array[Byte], a Int, b Int) String
   when from_utf8(bs(a..<b))
     Ok(t) -> t
     Err(_) -> ""
+
+/// True when the document has a byte below 0x20 other than tab, line feed and carriage return.
+fn has_control(bs Array[Byte]) Bool
+  mutable
+    found = false
+    for i in 0..<len(bs)
+      if byte_at(bs, i) >= 0 and byte_at(bs, i) < 32 and byte_at(bs, i) ~= 9 and byte_at(bs, i) ~= 10 and byte_at(bs, i) ~= 13
+        found = true
+    found
 
 /// True when `pat` occurs in `s`.
 fn has_text(s String, pat String) Bool
@@ -145,7 +155,7 @@ fn code_point(ent String) Int
             if n > 1114111
               bad = true
       idx += 1
-    if bad or digits == 0 or n < 1 or (n >= 55296 and n <= 57343)
+    if bad or digits == 0 or n < 1 or (n >= 55296 and n <= 57343) or (n < 32 and n ~= 9 and n ~= 10 and n ~= 13)
       -1
     else
       n
@@ -396,14 +406,14 @@ export fn parse(text String) Result[Node, Error]
     Err(Error(code: 56, message: "the document is larger than 1000000 bytes"))
   else
     mutable
-      failure = ""
+      failure = if has_control(bs) then "a control character other than tab, line feed or carriage return" else ""
       p = 0
       if matches_at(bs, 0, "<?xml") and is_space(byte_at(bs, 5))
         e = find_from(bs, 2, "?>")
         if e < 0
           failure = "the declaration is not closed"
         else
-          decl = slice_text(bs, 0, e)
+          decl = replace_text(replace_text(replace_text(replace_text(slice_text(bs, 0, e), " ", ""), "\t", ""), "\n", ""), "\r", "")
           if has_text(decl, "encoding=") and not (has_text(decl, "\"utf-8\"") or has_text(decl, "'utf-8'") or has_text(decl, "\"UTF-8\"") or has_text(decl, "'UTF-8'"))
             failure = "only UTF-8 is supported"
           p = skip_space(bs, e + 2)

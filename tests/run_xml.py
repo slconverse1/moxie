@@ -15,12 +15,14 @@ DOCS = [
     '<deep><a><b><c k="v">text</c></b></a></deep>',
     '<a t="&#x41;&#233;">&#x2713; &#65; &#x1F600;</a>',
     '<x:r xmlns:x="urn:a"><x:c x:k="1"/></x:r>',
+    '<?xml version = "1.0" encoding = "UTF-8" ?>\n<a>tab\there</a>',
 ]
 PYERR = ["<a><b></a>", "<a>", "<a/><b/>", "text only", '<a x=1/>', "<!DOCTYPE a><a/>"]
 # Restrictions of this subset: Python's parser accepts some of these, so they are checked only as Moxie errors.
 RESTRICT = ['<a x="1" x="2"/>', '<a t="x<y"/>', '<1a/>', '<?xml version="1.0" encoding="ISO-8859-1"?><a/>',
             '<?pi x?><a/>', '<p:a/>', '<a p:x="1"/>', '<a>]]></a>', '<a>&foo;</a>', '<a>&#0;</a>', '<a>&#xD800;</a>',
-            '<a>&#x110000;</a>', '<a>a & b</a>', '<a x="a&b"/>', '<a:b:c/>']
+            '<a>&#x110000;</a>', '<a>a & b</a>', '<a x="a&b"/>', '<a:b:c/>',
+            '<?xml version = "1.0" encoding = "ISO-8859-1" ?><a/>', '<a>&#1;</a>', '<a>&#x7;</a>']
 
 def canon(e):
     return (e.tag, sorted(e.attrib.items()), (e.text or "").strip(), [canon(c) for c in e])

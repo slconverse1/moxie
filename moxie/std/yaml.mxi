@@ -7,7 +7,7 @@
 //! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
 //! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
 //! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
-//! Major items left out: multi-line scalars (a value continuing on the next line is an error), `\u` escapes, explicit keys (`? k`),
+//! Major items left out: multi-line scalars (a value continuing on the next line is an error), explicit keys (`? k`),
 //! and hex or infinity numbers, which read as text. Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
@@ -203,33 +203,71 @@ fn float_value(t String) Dyn
     Ok(x) -> DFloat(x)
     Err(_) -> DText(t)
 
-/// A double-quoted string body (without its quotes), with its escapes read.
+/// The value of a hexadecimal digit, or -1.
+fn hex_value(c Char) Int
+  v = cast[Int](c)
+  mutable
+    d = -1
+    if v >= 48 and v <= 57
+      d = v - 48
+    if v >= 97 and v <= 102
+      d = v - 87
+    if v >= 65 and v <= 70
+      d = v - 55
+    d
+
+/// A double-quoted string body (without its quotes), with its escapes read: the simple escapes, `\uXXXX` and `\UXXXXXXXX`.
 fn unescape_double(s String) Result[String, Error]
   mutable
     out = ""
     esc = false
+    need = 0
+    code = 0
     failure = ""
     for c in chars(s)
-      if esc
-        if c == "n"
-          out += "\n"
+      if need > 0
+        h = hex_value(c)
+        if h < 0
+          failure = "a \\u escape needs hexadecimal digits"
         else
-          if c == "t"
-            out += "\t"
-          else
-            if c == "r"
-              out += "\r"
+          code = code * 16 + h
+          need -= 1
+          if need == 0
+            if (code >= 55296 and code <= 57343) or code > 1114111
+              failure = "a \\u escape is not a character"
             else
-              if c == "\"" or c == "\\" or c == "/"
-                out += c
-              else
-                failure = "an unknown escape in a string: \\" + c
-        esc = false
+              out += cast[String](cast[Char](code))
       else
-        if c == "\\"
-          esc = true
+        if esc
+          esc = false
+          if c == "u"
+            need = 4
+            code = 0
+          else
+            if c == "U"
+              need = 8
+              code = 0
+            else
+              if c == "n"
+                out += "\n"
+              else
+                if c == "t"
+                  out += "\t"
+                else
+                  if c == "r"
+                    out += "\r"
+                  else
+                    if c == "\"" or c == "\\" or c == "/"
+                      out += c
+                    else
+                      failure = "an unknown escape in a string: \\" + c
         else
-          out += c
+          if c == "\\"
+            esc = true
+          else
+            out += c
+    if need > 0 and failure == ""
+      failure = "a \\u escape is not complete"
     if failure ~= ""
       Err(Error(code: 40, message: failure))
     else
