@@ -24,7 +24,7 @@
 * `proxy` for a prelude interface other than the six built-ins; a forwarding that adds a `Self`-returning wrapper.
 * Short form `go fn (tx)` only when every argument is a bare name; an anonymous `fn` can't be written inline in a call.
 * Local constants built by a call (`N = fib(10)` inside a function).
-* Memory spaces and pool sizing; SQL column and row types; package manifests; partly applied constructors against `M[_]`.
+* Memory spaces and pool sizing; package manifests; partly applied constructors against `M[_]`.
 
 **Decided not to do**
 * A borrow marker for resources; `==` against a literal narrowing a union; range tracking for computed values and a Dict lookup with a missing literal key (these stay run-time aborts).
