@@ -5,7 +5,8 @@
 //! indicators `%` `@` and backtick at the start of a plain value or key; a second document, or a `---` or `...` marker with content
 //! on its line, or content after `...`; any tab character outside quoted text; duplicate keys in a flow mapping; and documents over
 //! 1000000 bytes or lines indented more than 200 spaces (so block nesting stops at 100 levels).
-//! Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
+//! Major items left out: multi-line scalars (a value continuing on the next line is an error), `\u` escapes, explicit keys (`? k`),
+//! and hex or infinity numbers, which read as text. Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
 import json (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry)
@@ -459,6 +460,8 @@ fn mapping_of(ls List[Line]) Result[Dyn, Error]
                         entries += List(Entry(key: kk, value: v))
                     Err(e) -> failure = e.message
                 else
+                  if j > i + 1
+                    failure = "a value continues on the next line (multi-line scalars are not supported): " + t
                   when scalar_of(val)
                     Ok(v) ->
                       if has_key(entries, kk)

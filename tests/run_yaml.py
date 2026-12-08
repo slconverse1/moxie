@@ -24,7 +24,7 @@ PYERR = ["a: \"unclosed", "a: 1\na: 2", "a:\n  b\n  c", "a: [1, 2"]
 RESTRICT = [
     "a: &x 1\n", "b: *x\n", "c: !!str 2\n", "c: |\n  x\n", "c: >\n  x\n", "- &a 1\n", "p: %x\n", "p: @x\n",
     "a: 1\n---\nb: 2\n", "a: 1\n...\nb: 2\n", "--- a: 1\n", "a: {x: 1, x: 2}\n", "a:\tb\n", "a: 1\t\n",
-    "&k a: 1\n", "a: 1\n...\n---\nb: 2\n",
+    "&k a: 1\n", "a: 1\n...\n---\nb: 2\n", "a: one\n  two\n", "a: \"\\u0041\"\n",
 ]
 
 def run(src, flags=()):
