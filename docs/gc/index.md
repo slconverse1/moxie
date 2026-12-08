@@ -149,55 +149,6 @@ Output: `Stop`, `Caution`, `Go`.
 
 Assume this code lives in its own file. Notice the two-space moxie indentation. The indented lines under `when light.status` are a "code block," an independent sequence of code. Here, the block is a sequence of patterns, each with a code block of its own (a single line, in this case).
 
-## The Moxie Runtime
-
-The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. 
-
-<details markdown="1">
-<summary>Details</summary>
-
-**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack. The entry file is the first fiber, and a program can start more. Fibers are cheap, because each one starts with just a small stack, and they share nothing except Atoms and channels. **[gc]** (They do share one heap, which is safe because values never change.) Fibers talk to each other by passing values over channels.
-
-**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. **[gc]** If you've capped a fiber function with `fiber[3] fn` and all of its slots are in use, `go` waits for a free one. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
-
-**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
-
-**What other languages call them.** If you know one of these, you already know the idea:
-- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, while moxie/gc fibers share one program heap. **[gc]**
-- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
-- **Haskell:** a green thread, started with `forkIO`.
-- **Kotlin:** a coroutine, started with `launch`.
-- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
-
-Beyond that, the Runtime is small, and it hates surprises:
-
-- **Memory is one shared heap, collected for you.** **[gc]** All fibers allocate from the same heap, and a generational collector reclaims what nothing can reach. New values are collected often and cheaply, and values that survive move to an older generation that is collected less often. The collector works in short slices at moments when a fiber parks or allocates, so pauses stay short. They aren't zero, and the claim is still a promise until there is a real collector. There is no startup tally, no pool to size, and no S-space or T-space. A name you are finished with doesn't keep its value alive, because the collector counts a local only until its last use, so holding the head of a long list by accident isn't a problem.
-- **Resources are released at known points, not by the collector.** **[gc]** A channel end, a write handle, or a connection is a one-owner handle, and it is closed when its owner lets go of it, never whenever the collector gets around to it. That is why a dropped write end can reject its future with `ABANDONED` right away. There are no finalizers.
-- **A full heap ends the program.** **[gc]** The Manifest sets a limit on the heap. When any fiber needs memory after a full collection and the limit is reached, the Runtime prints a diagnostic and ends the whole program, because a heap that all fibers share is a heap that's full for all of them.
-- **Memory can leak again.** **[gc]** GC-free moxie runs in constant memory forever. With a garbage collector, a loop that keeps adding to a list, an Atom that keeps every message, and a Dict that is never trimmed all grow without end, because the collector frees only what nothing can reach. (A variable you're done with doesn't count. This is about structures the program itself keeps.) A `Ring` is the standard way to keep only recent history.
-- **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
-- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
-
-</details>
-
-## Packages
-
-Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
-
-- **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
-- **[Combinatorics](../libraries/combin.html):** choosing and arranging items: subsets, permutations, and counts.
-- **[Byte streams](../libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
-- **[JSON](../libraries/json.html):** reading and writing structured data.
-- **[CBOR](../libraries/cbor.html):** the binary CBOR format (RFC 8949) for the same data: `encode` and `decode`, byte for byte.
-- **[Networking](../libraries/http.html):** TCP sockets, with an `http` package on top for clients and servers.
-- **[Regular expressions](../libraries/regex.html):** matching and replacing patterns in text.
-- **[Session types](../libraries/session.html):** typed protocols between the parts of a program.
-- **[Statistics and prediction](../libraries/stats.html):** a small `stats` package for learning and quick answers.
-- **[Machine learning, lite](../libraries/ml.html):** a small `ml` package for learning the ideas.
-- **Functional programming:** [continuations](../libraries/fp-cont.html), the [freer monad](../libraries/fp-freer.html), the [reader](../libraries/fp-reader.html), [state](../libraries/fp-state.html), and [writer](../libraries/fp-writer.html) monads, and [monad transformers](../libraries/fp-trans.html).
-
-**Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); dates and times, with `Date`, `Time` and `Period` arithmetic; and the fiber and channel features of the runtime.
-
 ## Two styles to choose from
 
 Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
@@ -302,6 +253,65 @@ Free style can be used in three places:
   ```
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](../fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
+
+## The Moxie Runtime
+
+The Moxie Runtime is the small piece of machinery that starts your program, schedules its work, and cleans up after it. Two terms you'll see throughout are **fibers** and **`go`**. A fiber is moxie's unit of concurrent work, a function running with its own call stack, and `go` starts a function as a new fiber. 
+
+<details markdown="1">
+<summary>Details</summary>
+
+**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack. The entry file is the first fiber, and a program can start more. Fibers are cheap, because each one starts with just a small stack, and they share nothing except Atoms and channels. **[gc]** (They do share one heap, which is safe because values never change.) Fibers talk to each other by passing values over channels.
+
+**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. **[gc]** If you've capped a fiber function with `fiber[3] fn` and all of its slots are in use, `go` waits for a free one. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
+
+**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. Nothing preempts a running fiber, so two fibers never run at the same instant. That's why they can share Atoms without locks, and also why a fiber stuck in a long computation holds up the rest. (Multi-core scheduling is an open question.)
+
+**What other languages call them.** If you know one of these, you already know the idea:
+- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, while moxie/gc fibers share one program heap. **[gc]**
+- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
+- **Haskell:** a green thread, started with `forkIO`.
+- **Kotlin:** a coroutine, started with `launch`.
+- **Python:** an `asyncio` task, which is also cooperative and single-threaded.
+
+Beyond that, the Runtime is small, and it hates surprises:
+
+- **Memory is one shared heap, collected for you.** **[gc]** All fibers allocate from the same heap, and a generational collector reclaims what nothing can reach. New values are collected often and cheaply, and values that survive move to an older generation that is collected less often. The collector works in short slices at moments when a fiber parks or allocates, so pauses stay short. They aren't zero, and the claim is still a promise until there is a real collector. There is no startup tally, no pool to size, and no S-space or T-space. A name you are finished with doesn't keep its value alive, because the collector counts a local only until its last use, so holding the head of a long list by accident isn't a problem.
+- **Resources are released at known points, not by the collector.** **[gc]** A channel end, a write handle, or a connection is a one-owner handle, and it is closed when its owner lets go of it, never whenever the collector gets around to it. That is why a dropped write end can reject its future with `ABANDONED` right away. There are no finalizers.
+- **A full heap ends the program.** **[gc]** The Manifest sets a limit on the heap. When any fiber needs memory after a full collection and the limit is reached, the Runtime prints a diagnostic and ends the whole program, because a heap that all fibers share is a heap that's full for all of them.
+- **Memory can leak again.** **[gc]** GC-free moxie runs in constant memory forever. With a garbage collector, a loop that keeps adding to a list, an Atom that keeps every message, and a Dict that is never trimmed all grow without end, because the collector frees only what nothing can reach. (A variable you're done with doesn't count. This is about structures the program itself keeps.) A `Ring` is the standard way to keep only recent history.
+- **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
+- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
+
+</details>
+
+## Packages
+
+Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
+
+- **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
+- **[Combinatorics](../libraries/combin.html):** choosing and arranging items: subsets, permutations, and counts.
+- **[Byte streams](../libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
+- **[JSON](../libraries/json.html):** reading and writing structured data.
+- **[CBOR](../libraries/cbor.html):** the binary CBOR format (RFC 8949) for the same data: `encode` and `decode`, byte for byte.
+- **[Networking](../libraries/http.html):** TCP sockets, with an `http` package on top for clients and servers.
+- **[Regular expressions](../libraries/regex.html):** matching and replacing patterns in text.
+- **[Session types](../libraries/session.html):** typed protocols between the parts of a program.
+- **[Statistics and prediction](../libraries/stats.html):** a small `stats` package for learning and quick answers.
+- **[Machine learning, lite](../libraries/ml.html):** a small `ml` package for learning the ideas.
+- **[Command-line arguments](../libraries/cli.html):** the arguments a program is run with.
+- **[Compression](../libraries/compress.html):** DEFLATE, zlib and gzip, with CRC-32 and Adler-32 checksums (unreviewed).
+- **[CSV](../libraries/csv.html):** comma-separated values.
+- **[Digest](../libraries/digest.html):** SHA-256 and HMAC (unreviewed).
+- **[Encodings](../libraries/encoding.html):** text encodings.
+- **[Logging](../libraries/logging.html):** messages at set levels.
+- **[TOML](../libraries/toml.html):** configuration files.
+- **[UUIDs](../libraries/uuid.html):** random version 4 identifiers.
+- **[XML](../libraries/xml.html):** a practical subset for documents.
+- **[YAML](../libraries/yaml.html):** a practical subset for configuration files.
+- **Functional programming:** [continuations](../libraries/fp-cont.html), the [freer monad](../libraries/fp-freer.html), the [reader](../libraries/fp-reader.html), [state](../libraries/fp-state.html), and [writer](../libraries/fp-writer.html) monads, and [monad transformers](../libraries/fp-trans.html).
+
+**Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); dates and times, with `Date`, `Time` and `Period` arithmetic; and the fiber and channel features of the runtime.
 
 ## Immutability
 
@@ -2643,6 +2653,29 @@ In most languages, that line allocates iterators or intermediate collections and
 The price is code size (each specialization is its own copy), the collector's overhead **[gc]**, and a few limits, which the next section lays out.
 
 </details>
+
+## 31. SQLite queries, checked against the schema
+
+A database query is usually checked only when it runs. In moxie it is checked before the program runs, against the table definitions. Each column's declared type gives its values a type, and a query's rows are typed tuples, so a misspelled column, or a field the query does not select, is a compile error. A `?` must match the column it is compared with. A nullable column arrives as an `Option`, so the program has to handle the missing value. The [SQL lesson](learn/35-sql.html) has the details.
+
+```
+conn = Connection.memory()?
+\sql(conn)
+  CREATE TABLE sensor (name TEXT, reading REAL)
+\sql(conn)
+  INSERT INTO sensor VALUES ('kiln', 212.5), ('oven', 180.0)
+rows = sql(conn)
+  SELECT name, reading FROM sensor ORDER BY name
+for r in rows?
+  println("${r.name}: ${r.reading}")
+```
+
+**Output:**
+
+```output
+kiln: 212.5
+oven: 180.0
+```
 
 ## What moxie/gc can’t do and why
 
