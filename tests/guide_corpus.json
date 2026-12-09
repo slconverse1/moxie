@@ -1150,7 +1150,7 @@
  ],
  [
   2278,
-  "fn larger[T Ordered](x T, y T) T\n  if x < y then y else x\nprintln(\"${larger(a, b).cents} ${larger(2, 5)}\")\n",
+  "tuple Money deriving show\n  cents Int\na = Money(cents: 150)\nb = Money(cents: 250)\nimpl Ordered for Money\n  override fn <(self, other Money) Bool\n    self.cents < other.cents\nfn larger[T Ordered](x T, y T) T\n  if x < y then y else x\nprintln(\"${larger(a, b).cents} ${larger(2, 5)}\")\n",
   [
    "250 5"
   ]
