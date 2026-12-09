@@ -441,7 +441,11 @@ def build(gc):
     cats = sorted(FUNCS, key=lambda f: f[0].lower())
     libs = [r for r in ML.LIBS if r[0].startswith("fp-")]
     standalone = [r for r in ML.LIBS if not r[0].startswith("fp-")]
-    prelude = sorted({n for _, _, items in FUNCS for n, _ in items}, key=str.lower)
+    prelude_fn = {n for _, _, items in FUNCS for n, _ in items}
+    prelude_ty = {n for n, _ in TYPES}
+    prelude_other = {n for n in prelude_env_names() if n not in prelude_fn and n not in prelude_ty}
+    spec_home = spec_sections(os.path.join(ROOT, "docs", "gc" if gc else "", "spec.md"))
+    prelude = sorted(prelude_fn | prelude_ty | prelude_other, key=str.lower)
 
     # the index: a traditional list of links to each part of this page
     out.append("## Index {#index}")
@@ -508,9 +512,15 @@ def build(gc):
     # 4. prelude: every prelude function in one alphabetical list
     out.append("## Prelude {#prelude}")
     out.append("")
-    out.append("All %d prelude functions, A to Z. Each name links to its entry in the alphabetical list above." % len(prelude))
+    out.append("Every name the prelude provides, A to Z: %d functions, types, cases, constants and tuples. A function or type links to its entry in the alphabetical list above; anything else links to the spec section that describes it." % len(prelude))
     out.append("")
-    out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n)) for n in prelude) + "</p>")
+    def prelude_link(n):
+        c = "<code>%s</code>" % esc(n)
+        if n in prelude_fn: return '<a href="#fn-%s">%s</a>' % (n, c)
+        if n in prelude_ty: return '<a href="#ty-%s">%s</a>' % (n, c)
+        if n in spec_home: return '<a href="%sspec.html#%s">%s</a>' % ("", spec_home[n], c)
+        return c
+    out.append('<p class="topic">' + ", ".join(prelude_link(n) for n in prelude) + "</p>")
     out.append("")
 
     # 5. libraries: Functional programming, its packages in alphabetical order
@@ -548,6 +558,22 @@ def build(gc):
         out.append("")
     missing = sorted(set(S) - set(index_fn))
     return "\n".join(out) + "\n", missing
+
+def prelude_env_names():
+    """Every name the prelude environment binds, without the interpreter's internal names (those starting with __)."""
+    from moxie import interp
+    return {n for n in interp.Interp().prelude.vars if not n.startswith("__")}
+
+def spec_sections(path):
+    """name -> the id of the first spec section whose text names it in backticks."""
+    found, sec = {}, None
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r"^#+ .*\{#(\w+)\}\s*$", line)
+        if m: sec = m.group(1); continue
+        if sec is None: continue
+        for w in re.findall(r"`([A-Za-z_][A-Za-z_0-9]*)`", line):
+            found.setdefault(w, sec)
+    return found
 
 def slug(title):
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
