@@ -425,7 +425,7 @@ def build(gc):
     out.append("")
     out.append("# Spec reference: keywords, types, and functions")
     out.append("")
-    out.append("This is part of the [%s Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters above to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % name)
+    out.append("This is part of the [%s Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % name.capitalize())
     out.append("")
     entries = []   # (sort name, order, id, tag, description, signature or None, section id)
     for n, d, sec in HARD: entries.append((n, 0, "kw-" + n, "hard keyword", d, None, sec))
@@ -437,43 +437,32 @@ def build(gc):
             entries.append((n, 2, "fn-" + n, "function", d, full_sig(n, S), sec)); index_fn.append(n)
     entries.sort(key=lambda e: (e[0].lower(), e[1], e[0]))
     letters = sorted({e[0][0].lower() for e in entries})
-    out.append("## Keywords {#keywords}")
-    out.append("")
-    out.append("Hard keywords are never usable as names. Soft keywords are special in one position only and are legal names elsewhere. Each name links to its entry in the alphabetical list below.")
-    out.append("")
-    for title, group in (("Hard keywords (%d)" % len(HARD), HARD), ("Soft keywords (%d)" % len(SOFT), SOFT)):
-        out.append("### %s" % title)
-        out.append("")
-        names = sorted((n for n, _, _ in group), key=str.lower)
-        out.append('<p class="topic">' + ", ".join('<a href="#kw-%s"><code>%s</code></a>' % (n, esc(n)) for n in names) + "</p>")
-        out.append("")
-    out.append("## Data types {#data-types}")
-    out.append("")
-    out.append("Every type and keyword literal, grouped by what it is for. Each name links to its entry in the alphabetical list below.")
-    out.append("")
     kinds = {n for n, _, _ in HARD} | {n for n, _, _ in SOFT}
-    for title, names in DATA_GROUPS:
-        out.append("### %s" % title)
-        out.append("")
-        out.append('<p class="topic">' + ", ".join('<a href="#%s-%s"><code>%s</code></a>' % ("kw" if n in kinds else "ty", n, esc(n)) for n in names) + "</p>")
-        out.append("")
-    out.append("## By topic {#by-topic}")
+    cats = sorted(FUNCS, key=lambda f: f[0].lower())
+    libs = [r for r in ML.LIBS if r[0].startswith("fp-")]
+    standalone = [r for r in ML.LIBS if not r[0].startswith("fp-")]
+    prelude = sorted({n for _, _, items in FUNCS for n, _ in items}, key=str.lower)
+
+    # the index: a traditional list of links to each part of this page
+    out.append("## Index {#index}")
     out.append("")
-    out.append("The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list below. Keywords and types are listed there only.")
+    out.append('<ol class="index">')
+    out.append('<li><a href="#by-name">Functions by name</a>: every keyword, type and function, A to Z</li>')
+    out.append('<li><a href="#by-category">Functions by category</a>')
+    out.append('<ol type="a">')
+    for title, _sec, _items in cats:
+        out.append('<li><a href="#cat-%s">%s</a></li>' % (slug(title), title))
+    out.append("</ol></li>")
+    out.append('<li><a href="#data-types">Data types</a></li>')
+    out.append('<li><a href="#prelude">Prelude</a>: every prelude function, A to Z</li>')
+    out.append('<li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>')
+    out.append('<li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>')
+    out.append('<li><a href="#keywords">Keywords</a></li>')
+    out.append("</ol>")
     out.append("")
-    for title, _sec, items in FUNCS:
-        out.append("### %s" % title)
-        out.append("")
-        out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n)) for n, _ in items) + "</p>")
-        out.append("")
-    out.append("## Libraries {#libraries}")
-    out.append("")
-    out.append("The library packages, each imported by name, such as `import stats`. Each page lists its functions with signatures and descriptions.")
-    out.append("")
-    for slug, title, src, _lesson, note in sorted(ML.LIBS, key=lambda r: (r[0].startswith("fp-"), r[1].lower())):
-        count = len(ML.entries(os.path.join(ML.STD, src))[1])
-        tag = " (%s)" % note if note and not gc else ""
-        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug, count, tag))
+
+    # 1. functions by name: the alphabetical listing, with its letters at the top
+    out.append("## Functions by name {#by-name}")
     out.append("")
     out.append('<div class="az" aria-label="Jump to a letter">' + "".join(
         ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>")
@@ -492,8 +481,76 @@ def build(gc):
         out.append("<dd>%s%s%s%s</dd>" % (md_inline(d), link, ('<br><code class="sig">%s</code>' % esc(sg)) if sg else "",
                                             ('<br><span class="eff">%s</span>' % esc(eff)) if eff else ""))
     out.append("</dl>"); out.append("")
+
+    # 2. functions by category
+    out.append("## Functions by category {#by-category}")
+    out.append("")
+    out.append("The prelude functions grouped by what they do. Each name links to its entry in the alphabetical list above.")
+    out.append("")
+    for title, _sec, items in cats:
+        out.append("### %s {#cat-%s}" % (title, slug(title)))
+        out.append("")
+        out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n))
+                   for n in sorted((n for n, _ in items), key=str.lower)) + "</p>")
+        out.append("")
+
+    # 3. data types
+    out.append("## Data types {#data-types}")
+    out.append("")
+    out.append("Every type and keyword literal, grouped by what it is for. Each name links to its entry in the alphabetical list above.")
+    out.append("")
+    for title, names in DATA_GROUPS:
+        out.append("### %s" % title)
+        out.append("")
+        out.append('<p class="topic">' + ", ".join('<a href="#%s-%s"><code>%s</code></a>' % ("kw" if n in kinds else "ty", n, esc(n)) for n in names) + "</p>")
+        out.append("")
+
+    # 4. prelude: every prelude function in one alphabetical list
+    out.append("## Prelude {#prelude}")
+    out.append("")
+    out.append("All %d prelude functions, A to Z. Each name links to its entry in the alphabetical list above." % len(prelude))
+    out.append("")
+    out.append('<p class="topic">' + ", ".join('<a href="#fn-%s"><code>%s</code></a>' % (n, esc(n)) for n in prelude) + "</p>")
+    out.append("")
+
+    # 5. libraries: Functional programming, its packages in alphabetical order
+    out.append("## Libraries {#libraries}")
+    out.append("")
+    out.append("Functional programming is the one library: a folder of packages, each imported by name, such as `import (state, reader) from fp`. Each page lists its functions with signatures and descriptions.")
+    out.append("")
+    for slug_, title, src, _lesson, note in sorted(libs, key=lambda r: r[1].lower()):
+        count = len(ML.entries(os.path.join(ML.STD, src))[1])
+        tag = " (%s)" % note if note and not gc else ""
+        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug_, count, tag))
+    out.append("")
+
+    # 6. standalone packages: packages outside any library, in alphabetical order
+    out.append("## Standalone packages {#standalone-packages}")
+    out.append("")
+    out.append("Packages that are not part of a library, each imported by name, such as `import stats`. Each page lists its functions with signatures and descriptions.")
+    out.append("")
+    for slug_, title, src, _lesson, note in sorted(standalone, key=lambda r: r[1].lower()):
+        count = len(ML.entries(os.path.join(ML.STD, src))[1])
+        tag = " (%s)" % note if note and not gc else ""
+        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug_, count, tag))
+    out.append("")
+
+    # 7. keywords
+    out.append("## Keywords {#keywords}")
+    out.append("")
+    out.append("Hard keywords are never usable as names. Soft keywords are special in one position only and are legal names elsewhere. Each name links to its entry in the alphabetical list above.")
+    out.append("")
+    for title, group in (("Hard keywords (%d)" % len(HARD), HARD), ("Soft keywords (%d)" % len(SOFT), SOFT)):
+        out.append("### %s" % title)
+        out.append("")
+        names = sorted((n for n, _, _ in group), key=str.lower)
+        out.append('<p class="topic">' + ", ".join('<a href="#kw-%s"><code>%s</code></a>' % (n, esc(n)) for n in names) + "</p>")
+        out.append("")
     missing = sorted(set(S) - set(index_fn))
     return "\n".join(out) + "\n", missing
+
+def slug(title):
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 def main():
     for gc in (False, True):
