@@ -60,6 +60,7 @@ This is part of the [Moxie/gc Spec](spec.html). Every keyword, type and prelude 
 <li><a href="#pre-tuples-and-enums">Tuples and enums</a> (17)</li>
 <li><a href="#pre-values">Values</a> (5)</li>
 <li><a href="#pre-other-functions">Other functions</a> (46)</li>
+<li><a href="#prelude-notes">Notes on prelude names</a></li>
 </ol></li>
 <li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>
 <li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>
@@ -1134,7 +1135,7 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 ### Cases (2) {#pre-cases}
 
-<p class="topic"><a href="spec.html#s1"><code>Err</code></a>, <a href="spec.html#s2"><code>Ok</code></a></p>
+<p class="topic"><a href="spec.html#s1"><code>Err</code></a>, <a href="spec.html#s1"><code>Ok</code></a></p>
 
 ### Constants (4) {#pre-constants}
 
@@ -1146,7 +1147,7 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 ### Tuples and enums (17) {#pre-tuples-and-enums}
 
-<p class="topic"><a href="spec.html#s11"><code>All</code></a>, <a href="spec.html#s11"><code>Any</code></a>, <a href="spec.html#s23"><code>Connection</code></a>, <a href="spec.html#s21e"><code>Date</code></a>, <code>FileChange</code>, <a href="spec.html#s21c"><code>FileInfo</code></a>, <a href="spec.html#s21c"><code>FileMode</code></a>, <a href="spec.html#s21e"><code>Key</code></a>, <a href="spec.html#s6"><code>Locale</code></a>, <code>Max</code>, <code>Min</code>, <code>Output</code>, <a href="spec.html#s21c"><code>Packet</code></a>, <a href="spec.html#s21e"><code>Period</code></a>, <code>Product</code>, <code>Sum</code>, <a href="spec.html#s21e"><code>Time</code></a></p>
+<p class="topic"><a href="spec.html#s11"><code>All</code></a>, <a href="spec.html#s11"><code>Any</code></a>, <a href="spec.html#s23"><code>Connection</code></a>, <a href="spec.html#s21e"><code>Date</code></a>, <a href="spec.html#s21c"><code>FileChange</code></a>, <a href="spec.html#s21c"><code>FileInfo</code></a>, <a href="spec.html#s21c"><code>FileMode</code></a>, <a href="spec.html#s21e"><code>Key</code></a>, <a href="spec.html#s6"><code>Locale</code></a>, <a href="#pn-Max"><code>Max</code></a>, <a href="#pn-Min"><code>Min</code></a>, <a href="#pn-Output"><code>Output</code></a>, <a href="spec.html#s21c"><code>Packet</code></a>, <a href="spec.html#s21e"><code>Period</code></a>, <a href="spec.html#s7"><code>Product</code></a>, <a href="#pn-Sum"><code>Sum</code></a>, <a href="spec.html#s21e"><code>Time</code></a></p>
 
 ### Values (5) {#pre-values}
 
@@ -1154,7 +1155,24 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 ### Other functions (46) {#pre-other-functions}
 
-<p class="topic"><code>child_stdin</code>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <code>concat</code>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <code>copy</code>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <a href="spec.html#s21e"><code>exit</code></a>, <code>fill</code>, <a href="spec.html#s1"><code>flat_map</code></a>, <code>from_utf8</code>, <code>is_canceled</code>, <code>is_disjoint</code>, <code>is_none</code>, <code>is_some</code>, <code>is_subset</code>, <code>is_superset</code>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <code>magnitude</code>, <code>make_fifo</code>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <code>off_change</code>, <code>on_change</code>, <a href="spec.html#s21c"><code>open_file</code></a>, <a href="spec.html#s13"><code>put</code></a>, <a href="spec.html#s27"><code>reveal</code></a>, <code>sample</code>, <a href="spec.html#s27"><code>secret</code></a>, <code>seeded</code>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <code>to_utf8</code>, <a href="spec.html#s27"><code>transaction</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <code>without</code></p>
+<p class="topic"><a href="spec.html#s21e"><code>child_stdin</code></a>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <a href="spec.html#s14"><code>concat</code></a>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <code>copy</code>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <a href="spec.html#s21e"><code>exit</code></a>, <a href="spec.html#s8"><code>fill</code></a>, <a href="spec.html#s1"><code>flat_map</code></a>, <a href="spec.html#s21c"><code>from_utf8</code></a>, <a href="spec.html#s17"><code>is_canceled</code></a>, <a href="spec.html#s8"><code>is_disjoint</code></a>, <a href="spec.html#s16"><code>is_none</code></a>, <a href="spec.html#s16"><code>is_some</code></a>, <a href="spec.html#s8"><code>is_subset</code></a>, <a href="spec.html#s8"><code>is_superset</code></a>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <a href="spec.html#s6"><code>magnitude</code></a>, <a href="spec.html#s21c"><code>make_fifo</code></a>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <a href="spec.html#s7"><code>off_change</code></a>, <a href="spec.html#s7"><code>on_change</code></a>, <a href="spec.html#s21c"><code>open_file</code></a>, <a href="spec.html#s8"><code>put</code></a>, <a href="spec.html#s6"><code>reveal</code></a>, <a href="#pn-sample"><code>sample</code></a>, <a href="spec.html#s27"><code>secret</code></a>, <a href="spec.html#s21e"><code>seeded</code></a>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <a href="spec.html#s21c"><code>to_utf8</code></a>, <a href="spec.html#s10"><code>transaction</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <a href="spec.html#s9"><code>without</code></a></p>
+
+## Notes on prelude names {#prelude-notes}
+
+Prelude names the spec does not describe on its own.
+
+<dl class="ref">
+<dt id="pn-Max"><code>Max(value)</code></dt>
+<dd>A tuple wrapping one value, for taking the largest. <code>Max(a).combine(Max(b))</code> keeps the larger; it is a <code>Semigroup</code> when the value is <code>Ordered</code>, so <code>fold_all</code> over <code>Max</code> values gives the maximum.</dd>
+<dt id="pn-Min"><code>Min(value)</code></dt>
+<dd>A tuple wrapping one value, for taking the smallest. <code>Min(a).combine(Min(b))</code> keeps the smaller; it is a <code>Semigroup</code> when the value is <code>Ordered</code>.</dd>
+<dt id="pn-Output"><code>Output(code, stdout, stderr)</code></dt>
+<dd>The result of <code>run_command</code>: the program's exit code (<code>code</code>, an <code>Int</code>) and what it wrote to its standard output and standard error, as <code>String</code>s. It is the <code>Ok</code> value of <code>Ok(Output(...))</code>.</dd>
+<dt id="pn-sample"><code>sample[T](g)</code></dt>
+<dd>Draws one value of type <code>T</code> from a generator <code>g</code>, in the same way <code>forall</code> does, for use in tests and examples. The type comes in brackets; it aborts when the type has no generator.</dd>
+<dt id="pn-Sum"><code>Sum(value)</code></dt>
+<dd>A tuple wrapping one value, for adding. <code>Sum(a).combine(Sum(b))</code> gives <code>Sum(a + b)</code>; it is a <code>Monoid</code> when the value is <code>Addable</code>, with <code>Sum(0)</code> as its empty value.</dd>
+</dl>
 
 ## Libraries {#libraries}
 

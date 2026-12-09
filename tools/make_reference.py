@@ -470,6 +470,7 @@ def build(gc):
                      ("Error codes", len(ERROR_CODES)), ("Tuples and enums", len(TUPLES_ENUMS)), ("Values", len(VALUES)),
                      ("Other functions", len(prelude_other - set(CASES) - set(CONSTANTS) - set(ERROR_CODES) - set(TUPLES_ENUMS) - set(VALUES)))]:
         out.append('<li><a href="#pre-%s">%s</a> (%d)</li>' % (slug(title), title, n))
+    out.append('<li><a href="#prelude-notes">Notes on prelude names</a></li>')
     out.append("</ol></li>")
     out.append('<li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>')
     out.append('<li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>')
@@ -530,6 +531,7 @@ def build(gc):
         c = "<code>%s</code>" % esc(n)
         if n in prelude_fn: return '<a href="#fn-%s">%s</a>' % (n, c)
         if n in prelude_ty: return '<a href="#ty-%s">%s</a>' % (n, c)
+        if n in PRELUDE_NOTE_IDS: return '<a href="#pn-%s">%s</a>' % (n, c)
         if n in spec_home: return '<a href="spec.html#%s">%s</a>' % (spec_home[n], c)
         return c
     def group(title, names, note=""):
@@ -551,6 +553,18 @@ def build(gc):
     group("Tuples and enums", TUPLES_ENUMS)
     group("Values", VALUES)
     group("Other functions", prelude_other - set(CASES) - set(CONSTANTS) - set(ERROR_CODES) - set(TUPLES_ENUMS) - set(VALUES))
+
+    # the prelude names that no spec section describes
+    out.append("## Notes on prelude names {#prelude-notes}")
+    out.append("")
+    out.append("Prelude names the spec does not describe on its own.")
+    out.append("")
+    out.append('<dl class="ref">')
+    for n, sig, d in sorted(PRELUDE_NOTES, key=lambda r: r[0].lower()):
+        out.append('<dt id="pn-%s"><code>%s</code></dt>' % (n, esc(sig)))
+        out.append("<dd>%s</dd>" % md_inline(d))
+    out.append("</dl>")
+    out.append("")
 
     # 5. libraries: Functional programming, its packages in alphabetical order
     out.append("## Libraries {#libraries}")
@@ -601,9 +615,18 @@ def spec_sections(path):
         m = re.match(r"^#+ .*\{#(\w+)\}\s*$", line)
         if m: sec = m.group(1); continue
         if sec is None: continue
-        for w in re.findall(r"`([A-Za-z_][A-Za-z_0-9]*)`", line):
+        for w in re.findall(r"`([A-Za-z_][A-Za-z_0-9]*)(?=[`(])", line):   # a name in backticks, bare or called
             found.setdefault(w, sec)
     return found
+
+PRELUDE_NOTES = [
+    ("Max", "Max(value)", "A tuple wrapping one value, for taking the largest. `Max(a).combine(Max(b))` keeps the larger; it is a `Semigroup` when the value is `Ordered`, so `fold_all` over `Max` values gives the maximum."),
+    ("Min", "Min(value)", "A tuple wrapping one value, for taking the smallest. `Min(a).combine(Min(b))` keeps the smaller; it is a `Semigroup` when the value is `Ordered`."),
+    ("Sum", "Sum(value)", "A tuple wrapping one value, for adding. `Sum(a).combine(Sum(b))` gives `Sum(a + b)`; it is a `Monoid` when the value is `Addable`, with `Sum(0)` as its empty value."),
+    ("Output", "Output(code, stdout, stderr)", "The result of `run_command`: the program's exit code (`code`, an `Int`) and what it wrote to its standard output and standard error, as `String`s. It is the `Ok` value of `Ok(Output(...))`."),
+    ("sample", "sample[T](g)", "Draws one value of type `T` from a generator `g`, in the same way `forall` does, for use in tests and examples. The type comes in brackets; it aborts when the type has no generator."),
+]
+PRELUDE_NOTE_IDS = {n for n, _, _ in PRELUDE_NOTES}
 
 def slug(title):
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
