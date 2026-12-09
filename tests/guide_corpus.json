@@ -412,7 +412,7 @@
  ],
  [
   733,
-  "enum Shape\n  Circle(radius Double),\n  Rect(w Double, h Double),\n  Empty\nimpl Shape\n  fn area() Double\n    when self\n      Circle(r) -> 3.14159 * r * r\n      Rect(w, h) -> w * h\n      Empty -> 0.0\nc = Shape.Circle(radius: 2.0)\nr = Shape.Rect(w: 3.0, h: 4.0)\nunit Shape = Circle(radius: 1.0)\nprintln(\"${c.area()} ${r.area()} ${unit.area()}\")\n",
+  "enum Shape\n  Circle(radius Double),\n  Rect(w Double, h Double),\n  Empty\nimpl Shape\n  fn area(self) Double\n    when self\n      Circle(r) -> 3.14159 * r * r\n      Rect(w, h) -> w * h\n      Empty -> 0.0\nc = Shape.Circle(radius: 2.0)\nr = Shape.Rect(w: 3.0, h: 4.0)\nunit Shape = Circle(radius: 1.0)\nprintln(\"${c.area()} ${r.area()} ${unit.area()}\")\n",
   [
    "12.56636 12.0 3.14159"
   ]
@@ -852,7 +852,7 @@
  ],
  [
   1532,
-  "interface Speaker[T]\n  fn speak() String,\n  fn update(new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  override fn speak() String\n    \"Woof! My name is ${name}\"\n  override fn update(new_value String) Dog\n    Self(..., name: new_value)\nimpl Speaker[Int] for Robot\n  override fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\n  override fn update(new_value Int) Robot\n    Self(..., serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
+  "interface Speaker[T]\n  fn speak(self) String,\n  fn update(self, new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  override fn speak(self) String\n    \"Woof! My name is ${self.name}\"\n  override fn update(self, new_value String) Dog\n    Self(..., name: new_value)\nimpl Speaker[Int] for Robot\n  override fn speak(self) String\n    \"Beep Boep! Serial count is ${self.serial}\"\n  override fn update(self, new_value Int) Robot\n    Self(..., serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
   [
    "Woof! My name is Rover",
    "Beep Boep! Serial count is 101",
@@ -877,14 +877,14 @@
  ],
  [
   1592,
-  "interface ProfileManager\n  fn age() Int,\n  fn set_age(ref self, new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  override fn age() Int\n    years\n  override fn set_age(ref self, new_age Int) Unit\n    years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
+  "interface ProfileManager\n  fn age(self) Int,\n  fn set_age(ref self, new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  override fn age(self) Int\n    self.years\n  override fn set_age(ref self, new_age Int) Unit\n    self.years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
   [
    "31"
   ]
  ],
  [
   1612,
-  "impl Int\n  fn double() Int\n    self * 2\nimpl Counter\n  fn bump = incremented\nprintln(\"${21.double()} ${tally.bump().count}\")\n",
+  "impl Int\n  fn double(self) Int\n    self * 2\nimpl Counter\n  fn bump = incremented\nprintln(\"${21.double()} ${tally.bump().count}\")\n",
   [
    "42 2"
   ]
@@ -912,7 +912,7 @@
  ],
  [
   1673,
-  "interface Speaker\n  fn speak() String\ninterface Mover\n  fn move_by(dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  override fn speak() String\n    \"$name at $x\"\n  override fn move_by(dx Int) Robot2\n    Self(..., x: x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
+  "interface Speaker\n  fn speak(self) String\ninterface Mover\n  fn move_by(self, dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  override fn speak(self) String\n    \"${self.name} at ${self.x}\"\n  override fn move_by(self, dx Int) Robot2\n    Self(..., x: self.x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
   [
    "R2 at 1",
    "R2 at 6"
@@ -920,7 +920,7 @@
  ],
  [
   1700,
-  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  override fn describe() String\n    \"the number $self\"\nprintln(7.describe())\n",
+  "interface Describable\n  fn describe(self) String\nimpl Describable for Int\n  override fn describe(self) String\n    \"the number ${self}\"\nprintln(7.describe())\n",
   [
    "the number 7"
   ]
@@ -941,7 +941,7 @@
  ],
  [
   1768,
-  "interface Semigroup\n  fn combine(other Self) Self\ninterface Monoid\n  Semigroup\n  static fn empty() Self\nimpl Monoid for Int\n  override fn combine(other Int) Int\n    self + other\n  override static fn empty() Int\n    0\ntuple Max\n  value Int\nimpl Monoid for Max\n  override fn combine(other Max) Max\n    if value > other.value then self else other\n  override static fn empty() Max\n    Max(value: -1000000)\nfn mconcat[T Monoid, N](xs Array[T][N]) T\n  xs |> reduce(T.empty(), (a, b) -> a.combine(b))\nnums Array[Int] = (1, 2, 3)\nmaxes Array[Max] = (Max(3), Max(9), Max(4))\nprintln(\"${mconcat(nums)} ${mconcat(maxes).value}\")\n",
+  "interface Semigroup\n  fn combine(self, other Self) Self\ninterface Monoid\n  Semigroup\n  static fn empty() Self\nimpl Monoid for Int\n  override fn combine(self, other Int) Int\n    self + other\n  override static fn empty() Int\n    0\ntuple Max\n  value Int\nimpl Monoid for Max\n  override fn combine(self, other Max) Max\n    if self.value > other.value then self else other\n  override static fn empty() Max\n    Max(value: -1000000)\nfn mconcat[T Monoid, N](xs Array[T][N]) T\n  xs |> reduce(T.empty(), (a, b) -> a.combine(b))\nnums Array[Int] = (1, 2, 3)\nmaxes Array[Max] = (Max(3), Max(9), Max(4))\nprintln(\"${mconcat(nums)} ${mconcat(maxes).value}\")\n",
   [
    "6 9"
   ]
@@ -982,14 +982,14 @@
  ],
  [
   1895,
-  "interface Describable\n  fn describe() String\nimpl Describable for Int\n  override fn describe() String\n    \"int $self\"\ntuple Crate[A]\n  value A\nimpl[A Describable] Describable for Crate[A]\n  override fn describe() String\n    \"crate(${self.value.describe()})\"\nprintln(Crate(7).describe())\n",
+  "interface Describable\n  fn describe(self) String\nimpl Describable for Int\n  override fn describe(self) String\n    \"int ${self}\"\ntuple Crate[A]\n  value A\nimpl[A Describable] Describable for Crate[A]\n  override fn describe(self) String\n    \"crate(${self.value.describe()})\"\nprintln(Crate(7).describe())\n",
   [
    "crate(int 7)"
   ]
  ],
  [
   1915,
-  "interface Voice\n  fn speak() String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Voice for Dog\n  override fn speak() String\n    \"Woof! My name is ${name}\"\nimpl Voice for Robot\n  override fn speak() String\n    \"Beep Boep! Serial count is ${serial}\"\ncrowd = List[any Voice][4](Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  println(s.speak())\n",
+  "interface Voice\n  fn speak(self) String\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Voice for Dog\n  override fn speak(self) String\n    \"Woof! My name is ${self.name}\"\nimpl Voice for Robot\n  override fn speak(self) String\n    \"Beep Boep! Serial count is ${self.serial}\"\ncrowd = List[any Voice][4](Dog(name: \"Rex\"), Robot(serial: 7))\nfor s in crowd\n  println(s.speak())\n",
   [
    "Woof! My name is Rex",
    "Beep Boep! Serial count is 7"
@@ -997,14 +997,14 @@
  ],
  [
   1939,
-  "interface Greeter\n  fn name() String\n  fn greet() String\n    \"Hello, ${self.name()}\"\ntuple Pal\n  id String\ntuple Boss\n  title String\nimpl Greeter for Pal\n  override fn name() String\n    id\nimpl Greeter for Boss\n  override fn name() String\n    title\n  override fn greet() String\n    \"Good day, ${self.name()}\"\nprintln(\"${Pal(id: \"ada\").greet()} / ${Boss(title: \"Chief\").greet()}\")\n",
+  "interface Greeter\n  fn name(self) String\n  fn greet(self) String\n    \"Hello, ${self.name()}\"\ntuple Pal\n  id String\ntuple Boss\n  title String\nimpl Greeter for Pal\n  override fn name(self) String\n    self.id\nimpl Greeter for Boss\n  override fn name(self) String\n    self.title\n  override fn greet(self) String\n    \"Good day, ${self.name()}\"\nprintln(\"${Pal(id: \"ada\").greet()} / ${Boss(title: \"Chief\").greet()}\")\n",
   [
    "Hello, ada / Good day, Chief"
   ]
  ],
  [
   1974,
-  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value() Int\n    value\n  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
+  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value(self) Int\n    self.value\n  fn set_value(ref self, new_value Int) Unit\n    self.value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
   [
    "100",
    "0"
@@ -1012,7 +1012,7 @@
  ],
  [
   1996,
-  "interface Printer\n  fn print_message(msg String) Unit,\n  fn print_status() Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  override fn print_message(msg String) Unit\n    println(\"${prefix}: ${msg}\")\n  override fn print_status() Unit\n    println(\"${prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  override fn print_message(msg String) Unit\n    println(\"log: ${calls} earlier calls\")\n    printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
+  "interface Printer\n  fn print_message(self, msg String) Unit,\n  fn print_status(self) Unit\n\ntuple Console\n  prefix String\n\nimpl Printer for Console\n  override fn print_message(self, msg String) Unit\n    println(\"${self.prefix}: ${msg}\")\n  override fn print_status(self) Unit\n    println(\"${self.prefix} is ready\")\n\ntuple Logger\n  printer Console\n  calls Int\n\nimpl Printer for Logger proxy(printer)\n  override fn print_message(self, msg String) Unit\n    println(\"log: ${self.calls} earlier calls\")\n    self.printer.print_message(msg)\n\nl = Logger(printer: Console(prefix: \"console\"), calls: 2)\nl.print_message(\"hello\")\nl.print_status()\n",
   [
    "log: 2 earlier calls",
    "console: hello",
@@ -1021,7 +1021,7 @@
  ],
  [
   2034,
-  "tuple Account\n  owner String,\n  property balance Int = 0\n    priv set(value)\n      assert(value >= 0)\n      field = value\n    did_set(old)\n      println(\"balance ${old} -> ${field}\")\nimpl Account\n  fn deposit(ref self, n Int) Unit\n    balance = balance + n\na = Account(owner: \"Ann\", balance: 5)\na.deposit(3)\nprintln(a.balance)\n",
+  "tuple Account\n  owner String,\n  property balance Int = 0\n    priv set(value)\n      assert(value >= 0)\n      field = value\n    did_set(old)\n      println(\"balance ${old} -> ${field}\")\nimpl Account\n  fn deposit(ref self, n Int) Unit\n    balance = balance + n\na = Account(owner: \"Ann\", balance: 5)\nref a.deposit(3)\nprintln(a.balance)\n",
   [
    "balance 5 -> 8",
    "8"
@@ -1113,7 +1113,7 @@
  ],
  [
   2250,
-  "tuple Money deriving show\n  cents Int\nimpl Money\n  fn + (other Money) Money\n    Money(cents: cents + other.cents)\n  fn < (other Money) Bool\n    cents < other.cents\na = Money(cents: 150)\nb = Money(cents: 250)\nprintln(\"${(a + b).cents} ${a < b} ${b >= a}\")\n",
+  "tuple Money deriving show\n  cents Int\nimpl Money\n  fn +(self, other Money) Money\n    Money(cents: self.cents + other.cents)\n  fn <(self, other Money) Bool\n    self.cents < other.cents\na = Money(cents: 150)\nb = Money(cents: 250)\nprintln(\"${(a + b).cents} ${a < b} ${b >= a}\")\n",
   [
    "400 true true"
   ]
@@ -1143,7 +1143,7 @@
  ],
  [
   2265,
-  "impl Addable for Money\n  override fn +(other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
+  "impl Addable for Money\n  override fn +(self, other Money) Money\n    Money(cents: self.cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
   [
    "7 400"
   ]
@@ -1157,7 +1157,7 @@
  ],
  [
   2286,
-  "enum Box[A] deriving show\n  Full(value A),\n  Empty\nimpl[A] Box[A]\n  fn |>>[B] (f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nfn half(n Int) Box[Int]\n  if n % 2 == 0 then Box.Full(n / 2) else Box.Empty\nx = Box.Full(20) |>> half |>> half\ny = Box.Full(10) |>> half |>> half\nprintln(\"$x $y\")\n",
+  "enum Box[A] deriving show\n  Full(value A),\n  Empty\nimpl[A] Box[A]\n  fn |>>[B](self, f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nfn half(n Int) Box[Int]\n  if n % 2 == 0 then Box.Full(n / 2) else Box.Empty\nx = Box.Full(20) |>> half |>> half\ny = Box.Full(10) |>> half |>> half\nprintln(\"$x $y\")\n",
   [
    "Box.Full(5) Box.Empty"
   ]
