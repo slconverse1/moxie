@@ -113,12 +113,12 @@ enum Shape
   Rect(w Double, h Double),
   Empty
 impl Shape
-  fn area() Double
+  fn area(self) Double
     when self
       Circle(r) -> 3.14159 * r * r
       Rect(w, h) -> w * h
       Empty -> 0.0
-  fn is_empty() Bool
+  fn is_empty(self) Bool
     self is Empty
 shapes = List(Shape.Circle(1.0), Shape.Rect(2.0, 5.0), Shape.Empty)
 for s in shapes

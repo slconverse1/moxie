@@ -8,6 +8,9 @@ from .ast import *   # noqa
 from . import units as units_mod
 
 EFFMODS = ("union", "opaque", "pure", "tailrec", "prints", "parks", "impure", "unsafe", "dynamic", "pattern")        # soft: only modifiers when a declaration follows
+# the words that may follow `export` as a modifier, so `export fn` is a member and `export name` an export line
+EXPORT_LINE_STOP = {"fn", "static", "override", "export", "internal", "dynamic", "inline", "fiber", "pure", "prints", "parks",
+                    "impure", "unsafe", "forward", "property", "lazy", "type"}
 MODS = {"opaque", "union", "unsafe", "dynamic", "export", "internal", "inline", "forward", "fiber", "static", "pure", "tailrec", "prints", "parks", "impure", "pattern"}
 DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
 
@@ -830,6 +833,7 @@ class Parser(ExprParser):
                 flags.add("ref_self")
             self.expect_name("Self")
             self.expect_op(")")
+            flags.add("self_recv")            # `fn (Self)` / `fn (ref Self)`: the receiver is declared, so its fields are in scope
         t = self.peek()
         if t.kind == "NAME":
             if t.val in HARD and not getattr(self, "member_depth", 0):
@@ -1348,7 +1352,7 @@ class Parser(ExprParser):
         if not self.at_block():
             return ImplDecl(iface, target, tparams, [], proxy is None, proxy, line=line)
         members, _ = self.parse_members(iface=False)
-        return ImplDecl(iface, target, tparams, members, False, proxy, line=line)
+        return ImplDecl(iface, target, tparams, members, False, proxy, line=line, exports=getattr(members, "exports", None))
 
     def parse_members(self, iface):
         self.member_depth = getattr(self, "member_depth", 0) + 1
@@ -1367,6 +1371,20 @@ class Parser(ExprParser):
             self.skip_nl()
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
+            if not iface and members and self.peek().kind == "NAME" and self.peek().val == "export" and self.peek(1).kind == "NAME" \
+                    and self.peek(1).val not in EXPORT_LINE_STOP and getattr(self, "member_depth", 0) == 1:
+                self.err("the `export` line goes first in the impl, before any member: `export origin, sum`")
+            if not iface and not members and getattr(self, "member_depth", 0) == 1 and not hasattr(members, "exports") \
+                    and self.peek().kind == "NAME" and self.peek().val == "export" and self.peek(1).kind == "NAME" \
+                    and self.peek(1).val not in EXPORT_LINE_STOP:
+                # the impl's export line: `export origin, sum`, the first line of the impl, listing the functions other packages may call
+                self.next()
+                names = [self.expect_ident("a function name after `export`").val]
+                while self.eat_op(","):
+                    names.append(self.expect_ident("a function name").val)
+                members.exports = names
+                self.end_line()
+                continue
             # the modifiers of a member may come in any order (the order is not checked yet): `override` goes first, so the rule below sees it
             run = []
             while self.peek(len(run)).kind == "NAME" and self.peek(len(run)).val in ("export", "internal", "override", "static", "dynamic"):
@@ -1466,7 +1484,9 @@ class Parser(ExprParser):
                     continue
             self.err(f"unexpected {self.describe(t)} in a declaration block")
         self.expect_dedent()
-        return group_fns(members), embeds
+        out = _Members(group_fns(members))
+        out.exports = getattr(members, "exports", None)     # the impl's export line, if it has one
+        return out, embeds
 
 
 def _walk_field(node, fn):

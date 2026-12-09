@@ -215,7 +215,7 @@ A delegate adds no indirection of its own: its state replaces the field in the l
 tuple Percent
   value Int
 impl FieldHandler[Int] for Percent
-  fn get_value() Int
+  fn get_value(self) Int
     value
   fn (ref Self) set_value(new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value

@@ -179,6 +179,19 @@ class FieldsMixin:
         return all(not (p.__class__ is tuple and p[0] in ("param", "rigid", "appv", "ctor", "tapp")) for p in ft[1])
 
     def e_Lambda(self, n, sc):
+        expect_ft = self.lam_expect if self.lam_expect is not None else self.lam_hint.get(id(n))
+        if getattr(n, "recv", None) is not None or (expect_ft is not None and expect_ft in getattr(self, "recv_fn_types", ())):
+            # a receiver lambda (`T.() -> R`, written or expected): its receiver is `self`, and its fields are bare names in the body
+            saved = (getattr(self, "method_has_self", False), getattr(self, "recv_tuple", None))
+            rt = n.recv.path[-1] if getattr(n, "recv", None) is not None and n.recv.__class__ is TName and n.recv.path else None
+            self.method_has_self, self.recv_tuple = True, rt
+            try:
+                return self._e_lambda(n, sc)
+            finally:
+                self.method_has_self, self.recv_tuple = saved
+        return self._e_lambda(n, sc)
+
+    def _e_lambda(self, n, sc):
         inner = Sc(sc, open_=not n.params)
         inner.fnb = True
         expect, self.lam_expect = self.lam_expect, None

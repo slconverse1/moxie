@@ -20,10 +20,10 @@ tuple Rect
   w Double
   h Double
 impl Rect
-  fn area() Double
+  fn area(self) Double
     w * h
-  fn scaled(k Double) Rect
-    Self(w: w * k, h: h * k)
+  fn scaled(self, k Double) Rect
+    Self(w: self.w * k, h: self.h * k)
 r = Rect(3.0, 4.0)
 println(r.area())
 println(r.scaled(2.0).area())
@@ -46,7 +46,7 @@ tuple Counter deriving show
   count Int
   label String
 impl Counter
-  fn incremented() Counter
+  fn incremented(self) Counter
     Self(...self, count: count + 1)
 c = Counter(0, "hits")
 println(c.incremented())
@@ -215,9 +215,9 @@ A type can define operators in its `impl`: the receiver is the left side and the
 tuple Money deriving show
   cents Int
 impl Money
-  fn + (other Money) Money
+  fn + (self, other Money) Money
     Money(cents + other.cents)
-  fn < (other Money) Bool
+  fn < (self, other Money) Bool
     cents < other.cents
 a = Money(150)
 b = Money(250)
@@ -263,7 +263,7 @@ You can't edit `Int` or someone else's type, but you can add plain methods to it
 
 ```moxie
 impl Int
-  fn double() Int
+  fn double(self) Int
     self * 2
 println(21.double())
 ```

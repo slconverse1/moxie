@@ -30,6 +30,25 @@ def _Checker():
 class MethodsMixin:
 
 
+    def check_receiver_form(self, n, sc):
+        """A static function is called on the type (`P.origin()`), never on a value; an instance function is called on a value; and a
+        function with no `self` and no `static` is a local helper of its impl, called by its bare name there, not through the type."""
+        fn = n.fn
+        nm = fn.name
+        obj = fn.obj
+        if obj.__class__ is Name and sc.find(obj.name) is None and (obj.name in self.tuples or obj.name in self.enums):
+            m = self.methods.get((obj.name, nm))
+            if m.__class__ is FnDecl and m.alias is None and "static" not in (m.flags or ()) and "generated" not in (m.flags or ()) \
+                    and not any(p.name == "self" for p in m.params or []):
+                self.err(n.line, f"`{obj.name}.{nm}` is not static, and it has no `self`, so it is a local helper of its impl: "
+                                 f"call it as `{nm}(...)` inside the impl, or write `static fn {nm}(...)` to call it on the type")
+            return
+        t = self.node_ty.get(id(obj))
+        if t.__class__ is tuple and len(t) >= 2 and t[0] in ("named", "app") and isinstance(t[1], str):
+            m = self.methods.get((t[1], nm))
+            if m.__class__ is FnDecl and "static" in (m.flags or ()) and "generated" not in (m.flags or ()):
+                self.err(n.line, f"`{nm}` is static, so it is called on the type, not on a value: write `{t[1]}.{nm}(...)`")
+
     def check_concrete_method(self, n, sc):
         """`x.name(...)` where `x` is a value of a declared tuple or enum, or a plain scalar, and nothing by that name could answer: no
         method of the type, no field or property, no interface method, no free function.  An `eval` step also needs `flat_map` itself, so
@@ -38,6 +57,7 @@ class MethodsMixin:
         nm = fn.name
         if not isinstance(nm, str):
             return
+        self.check_receiver_form(n, sc)
         t = self.node_ty.get(id(fn.obj))
         if t is None and fn.obj.__class__.__name__ in ("IntLit", "FloatLit", "BoolLit", "StrLit", "CharLit", "UnitLit"):
             t = self.t(fn.obj, sc)

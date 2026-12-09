@@ -23,6 +23,7 @@ export enum Dyn deriving eq, show
   DMap(fields List[Entry])
 
 impl Dyn
+  export field, at, as_bool, as_int, as_float, as_text, as_list, is_null
   fn field(self, key String) Result[Dyn, Error]
     when self
       DMap(es) ->
@@ -142,6 +143,7 @@ fn json_quote(s String) String
   "\"$body\""
 
 impl Dyn
+  export to_json
   fn to_json(self) String
     when self
       DNull -> "null"

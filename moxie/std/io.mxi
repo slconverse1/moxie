@@ -43,6 +43,7 @@ impl Writer for Buffer
     Ok(())
 
 impl Buffer
+  export rewind, seek
   /// Go back to the start, so what was written can be read.
   fn rewind(ref self) Unit
     self = Buffer(data: self.data, pos: 0)

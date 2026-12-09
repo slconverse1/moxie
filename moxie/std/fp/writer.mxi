@@ -10,6 +10,7 @@ export fn writer[W, A](value A, log List[W]) Writer[W, A]
   Writer(inner: WriterT(run: Identity(value: (value, log))))
 
 impl[W, A] Writer[W, A]
+  export value, log
   /// The result.
   fn value(self) A
     run_identity(self.inner.run)(0)

@@ -10,6 +10,7 @@ export fn reader[R, A](f (R) -> A) Reader[R, A]
   Reader(inner: ReaderT(run: (r R) -> Identity(value: f(r))))
 
 impl[R, A] Reader[R, A]
+  export run
   /// Runs the computation in the environment `r`.
   fn run(self, r R) A
     run_identity(self.inner.run(r))

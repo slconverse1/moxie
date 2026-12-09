@@ -11,6 +11,7 @@ export fn state[S, A](f (S) -> (A, S)) State[S, A]
   State(inner: StateT(run: (s S) -> Identity(value: f(s))))
 
 impl[S, A] State[S, A]
+  export run
   /// Runs the computation from the starting state `s` and returns the result with the final state.
   fn run(self, s S) (A, S)
     run_identity(self.inner.run(s))

@@ -244,18 +244,39 @@ class DeclsMixin:
             self.in_derived = saved_derived
 
     def _impl_members(self, n, sc):
+        if getattr(n, "exports", None) is not None:
+            declared = {m.name for m in n.members or [] if m.__class__ in (FnDecl, FnGroup)}
+            seen = set()
+            for nm in n.exports:
+                if nm in seen:
+                    self.err(n.line, f"`export` lists `{nm}` twice")
+                elif nm not in declared:
+                    self.err(n.line, f"`export` lists `{nm}`, but this impl declares no function `{nm}`")
+                seen.add(nm)
+            for m in n.members or []:
+                if m.__class__ not in (FnDecl, FnGroup) or m.name not in seen:
+                    continue
+                flags = m.flags if m.__class__ is FnDecl else m.clauses[0].flags
+                if "export" in (flags or ()):
+                    self.err(m.line, f"`{m.name}` is on the `export` line and also marked `export fn`: export it in one place only")
         for m in n.members or []:
             if n.iface is not None and m.__class__ is FnDecl and m.contracts:
                 self.err(m.line, f"an impl of an interface may not add contracts to '{m.name}'; "
                                  "the contract belongs to the interface")
             has_self = m.__class__ is FnDecl and any(getattr(q, 'name', None) == 'self' for q in (m.params or []))
+            # a property's accessors and the functions the parser generates for them have an implicit receiver: their `field`
+            # is the receiver's field, and the generated helpers use `self` without declaring it
+            implicit_self = m.__class__ is FnDecl and not has_self and (getattr(m, "role", None) in ("setter", "getter", "will_set", "did_set")
+                                                                       or "generated" in (m.flags or ()))
+            if has_self and m.__class__ is FnDecl and "static" in (m.flags or ()):
+                self.err(m.line, f"`{m.name}` is `static`, so it has no `self`: a static function is called on the type, `{self.impl_ty or 'Type'}.{m.name}(...)`")
             if m.__class__ is FnDecl and m.name in (">", "<=", ">=", "~="):
                 self.err(m.line, f"`{m.name}` is derived, not defined: write only `==` and `<` in an impl, and the compiler gives `~=`, `>`, `<=`, and `>=`")
             inner = Sc(sc, open_=not has_self)
             saved_ref = getattr(self, "method_ref", None)
             saved_hs = getattr(self, "method_has_self", False)
             self.method_ref = (("ref" if "ref_self" in (m.flags or ()) else "val") if m.__class__ is FnDecl and not has_self else None)
-            self.method_has_self = has_self
+            self.method_has_self = has_self or implicit_self or (m.__class__ is FnDecl and "self_recv" in (m.flags or ()))
             try:
                 self.ev(m, inner)
             finally:

@@ -273,11 +273,22 @@ class LiteralsMixin:
         bt = self.builtin_value_type(n.name)
         if bt is not None:
             return bt, None
-        if getattr(self, "method_has_self", False) and getattr(self, "impl_ty", None) in self.tuples:
+        if n.name == "self" and not getattr(self, "method_has_self", False):
+            self.err(n.line, "`self` is used in a function that declares no `self` parameter: write `self` as the first parameter, "
+                             "as in `fn sum(self) Int`, or don't use it")
+            return None, None
+        owner = getattr(self, "recv_tuple", None) or getattr(self, "impl_ty", None)
+        if getattr(self, "method_has_self", False) and owner in self.tuples:
             # a bare name with no local or parameter of that name is a field of `self`; a parameter or local of the same name shadows it, and then the field needs `self.`
+            fd = next((f for f in self.tuples[owner].fields or [] if f.name == n.name), None)
+            if fd is not None:
+                return (self.ty_of_type(fd.type) if not getattr(self.tuples[owner], "tparams", None) else None), None
+        if getattr(self, "impl_ty", None) in self.tuples and getattr(self, "method_ref", None) is not None and not getattr(self, "method_has_self", False):
             fd = next((f for f in self.tuples[self.impl_ty].fields or [] if f.name == n.name), None)
             if fd is not None:
-                return (self.ty_of_type(fd.type) if not getattr(self.tuples[self.impl_ty], "tparams", None) else None), None
+                self.err(n.line, f"`{n.name}` is a field of `{self.impl_ty}`, but this function declares no `self`: write `self.{n.name}`, "
+                                 f"or add `self` as the first parameter")
+                return None, None
         if n.name in self.globals or n.name in self.prelude or sc.open:
             return None, None
         self.err(n.line, f"undefined name `{n.name}`")

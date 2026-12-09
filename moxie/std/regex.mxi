@@ -681,6 +681,7 @@ export fn split(re Regex, s String) List[String]
   r.parts + List(text_of(cs, r.prev, len(cs)))
 
 impl Match
+  export named
   /// The capture of a named group, or `None` when no group has that name.
   fn named(self, name String) Option[Cap]
     k = self.names |> position((n) -> n == name)

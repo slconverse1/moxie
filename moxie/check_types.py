@@ -97,6 +97,9 @@ class TypesMixin:
             ft = ("fn", ps, self.ty_of_type(t.ret, depth + 1, keep, False) if t.ret is not None else "Unit")
             if t.caps is not None:           # `(Int) -> Int with (Int)`: a closure type, by the types it captures
                 ft += (tuple(sorted(tys.show(self.ty_of_type(x, depth + 1, keep, False)) for x in t.caps)),)
+            if getattr(t, "recv", None) is not None:
+                # a receiver function type (`Config.() -> Config`): a lambda checked against it has `self` as its receiver
+                self.recv_fn_types = getattr(self, "recv_fn_types", set()) | {ft}
             return ft
         if c is TTuple and any(lab == "..." and ft is None for lab, ft in t.items):
             fields = [(lab, ft) for lab, ft in t.items if not (lab == "..." and ft is None)]

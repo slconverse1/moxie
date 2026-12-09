@@ -361,7 +361,9 @@ class DeclsMixin:
                         table.setdefault(name, []).append(cc)
                     continue
                 c = Closure(node, env, name)
-                c.priv = priv
+                c.priv = self.member_private(n, name, env, priv)
+                if c.priv is not None:
+                    self.has_priv = True
                 c.impl = n
                 c.owner = tname
                 idecl = self.ifaces.get(iface_name) if iface_name else None
@@ -384,6 +386,22 @@ class DeclsMixin:
         if iface_name:
             self._install_defaults(tname, iface_name, env, priv)
         return UNIT
+
+    def member_private(self, n, name, env, priv):
+        """The package that owns a member privately, or None when everyone may call it.  An inherent impl in a package lists the
+        functions other packages may call on its `export` line; an unlisted function is private to its package (the spec says
+        file-local, which the interpreter does not track yet).  Interface impls and the main program are unchanged."""
+        if priv is not None or n.iface is not None:
+            return priv
+        mod = getattr(env, "mod", None)
+        if mod is None or mod is self.prelude or env is self.prelude or self.mod_decls.get(id(mod)) is None:
+            return None
+        pkg = self.mod_pkg.get(id(mod), "<main>")
+        if pkg == "<main>":
+            return None
+        if n.exports is not None and name in n.exports:
+            return None
+        return pkg
 
     def impl_private(self, n, env):
         """The package (or `"<main>"`) that owns this impl privately, or None when it is public.  An impl of an interface is
