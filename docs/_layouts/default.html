@@ -572,6 +572,11 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
       ul.querySelectorAll('a').forEach(function (a) { a.classList.remove('here'); });
       var target = cur ? ul.querySelector('a[href="#' + cur.id + '"]') : backA;
       if (target) target.classList.add('here');
+      // keep the marked item inside the Contents frame as the text passes (scrolls the frame only, never the page)
+      if (target && side.offsetParent) {
+        var sr = side.getBoundingClientRect(), ar = target.getBoundingClientRect();
+        if (ar.top < sr.top + 40 || ar.bottom > sr.bottom - 12) side.scrollTop += (ar.top + ar.height / 2) - (sr.top + sr.height / 2);
+      }
     };
     var schedule = function () { if (!pending) { pending = true; requestAnimationFrame(mark); } };
     window.addEventListener('scroll', schedule, { passive: true, capture: true });
