@@ -184,7 +184,7 @@ How the heap behaves:
   - `import db` makes the package's exports available as `db.query(...)`.
   - `import db as store` renames the package, so the exports are `store.query(...)`.
   - `import names (query, connect as open) from db` brings those names in unqualified, and each can be renamed with `as`. The package name itself is bound only if a plain import also appears.
-  - `import packages (shapes, util as u, geo.circle) from lib` imports several packages of a library in one line. Each one is imported as if it had its own line: `shapes` is `lib.shapes`, `util` is renamed `u`, and `geo.circle` is `lib.geo.circle`, bound as `circle`. The old form `import db (query)` is an error. Packages that are not part of a library are listed the same way with no `from`: `import packages (a, b.c)`.
+  - `import packages (shapes, util as u, geo.circle) from lib` imports several packages of a library in one line. Each one is imported as if it had its own line: `shapes` is `lib.shapes`, `util` is renamed `u`, and `geo.circle` is `lib.geo.circle`, bound as `circle`. The old form `import db (query)` is an error. Independent packages, which are not part of a library, are listed with no keyword: `import (a, b.c)`.
   - Imports go at the top level of a file, before any use, and are file-scoped. Every import must be used, and there is no blank form.
   - There are no wildcard imports. A bare name wouldn't show where it came from, "every import must be used" couldn't be checked, and a package that later adds an export could silently clash with your names.
   - A name that clashes with a binding already in the file is an error at the import line. There are no re-exports. A package that wants to expose something it imported writes an *export alias*: `export name = pkg.func` binds `name` in the package with the target's signature, generic parameters, and type checks, and no body. The export alias is written without `fn`; `export fn name = target` is an error, because the name would not be exported. An export alias can't change the signature, so renaming a parameter, adding a default, or converting a type needs an ordinary function. An export alias is not a [type alias](#s7), which names a type rather than a value. An internal alias, written `internal name = target`, works the same way inside its package.
@@ -1291,7 +1291,7 @@ tarm : type { ',' type } [ 'if' expr ] '->' typeres NL | 'else' typeres NL ;
 typeres : tres { ( '+' | '-' | '*' ) tres } ;
 tres : type | INT | STR ;
 importdecl : 'import' ident { '.' ident } [ 'as' ident ] NL
-           | 'import' 'packages' '(' impitem { ',' impitem } ')' NL
+           | 'import' '(' impitem { ',' impitem } ')' NL
            | 'import' ( 'names' | 'packages' ) '(' impitem { ',' impitem } ')' 'from' ident { '.' ident } NL ;
 impitem : ident { '.' ident } [ 'as' ident ] ;
 usingdecl : 'using' ident '=' expr NL ;
