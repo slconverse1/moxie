@@ -287,7 +287,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 ## Libraries and Packages
 
-Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
+Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description. A library is a set of packages in one folder, and each package is imported by its own path, such as `import lib.shapes.circle`: there are no wildcard imports, so a folder cannot be imported as a whole.
 
 - **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
 - **[Combinatorics](../libraries/combin.html):** choosing and arranging items: subsets, permutations, and counts.
