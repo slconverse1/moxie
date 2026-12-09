@@ -393,7 +393,8 @@ class TypesMixin:
                     return None
                 return ("app", t.path[-1], tuple(args))
             return None
-        for p, (act, const) in zip(d.params or [], ats):
+        # the arguments pair with the parameters after the receiver `self`, which is not passed in `ats`
+        for p, (act, const) in zip([q for q in d.params or [] if q.name != "self"], ats):
             exp = own(p.type) if p.type is not None else None
             if exp is not None and act is not None:
                 self.compat(exp, self.base(act), const, n.line, "argument")
