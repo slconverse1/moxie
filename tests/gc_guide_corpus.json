@@ -1127,14 +1127,14 @@
  ],
  [
   2277,
-  "impl Addable for Money\n  override fn +(self, other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
+  "tuple Money deriving show\n  cents Int\na = Money(cents: 150)\nb = Money(cents: 250)\nimpl Addable for Money\n  override fn +(self, other Money) Money\n    Money(cents: cents + other.cents)\n  override static fn zero() Money\n    Money(cents: 0)\nfn sum_two[T Addable](x T, y T) T\n  x + y\nprintln(\"${sum_two(3, 4)} ${sum_two(a, b).cents}\")\n",
   [
    "7 400"
   ]
  ],
  [
   2290,
-  "fn larger[T Ordered](x T, y T) T\n  if x < y then y else x\nprintln(\"${larger(a, b).cents} ${larger(2, 5)}\")\n",
+  "tuple Money deriving show\n  cents Int\nimpl Ordered for Money\n  override fn < (self, other Money) Bool\n    cents < other.cents\na = Money(cents: 150)\nb = Money(cents: 250)\nfn larger[T Ordered](x T, y T) T\n  if x < y then y else x\nprintln(\"${larger(a, b).cents} ${larger(2, 5)}\")\n",
   [
    "250 5"
   ]
@@ -2522,7 +2522,7 @@
  ],
  [
   5645,
-  "import regex\nimport names (Matches, CInt, CText, must) from regex\n\nunit = \"kg\"\nweight = must(\"(?<n:Int>\\\\d+)${unit}\")\nfn grams(s String) Int\n  when s\n    Matches(^weight, List(CInt(n))) -> n * 1000\n    _ -> 0\nprintln(grams(\"12kg\"))\nprintln(grams(\"12lb\"))\nwords = regex.must(\"\\\\w+\")\nprintln(regex.find_all(words, \"to be or not to be\").map((m) -> m.text) |> collect())\nprintln(regex.replace_all(regex.must(\"\\\\d+\"), \"a1b22\", (m) -> \"<${m.text}>\"))\nprintln(regex.split(regex.must(\",\\\\s*\"), \"a, b,c\"))\nprintln(regex.is_match(regex.must(\"^[a-z]+$\"), \"hello\"))\nprintln(regex.compile(\"a{3,1}\"))\nprintln(regex.compile(\"(\\\\d)\\\\1\"))\ntext = (0..<300) |> map((_) -> \"a\") |> join(\"\")\nprintln(regex.is_match(regex.must(\"(a+)+b\"), text))\n",
+  "import regex\nimport names (Matches, CInt, must) from regex\n\nunit = \"kg\"\nweight = must(\"(?<n:Int>\\\\d+)${unit}\")\nfn grams(s String) Int\n  when s\n    Matches(^weight, List(CInt(n))) -> n * 1000\n    _ -> 0\nprintln(grams(\"12kg\"))\nprintln(grams(\"12lb\"))\nwords = regex.must(\"\\\\w+\")\nprintln(regex.find_all(words, \"to be or not to be\").map((m) -> m.text) |> collect())\nprintln(regex.replace_all(regex.must(\"\\\\d+\"), \"a1b22\", (m) -> \"<${m.text}>\"))\nprintln(regex.split(regex.must(\",\\\\s*\"), \"a, b,c\"))\nprintln(regex.is_match(regex.must(\"^[a-z]+$\"), \"hello\"))\nprintln(regex.compile(\"a{3,1}\"))\nprintln(regex.compile(\"(\\\\d)\\\\1\"))\ntext = (0..<300) |> map((_) -> \"a\") |> join(\"\")\nprintln(regex.is_match(regex.must(\"(a+)+b\"), text))\n",
   [
    "12000",
    "0",

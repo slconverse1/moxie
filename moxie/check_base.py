@@ -352,6 +352,9 @@ def package_visibility(search_dir, parts):
             vis[st.name] = v
         elif c in (TupleDecl, EnumDecl, IfaceDecl, AliasDecl):
             vis[st.name] = st.vis if st.vis in ("export", "internal") else "file"
+            if c is EnumDecl:                      # a case is imported with its enum's visibility
+                for cs in st.cases or []:
+                    vis.setdefault(cs.name, vis[st.name])
         elif c is Assign:
             for t in st.targets if isinstance(st.targets, (list, tuple)) else [st.targets]:
                 if t.__class__ in (Name, PBind):
