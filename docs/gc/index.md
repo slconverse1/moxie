@@ -287,14 +287,14 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 ## Libraries and Packages
 
-Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description. A library is a set of packages in one folder, and each package is imported by its own path, such as `import lib.shapes.circle`: there are no wildcard imports, so a folder cannot be imported as a whole.
+Moxie ships with the packages listed below, and one library, Functional programming, which is a set of packages in one folder. Each package is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description. A library is a set of packages in one folder, and each package is imported by its own path, such as `import lib.shapes.circle`: there are no wildcard imports, so a folder cannot be imported as a whole.
 
 - **[Algorithms](../libraries/algo.html):** common algorithms over lists and collections.
 - **[Combinatorics](../libraries/combin.html):** choosing and arranging items: subsets, permutations, and counts.
 - **[Byte streams](../libraries/io.html):** the `Reader` and `Writer` interfaces, and an in-memory `Buffer`.
 - **[JSON](../libraries/json.html):** reading and writing structured data.
 - **[CBOR](../libraries/cbor.html):** the binary CBOR format (RFC 8949) for the same data: `encode` and `decode`, byte for byte.
-- **[Networking](../libraries/http.html):** TCP sockets, with an `http` package on top for clients and servers.
+- **[Networking](../libraries/http.html):** the `http` package, for clients and servers, on top of TCP sockets, which are built into the language.
 - **[Regular expressions](../libraries/regex.html):** matching and replacing patterns in text.
 - **[Session types](../libraries/session.html):** typed protocols between the parts of a program.
 - **[Statistics and prediction](../libraries/stats.html):** a small `stats` package for learning and quick answers.
@@ -309,7 +309,8 @@ Moxie ships with its packages. Each is imported by name, such as `import stats`,
 - **[UUIDs](../libraries/uuid.html):** random version 4 identifiers.
 - **[XML](../libraries/xml.html):** a practical subset for documents.
 - **[YAML](../libraries/yaml.html):** a practical subset for configuration files.
-- **Functional programming:** [continuations](../libraries/fp-cont.html), the [freer monad](../libraries/fp-freer.html), the [reader](../libraries/fp-reader.html), [state](../libraries/fp-state.html), and [writer](../libraries/fp-writer.html) monads, and [monad transformers](../libraries/fp-trans.html).
+
+**Library: Functional programming.** A folder of eight packages, imported one by one, as in `import (state, reader) from fp`: [continuations](../libraries/fp-cont.html), [combinators](../libraries/fp-combinators.html), the [freer monad](../libraries/fp-freer.html), the [reader](../libraries/fp-reader.html), [state](../libraries/fp-state.html) and [writer](../libraries/fp-writer.html) monads, [monad transformers](../libraries/fp-trans.html), and [validated](../libraries/fp-validated.html) results.
 
 **Built into the language, with no import:** [SQLite](learn/35-sql.html) queries, which are checked against the database schema before the program runs; files and the standard streams (`stdin`, `stdout`, `stderr`); dates and times, with `Date`, `Time` and `Period` arithmetic; and the fiber and channel features of the runtime.
 
