@@ -374,7 +374,9 @@ def check_package_access(prog, search_dir):
             for nm in st.names:
                 nm = nm if isinstance(nm, str) else getattr(nm, "name", None)
                 v = vis.get(nm)
-                if v in ("internal", "file"):
+                if v is None:
+                    diags.append(Diag(st.line, f"`{nm}` is not in package {key}"))
+                elif v in ("internal", "file"):
                     diags.append(Diag(st.line, hidden_msg(key, nm, v)))
         else:
             pkgs[st.alias or st.pkg[-1]] = (key, vis)
@@ -694,8 +696,36 @@ def tuple_cycle_diags(stmts, who=""):
     return out
 
 
+def import_bound(st):
+    """The names an import binds in this file."""
+    if st.names:
+        return [import_pair(nm)[1] for nm in st.names]
+    return [st.alias or st.pkg[-1]]
+
+
+def check_import_use(prog):
+    """Every import must be used (Spec section 4): each name it binds must appear somewhere else in the file."""
+    from .effects import _children
+    used = set()
+    stack = [s for s in prog.stmts if s.__class__ is not ImportDecl]
+    while stack:
+        n = stack.pop()
+        if not hasattr(n, "_fields"):
+            continue
+        for f in n._fields:
+            v = getattr(n, f, None)
+            if f == "name" and isinstance(v, str):
+                used.add(v)
+            elif f == "path" and isinstance(v, list) and v and isinstance(v[0], str):
+                used.add(v[0])
+        stack.extend(_children(n))
+    return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
+            for st in prog.stmts if st.__class__ is ImportDecl for b in import_bound(st) if b not in used]
+
+
 def check_package_access_diags(prog, search_dir):
-    return check_package_access(prog, search_dir) if search_dir is not None else []
+    diags = check_import_use(prog)
+    return diags + (check_package_access(prog, search_dir) if search_dir is not None else [])
 
 
 TF_MAX_NODES = 4000       # a type function's argument larger than this (counted as a tree) stops the reduction too
