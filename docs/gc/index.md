@@ -2070,9 +2070,9 @@ pure fn noisy(w Int) Int
 
 </details>
 
-### One more thing: A data type that grows two ways
+### One more thing: A data type that grows both ways
 
-Adding a case to a program is easy in one direction and hard in the other. [A data type that grows: the expression problem revisited](learn/41-open-data-types.html) covers the expression problem, tagless final, and when to keep the data inspectable.
+Adding a case to a program is easy in one direction and hard in the other. [A data type that grows: the expression problem revisited](learn/41-open-data-types.html) covers the expression problem and how to keep the data inspectable.
 
 
 ## 21. Local mutation, without leaks
