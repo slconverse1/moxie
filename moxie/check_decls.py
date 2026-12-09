@@ -253,11 +253,14 @@ class DeclsMixin:
                 self.err(m.line, f"`{m.name}` is derived, not defined: write only `==` and `<` in an impl, and the compiler gives `~=`, `>`, `<=`, and `>=`")
             inner = Sc(sc, open_=not has_self)
             saved_ref = getattr(self, "method_ref", None)
+            saved_hs = getattr(self, "method_has_self", False)
             self.method_ref = (("ref" if "ref_self" in (m.flags or ()) else "val") if m.__class__ is FnDecl and not has_self else None)
+            self.method_has_self = has_self
             try:
                 self.ev(m, inner)
             finally:
                 self.method_ref = saved_ref
+                self.method_has_self = saved_hs
         return None, None
 
     def e_ForeignDecl(self, n, sc):

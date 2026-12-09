@@ -1014,6 +1014,12 @@ class CallsMixin:
             if params and params[0].name == "self" and not isinstance(node, Lambda):
                 pos = [c.bound] + pos
                 recvenv.recv = RecvCell(c.bound, False)
+        elif selfval is not None and params and params[0].name == "self" and not isinstance(node, Lambda):
+            # `self` passed as an ordinary first argument: `Self` still names the receiver's type inside the body
+            recvenv = Env(base)
+            recvenv.recv = RecvCell(selfval, "ref_self" in (node.flags or ()) if isinstance(node, FnDecl) else False)   # a bare field name in the body reads the receiver's field
+            recvenv.vars["Self"] = self.type_value(type_name(selfval))
+            base = recvenv
         if node.__class__ is Lambda and (node.recv is not None or c.recv) and pos:
             # a receiver function: the first value is the receiver (its fields are in scope)
             rv = pos.pop(0)

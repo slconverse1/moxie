@@ -15,20 +15,20 @@ Moxie has no separate [typeclass](../../fp.html#typeclass) feature. A class is a
 
 ```moxie
 interface Semigroup
-  fn combine(other Self) Self
+  fn combine(self, other Self) Self
 interface Monoid
   Semigroup
   static fn empty() Self
 impl Monoid for Int
-  override fn combine(other Int) Int
+  override fn combine(self, other Int) Int
     self + other
   override static fn empty() Int
     0
 tuple Max
   value Int
 impl Monoid for Max
-  override fn combine(other Max) Max
-    if value > other.value then self else other
+  override fn combine(self, other Max) Max
+    if self.value > other.value then self else other
   override static fn empty() Max
     Max(value: -1000000)
 fn mconcat[T Monoid, N](xs Array[T][N]) T
@@ -56,16 +56,16 @@ An interface can name a type that each impl chooses, so there's no need for an e
 ```moxie
 interface Container
   type Item
-  fn get(i Int) Result[Item, Error]
-  fn size() Int
+  fn get(self, i Int) Result[Item, Error]
+  fn size(self) Int
 tuple Names
   items List[String][8]
 impl Container for Names
   type Item = String
-  override fn get(i Int) Result[String, Error]
-    get(items, i)
-  override fn size() Int
-    len(items)
+  override fn get(self, i Int) Result[String, Error]
+    get(self.items, i)
+  override fn size(self) Int
+    len(self.items)
 fn last_of[C Container](c C) Result[C.Item, Error]
   c.get(c.size() - 1)
 names = Names(items: List("ada", "bob"))
@@ -163,14 +163,14 @@ An `impl` may put a bound on its own type parameters:
 
 ```moxie
 interface Describable
-  fn describe() String
+  fn describe(self) String
 impl Describable for Int
-  override fn describe() String
+  override fn describe(self) String
     "int $self"
 tuple Crate[A]
   value A
 impl[A Describable] Describable for Crate[A]
-  override fn describe() String
+  override fn describe(self) String
     "crate(${self.value.describe()})"
 println(Crate(7).describe())
 ```
@@ -188,17 +188,17 @@ When you need a mixed collection and don't control the set of types, `any Voice`
 
 ```moxie
 interface Voice
-  fn speak() String
+  fn speak(self) String
 tuple Dog
   name String
 tuple Robot
   serial Int
 impl Voice for Dog
-  override fn speak() String
-    "Woof! My name is ${name}"
+  override fn speak(self) String
+    "Woof! My name is ${self.name}"
 impl Voice for Robot
-  override fn speak() String
-    "Beep Boep! Serial count is ${serial}"
+  override fn speak(self) String
+    "Beep Boep! Serial count is ${self.serial}"
 crowd = List[any Voice][4](Dog(name: "Rex"), Robot(serial: 7))
 for s in crowd
   println(s.speak())
@@ -218,20 +218,20 @@ A member may have a default body that an `impl` can override:
 
 ```moxie
 interface Greeter
-  fn name() String
-  fn greet() String
+  fn name(self) String
+  fn greet(self) String
     "Hello, ${self.name()}"
 tuple Pal
   id String
 tuple Boss
   title String
 impl Greeter for Pal
-  override fn name() String
-    id
+  override fn name(self) String
+    self.id
 impl Greeter for Boss
-  override fn name() String
-    title
-  override fn greet() String
+  override fn name(self) String
+    self.title
+  override fn greet(self) String
     "Good day, ${self.name()}"
 println("${Pal(id: "ada").greet()} / ${Boss(title: "Chief").greet()}")
 ```

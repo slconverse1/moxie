@@ -117,9 +117,9 @@ An interface may embed others by name, and one `impl` supplies all the members:
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 interface Mover
-  fn move_by(dx Int) Self
+  fn move_by(self, dx Int) Self
 interface Actor
   Speaker,
   Mover
@@ -127,10 +127,10 @@ tuple Robot2 deriving show
   name String,
   x Int
 impl Actor for Robot2
-  override fn speak() String
-    "$name at $x"
-  override fn move_by(dx Int) Robot2
-    Self(..., x: x + dx)
+  override fn speak(self) String
+    "${self.name} at ${self.x}"
+  override fn move_by(self, dx Int) Robot2
+    Self(...self, x: self.x + dx)
 fn announce(s Speaker) Unit
   println(s.speak())
 fn step[A Actor](a A) String
@@ -154,9 +154,9 @@ You can't edit a type you don't own, but you can still extend: declare your own 
 
 ```moxie
 interface Describable
-  fn describe() String
+  fn describe(self) String
 impl Describable for Int
-  override fn describe() String
+  override fn describe(self) String
     "the number $self"
 println(7.describe())
 ```

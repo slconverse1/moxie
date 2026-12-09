@@ -244,26 +244,26 @@ Sometimes a type should do everything another value does, except for a method or
 
 ```moxie
 interface Printer
-  fn print_message(msg String) Unit,
-  fn print_status() Unit
+  fn print_message(self, msg String) Unit,
+  fn print_status(self) Unit
 
 tuple Console
   prefix String
 
 impl Printer for Console
-  override fn print_message(msg String) Unit
-    println("${prefix}: ${msg}")
-  override fn print_status() Unit
-    println("${prefix} is ready")
+  override fn print_message(self, msg String) Unit
+    println("${self.prefix}: ${msg}")
+  override fn print_status(self) Unit
+    println("${self.prefix} is ready")
 
 tuple Logger
   printer Console
   calls Int
 
 impl Printer for Logger proxy(printer)
-  override fn print_message(msg String) Unit
-    println("log: ${calls} earlier calls")
-    printer.print_message(msg)
+  override fn print_message(self, msg String) Unit
+    println("log: ${self.calls} earlier calls")
+    self.printer.print_message(msg)
 
 l = Logger(printer: Console(prefix: "console"), calls: 2)
 l.print_message("hello")

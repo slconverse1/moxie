@@ -97,7 +97,6 @@ BAD = [
  ('interpolate a stream', 'xs = List(1, 2)\ns = xs |> filter(_ > 1)\nprintln("${s}")\n'),
  ('println a stream', 'xs = List(1, 2)\nprintln(xs |> filter(_ > 1))\n'),
  ('pipe a stream to println', 'xs = List(1, 2)\nxs |> filter(_ > 1) |> println()\n'),
-    ("bare field in self method", 'tuple A deriving show\n  owner String\nimpl A\n  fn name(self) String\n    owner\n'),
  ('wrong arg type to user fn', 'fn f(n Int) Int\n  n\nx = f("a")\n'),
  ('too many args', 'fn f(n Int) Int\n  n\nx = f(1, 2)\n'),
  ('too few args', 'fn f(n Int, m Int) Int\n  n\nx = f(1)\n'),

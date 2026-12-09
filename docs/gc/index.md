@@ -1810,12 +1810,12 @@ A few things are going on here:
 
   ```
   interface Speaker
-    fn speak() String
+    fn speak(self) String
   tuple Dog
     name String
   impl Speaker for Dog
-    override fn speak() String
-      "${name} says woof"
+    override fn speak(self) String
+      "${self.name} says woof"
   fn announce[S Speaker](s S) Unit
     println(s.speak())
   announce(Dog(name: "Rex"))

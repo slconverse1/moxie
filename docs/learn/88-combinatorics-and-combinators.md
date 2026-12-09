@@ -175,8 +175,8 @@ import combin
 // A species: for any list of labels, the structures that can be built on them.
 // Each structure is a list of labels, so a constructor F[_] holds the structures for one species.
 interface Species[F[_]]
-  fn build[T](labels List[T]) F[T]
-  fn count[T](s F[T]) Int
+  static fn build[T](labels List[T]) F[T]
+  fn count[T](self) Int
 
 // Sets: the order doesn't matter, so each subset of the labels is one structure.
 enum Sets[T]
@@ -187,20 +187,20 @@ enum Orders[T]
   Arrangements(items List[List[T]])
 
 impl Species[Sets] for Sets
-  override fn build[T](labels List[T]) Sets[T]
+  override static fn build[T](labels List[T]) Sets[T]
     Subsets(combin.powerset(labels))
-  override fn count[T](s Sets[T]) Int
-    len(s.items)
+  override fn count[T](self) Int
+    len(self.items)
 
 impl Species[Orders] for Orders
-  override fn build[T](labels List[T]) Orders[T]
+  override static fn build[T](labels List[T]) Orders[T]
     Arrangements(combin.permutations(labels))
-  override fn count[T](s Orders[T]) Int
-    len(s.items)
+  override fn count[T](self) Int
+    len(self.items)
 
 // One function that works for any species: how many structures it builds on n labels.
 fn how_many[F[_] Species](n Int) Int
-  F.count(F.build((1..n) |> collect()))
+  F.build((1..n) |> collect()).count()
 
 println(how_many[Sets](3))
 println(how_many[Orders](3))

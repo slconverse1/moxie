@@ -273,6 +273,11 @@ class LiteralsMixin:
         bt = self.builtin_value_type(n.name)
         if bt is not None:
             return bt, None
+        if getattr(self, "method_has_self", False) and getattr(self, "impl_ty", None) in self.tuples:
+            # a bare name with no local or parameter of that name is a field of `self`; a parameter or local of the same name shadows it, and then the field needs `self.`
+            fd = next((f for f in self.tuples[self.impl_ty].fields or [] if f.name == n.name), None)
+            if fd is not None:
+                return (self.ty_of_type(fd.type) if not getattr(self.tuples[self.impl_ty], "tparams", None) else None), None
         if n.name in self.globals or n.name in self.prelude or sc.open:
             return None, None
         self.err(n.line, f"undefined name `{n.name}`")
