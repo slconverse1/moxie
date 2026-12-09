@@ -560,9 +560,10 @@ def build(gc):
     return "\n".join(out) + "\n", missing
 
 def prelude_env_names():
-    """Every name the prelude environment binds, without the interpreter's internal names (those starting with __)."""
+    """Every name the prelude environment binds that the Mixer can use: not the interpreter's __ names, nor bin_build."""
     from moxie import interp
-    return {n for n in interp.Interp().prelude.vars if not n.startswith("__")}
+    internal = {"bin_build"}   # the target of the Bin(...) form: the parser writes the call, the Mixer never does
+    return {n for n in interp.Interp().prelude.vars if not n.startswith("__") and n not in internal}
 
 def spec_sections(path):
     """name -> the id of the first spec section whose text names it in backticks."""
