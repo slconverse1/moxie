@@ -8,7 +8,7 @@ def run(src, gc=False):
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     os.unlink(f.name)
     return r.returncode, r.stdout + r.stderr
-HEAD = 'import regex(Matches, Finds, CInt, CFloat, CBool, CText, CNone, must, compile, find, full, is_match, find_all, replace_all, split)\n'
+HEAD = 'import names (Matches, Finds, CInt, CFloat, CBool, CText, CNone, must, compile, find, full, is_match, find_all, replace_all, split) from regex\n'
 def show(src, text):
     return HEAD + f'println(find(must("{src}"), "{text}").map((m) -> m.text))\n'
 CASES = [
@@ -62,20 +62,20 @@ println(first(Some("12-345")))
 println(first(Some("nope")))
 println(first(None))
 ''', "5\n0\n0"),
- ("literal regex: typed names", 'import regex(Matches, Finds)\nfn d(s String) String\n  when s\n    Matches("(?<y:Int>\\\\d{4})-(?<m:Int>\\\\d\\\\d)-(?<d:Int>\\\\d\\\\d)", (y, m, d)) -> "date ${y + 1}/${m}/${d}"\n    _ -> "other"\nprintln(d("2026-11-20"))\nprintln(d("nope"))\n', "date 2027/11/20\nother"),
- ("literal regex: one group is the value itself", 'import regex(Matches)\nfn y(s String) Int\n  when s\n    Matches("v(?<n:Int>\\\\d+)", n) -> n * 2\n    _ -> 0\nprintln(y("v21"))\n', "42"),
- ("literal regex: Float and Bool groups", 'import regex(Matches)\nfn f(s String) String\n  when s\n    Matches("(?<x:Float>\\\\d+\\\\.\\\\d+) (?<ok:Bool>true|false)", (x, ok)) -> "${x * 2.0} ${not ok}"\n    _ -> "-"\nprintln(f("1.5 true"))\n', "3.0 false"),
- ("literal regex: a group that may be absent is an Option", 'import regex(Matches)\nfn o(s String) String\n  when s\n    Matches("a(?<n:Int>\\\\d+)?", n) -> "${n}"\n    _ -> "no"\nprintln(o("a12"))\nprintln(o("a"))\n', "Some(12)\nNone"),
- ("literal regex: no groups just tests", 'import regex(Matches, Finds)\nfn t(s String) String\n  when s\n    Matches("ab+") -> "yes"\n    _ -> "no"\nprintln(t("abbb"))\n', "yes"),
- ("literal regex: Finds searches", 'import regex(Finds)\nfn t(s String) String\n  when s\n    Finds("(\\\\w+)@(\\\\w+)", (u, h)) -> "${u} at ${h}"\n    _ -> "no"\nprintln(t("mail bob@site now"))\n', "bob at site"),
- ("literal regex: wrong type is a compile error", 'import regex(Matches)\nfn b(s String) Int\n  when s\n    Matches("(?<y:Int>\\\\d+)", y) -> y.len()\n    _ -> 0\n', "`len` can't take (Int)"),
- ("literal regex: wrong group count is a compile error", 'import regex(Matches)\nfn b(s String) Int\n  when s\n    Matches("(\\\\d+)-(\\\\d+)", (a, b, c)) -> 1\n    _ -> 0\n', "has 2 groups, but the pattern after it has 3 names"),
- ("literal regex: no groups, names written (compile error)", 'import regex(Matches)\nfn b(s String) Int\n  when s\n    Matches("abc", x) -> 1\n    _ -> 0\n', "has no groups"),
- ("literal regex: bad regex is a compile error", 'import regex(Matches)\nfn b(s String) Int\n  when s\n    Matches("(ab", x) -> 1\n    _ -> 0\n', "missing `)`"),
- ("literal regex: optional group is not an Int (compile error)", 'import regex(Matches)\nfn f(s String) Int\n  when s\n    Matches("a(?<n:Int>\\\\d)?", n) -> n + 1\n    _ -> 0\n', "cannot apply `+` to `Option[Int]`"),
- ("literal regex: one group, two names (compile error)", 'import regex(Finds)\nfn f(s String) Int\n  when s\n    Finds("(\\\\d+)", (a, b)) -> 1\n    _ -> 0\n', "has 1 group, but the pattern after it has 2 names"),
- ("literal regex: a String literal against an Int group (compile error)", 'import regex(Matches)\nfn f(s String) Int\n  when s\n    Matches("(?<n:Int>\\\\d+)", "x") -> 1\n    _ -> 0\n', "it can never match"),
- ("literal regex: an Int literal against an Int group", 'import regex(Matches)\nfn f(s String) String\n  when s\n    Matches("(?<n:Int>\\\\d+)", 7) -> "seven"\n    _ -> "other"\nprintln(f("7"))\nprintln(f("8"))\n', "seven\nother"),
+ ("literal regex: typed names", 'import names (Matches, Finds) from regex\nfn d(s String) String\n  when s\n    Matches("(?<y:Int>\\\\d{4})-(?<m:Int>\\\\d\\\\d)-(?<d:Int>\\\\d\\\\d)", (y, m, d)) -> "date ${y + 1}/${m}/${d}"\n    _ -> "other"\nprintln(d("2026-11-20"))\nprintln(d("nope"))\n', "date 2027/11/20\nother"),
+ ("literal regex: one group is the value itself", 'import names (Matches) from regex\nfn y(s String) Int\n  when s\n    Matches("v(?<n:Int>\\\\d+)", n) -> n * 2\n    _ -> 0\nprintln(y("v21"))\n', "42"),
+ ("literal regex: Float and Bool groups", 'import names (Matches) from regex\nfn f(s String) String\n  when s\n    Matches("(?<x:Float>\\\\d+\\\\.\\\\d+) (?<ok:Bool>true|false)", (x, ok)) -> "${x * 2.0} ${not ok}"\n    _ -> "-"\nprintln(f("1.5 true"))\n', "3.0 false"),
+ ("literal regex: a group that may be absent is an Option", 'import names (Matches) from regex\nfn o(s String) String\n  when s\n    Matches("a(?<n:Int>\\\\d+)?", n) -> "${n}"\n    _ -> "no"\nprintln(o("a12"))\nprintln(o("a"))\n', "Some(12)\nNone"),
+ ("literal regex: no groups just tests", 'import names (Matches, Finds) from regex\nfn t(s String) String\n  when s\n    Matches("ab+") -> "yes"\n    _ -> "no"\nprintln(t("abbb"))\n', "yes"),
+ ("literal regex: Finds searches", 'import names (Finds) from regex\nfn t(s String) String\n  when s\n    Finds("(\\\\w+)@(\\\\w+)", (u, h)) -> "${u} at ${h}"\n    _ -> "no"\nprintln(t("mail bob@site now"))\n', "bob at site"),
+ ("literal regex: wrong type is a compile error", 'import names (Matches) from regex\nfn b(s String) Int\n  when s\n    Matches("(?<y:Int>\\\\d+)", y) -> y.len()\n    _ -> 0\n', "`len` can't take (Int)"),
+ ("literal regex: wrong group count is a compile error", 'import names (Matches) from regex\nfn b(s String) Int\n  when s\n    Matches("(\\\\d+)-(\\\\d+)", (a, b, c)) -> 1\n    _ -> 0\n', "has 2 groups, but the pattern after it has 3 names"),
+ ("literal regex: no groups, names written (compile error)", 'import names (Matches) from regex\nfn b(s String) Int\n  when s\n    Matches("abc", x) -> 1\n    _ -> 0\n', "has no groups"),
+ ("literal regex: bad regex is a compile error", 'import names (Matches) from regex\nfn b(s String) Int\n  when s\n    Matches("(ab", x) -> 1\n    _ -> 0\n', "missing `)`"),
+ ("literal regex: optional group is not an Int (compile error)", 'import names (Matches) from regex\nfn f(s String) Int\n  when s\n    Matches("a(?<n:Int>\\\\d)?", n) -> n + 1\n    _ -> 0\n', "cannot apply `+` to `Option[Int]`"),
+ ("literal regex: one group, two names (compile error)", 'import names (Finds) from regex\nfn f(s String) Int\n  when s\n    Finds("(\\\\d+)", (a, b)) -> 1\n    _ -> 0\n', "has 1 group, but the pattern after it has 2 names"),
+ ("literal regex: a String literal against an Int group (compile error)", 'import names (Matches) from regex\nfn f(s String) Int\n  when s\n    Matches("(?<n:Int>\\\\d+)", "x") -> 1\n    _ -> 0\n', "it can never match"),
+ ("literal regex: an Int literal against an Int group", 'import names (Matches) from regex\nfn f(s String) String\n  when s\n    Matches("(?<n:Int>\\\\d+)", 7) -> "seven"\n    _ -> "other"\nprintln(f("7"))\nprintln(f("8"))\n', "seven\nother"),
  ("error: a group name used twice", 'import regex\nprintln(regex.compile("(?<a>x)(?<a>y)"))\n', "used twice"),
  ("error: missing paren", 'import regex\nprintln(regex.compile("(a"))\n', "missing `)`"),
  ("error: unmatched close paren", 'import regex\nprintln(regex.compile("a)"))\n', "unmatched `)`"),

@@ -1,5 +1,5 @@
 //! Cont: continuation-passing computations, with `call_cc` for early exit. It is `ContT` from `fp.trans` over `Identity`.
-import fp.trans (ContT, Identity, run_identity)
+import names (ContT, Identity, run_identity) from fp.trans
 
 /// A computation that hands its result to a continuation and returns whatever the continuation returns.
 export tuple Cont[R, A]

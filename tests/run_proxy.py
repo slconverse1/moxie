@@ -49,7 +49,7 @@ PKG = "export interface Shape\n  fn area() Int,\n  fn name() String\nexport tupl
 PKG_CASES = [
  ("an interface from an imported package", "import shapes\ntuple W deriving show\n  inner shapes.Sq\nimpl shapes.Shape for W proxy(inner)\nw = W(inner: shapes.Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n", "9\nsq\n"),
  ("an imported interface with one method written", "import shapes\ntuple W deriving show\n  inner shapes.Sq\nimpl shapes.Shape for W proxy(inner)\n  fn name() String\n    \"wrapped\"\nw = W(inner: shapes.Sq(s: 3))\nprintln(w.area())\nprintln(w.name())\n", "9\nwrapped\n"),
- ("an interface imported by name", "import shapes (Shape, Sq)\ntuple W deriving show\n  inner Sq\nimpl Shape for W proxy(inner)\nprintln(W(inner: Sq(s: 4)).area())\n", "16\n"),
+ ("an interface imported by name", "import names (Shape, Sq) from shapes\ntuple W deriving show\n  inner Sq\nimpl Shape for W proxy(inner)\nprintln(W(inner: Sq(s: 4)).area())\n", "16\n"),
 ]
 for name, src, want in PKG_CASES:
     for gc in (False, True):

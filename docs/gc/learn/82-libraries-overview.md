@@ -40,7 +40,7 @@ println(s.mean(Array(1.0, 2.0, 3.0)))
 Or you can name just the things you need, and call them without a prefix:
 
 ```moxie
-import stats (mean)
+import names (mean) from stats
 println(mean(Array(1.0, 2.0, 3.0)))
 ```
 **Output:**

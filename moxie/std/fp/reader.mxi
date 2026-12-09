@@ -1,5 +1,5 @@
 //! Reader: a computation that reads a shared environment `R`. It is `ReaderT` from `fp.trans` over `Identity`.
-import fp.trans (ReaderT, Identity, run_identity)
+import names (ReaderT, Identity, run_identity) from fp.trans
 
 /// A computation that, given an environment `R`, produces an `A`.
 export tuple Reader[R, A]

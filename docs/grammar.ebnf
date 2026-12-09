@@ -120,7 +120,9 @@ aliasdecl : 'type' ident [ tparams ] '=' ( type [ 'where' expr ] NL | 'when' typ
 tarm : type { ',' type } [ 'if' expr ] '->' typeres NL | 'else' typeres NL ;
 typeres : tres { ( '+' | '-' | '*' ) tres } ;
 tres : type | INT | STR ;
-importdecl : 'import' ident { '.' ident } [ 'as' ident ] [ '(' ident { ',' ident } ')' ] NL ;
+importdecl : 'import' ident { '.' ident } [ 'as' ident ] NL
+           | 'import' ( 'names' | 'packages' ) '(' impitem { ',' impitem } ')' 'from' ident { '.' ident } NL ;
+impitem : ident { '.' ident } [ 'as' ident ] ;
 usingdecl : 'using' ident '=' expr NL ;
 testdecl : 'test' STR block ;
 

@@ -12,7 +12,7 @@
 //! Flow collections may span lines, up to 100 levels deep. Keys are always strings: `1: a` has the key "1". Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
-import json (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry)
+import names (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry) from json
 
 /// A line of the document: its indentation (spaces) and its text, with comments and surrounding space removed.
 tuple Line(indent Int, text String)

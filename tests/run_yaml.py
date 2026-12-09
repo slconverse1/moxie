@@ -47,7 +47,7 @@ def run(src, flags=()):
 
 def build():
     lines = ["import yaml", "fn show(r Result[Dyn, Error]) String", "  when r", "    Ok(d) -> yaml.write(d) + \"|END|\"", "    Err(e) -> \"ERR \" + e.message + \"|END|\""]
-    lines = ["import yaml", "import json (Dyn)", "fn show(r Result[Dyn, Error]) String",
+    lines = ["import yaml", "import names (Dyn) from json", "fn show(r Result[Dyn, Error]) String",
              "  when r", "    Ok(d) -> yaml.write(d) + \"|END|\"", "    Err(e) -> \"ERR \" + e.message + \"|END|\""]
     for d in DOCS:
         lines.append(f"println(show(yaml.parse({json.dumps(d, ensure_ascii=False)})))")

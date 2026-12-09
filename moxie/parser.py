@@ -535,19 +535,64 @@ class Parser(ExprParser):
     # ------------------------------------------------------------ import etc
     def parse_import(self):
         line = self.next().line
-        parts = [self.next().val]
+        first = self.next().val
+        if first in ("packages", "names") and self.at_op("("):
+            return self.parse_import_list(first, line)
+        parts = [first]
         while self.at_op("."):
             self.next()
             parts.append(self.next().val)
         alias = None
-        names = None
         if self.at_name("as"):
             self.next()
             alias = self.next().val
         if self.at_op("("):
-            names = [a.expr.name if isinstance(a.expr, Name) else a.expr for a in self.parse_args()]
+            self.err("the form `import db (query)` was removed: write `import names (query) from db`, "
+                     "or `import packages (db) from lib` for packages of a library")
         self.import_units(parts)
-        return ImportDecl(parts, alias, names, line=line)
+        return ImportDecl(parts, alias, None, line=line)
+
+    def parse_import_list(self, kind, line):
+        """`import names (a, b as c) from pkg`, or `import packages (x, y.z as w) from lib`. A package list is several imports,
+        and the rest of them follow the first one."""
+        self.next()                                       # the "("
+        items = []
+        while not self.at_op(")"):
+            parts = [self.next().val]
+            while self.at_op("."):
+                self.next()
+                parts.append(self.next().val)
+            alias = None
+            if self.at_name("as"):
+                self.next()
+                alias = self.next().val
+            items.append((parts, alias))
+            if not self.eat_op(","):
+                break
+        self.expect_op(")", "to close the import list")
+        if not items:
+            self.err(f"`import {kind} ()` names nothing to import")
+        if not self.at_name("from"):
+            self.err(f"expected `from` after the import list, as in `import {kind} (a, b) from lib`")
+        self.next()
+        path = [self.next().val]
+        while self.at_op("."):
+            self.next()
+            path.append(self.next().val)
+        if kind == "names":
+            names = []
+            for parts, alias in items:
+                if len(parts) != 1:
+                    self.err("a name is a single identifier; a package path goes in `import packages (...) from lib`")
+                names.append(ImportAs(parts[0], alias) if alias else parts[0])
+            self.import_units(path)
+            return ImportDecl(path, None, names, line=line)
+        decls = []
+        for parts, alias in items:
+            self.import_units(path + parts)
+            decls.append(ImportDecl(path + parts, alias, None, line=line))
+        self._chain_rest = decls[1:]
+        return decls[0]
 
     def import_units(self, parts):
         """The units a local package exports (`export unit m`) are in scope here, so `5.0 m` and `d in km` parse.  The scale of each
@@ -1791,7 +1836,7 @@ def imported_interfaces(stmts, file):
                 continue
             if s.names is None:
                 out[f"{alias}.{x.name}"] = qual(x)
-            elif x.name in s.names:
+            elif x.name in {import_pair(n)[0] for n in s.names}:
                 out[x.name] = x
     return out
 
@@ -2134,7 +2179,7 @@ def imported_refined(stmts, file):
             if x.__class__ is AliasDecl and x.where is not None and not x.tparams and x.vis == "export" and plain(x.where):
                 if s.names is None:
                     out[f"{alias}.{x.name}"] = x
-                elif x.name in s.names:
+                elif x.name in {import_pair(n)[0] for n in s.names}:
                     out[x.name] = x
     return out
 

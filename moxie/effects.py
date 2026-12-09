@@ -144,8 +144,8 @@ class Effects:
                 sub.label = key
             if st.names:
                 for nm in st.names:
-                    if isinstance(nm, str):
-                        self.imported[nm] = (sub, nm)
+                    orig, bound = import_pair(nm)
+                    self.imported[bound] = (sub, orig)
             else:
                 self.pkgs[st.alias or st.pkg[-1]] = sub
 

@@ -64,7 +64,7 @@ def run_pkg(cmd, src):
 for name, src, want in (
         ("a guard calls a package function", 'import mathx\n' + GUARD % "mathx.big" + 'a Pad[5] = Array(1, 2)\n', "expected `Array[Int][5]`, found `Array[Int][2]`"),
         ("a guard calls a package function: the other arm", 'import mathx\n' + GUARD % "mathx.big" + 'a Pad[2] = Array(1, 2)\n', "expected `Array[Int][3]`, found `Array[Int][2]`"),
-        ("a guard calls an imported name", 'import mathx (big)\n' + GUARD % "big" + 'a Pad[5] = Array(1, 2)\n', "expected `Array[Int][5]`, found `Array[Int][2]`"),
+        ("a guard calls an imported name", 'import names (big) from mathx\n' + GUARD % "big" + 'a Pad[5] = Array(1, 2)\n', "expected `Array[Int][5]`, found `Array[Int][2]`"),
         ("a size from a package function", 'import mathx\nb Array[Int][mathx.double(2)] = Array(1)\n', "expected `Array[Int][4]`, found `Array[Int][1]`")):
     rc, o = run_pkg("check", src)
     report(name, want in o, o)

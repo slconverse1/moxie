@@ -40,7 +40,7 @@ export fn new_box() Box = Box(1)
 '''
 F = {"lib.mxi": LIB}
 chk("a pure function that calls a printing package function is an error", run('import lib\npure fn f() Int = lib.shout()\nprintln(f())\n', F), 2, "prints (calls 'println')")
-chk("so is one that imports the function by name", run('import lib (shout)\npure fn f() Int = shout()\nprintln(f())\n', F), 2, "prints")
+chk("so is one that imports the function by name", run('import names (shout) from lib\npure fn f() Int = shout()\nprintln(f())\n', F), 2, "prints")
 chk("a pure package function keeps a pure caller pure", run('import lib\npure fn f() Int = lib.twice(2)\nprintln(f())\n', F), 0, "4")
 chk("a package method called as x.method() carries its effect", run('import lib\npure fn f(b lib.Box) Int = b.say()\nprintln(f(lib.new_box()))\n', F), 2, "prints")
 chk("a function passed to a package function that calls it carries its effect", run('import lib\npure fn f() Int = lib.apply(shout)\nfn shout() Int\n  println("x")\n  1\nprintln(f())\n', F), 2, "prints")

@@ -69,7 +69,7 @@ error: 'secret' in package util is not exported (add `export` to its declaration
 
 ## Importing particular names
 
-`import util (shout)` brings just the named functions in, unqualified. `import util as u` renames the package:
+`import names (shout) from util` brings just the named functions in, unqualified. `import util as u` renames the package:
 
 **`util.mxi`**
 
@@ -78,7 +78,7 @@ export fn shout(s String) String = upper(s) + "!"
 export fn whisper(s String) String = lower(s) + "..."
 ```
 ```moxie
-import util (shout)
+import names (shout) from util
 import util as u
 println(shout("a"))
 println(u.whisper("B"))

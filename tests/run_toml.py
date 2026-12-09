@@ -9,7 +9,7 @@ def run(src, flags=()):
     os.unlink(f.name)
     return r.returncode, (r.stdout + r.stderr).decode()
 
-HEAD = "import toml\nimport json (DMap, Entry, DInt, DText, DFloat, DBool)\n"
+HEAD = "import toml\nimport names (DMap, Entry, DInt, DText, DFloat, DBool) from json\n"
 DOC = ('# c\\nname = \\"moxie\\"  # trailing\\n[server]\\nport = 8080\\nhosts = [\\n  \\"a\\", # first\\n  \\"b\\",\\n]\\n'
        'owner.name = \'x\'\\n[server.tls]\\non = true\\n')
 CASES = [

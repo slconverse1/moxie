@@ -9,7 +9,7 @@ def run(src, flags=()):
     os.unlink(f.name)
     return r.returncode, (r.stdout + r.stderr).decode()
 
-HEAD = "import fp.combinators (I, K, S, B, C, on, fix)\n"
+HEAD = "import names (I, K, S, B, C, on, fix) from fp.combinators\n"
 CASES = [
  ("I gives its argument back", HEAD + "println(I(5))\n", 0, "5"),
  ("K ignores its second argument", HEAD + 'println(K(7)("x"))\n', 0, "7"),

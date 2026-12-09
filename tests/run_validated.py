@@ -9,7 +9,7 @@ def run(src, flags=()):
     os.unlink(f.name)
     return r.returncode, (r.stdout + r.stderr).decode()
 
-HEAD = '''import fp.validated (Validated, Valid, Invalid)
+HEAD = '''import names (Validated, Valid, Invalid) from fp.validated
 fn check_age(n Int) Validated[Int, List[String]]
   if n < 0
     Invalid(List("age is negative"))

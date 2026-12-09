@@ -13,7 +13,7 @@ CYC = {"a": 'import b\nexport fn f() Int = b.g()\n', "b": 'import a\nexport fn g
 CASES = [
  ("an import cycle is an error (check)", 'import a\nprintln(a.f())\n', CYC, "", "check", 1, "import cycle: a -> b -> a"),
  ("an import cycle is an error (run)", 'import a\nprintln(a.f())\n', CYC, "", "run", 2, "import cycle"),
- ("an import that clashes with a binding", 'f = 1\nimport a (f)\nprintln(f)\n', {"a": 'export fn f() Int = 1\n'}, "", "check", 1, "clashes with a name already in this file"),
+ ("an import that clashes with a binding", 'f = 1\nimport names (f) from a\nprintln(f)\n', {"a": 'export fn f() Int = 1\n'}, "", "check", 1, "clashes with a name already in this file"),
  ("a library file may not bind a name twice", 'import a\nprintln(a.f())\n', {"a": 'x = 1\nx = 2\nexport fn f() Int = x\n'}, "", "check", 1, "may not rebind a module-level name"),
  ("the entry file may rebind", 'x = 1\nx = 2\nprintln(x)\n', {}, "", "run", 0, "2"),
  ("a clean import runs", 'import a\nprintln(a.f())\n', {"a": 'x = 1\nexport fn f() Int = x\n'}, "", "run", 0, "1"),

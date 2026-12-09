@@ -429,7 +429,7 @@ def check_package_structure(prog, search_dir):
     mine = own_names(prog)
     for st in imports_of(prog):
         key = ".".join(st.pkg)
-        bound = [nm if isinstance(nm, str) else getattr(nm, "name", None) for nm in (st.names or [])] or [st.alias or st.pkg[-1]]
+        bound = [import_pair(nm)[1] for nm in (st.names or [])] or [st.alias or st.pkg[-1]]
         for nm in bound:
             if nm in mine and mine[nm] != st.line:
                 diags.append(Diag(st.line, f"the import of `{nm}` clashes with a name already in this file (line {mine[nm]}); rename one, or import the package under another name with `as`"))

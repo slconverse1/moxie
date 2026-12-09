@@ -30,7 +30,7 @@ D = make({
     "shapes/area.mxi": '/// Area of a square. See [`shapes.Square`].\n///\n/// > area(Square(side: 3))\n/// 9\nexport pure fn area(s Square) Int\n  s.side * s.side + pi_ish - 3\n',
     "app.mxi": 'import shapes\nimport util\nprintln(shapes.area(shapes.Square(side: 4)))\nprintln(util.greeting())\n',
     "bad.mxi": 'import util\nprintln(util.retry_limit)\n',
-    "bad2.mxi": 'import util (retry_limit)\nprintln(retry_limit)\n',
+    "bad2.mxi": 'import names (retry_limit) from util\nprintln(retry_limit)\n',
     "alias.mxi": 'import util as u\nprintln(u.retry_limit)\n',
     "rebound.mxi": 'import util\nx = util\nprintln(x.retry_limit)\n',
     "main.mxi": 'println("main")\n',

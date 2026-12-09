@@ -119,7 +119,7 @@ open(os.path.join(d, "lib.mxi"), "w").write(LIB.replace("write(tx, 7)", "write( 
 chk("reformatting a package keeps the header valid", moxie(d, "--header=h.json", "run", "main.mxi"), 0, "7")
 open(os.path.join(d, "lib.mxi"), "w").write(LIB.replace("Chan[Int][1]", "Chan[Int][2]"))
 chk("changing a package makes the header stale", moxie(d, "--header=h.json", "run", "main.mxi"), 2, "other source text")
-d = project("import lib (mk)\ntx = mk()\nprintln(1)\n", files={"lib.mxi": LIB})
+d = project("import names (mk) from lib\ntx = mk()\nprintln(1)\n", files={"lib.mxi": LIB})
 chk("a function imported by name is followed", moxie(d, "pools", "main.mxi"), 0, "Chan     1")
 d = project("import lib\nprintln(1)\n", files={"lib.mxi": 'rx, tx = Chan[Int][1]()\nexport fn f() Int = 1\n'})
 chk("a package's top level is counted once it is imported", moxie(d, "pools", "main.mxi"), 0, "Chan     1")

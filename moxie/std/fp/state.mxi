@@ -1,6 +1,6 @@
 //! State: a computation that carries a state. It is `StateT` from `fp.trans` over `Identity`, with the names and the plain `(result, state)` pair that a
 //! program wants when there is no other monad underneath.
-import fp.trans (StateT, Identity, run_identity)
+import names (StateT, Identity, run_identity) from fp.trans
 
 /// A computation that carries a state of type `S` and produces an `A`: `run` takes the state and returns the result with the new state.
 export tuple State[S, A]

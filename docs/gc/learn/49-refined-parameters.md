@@ -121,7 +121,7 @@ A parameter declared `n Pos` means `n Int where n > 0`, nothing more, so every c
 - A function declared to return `Pos` is checked as it returns (it means `where result > 0` after the result type), and a field declared `Pos` is checked whenever the tuple is built (it means `balance Int where balance > 0`); an abort in either names the function or tuple that broke the promise.
 - A binding from a function that returns `Pos` needs no further proof.
 - A `List[Pos]` (or `Array`, `Set`, `Dict` values) is checked element by element when the program runs; that check is not proved at compile time.
-- An alias can be exported from a package (`export type Pos = Int where self > 0`) and used as `lib.Pos` after `import lib`, or as `Pos` after `import lib(Pos)`, provided its condition uses only `self` and literals.
+- An alias can be exported from a package (`export type Pos = Int where self > 0`) and used as `lib.Pos` after `import lib`, or as `Pos` after `import names (Pos) from lib`, provided its condition uses only `self` and literals.
 
 Left unproved (so only checked at run time): `half(k)` for a plain `Int` `k` with no test first, and `x Pos = n` for an unchecked `n`.
 

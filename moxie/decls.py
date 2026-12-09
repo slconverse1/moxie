@@ -470,8 +470,9 @@ class DeclsMixin:
         pkg = self.load_package(n.pkg)
         if n.names:
             for nm in n.names:
-                if nm in pkg.env.vars:
-                    env.vars[nm] = pkg.env.vars[nm]
+                orig, bound = import_pair(nm)
+                if orig in pkg.env.vars:
+                    env.vars[bound] = pkg.env.vars[orig]
         else:
             env.vars[n.alias or name] = pkg
         return Done(UNIT)

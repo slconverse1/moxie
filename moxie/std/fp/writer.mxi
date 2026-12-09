@@ -1,5 +1,5 @@
 //! Writer: a computation that produces a value and appends to a log. It is `WriterT` from `fp.trans` over `Identity`.
-import fp.trans (WriterT, Identity, run_identity)
+import names (WriterT, Identity, run_identity) from fp.trans
 
 /// A value and the entries logged while computing it.
 export tuple Writer[W, A]

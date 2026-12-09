@@ -4,7 +4,7 @@
 //! strings, dates and times, and hexadecimal, octal, or binary numbers.
 
 import json
-import json (DBool, DInt, DFloat, DText, DList, DMap, Entry)
+import names (DBool, DInt, DFloat, DText, DList, DMap, Entry) from json
 
 /// The character at position `i` of `s`.
 /// The character at byte `i` when it is ASCII, or "?" when it is part of a longer character (which no TOML syntax uses).

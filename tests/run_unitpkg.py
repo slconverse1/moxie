@@ -34,7 +34,7 @@ CASES = [
  ("a wrong argument unit is an error", "import phys\nb = phys.speed(10.0 s, 2.0 s)\n", "expected `Double[m]`, found `Double[s]`"),
  ("imported units still differ", "import phys\nc = 1.0 m + 2.0 s\n", "the units differ"),
  ("a unit-generic package function", "import phys\nx Double[m] = phys.twice(2.0 m)\nprintln(x)\n", "4.0"),
- ("an import list works too", "import phys(speed)\nprintln(speed(9.0 m, 3.0 s))\n", "3.0"),
+ ("an import list works too", "import names (speed) from phys\nprintln(speed(9.0 m, 3.0 s))\n", "3.0"),
  ("a unit not exported is not a literal", "import phys\nbad = 2.0 hidden\n", "syntax error"),
  ("units of a many-file package: one file uses another's unit", "import multi\nprintln(multi.dist(2.0 km))\n", "2000.0"),
  ("units of a many-file package: functions across files", "import multi\nprintln(multi.sp(10.0 m, 2.0 s))\n", "5.0"),

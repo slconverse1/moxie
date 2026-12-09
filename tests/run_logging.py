@@ -9,7 +9,7 @@ def run(src, flags=()):
     os.unlink(f.name)
     return r.returncode, (r.stdout + r.stderr).decode()
 
-HEAD = "import logging (Level, Debug, Info, Warn, Severe, logger, debug, info, warn, severe, emit, enabled)\n"
+HEAD = "import names (Level, Debug, Info, Warn, Severe, logger, debug, info, warn, severe, emit, enabled) from logging\n"
 CASES = [
  ("a message at the threshold is written", HEAD + 'info(logger("app", Info), "starting")\n', 0, "INFO app: starting"),
  ("a message below the threshold is dropped", HEAD + 'debug(logger("app", Info), "hidden")\n', 0, "hidden"),

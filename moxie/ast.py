@@ -1,6 +1,25 @@
 """AST node definitions for Moxie."""
 
 
+class ImportAs:
+    """A name imported under another name, as in `import names (connect as open) from db`."""
+    __slots__ = ("name", "alias")
+
+    def __init__(self, name, alias):
+        self.name = name
+        self.alias = alias
+
+
+def import_pair(nm):
+    """An import name as (the name in its package, the name bound in this file)."""
+    if isinstance(nm, ImportAs):
+        return nm.name, nm.alias
+    if isinstance(nm, str):
+        return nm, nm
+    n = getattr(nm, "name", None)
+    return n, n
+
+
 class N:
     __slots__ = ("line",)
     _fields = ()

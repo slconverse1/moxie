@@ -42,7 +42,7 @@ The most useful place for a regex is a `when`. Write the regex as a string liter
 `Matches` tests the whole text; `Finds` looks for the first match anywhere. They are imported by their bare names, and a `when` that uses one needs a `_` arm.
 
 ```moxie
-import regex(Matches, Finds)
+import names (Matches, Finds) from regex
 
 fn describe(line String) String
   when line
@@ -72,7 +72,7 @@ In the first arm `y + 1` is plain arithmetic, because `y` is an `Int`, not text.
 A regex with no groups takes no names:
 
 ```moxie
-import regex(Matches)
+import names (Matches) from regex
 
 fn shout(s String) String
   when s
@@ -92,7 +92,7 @@ no
 A regex that doesn't parse is caught at compile time:
 
 ```moxie
-import regex(Matches)
+import names (Matches) from regex
 
 fn f(s String) String
   when s
@@ -114,7 +114,7 @@ The compiler can only read a regex that is a string literal. For one you build a
 `compile(source)` gives a `Result` whose `Err` says where the pattern went wrong; `must(source)` stops the program on a bad pattern, so use it for a pattern you wrote yourself.
 
 ```moxie
-import regex(Matches, CInt, must)
+import names (Matches, CInt, must) from regex
 
 suffix = "kg"
 weight = must("(?<n:Int>\\d+)${suffix}")

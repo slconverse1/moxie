@@ -266,8 +266,10 @@ class SetupMixin:
                         c = self.renamed(m, mp)
                         c.body = None
                         self.pkg_methods[(mp.get(x.target.path[-1], x.target.path[-1]), m.name)] = c
+        bound_as = {}                                            # the name in the package -> the name this file binds it to
         if st.names:
-            wanted = {nm if isinstance(nm, str) else getattr(nm, "name", None) for nm in st.names}
+            bound_as = {import_pair(nm)[0]: import_pair(nm)[1] for nm in st.names}
+            wanted = set(bound_as)
         for x in stmts:
             clauses = x.clauses if x.__class__ is FnGroup else [x] if x.__class__ is FnDecl else []
             if len(clauses) != 1 or "export" not in (clauses[0].flags or ()):
@@ -288,8 +290,8 @@ class SetupMixin:
                 c.ret = self.renamed(fd.ret, {k: v for k, v in mp.items() if k not in tps}) if mp else None
             if wanted is None:
                 key = f"{alias}.{fd.name}"
-            elif fd.name in wanted and fd.name not in self.fns:
-                key = fd.name
+            elif fd.name in wanted and bound_as[fd.name] not in self.fns:
+                key = bound_as[fd.name]
             else:
                 continue
             c.name = key
@@ -504,7 +506,7 @@ class SetupMixin:
         for st in prog.stmts:
             if st.__class__ is ImportDecl and st.pkg == ["session"]:
                 if st.names:
-                    self.sess_names |= {x if isinstance(x, str) else getattr(x, "name", None) for x in st.names}
+                    self.sess_names |= {import_pair(x)[1] for x in st.names}
                 else:
                     self.sess_alias.add(st.alias or "session")
         SESS["on"] = bool(self.sess_alias or self.sess_names)
@@ -1247,7 +1249,7 @@ class SetupMixin:
             if not GC[0] and gc_only(find_std(st.pkg), st.pkg) and not self.has_local_pkg(st.pkg):
                 self.err(st.line, refusal(st.pkg))
             for nm in st.names or []:
-                self.globals.add(nm)
+                self.globals.add(import_pair(nm)[1])
             self.import_signatures(st)
         elif c is UsingDecl:
             if st.name:
