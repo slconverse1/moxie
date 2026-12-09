@@ -24,19 +24,19 @@ def chk(name, body, rc_want, *wants, cmd="check"):
 
 HEAD = """interface Container
   type Item
-  fn get(i Int) Result[Item, Error]
-  fn put(x Item) Self
-  fn size() Int
+  fn get(self, i Int) Result[Item, Error]
+  fn put(self, x Item) Self
+  fn size(self) Int
 tuple Names deriving show
   xs List[String]
 impl Container for Names
   type Item = String
-  override fn get(i Int) Result[String, Error]
-    Ok(xs(i))
-  override fn put(x String) Names
-    Names(xs + List(x))
-  override fn size() Int
-    len(xs)
+  override fn get(self, i Int) Result[String, Error]
+    Ok(self.xs(i))
+  override fn put(self, x String) Names
+    Names(self.xs + List(x))
+  override fn size(self) Int
+    len(self.xs)
 """
 chk("get_or with an Int on the hidden Item is an error", "fn f(c any Container) Int\n  c.get(0).get_or(0)\n", 1, "c.Item")
 chk("arithmetic on the hidden Item after let-else", "fn f(c any Container) Int\n  Ok(x) = c.get(0) else 0\n  x + 1\n", 1, "its type is hidden")
