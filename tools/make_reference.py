@@ -415,6 +415,12 @@ dl.ref dt.hit code { text-decoration: underline; text-decoration-thickness: 2px;
 </script>"""
 
 
+CASES = ["Ok", "Err"]
+CONSTANTS = ["INF", "MAX", "MIN", "NAN"]
+ERROR_CODES = ["ABANDONED", "BAD_ENCODING", "BAD_FORMAT", "CLOSED", "DENIED", "IO_ERROR", "MISSING", "NO_SLOT", "NOT_FOUND", "OUT_OF_RANGE", "TIMED_OUT", "TOO_LONG", "TOO_SHORT"]
+TUPLES_ENUMS = ["All", "Any", "Connection", "Date", "FileChange", "FileInfo", "FileMode", "Key", "Locale", "Max", "Min", "Output", "Packet", "Period", "Product", "Sum", "Time"]
+VALUES = ["args", "env", "stderr", "stdin", "stdout"]
+
 def build(gc):
     S = load_sigs()
     name = "moxie/gc" if gc else "moxie"
@@ -458,7 +464,13 @@ def build(gc):
         out.append('<li><a href="#cat-%s">%s</a></li>' % (slug(title), title))
     out.append("</ol></li>")
     out.append('<li><a href="#data-types">Data types</a></li>')
-    out.append('<li><a href="#prelude">Prelude</a>: every prelude function, A to Z</li>')
+    out.append('<li><a href="#prelude">Prelude</a>: every name the prelude provides')
+    out.append('<ol type="a">')
+    for title, n in [("Functions", len(prelude_fn)), ("Types", len(prelude_ty)), ("Cases", len(CASES)), ("Constants", len(CONSTANTS)),
+                     ("Error codes", len(ERROR_CODES)), ("Tuples and enums", len(TUPLES_ENUMS)), ("Values", len(VALUES)),
+                     ("Other functions", len(prelude_other - set(CASES) - set(CONSTANTS) - set(ERROR_CODES) - set(TUPLES_ENUMS) - set(VALUES)))]:
+        out.append('<li><a href="#pre-%s">%s</a> (%d)</li>' % (slug(title), title, n))
+    out.append("</ol></li>")
     out.append('<li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>')
     out.append('<li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>')
     out.append('<li><a href="#keywords">Keywords</a></li>')
@@ -509,19 +521,36 @@ def build(gc):
         out.append('<p class="topic">' + ", ".join('<a href="#%s-%s"><code>%s</code></a>' % ("kw" if n in kinds else "ty", n, esc(n)) for n in names) + "</p>")
         out.append("")
 
-    # 4. prelude: every prelude function in one alphabetical list
+    # 4. prelude: every name the prelude provides, in small alphabetical groups
     out.append("## Prelude {#prelude}")
     out.append("")
-    out.append("Every name the prelude provides, A to Z: %d functions, types, cases, constants and tuples. A function or type links to its entry in the alphabetical list above; anything else links to the spec section that describes it." % len(prelude))
+    out.append("Every name the prelude provides, in small groups, each A to Z. Functions and types link to their entries; the other names link to the spec section that describes them.")
     out.append("")
     def prelude_link(n):
         c = "<code>%s</code>" % esc(n)
         if n in prelude_fn: return '<a href="#fn-%s">%s</a>' % (n, c)
         if n in prelude_ty: return '<a href="#ty-%s">%s</a>' % (n, c)
-        if n in spec_home: return '<a href="%sspec.html#%s">%s</a>' % ("", spec_home[n], c)
+        if n in spec_home: return '<a href="spec.html#%s">%s</a>' % (spec_home[n], c)
         return c
-    out.append('<p class="topic">' + ", ".join(prelude_link(n) for n in prelude) + "</p>")
+    def group(title, names, note=""):
+        names = sorted(names, key=str.lower)
+        out.append("### %s (%d) {#pre-%s}" % (title, len(names), slug(title)))
+        out.append("")
+        if note: out.append(note); out.append("")
+        out.append('<p class="topic">' + ", ".join(prelude_link(n) for n in names) + "</p>")
+        out.append("")
+    cats_titles = [t for t, _, _ in cats]
+    out.append("### Functions (%d) {#pre-functions}" % len(prelude_fn))
     out.append("")
+    out.append("The prelude functions are listed by category: " + ", ".join('<a href="#cat-%s">%s</a>' % (slug(t), t) for t in sorted(cats_titles, key=str.lower)) + ".")
+    out.append("")
+    group("Types", prelude_ty)
+    group("Cases", CASES)
+    group("Constants", CONSTANTS)
+    group("Error codes", ERROR_CODES)
+    group("Tuples and enums", TUPLES_ENUMS)
+    group("Values", VALUES)
+    group("Other functions", prelude_other - set(CASES) - set(CONSTANTS) - set(ERROR_CODES) - set(TUPLES_ENUMS) - set(VALUES))
 
     # 5. libraries: Functional programming, its packages in alphabetical order
     out.append("## Libraries {#libraries}")
