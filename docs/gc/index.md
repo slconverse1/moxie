@@ -2355,6 +2355,15 @@ The output is `Array(1, 3, 5, 7, 9)`. Foreign code is outside moxie's guarantees
 
 **SQLite databases.** A query is checked before the program runs, against the table definitions, and its result has a type the compiler knows. A SELECT gives `Result[Stream[Row], Error]`, and each row is a named tuple of the columns it selects: a column keeps its name, `AS` renames it, and `*` lists them all in table order. Each column's declared type sets its field's type (INTEGER becomes `Int`, REAL becomes `Float`, TEXT becomes `String`), and a nullable column arrives as an `Option`, so the program has to handle the missing value. A misspelled column, or a field the query did not select, is a compile error. INSERT, UPDATE, and DELETE return `Result[Int, Error]`, the number of rows changed. A `$name` in the SQL is a bound parameter whose value must match the column it is compared with, and moxie sends it apart from the query text, so it cannot inject SQL. The [SQL lesson](learn/35-sql.html) has the details.
 
+A query can also be written as a pipeline, in Google's pipe syntax: start with `FROM`, then add one `|>` stage per clause. Moxie rewrites it into the SQL it stands for, and checks it the same way as any other query.
+
+```
+rows = sql(conn)
+  FROM telemetry
+  |> WHERE active
+  |> SELECT id, value
+```
+
 ```
 conn = Connection.memory()?
 \sql(conn)
