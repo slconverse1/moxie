@@ -572,6 +572,14 @@ class Parser(ExprParser):
         self.expect_op(")", "to close the import list")
         if not items:
             self.err(f"`import {kind} ()` names nothing to import")
+        if kind == "packages" and not self.at_name("from"):
+            # independent packages: `import packages (a, b.c)` imports each one as if it had its own line
+            decls = []
+            for parts, alias in items:
+                self.import_units(parts)
+                decls.append(ImportDecl(parts, alias, None, line=line))
+            self._chain_rest = decls[1:]
+            return decls[0]
         if not self.at_name("from"):
             self.err(f"expected `from` after the import list, as in `import {kind} (a, b) from lib`")
         self.next()
