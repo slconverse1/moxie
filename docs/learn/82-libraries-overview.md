@@ -8,7 +8,7 @@ title: "Overview · Moxie Mixer’s Guide"
 In the Spec: [Standard libraries](../spec.html#s26)
 {: .specref}
 
-A library is a package that someone else wrote and you use without changing it. Moxie's standard libraries come with the language, so there is nothing to install. Each one is a set of functions, types, and patterns you reach through an `import`. The lessons in this section cover the libraries you are most likely to use first.
+A library is a set of packages in one folder that someone else wrote and you use without changing it. Moxie's standard libraries come with the language, so there is nothing to install. Each one is a set of functions, types, and patterns you reach through an `import`. The lessons in this section cover the libraries you are most likely to use first.
 
 ## Getting a library into your program
 

@@ -7,7 +7,7 @@ title: "Libraries"
 
 # Libraries
 
-Each library is a package you import by name, such as `import stats`. Its functions are written in moxie. Each page lists every exported function with its signature and a description, and the function names link to that description.
+Each package on this page is imported by its own name, such as `import stats`, and a library is the folder that holds a set of them. Its functions are written in moxie. Each page lists every exported function with its signature and a description, and the function names link to that description.
 
 - [Algorithms](algo.html): 12 declared names.
 - [Byte streams](io.html): 10 declared names.
