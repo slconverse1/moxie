@@ -775,7 +775,7 @@ Moxie is a general language, but five kinds of applications come with the langua
 
 **FP programming.** Typeclasses, iterators, pipelines, and pattern matching, the functional core that every other application is built on. See superpowers [Interfaces, shapes, anonymous tuples, and inferred tuple conversion](#18-interfaces-aka-typeclasses-shapes-anonymous-tuples-and-implicit-tuple-conversion) and [Functional programming](#20-functional-programming), with [Data types that grow](#a-data-type-that-grows), and the [FP Overview](fp.html).
 
-**[SQLite databases](learn/35-sql.html).** A query is checked against the database schema before the program runs. Each column's declared type gives its values a type, a `?` must match the column it is compared with, and a query's rows are typed tuples, so a misspelled column or a field the query does not select is a compile error. A nullable column arrives as an `Option`. The same idea works for data files: `moxie schema` writes tuple types from a sample JSON or CSV file.
+**SQLite databases**, typed and checked against the schema before the program runs: see [the outside world](#24-the-outside-world).
 
 **[Networking](libraries/http.html).** Programs that talk to each other over TCP sockets, with a small `http` package on top: a client that fetches and posts, and a server that calls your handler for each request.
 
@@ -2271,7 +2271,7 @@ Here's what you don't need: no `async`/`await` keywords, no IO monad to thread t
 
 ## 24. The outside world
 
-Moxie programs reach past themselves to files, sockets, the terminal, environment variables, and foreign code, and every one of those goes through a value you can see.
+Moxie programs reach past themselves to files, sockets, databases, the terminal, environment variables, and foreign code, and every one of those goes through a value you can see.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2324,6 +2324,27 @@ println(xs)
 </details>
 
 The output is `Array(1, 3, 5, 7, 9)`. Foreign code is outside moxie's guarantees, so the convention is a small moxie wrapper around each call. The [lesson on calling C](learn/54-calling-c.html) goes through it.
+
+**SQLite databases.** A database query is usually checked only when it runs. In moxie it is checked before the program runs, against the table definitions. Each column's declared type gives its values a type, and a query's rows are typed tuples, so a misspelled column, or a field the query does not select, is a compile error. A `?` must match the column it is compared with. A nullable column arrives as an `Option`, so the program has to handle the missing value. The [SQL lesson](learn/35-sql.html) has the details.
+
+```
+conn = Connection.memory()?
+\sql(conn)
+  CREATE TABLE sensor (name TEXT, reading REAL)
+\sql(conn)
+  INSERT INTO sensor VALUES ('kiln', 212.5), ('oven', 180.0)
+rows = sql(conn)
+  SELECT name, reading FROM sensor ORDER BY name
+for r in rows?
+  println("${r.name}: ${r.reading}")
+```
+
+**Output:**
+
+```output
+kiln: 212.5
+oven: 180.0
+```
 
 </details>
 
@@ -2629,29 +2650,6 @@ In most languages, that line allocates iterators or intermediate collections and
 The price is code size (each specialization is its own copy) and a few limits, which the next section lays out.
 
 </details>
-
-## 31. SQLite queries, checked against the schema
-
-A database query is usually checked only when it runs. In moxie it is checked before the program runs, against the table definitions. Each column's declared type gives its values a type, and a query's rows are typed tuples, so a misspelled column, or a field the query does not select, is a compile error. A `?` must match the column it is compared with. A nullable column arrives as an `Option`, so the program has to handle the missing value. The [SQL lesson](learn/35-sql.html) has the details.
-
-```
-conn = Connection.memory()?
-\sql(conn)
-  CREATE TABLE sensor (name TEXT, reading REAL)
-\sql(conn)
-  INSERT INTO sensor VALUES ('kiln', 212.5), ('oven', 180.0)
-rows = sql(conn)
-  SELECT name, reading FROM sensor ORDER BY name
-for r in rows?
-  println("${r.name}: ${r.reading}")
-```
-
-**Output:**
-
-```output
-kiln: 212.5
-oven: 180.0
-```
 
 ## What moxie can't do, and why
 
