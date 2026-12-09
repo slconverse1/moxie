@@ -2458,7 +2458,7 @@
  ],
  [
   5458,
-  "import regex\nimport names (Matches, CInt, CText, must) from regex\n\nunit = \"kg\"\nweight = must(\"(?<n:Int>\\\\d+)${unit}\")\nfn grams(s String) Int\n  when s\n    Matches(^weight, List(CInt(n))) -> n * 1000\n    _ -> 0\nprintln(grams(\"12kg\"))\nprintln(grams(\"12lb\"))\nwords = regex.must(\"\\\\w+\")\nprintln(regex.find_all(words, \"to be or not to be\").map((m) -> m.text) |> collect())\nprintln(regex.replace_all(regex.must(\"\\\\d+\"), \"a1b22\", (m) -> \"<${m.text}>\"))\nprintln(regex.split(regex.must(\",\\\\s*\"), \"a, b,c\"))\nprintln(regex.is_match(regex.must(\"^[a-z]+$\"), \"hello\"))\nprintln(regex.compile(\"a{3,1}\"))\nprintln(regex.compile(\"(\\\\d)\\\\1\"))\ntext = (0..<300) |> map((_) -> \"a\") |> join(\"\")\nprintln(regex.is_match(regex.must(\"(a+)+b\"), text))\n",
+  "import regex\nimport names (Matches, CInt, must) from regex\n\nunit = \"kg\"\nweight = must(\"(?<n:Int>\\\\d+)${unit}\")\nfn grams(s String) Int\n  when s\n    Matches(^weight, List(CInt(n))) -> n * 1000\n    _ -> 0\nprintln(grams(\"12kg\"))\nprintln(grams(\"12lb\"))\nwords = regex.must(\"\\\\w+\")\nprintln(regex.find_all(words, \"to be or not to be\").map((m) -> m.text) |> collect())\nprintln(regex.replace_all(regex.must(\"\\\\d+\"), \"a1b22\", (m) -> \"<${m.text}>\"))\nprintln(regex.split(regex.must(\",\\\\s*\"), \"a, b,c\"))\nprintln(regex.is_match(regex.must(\"^[a-z]+$\"), \"hello\"))\nprintln(regex.compile(\"a{3,1}\"))\nprintln(regex.compile(\"(\\\\d)\\\\1\"))\ntext = (0..<300) |> map((_) -> \"a\") |> join(\"\")\nprintln(regex.is_match(regex.must(\"(a+)+b\"), text))\n",
   [
    "12000",
    "0",

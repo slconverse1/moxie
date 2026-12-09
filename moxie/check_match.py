@@ -98,6 +98,14 @@ class MatchMixin:
             if nm in mine and not user(nm) and p.args and len(p.args) == 1 and len(st[2]) > (1 if nm == "Err" else 0):
                 self.check_pat_fit(p.args[0][1], st[2][1 if nm == "Err" else 0], line)
             return
+        if st.__class__ is tuple and st[0] == "named" and p.__class__ is PCon and len(p.path) == 1 \
+                and (st[1] in self.enums or st[1] in self.tuples):
+            tn, nm = st[1], p.path[0]                       # a constructor pattern against a declared enum or tuple of another type
+            mine = {c.name for c in self.enums[tn].cases or []} if tn in self.enums else {tn}
+            known = nm in ("Ok", "Err", "Some", "None") or nm in self.cases or nm in self.tuples
+            if nm not in mine and known:
+                self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tn}`, so it can never match")
+            return
         if st.__class__ is tuple and st[0] == "app" and st[1] in ("List", "Array") and len(st[2]) == 1 and p.__class__ is PCon \
                 and p.path in (["List"], ["Array"]) and "List" not in self.tuples and "Array" not in self.tuples:
             for _l, q in p.args or []:
