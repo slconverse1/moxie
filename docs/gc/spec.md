@@ -202,10 +202,10 @@ How the heap behaves:
   - **[gc]** Specialized generics and the absence of run-time metadata depend on this.
   - Foreign functions link to C libraries through a `[native]` manifest section ([Foreign functions and `moxie bindgen`](#s21a)).
 
-## 6. Scalars, numbers, text, ranges {#s6}
+## 6. Scalars, numbers, text, ranges, and units of measure {#s6}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Text](learn/05-text.html), [Templates and locales](learn/59-fmt-and-locales.html), [Loops](learn/07-loops.html), [Converting between number types](learn/77-converting-number-types.html)*
+*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Units of measure](learn/34-units.html), [Text](learn/05-text.html), [Templates and locales](learn/59-fmt-and-locales.html), [Loops](learn/07-loops.html), [Converting between number types](learn/77-converting-number-types.html)*
 <!-- /guide -->
 
 **Types**
@@ -267,11 +267,7 @@ How the heap behaves:
 - **A range literal is a value** of the opaque type `Range`, which is `(first, limit, step)`. It can be bound, stored in a tuple, and passed. Accessors: `first(r)` and `last(r)` (the first and last values it reaches, a `Result` that is an error for an empty range), `limit(r)`, `step(r)`. Infinite ranges use a limit of `MAX` or `MIN`.
 - **Default step.** The step is inferred from direction only when both bounds are written as number literals: `1..<10` steps by 1, and `5..<1` and `-1..<-10` step by -1 (the compiler warns when a literal range flips direction by itself). In every other case the default step is 1, and a range is empty when `start` is past `limit`. **A written step is signed, and its sign decides the direction in every case**: `a..<b step s` counts up for a positive `s` and down for a negative one, so `10..<1 step -3` is `10, 7, 4` and `hi..<lo step -1` counts down with variable bounds. A step of 0 is an error. Where both bounds and the step are number literals, a step that disagrees with the direction (`10..<1 step 3`) is a compile error that says which sign to write; with variable bounds it gives an empty range, as an unstepped range does. `step` is a soft keyword, meaningful only directly after a range, and the only spelling of a step: `Range(a..<b, s)` is an error that points here.
 
-## 6a. Units of measure {#s6a}
-
-<!-- guide -->
-*In the Mixer’s Guide: [Units of measure](learn/34-units.html)*
-<!-- /guide -->
+**Units of measure**
 
 (checker only; units are erased at run time)
 - **Declarations.** `unit m` declares a base unit; `unit N = kg * m / s^2` a unit derived from earlier ones; `unit km = 1000 m` (a number, then units) a scaled unit, a multiple of units declared before it. Each unit has a dimension, a set of base units with whole exponents; a derived unit is the same type as its definition. A unit declared twice, or defined from an undeclared unit, is an error.

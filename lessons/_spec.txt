@@ -46,7 +46,7 @@
 31-regex: s26d
 32-statistics: s26a
 33-networking: s21c, s26b
-34-units: s6a
+34-units: s6
 35-sql: s23, s21d
 35a-typed-rows: s21d, s23
 36-purity-and-composition: s15, s25

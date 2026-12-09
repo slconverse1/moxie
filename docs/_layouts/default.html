@@ -52,8 +52,8 @@ nav{position:sticky;top:0;z-index:30;background:var(--bg)}
 .hf-strip>iframe{position:absolute;top:0;z-index:2;border:0;background:var(--bg);pointer-events:none;clip-path:inset(0 0 100% 0);transition:clip-path .45s ease-out}
 .hf-strip>iframe.on{clip-path:inset(0 0 0 0)}   /* a loaded page is uncovered from its top edge downward, as if it were being painted */
 .hf-cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90vw;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-a.tl{color:inherit;text-decoration:none;border-bottom:1px dotted var(--muted)}
-a.tl:hover{color:var(--link);border-bottom-color:var(--link)}
+a.tl{color:var(--accent);text-decoration:none}
+a.tl:hover{text-decoration:underline}
 a.tl code{color:var(--accent)}
 dl.ref{margin:0 0 20px}
 dl.ref dt{margin-top:14px;font-weight:600;scroll-margin-top:calc(var(--navh,48px) + var(--azh,0px) + 8px)}
@@ -655,7 +655,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
     if (fn[n] && !(only && bare[n])) return dir + 'ref/' + n + '.html';
     return null;
   };
-  var skip = { A: 1, PRE: 1, UL: 1, OL: 1, H1: 1, H2: 1, H3: 1, H4: 1, SCRIPT: 1, BUTTON: 1, DETAILS: 1 };
+  var skip = { A: 1, PRE: 1, UL: 1, OL: 1, H1: 1, H2: 1, H3: 1, H4: 1, SCRIPT: 1, BUTTON: 1, DETAILS: 1, STRONG: 1 };   // a bold lead-in is a label, not a term
   var link = function (href, node) { var a = document.createElement('a'); a.className = 'tl'; a.href = href; node.parentNode.replaceChild(a, node); a.appendChild(node); };
   var work = function (blk) {
     var seen = {}, todo = [];

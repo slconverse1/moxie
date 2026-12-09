@@ -90,7 +90,7 @@ SOFT = [
  ("where", "States a condition on a type parameter, a parameter or a result.", "s10c"),
  ("yield", "Gives one value of a `for` comprehension.", "s14"),
  ("any", "In a type, before an interface name, means a value of any type that has that interface.", "s13"),
- ("unit", "Declares a unit of measure: `unit m`, or a multiple of other units, `unit km = 1000 m`.", "s6a"),
+ ("unit", "Declares a unit of measure: `unit m`, or a multiple of other units, `unit km = 1000 m`.", "s6"),
 ]
 
 # ---- types: name -> description
