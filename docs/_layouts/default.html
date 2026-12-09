@@ -578,7 +578,11 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
         if (ar.top < sr.top + 40 || ar.bottom > sr.bottom - 12) side.scrollTop += (ar.top + ar.height / 2) - (sr.top + sr.height / 2);
       }
     };
-    var schedule = function () { if (!pending) { pending = true; requestAnimationFrame(mark); } };
+    var schedule = function (e) {
+      // a scroll inside the Contents frame (or any other element but the text and the page) is the reader's own: leave the frame alone
+      if (e && e.type === 'scroll' && e.target && e.target !== document && e.target !== document.documentElement && e.target.tagName !== 'MAIN') return;
+      if (!pending) { pending = true; requestAnimationFrame(mark); }
+    };
     window.addEventListener('scroll', schedule, { passive: true, capture: true });
     window.addEventListener('hashchange', schedule);
     window.addEventListener('resize', schedule);
