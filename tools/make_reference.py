@@ -624,6 +624,7 @@ PRELUDE_NOTES = [
     ("Min", "Min(value)", "A tuple wrapping one value, for taking the smallest. `Min(a).combine(Min(b))` keeps the smaller; it is a `Semigroup` when the value is `Ordered`."),
     ("Sum", "Sum(value)", "A tuple wrapping one value, for adding. `Sum(a).combine(Sum(b))` gives `Sum(a + b)`; it is a `Monoid` when the value is `Addable`, with `Sum(0)` as its empty value."),
     ("Output", "Output(code, stdout, stderr)", "The result of `run_command`: the program's exit code (`code`, an `Int`) and what it wrote to its standard output and standard error, as `String`s. It is the `Ok` value of `Ok(Output(...))`."),
+    ("copy", "copy(x)", "Turns a slice view into an owned value, so it can be returned or kept. It is for GC-free moxie only: in moxie/gc a slice is already an ordinary value, and `copy` aborts."),
     ("sample", "sample[T](g)", "Draws one value of type `T` from a generator `g`, in the same way `forall` does, for use in tests and examples. The type comes in brackets; it aborts when the type has no generator."),
 ]
 PRELUDE_NOTE_IDS = {n for n, _, _ in PRELUDE_NOTES}
