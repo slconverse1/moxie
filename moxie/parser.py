@@ -535,11 +535,13 @@ class Parser(ExprParser):
     # ------------------------------------------------------------ import etc
     def parse_import(self):
         line = self.next().line
-        if self.at_op("("):                               # independent packages: `import (a, b.c)`
-            return self.parse_import_list("packages", line, keyword=False)
+        if self.at_op("("):                               # `import (a, b.c)`, or `import (a, b) from lib`
+            return self.parse_import_list("packages", line)
         first = self.next().val
-        if first in ("names", "packages") and self.at_op("("):
+        if first == "names" and self.at_op("("):
             return self.parse_import_list(first, line)
+        if first == "packages" and self.at_op("("):
+            self.err("the `packages` keyword is gone: write `import (a, b)` for independent packages, or `import (a, b) from lib` for packages of a library")
         parts = [first]
         while self.at_op("."):
             self.next()
@@ -550,12 +552,12 @@ class Parser(ExprParser):
             alias = self.next().val
         if self.at_op("("):
             self.err("the form `import db (query)` was removed: write `import names (query) from db`, "
-                     "or `import packages (db) from lib` for packages of a library")
+                     "or `import (db) from lib` for packages of a library")
         self.import_units(parts)
         return ImportDecl(parts, alias, None, line=line)
 
-    def parse_import_list(self, kind, line, keyword=True):
-        """`import names (a, b as c) from pkg`, or `import packages (x, y.z as w) from lib`. A package list is several imports,
+    def parse_import_list(self, kind, line):
+        """`import names (a, b as c) from pkg`, `import (x, y.z as w) from lib`, or `import (x, y.z as w)`. A package list is several imports,
         and the rest of them follow the first one."""
         self.next()                                       # the "("
         items = []
@@ -575,8 +577,6 @@ class Parser(ExprParser):
         if not items:
             self.err(f"`import {kind} ()` names nothing to import")
         if kind == "packages" and not self.at_name("from"):
-            if keyword:
-                self.err("for independent packages write `import (a, b)`; for packages of a library write `import packages (a, b) from lib`")
             # independent packages: `import (a, b.c)` imports each one as if it had its own line
             decls = []
             for parts, alias in items:
@@ -595,7 +595,7 @@ class Parser(ExprParser):
             names = []
             for parts, alias in items:
                 if len(parts) != 1:
-                    self.err("a name is a single identifier; a package path goes in `import packages (...) from lib`")
+                    self.err("a name is a single identifier; a package path goes in `import (...) from lib`")
                 names.append(ImportAs(parts[0], alias) if alias else parts[0])
             self.import_units(path)
             return ImportDecl(path, None, names, line=line)

@@ -121,8 +121,8 @@ tarm : type { ',' type } [ 'if' expr ] '->' typeres NL | 'else' typeres NL ;
 typeres : tres { ( '+' | '-' | '*' ) tres } ;
 tres : type | INT | STR ;
 importdecl : 'import' ident { '.' ident } [ 'as' ident ] NL
-           | 'import' '(' impitem { ',' impitem } ')' NL
-           | 'import' ( 'names' | 'packages' ) '(' impitem { ',' impitem } ')' 'from' ident { '.' ident } NL ;
+           | 'import' '(' impitem { ',' impitem } ')' [ 'from' ident { '.' ident } ] NL
+           | 'import' 'names' '(' impitem { ',' impitem } ')' 'from' ident { '.' ident } NL ;
 impitem : ident { '.' ident } [ 'as' ident ] ;
 usingdecl : 'using' ident '=' expr NL ;
 testdecl : 'test' STR block ;
