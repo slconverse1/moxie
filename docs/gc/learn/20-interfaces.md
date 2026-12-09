@@ -192,7 +192,7 @@ tuple Counter
   count Int
   label String
 impl Counter
-  fn (ref Self) increment() Unit
+  fn increment(ref self) Unit
     count += 1
 tally = Counter(0, "hits")
 ref tally.increment()

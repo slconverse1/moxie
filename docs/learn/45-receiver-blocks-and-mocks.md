@@ -203,18 +203,18 @@ Interfaces are compile-time only, so a mock is just another `impl`, and the call
 
 ```moxie
 interface Mailer
-  fn (ref Self) notify(user_id Int, amount Int) Unit
+  fn notify(ref self, user_id Int, amount Int) Unit
 tuple FakeMailer
   calls Int,
   last_user Int
 impl Mailer for FakeMailer
-  override fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn notify(ref self, user_id Int, amount Int) Unit
     calls += 1
     last_user = user_id
 tuple SmtpMailer
   outbox ChanW[Int]
 impl Mailer for SmtpMailer
-  override fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn notify(ref self, user_id Int, amount Int) Unit
     \write(outbox, user_id)
 fn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int
   fee = amount / 100

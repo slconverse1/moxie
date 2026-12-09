@@ -870,14 +870,14 @@
  ],
  [
   1575,
-  "tuple Counter\n  count Int,\n  label String\nimpl Counter\n  fn (ref Self) increment() Unit\n    count += 1\n  fn incremented() Counter\n    Self(..., count: count + 1)\ntally = Counter(count: 0, label: \"hits\")\nref tally.increment()\nnext = tally.incremented()\nprintln(\"${tally.count} ${next.count}\")\n",
+  "tuple Counter\n  count Int,\n  label String\nimpl Counter\n  fn increment(ref self) Unit\n    count += 1\n  fn incremented() Counter\n    Self(..., count: count + 1)\ntally = Counter(count: 0, label: \"hits\")\nref tally.increment()\nnext = tally.incremented()\nprintln(\"${tally.count} ${next.count}\")\n",
   [
    "1 2"
   ]
  ],
  [
   1592,
-  "interface ProfileManager\n  fn age() Int,\n  fn (ref Self) set_age(new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  override fn age() Int\n    years\n  override fn (ref Self) set_age(new_age Int) Unit\n    years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
+  "interface ProfileManager\n  fn age() Int,\n  fn set_age(ref self, new_age Int) Unit\ntuple Profile\n  years Int\nimpl ProfileManager for Profile\n  override fn age() Int\n    years\n  override fn set_age(ref self, new_age Int) Unit\n    years = new_age\nfn birthday[P ProfileManager](ref p P) Unit\n  ref p.set_age(p.age() + 1)\nme = Profile(years: 30)\nbirthday(ref me)\nprintln(\"${me.age()}\")\n",
   [
    "31"
   ]
@@ -934,7 +934,7 @@
  ],
  [
   1736,
-  "interface Mailer\n  fn (ref Self) notify(user_id Int, amount Int) Unit\ntuple FakeMailer\n  calls Int,\n  last_user Int\nimpl Mailer for FakeMailer\n  override fn (ref Self) notify(user_id Int, amount Int) Unit\n    calls += 1\n    last_user = user_id\ntuple SmtpMailer\n  outbox ChanW[Int]\nimpl Mailer for SmtpMailer\n  override fn (ref Self) notify(user_id Int, amount Int) Unit\n    \\write(outbox, user_id)\nfn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int\n  fee = amount / 100\n  ref mailer.notify(user_id, amount - fee)\n  fee\nmock = FakeMailer(calls: 0, last_user: 0)\nfee = charge(ref mock, 7, 500)\nprintln(\"$fee ${mock.calls} ${mock.last_user}\")\n",
+  "interface Mailer\n  fn notify(ref self, user_id Int, amount Int) Unit\ntuple FakeMailer\n  calls Int,\n  last_user Int\nimpl Mailer for FakeMailer\n  override fn notify(ref self, user_id Int, amount Int) Unit\n    calls += 1\n    last_user = user_id\ntuple SmtpMailer\n  outbox ChanW[Int]\nimpl Mailer for SmtpMailer\n  override fn notify(ref self, user_id Int, amount Int) Unit\n    \\write(outbox, user_id)\nfn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int\n  fee = amount / 100\n  ref mailer.notify(user_id, amount - fee)\n  fee\nmock = FakeMailer(calls: 0, last_user: 0)\nfee = charge(ref mock, 7, 500)\nprintln(\"$fee ${mock.calls} ${mock.last_user}\")\n",
   [
    "5 1 7"
   ]
@@ -1004,7 +1004,7 @@
  ],
  [
   1974,
-  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value() Int\n    value\n  fn (ref Self) set_value(new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
+  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value() Int\n    value\n  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
   [
    "100",
    "0"
@@ -1021,7 +1021,7 @@
  ],
  [
   2034,
-  "tuple Account\n  owner String,\n  property balance Int = 0\n    priv set(value)\n      assert(value >= 0)\n      field = value\n    did_set(old)\n      println(\"balance ${old} -> ${field}\")\nimpl Account\n  fn (ref Self) deposit(n Int) Unit\n    balance = balance + n\na = Account(owner: \"Ann\", balance: 5)\na.deposit(3)\nprintln(a.balance)\n",
+  "tuple Account\n  owner String,\n  property balance Int = 0\n    priv set(value)\n      assert(value >= 0)\n      field = value\n    did_set(old)\n      println(\"balance ${old} -> ${field}\")\nimpl Account\n  fn deposit(ref self, n Int) Unit\n    balance = balance + n\na = Account(owner: \"Ann\", balance: 5)\na.deposit(3)\nprintln(a.balance)\n",
   [
    "balance 5 -> 8",
    "8"
@@ -2054,7 +2054,7 @@
  ],
  [
   4173,
-  "tuple Pct\n  n Int\n\nimpl Generatable for Pct\n  static fn generate(g Gen) Self = Pct(gen_int(g, 0, 100))\n  fn shrink() List[Pct]\n    when n\n      0 -> List()\n      else List(Pct(0), Pct(n - 1))\n",
+  "tuple Pct\n  n Int\n\nimpl Generatable for Pct\n  static fn generate(g Gen) Self = Pct(gen_int(g, 0, 100))\n  fn shrink(self) List[Pct]\n    when n\n      0 -> List()\n      else List(Pct(0), Pct(n - 1))\n",
   null
  ],
  [

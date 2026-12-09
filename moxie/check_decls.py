@@ -22,7 +22,7 @@ from .check_base import (
 class DeclsMixin:
 
     def check_generatable(self, n):
-        """`impl Generatable for T` needs `static fn generate(g: Gen) Self`; `fn shrink() List[Self]` is optional."""
+        """`impl Generatable for T` needs `static fn generate(g: Gen) Self`; `fn shrink(self) List[Self]` is optional."""
         fns = {m.name: m for m in n.members or [] if m.__class__ is FnDecl}
         line = n.line
         def is_self(t):
@@ -46,8 +46,8 @@ class DeclsMixin:
         if sh is not None:
             if "static" in (sh.flags or ()):
                 self.err(sh.line, "shrink is a method on the value being shrunk, not `static`")
-            if sh.params:
-                self.err(sh.line, "shrink takes no parameters: `fn shrink() List[Self]`")
+            if [q.name for q in sh.params or []] != ["self"]:
+                self.err(sh.line, "shrink takes only `self`: `fn shrink(self) List[Self]`")
             r = sh.ret
             ok = (r.__class__ is TName and r.path == ["List"] and len(r.groups) == 1
                   and len(r.groups[0]) == 1 and is_self(r.groups[0][0]))

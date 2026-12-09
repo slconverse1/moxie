@@ -129,7 +129,7 @@ class CallsMixin:
             return n[11:]
         return None
 
-    def recv_member(self, cell, name, func=None):
+    def recv_member(self, cell, name, func=None, methods=True):
         v = cell.value
         if name == "self":
             return v
@@ -149,6 +149,8 @@ class CallsMixin:
         elif v.__class__ is EnumV:
             if v.names and name in v.names:
                 return v.vals[v.names.index(name)]
+        if not methods:
+            return MISSING                  # a bare name is a field (or a property); a method is called as `self.m()`
         ms = self.methods_of(v, name)
         if ms:
             return self.bind_method(ms[0], v)
@@ -997,6 +999,14 @@ class CallsMixin:
             except TailCall as t:
                 pos, named = t.pos, t.named
 
+    def _ref_recv(self, node):
+        """Whether a method's receiver is passed by `ref`: its flag, or a `ref self` first parameter."""
+        if not isinstance(node, FnDecl):
+            return False
+        if "ref_self" in (node.flags or ()):
+            return True
+        return bool(node.params) and node.params[0].name == "self" and node.params[0].mod == "ref"
+
     def try_bind(self, c, node, pos, named, targs, strict=False):
         """Bind arguments to parameters. Returns the call Env or None when a clause doesn't match."""
         params = node.params or []
@@ -1006,18 +1016,20 @@ class CallsMixin:
         recvenv = None
         if c.bound is not None:
             recvenv = Env(base)
-            recvenv.recv = RecvCell(c.bound, "ref_self" in (node.flags or ()) if isinstance(node, FnDecl) else False)
+            recvenv.recv = RecvCell(c.bound, self._ref_recv(node))
             recvenv.vars["Self"] = self.type_value(type_name(c.bound))
+            recvenv.vars["\0self"] = c.bound            # the receiver the call started with, for the write-back check below
             if c.bound.__class__ is TupleV and c.bound.targs is not None:
                 self.bind_receiver_targs(c, recvenv, c.bound)
             base = recvenv
             if params and params[0].name == "self" and not isinstance(node, Lambda):
                 pos = [c.bound] + pos
-                recvenv.recv = RecvCell(c.bound, False)
+                recvenv.recv = RecvCell(c.bound, self._ref_recv(node))
         elif selfval is not None and params and params[0].name == "self" and not isinstance(node, Lambda):
             # `self` passed as an ordinary first argument: `Self` still names the receiver's type inside the body
             recvenv = Env(base)
-            recvenv.recv = RecvCell(selfval, "ref_self" in (node.flags or ()) if isinstance(node, FnDecl) else False)   # a bare field name in the body reads the receiver's field
+            recvenv.recv = RecvCell(selfval, self._ref_recv(node))   # a bare field name in the body reads the receiver's field
+            recvenv.vars["\0self"] = selfval                # the receiver the call started with (not a name Moxie source can write)
             recvenv.vars["Self"] = self.type_value(type_name(selfval))
             base = recvenv
         if node.__class__ is Lambda and (node.recv is not None or c.recv) and pos:
@@ -1314,10 +1326,20 @@ class CallsMixin:
                     pn = key
                 if pn is not None and pn in env.vars:
                     (cenv.find_scope(cname) or cenv).vars[cname] = env.vars[pn]
-        if c.bound is not None:
+        if c.bound is not None or (node.__class__ is FnDecl and node.params and node.params[0].name == "self"):
             e = env.parent
-            if e is not None and e.recv is not None:
-                self._last_self = e.recv.value
+            if node.__class__ is FnDecl and node.params and node.params[0].name == "self" and "self" in env.vars:
+                # an explicit `self` parameter: if the body rebound the variable, that value is the receiver; if it only wrote
+                # fields, the receiver cell holds them
+                var = env.vars["self"]
+                re_ = env.parent
+                while re_ is not None and re_.recv is None:
+                    re_ = re_.parent                     # the receiver's environment may sit a few levels up
+                recv0 = re_.vars.get("\0self") if re_ is not None else None
+                cell = re_.recv.value if re_ is not None else var
+                self._last_self = cell if var is recv0 else var
+            elif e is not None and e.recv is not None:
+                self._last_self = e.recv.value      # the receiver after the body ran: a `ref self` method writes it back
         return v
 
     def exec_body(self, stmts, env, hint):

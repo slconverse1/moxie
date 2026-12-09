@@ -772,9 +772,9 @@ class Parser(ExprParser):
             return None
         if t.val == "fn":
             nt = self.peek(i + 1)
-            # `fn (` here is a ref receiver declaration, `fn (ref Self) name(...)`; a lambda no longer starts with fn
+            # `fn (` here is a ref receiver declaration, `fn name(ref self, ...)`; a lambda no longer starts with fn
             if nt.kind == "OP" and nt.val == "(":
-                # receiver declaration: fn (ref Self) name(...)
+                # receiver declaration: fn name(ref self, ...)
                 m = self.matching(i + 1)
                 after = self.toks[m + 1] if m is not None else None
                 if after is not None and not (after.kind == "OP" and after.val in ("->", "(")) and after.kind != "NL":
@@ -827,13 +827,9 @@ class Parser(ExprParser):
             flags.add("pure")                 # a recognizer runs inside a match, so it may not have effects
         # receiver spec
         if self.at_op("("):
-            self.next()
-            if self.at_name("ref"):
-                self.next()
-                flags.add("ref_self")
-            self.expect_name("Self")
-            self.expect_op(")")
-            flags.add("self_recv")            # `fn (Self)` / `fn (ref Self)`: the receiver is declared, so its fields are in scope
+            # a receiver is a parameter, not a property of the function: `fn name(ref self, ...)`
+            self.err("a receiver is a parameter, not part of the function: write `ref self` or `self` as the first parameter, "
+                     "as in `fn notify(ref self, user_id Int) Unit`")
         t = self.peek()
         if t.kind == "NAME":
             if t.val in HARD and not getattr(self, "member_depth", 0):
@@ -853,6 +849,10 @@ class Parser(ExprParser):
             target = self.parse_expr()
             return FnDecl(name, tparams, [], None, None, None, flags, None, target, line=line)
         params = self.parse_params()
+        if params and params[0].name == "self":
+            if params[0].mod == "ref":
+                flags.add("ref_self")         # `ref self`: the method changes its receiver
+            flags.add("self_recv")            # an instance function: its fields are in scope
         ret = None
         rwhere = None
         if self.peek().kind != "NL" and not self.at_op("=") and not self.at_name("if"):

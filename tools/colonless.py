@@ -219,7 +219,7 @@ def _convert(src, report=None):
                     if anon:
                         lead = all(toks[j].kind == "NAME" and toks[j].val in MODS for j in lines[line_of[fi]]["idx"] if j < fi)
                         if lead:
-                            anon = False                              # `fn (ref Self) name(...)`: a receiver declaration
+                            anon = False                              # `fn name(ref self, ...)`: a receiver declaration
                     if anon:
                         edits.append((t.line, t.col, 1, " ->"))
                     else:

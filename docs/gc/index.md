@@ -285,7 +285,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 
 </details>
 
-## Packages
+## Libraries and Packages
 
 Moxie ships with its packages. Each is imported by name, such as `import stats`, so there is nothing to install. Each package page lists every function with its signature and a description.
 
