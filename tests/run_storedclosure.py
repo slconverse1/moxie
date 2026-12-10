@@ -1,5 +1,6 @@
 """A capturing closure in a collection literal: an error in moxie, fine in moxie/gc; module-level names aren't captures.  Run: python3 tests/run_storedclosure.py"""
 import os, subprocess, sys, tempfile
+from modeproj import make, drop, cli_flags
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAP = 'fn begin(k Int) Unit\n  t Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * k)\n  println(t("a").unwrap()(5))\nbegin(3)\n'
 LST = 'fn begin(k Int) Unit\n  t List[(Int) -> Int] = List((x Int) -> x + k)\n  println(len(t))\nbegin(3)\n'
@@ -73,10 +74,9 @@ CASES = [
 ]
 fails = []
 for name, src, gc, rc_want, word in CASES:
-    with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
-    r = subprocess.run([sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["run", f.name], cwd=ROOT, capture_output=True, text=True)
-    os.unlink(f.name)
+    f = make(src, gc)
+    r = subprocess.run([sys.executable, "-m", "moxie", "run", f], cwd=ROOT, capture_output=True, text=True)
+    drop(f)
     o = r.stdout + r.stderr
     ok = ((r.returncode == 0) == (rc_want == 0)) and word in o
     print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  -> rc={r.returncode} {o.strip()[:200]}"))

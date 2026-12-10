@@ -1,5 +1,6 @@
 """Signatures for the I/O, UDP, timer, test-generator and misc prelude functions: wrong calls are compile errors, right calls pass."""
 import sys, subprocess, os
+from modeproj import make, drop, cli_flags
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BAD = [
  ("println(show(1, 2))\n", "takes at most 1"),
@@ -128,7 +129,7 @@ GOOD = [
  'fn apply(x Int, f (Int) -> Int) Int\n  f(x)\nfn on(f (Int) -> Int, x Int) Int\n  f(x)\nfn both(a Int, b Int) Int\n  a - b\na = 3 |> apply()(x) -> x + 1\nb = 3 |> on()(x) ->\n  y = x * 2\n  y + 1\nc = 3 |> apply((x) -> x * 2)\nd = 3 |> on((x) -> x * 2)\nf = 10 |> both(&, 3)\ng = 3 |> both(10, &)\nprintln(a + b + c + d + f + g)\n',
  'fn apply(x Int, f (Int) -> Int) Int\n  f(x)\nok = (n Int) ->\n  when n\n    1 -> 10\n    _ -> 20\nok2 = (n Int) ->\n  when n > 1\n    true -> 1\n    false -> 0\nprintln(apply(1, ok) + apply(3, ok2))\n',
  'enum S deriving show\n  A\n  B\nfn ok(s S) Int\n  when s\n    A -> 1\n    B -> 2\nfn ok2(s S) Float\n  when s\n    A -> 1\n    B -> 2.5\nfn ok3(n Int) String\n  when n\n    0 -> "zero"\n    _ ->\n      x = "many"\n      x\nfn ok4(x String, o Int) String\n  when o\n    0 -> x\n    n -> "${n}"\nprintln(ok(A) + len(ok3(1)) + len(ok4("a", 1)))\nprintln(ok2(B))\n',
- 'tuple Money deriving show\n  cents Int\nimpl Money\n  fn + (other Money) Money\n    Money(cents: cents + other.cents)\nr Result[Float, Error] = List(1, 2, 4) |> avg()\nprintln(r)\nprintln(List[Int]() |> avg())\nprintln(List("a", "b") |> sum())\nprintln((List(Money(cents: 1), Money(cents: 2)) |> sum()).cents)\n',
+ 'tuple Money deriving show\n  cents Int\nimpl Money\n  fn + (self, other Money) Money\n    Money(cents: self.cents + other.cents)\nr Result[Float, Error] = List(1, 2, 4) |> avg()\nprintln(r)\nprintln(List[Int]() |> avg())\nprintln(List("a", "b") |> sum())\nprintln((List(Money(cents: 1), Money(cents: 2)) |> sum()).cents)\n',
  'tuple Hub deriving show\n  outs List[ChanW[Int]]\n  nums List[Int]\nfn push(h Hub) Unit\n  \\write(h.outs(0), h.nums(0))\nfiber fn feed(ws List[ChanW[Int]], xs List[Int]) Unit\n  for w in ws\n    \\write(w, 1)\n  for x in xs\n    println(x + 1)\n  \\write(ws(0), xs(0))\n  r = xs(0..<1)\nrx, tx = Chan[Int][2]()\nfeed(List(tx), List(5))\nprintln(read(rx))\n',
  'd Dict[String, Int] = Dict("x" -> 1)\nk = "x"\nr = d($k)\nwhen r\n  Ok(v) -> println(v + 1)\n  Err(e) -> println("none")\nprintln(d("x").get_or(0))\nzs List[Int] = List(1, 2, 3)\nprintln(zs(0..<1))\nprintln(len(zs(1..<2)))\ns = "hello"\nprintln(s(0..<2))\nprintln(s(0) + 1)\nst Set[Int] = Set(1, 2)\nprintln(st(1) and st(2))\nt = (1, "a")\nprintln("${t(0) + 1}${t(1)}")\ntuple P deriving show\n  x Int\n  label String\np = P(x: 1, label: "a")\nprintln("${p(x) + p(0)}${p(label)}")\nfn mk() List[Int]\n  List(7)\nprintln(mk()(0) + 1)\n',
  'grid MultiArray[Int][2, 3] = (\n  10, 20, 30 ;\n  40, 50, 60\n)\nrow = grid(1, ..)\nkept = grid(1..1, ..)\nprintln("${grid(1, 2)} ${row(2)} ${kept(0, 2)}")\ntuple Box[A] deriving show\n  v A\n  n Int\nbx = Box(v: "s", n: 1)\nprintln("${bx(v)}${bx(n) + 1}${bx(0)}")\nfn id[T](x T) T\n  x\nfn conv(f (Int) -> String, x Int) String\n  f(x)\nfn twice(f (Int) -> Int, x Int) Int\n  f(f(x))\nprintln(twice(id, 3))\nf (Int) -> Int = id\nprintln(f(4))\nprintln(conv((n) -> "${n}", 5))\nfn conv2(f (String) -> Int, x String) Int\n  f(x)\nfn boolf(f (Int) -> Bool, x Int) Bool\n  f(x)\nprintln(conv2(len, "abc"))\nprintln(boolf((n) -> n > 1, 2))\nfn num(f (Int) -> Int, x Int) Int\n  f(x)\nprintln(num(abs, -3))\nprintln(List(1, -2).map(abs) |> collect())\n',
@@ -139,8 +140,10 @@ GOOD = [
 ]
 fails = 0
 def chk(src, *flags):
-    open("/tmp/_sigmore.mx", "w").write(src)
-    return subprocess.run([sys.executable, "-m", "moxie", *flags, "check", "/tmp/_sigmore.mx"], capture_output=True, text=True)
+    f = make(src, "--gc" in flags)
+    r = subprocess.run([sys.executable, "-m", "moxie", *cli_flags(flags), "check", f], capture_output=True, text=True)
+    drop(f)
+    return r
 for flags in ((), ("--gc",)):
     for src, msg in BAD:
         if msg is None:

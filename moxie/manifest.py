@@ -59,8 +59,8 @@ def load(path):
             raise ManifestError(f"{m}: unknown key or table '{k}'" + (f" (did you mean '{near[0]}'?)" if near else f" (known: {', '.join(known_tables)})"))
     out = {"path": m, "fibers": {}, "pools": {}, "program": {}, "memory": {}, "database": {}, "contracts": {}, "mode": None}
     if "mode" in data:
-        if data["mode"] not in ("plain", "gc"):
-            raise ManifestError(f"{m}: mode must be \"plain\" or \"gc\" (the whole project runs in one mode)")
+        if data["mode"] not in ("gc-off", "gc-on"):
+            raise ManifestError(f"{m}: mode must be \"gc-off\" or \"gc-on\" (the whole project runs in one mode)")
         out["mode"] = data["mode"]
     if "native" in data:
         out["native"] = native_table(m, data["native"])

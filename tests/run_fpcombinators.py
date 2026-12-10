@@ -1,12 +1,18 @@
 """The `fp.combinators` package: I, K, S, B, C, on and the fixpoint fix, in both dialects.  Run: python3 tests/run_fpcombinators.py"""
-import os, subprocess, sys, tempfile
+import os, re, subprocess, sys, tempfile
+from modeproj import make, drop, cli_flags
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+NAMES = ["I", "K", "S", "B", "C", "on", "fix"]
+
 def run(src, flags=()):
-    with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
-    r = subprocess.run([sys.executable, "-m", "moxie", "run", *flags, f.name], cwd=ROOT, capture_output=True, timeout=120)
-    os.unlink(f.name)
+    if src.startswith(HEAD):                 # import only the names this snippet uses: an unused import is an error
+        body = src[len(HEAD):]
+        used = [n for n in NAMES if re.search(r"\b%s\b" % n, body)]
+        src = (f"import names ({', '.join(used)}) from fp.combinators\n" if used else "") + body
+    f = make(src, "--gc" in flags)
+    r = subprocess.run([sys.executable, "-m", "moxie", "run", *cli_flags(flags), f], cwd=ROOT, capture_output=True, timeout=120)
+    drop(f)
     return r.returncode, (r.stdout + r.stderr).decode()
 
 HEAD = "import names (I, K, S, B, C, on, fix) from fp.combinators\n"

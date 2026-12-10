@@ -1,6 +1,7 @@
 """union, merge, merge_with: GC-free moxie returns a Result with the left capacity, moxie/gc returns the plain collection.
 Run: python3 tests/run_merge.py"""
 import os, subprocess, sys, tempfile
+from modeproj import make, drop
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DECL = 'a = Set[Int][8](1, 2)\nb = Set[Int][8](2, 3)\nd = Dict[String, Int][4]("a" -> 1, "b" -> 2)\ne = Dict[String, Int][4]("b" -> 9, "c" -> 3)\n'
 CASES = [
@@ -20,9 +21,9 @@ fails = []
 
 
 def run(cmd, src, gc=False):
-    f = os.path.join(tempfile.mkdtemp(), "main.mxi")
-    open(f, "w").write(src)
-    r = subprocess.run([sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [cmd, f], cwd=ROOT, capture_output=True, timeout=60)
+    f = make(src, gc)
+    r = subprocess.run([sys.executable, "-m", "moxie", cmd, f], cwd=ROOT, capture_output=True, timeout=60)
+    drop(f)
     return r.returncode, r.stdout.decode() + r.stderr.decode()
 
 
