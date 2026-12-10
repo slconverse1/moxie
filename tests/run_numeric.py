@@ -31,7 +31,7 @@ CASES = [
  ("a list literal with an Int variable and a decimal needs a cast", "n = 3\nbad = List(n, 2.5)\n", "does not fit a `Double` exactly"),
  ("a list literal with a small sized integer is exact", "n Int8 = 3\nprintln(List(n, 2.5))\n", "List(3.0, 2.5)"),
  ("a widened list element divides as a Double", "xs = List(1, 2.5)\nprintln(xs(0) / 2)\n", "0.5"),
- ("a Double is a Set element, and NaN finds NaN", "xs = Set(NAN, 1.5)\nprintln(xs(0.0 / 0.0))\n", "true"),
+ ("a Double is a Set element, and NaN finds NaN", "xs = Set(Double.NAN, 1.5)\nprintln(xs(0.0 / 0.0))\n", "true"),
  ("negative zero is the zero key", "d Dict[Double, String] = Dict(0.0 -> \"zero\")\nprintln(d(-0.0))\n", "Ok(\"zero\")"),
  ("a literal expression with Double", "x = 2.5\nprintln(x * (2 + 3))\n", "12.5"),
  ("a bounded Int with Double", "n Int[1..10] = 4\nx = 2.5\nprintln(n * x)\n", "10.0"),

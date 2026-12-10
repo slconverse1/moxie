@@ -277,6 +277,8 @@ class CallsMixin:
         return GenV(base, self.close_targs(n.groups, env))      # `Tree[T]` inside a generic impl names the type `T` is bound to
 
     def ev_Field(self, n, env):
+        if n.obj.__class__ is Name and n.name in BUILTIN_CONSTS.get(n.obj.name, {}) and env.lookup(n.obj.name) is MISSING:
+            return BUILTIN_CONSTS[n.obj.name][n.name][1]
         obj = yield from self.ev(n.obj, env)
         return self.field_get(obj, n.name, n.line)
 

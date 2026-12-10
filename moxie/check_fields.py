@@ -5,7 +5,7 @@ import os
 import re
 from .ast import *
 from .pexpr import MUT_RE
-from .values import UTAGS
+from .values import UTAGS, BUILTIN_CONSTS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
@@ -22,6 +22,8 @@ class FieldsMixin:
 
     def e_Field(self, n, sc):
         o = n.obj
+        if o.__class__ is Name and sc.find(o.name) is None and n.name in BUILTIN_CONSTS.get(o.name, {}):
+            return BUILTIN_CONSTS[o.name][n.name][0], None       # `Int.MAX`, `Double.INF`: a constant of its type's namespace
         if o.__class__ is Name and sc.find(o.name) is None and f"{o.name}.{n.name}" in self.pkg_calls:
             return self.fn_value_type(f"{o.name}.{n.name}"), None       # `map(stats.mean)`: a package function used as a value
         if o.__class__ is Name and o.name in self.enums and sc.find(o.name) is None and o.name not in self.fns \
