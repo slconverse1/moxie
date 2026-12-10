@@ -32,3 +32,21 @@ def plain_if_needed(d, args):
     if "mode" not in text:
         with open(p, "w", encoding="utf-8") as f:
             f.write('mode = "gc-off"\n' + text)
+
+def trim_imports(src):
+    """Drop the names from each `import names (...) from ...` line that the rest of the source never uses:
+    an unused import is a compile error, and a test snippet that imports a shared list should not fail on it."""
+    import re
+    lines = src.split("\n")
+    out = []
+    for i, line in enumerate(lines):
+        m = re.match(r"import names \(([^)]*)\) from (.+)$", line)
+        if not m:
+            out.append(line)
+            continue
+        names = [n.strip() for n in m.group(1).split(",") if n.strip()]
+        rest = "\n".join(lines[:i] + lines[i + 1:])
+        used = [n for n in names if re.search(r"\b%s\b" % re.escape(n), rest)]
+        if used:
+            out.append(f"import names ({', '.join(used)}) from {m.group(2)}")
+    return "\n".join(out)

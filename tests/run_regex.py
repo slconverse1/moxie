@@ -1,9 +1,10 @@
 """regex: the linear-time engine and its pattern functions (moxie/std/regex.mxi), in both dialects.  Run: python3 tests/run_regex.py"""
 import os, subprocess, sys, tempfile
+from modeproj import trim_imports
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def run(src, gc=False):
     with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
+        f.write(trim_imports(src))
     cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["run", f.name]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     os.unlink(f.name)

@@ -1169,7 +1169,7 @@ Prelude names the spec does not describe on its own.
 <dt id="pn-Double.NAN"><code>Double.NAN</code></dt>
 <dd>Not a number, the IEEE 754 result of <code>0.0 / 0.0</code>. It equals nothing, itself included; test with <code>is_nan</code>. Prints as <code>NAN</code>.</dd>
 <dt id="pn-Int.MAX"><code>Int.MAX</code></dt>
-<dd>The largest <code>Int</code>, 9223372036854775807 on a 64-bit build. Arithmetic past it aborts (see Integers in the spec).</dd>
+<dd>The largest <code>Int</code>, 9223372036854775807 on a 64-bit build. Integer arithmetic past it aborts.</dd>
 <dt id="pn-Int.MIN"><code>Int.MIN</code></dt>
 <dd>The smallest <code>Int</code>, -9223372036854775808 on a 64-bit build.</dd>
 <dt id="pn-Max"><code>Max(value)</code></dt>

@@ -1,10 +1,11 @@
 """The `logging` package: levels, thresholds, fields, and the output lines, in both dialects.  Run: python3 tests/run_logging.py"""
 import os, subprocess, sys, tempfile
+from modeproj import trim_imports
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def run(src, flags=()):
     with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
+        f.write(trim_imports(src))
     r = subprocess.run([sys.executable, "-m", "moxie", "run", *flags, f.name], cwd=ROOT, capture_output=True, timeout=120)
     os.unlink(f.name)
     return r.returncode, (r.stdout + r.stderr).decode()
