@@ -31,6 +31,14 @@ entry = "main.mxi"
 
 With no file named, `moxie run` uses this entry, or else `main.mxi` in the current folder. [Top-level files, the entry file, and startup](85-top-level-files-and-the-entry-file.html) explains what the entry file does when it starts.
 
+## The mode
+
+A project runs in one mode for all of its files. `mode = "plain"` runs without the garbage collector, and `mode = "gc"` runs under the collector. A file never picks its own mode, and `--gc` may only agree with the manifest; if they disagree, the run stops with an error.
+
+```toml
+mode = "gc"
+```
+
 ## Limits
 
 The manifest of the entry package also sets the limits the runtime checks at startup. `[fibers]` sets how many copies of each fiber function may run at once and how much memory each fiber gets, and `[pools]` sets the resource pools. `[program]` sets the total memory budget:

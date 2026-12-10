@@ -20,6 +20,8 @@ CASES = [
  ("a typo in a manifest key is suggested", 'println(1)\n', {}, '[program]\ntype_fuell = 5\n', "check", 2, "did you mean 'type_fuel'"),
  ("an unknown manifest table is an error", 'println(1)\n', {}, '[progrm]\nx = 1\n', "check", 2, "did you mean 'program'"),
  ("an unknown permission is an error", 'println(1)\n', {}, '[permissions]\nfsx = true\n', "check", 2, "unknown permission"),
+ ("a mode other than plain or gc is an error", 'println(1)\n', {}, 'mode = "both"\n', "check", 2, 'mode must be "plain" or "gc"'),
+ ("a manifest mode of gc runs the project", 'println("ok")\n', {}, 'mode = "gc"\n', "run", 0, "ok"),
 ]
 fails = []
 for name, main, pkgs, man, cmd, rc_want, word in CASES:

@@ -82,6 +82,7 @@ def make_interp(path, args, perms=None, ceilings=None):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    original_argv = list(argv)
     if "--gc" in argv:
         from .values import GC
         GC[0] = True
@@ -250,6 +251,14 @@ def main(argv=None):
     except (PermError, ManifestError) as e:
         sys.stderr.write(f"moxie: {e}\n")
         return 2
+    if manifest.get("mode") is not None:
+        # The manifest decides the mode for the whole project; --gc may only agree with it.
+        from .values import GC
+        want_gc = manifest["mode"] == "gc"
+        if "--gc" in original_argv and not want_gc:
+            sys.stderr.write(f"moxie: --gc conflicts with mode = \"plain\" in {manifest['path']}\n")
+            return 2
+        GC[0] = want_gc
     if cmd == "run":
         I = make_interp(path, [a for a in argv[2:] if a != "--no-check"], perms, ceilings)
         I.manifest = manifest

@@ -52,12 +52,16 @@ def load(path):
     except tomllib.TOMLDecodeError as e:
         raise ManifestError(f"{m}: {e}")
     import difflib
-    known_tables = ("name", "entry", "files", "version", "fibers", "pools", "program", "memory", "native", "permissions", "database", "contracts")
+    known_tables = ("name", "entry", "files", "version", "mode", "fibers", "pools", "program", "memory", "native", "permissions", "database", "contracts")
     for k in data:
         if k not in known_tables:
             near = difflib.get_close_matches(k, known_tables, n=1)
             raise ManifestError(f"{m}: unknown key or table '{k}'" + (f" (did you mean '{near[0]}'?)" if near else f" (known: {', '.join(known_tables)})"))
-    out = {"path": m, "fibers": {}, "pools": {}, "program": {}, "memory": {}, "database": {}, "contracts": {}}
+    out = {"path": m, "fibers": {}, "pools": {}, "program": {}, "memory": {}, "database": {}, "contracts": {}, "mode": None}
+    if "mode" in data:
+        if data["mode"] not in ("plain", "gc"):
+            raise ManifestError(f"{m}: mode must be \"plain\" or \"gc\" (the whole project runs in one mode)")
+        out["mode"] = data["mode"]
     if "native" in data:
         out["native"] = native_table(m, data["native"])
     for table, keys in (("fibers", FIBER_KEYS), ("pools", POOL_KEYS), ("program", PROGRAM_KEYS), ("memory", MEMORY_KEYS), ("database", DATABASE_KEYS), ("contracts", CONTRACT_KEYS)):
