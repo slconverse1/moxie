@@ -644,6 +644,12 @@ class Parser(ExprParser):
                     local[st.name] = units_mod.decl_scale(st.text, local)
                     if st.vis == "export":
                         self.units[st.name] = local[st.name]
+                        origin = tuple(parts)
+                        prev = self.unit_origin.get(st.name)
+                        if prev is not None and prev != origin:
+                            self.err(f"the unit `{st.name}` is exported by both `{'.'.join(prev)}` and `{'.'.join(origin)}`: "
+                                     f"import only one of them", self.toks[max(self.p - 1, 0)])
+                        self.unit_origin[st.name] = origin
 
     def parse_using(self):
         line = self.next().line
@@ -2200,4 +2206,8 @@ def parse_program(src, file="<input>"):
     from . import pexpr
     pexpr.CAST_STYLE.pop(file, None)
     toks = tokenize(src, file)
-    return apply_refined_aliases(Parser(toks, file).parse_module(), file)
+    p = Parser(toks, file)
+    prog = apply_refined_aliases(p.parse_module(), file)
+    prog.unit_origin = p.unit_origin
+    prog.unit_used = p.unit_used
+    return prog

@@ -48,6 +48,8 @@ class PBase:
         self.no_trailing = False
         self.nl_stop = False
         self.units = dict(PRESET_UNITS[0] or {})             # unit name -> its factor to the base unit, for the units declared so far in this file (`unit m`): a number then a unit is a quantity
+        self.unit_origin = {}                                # an exported unit's name -> the package path (a tuple) that exports it
+        self.unit_used = set()                               # the unit names this file writes in a quantity or a conversion: they count as uses of their import
 
     # ---------------------------------------------------------------- tokens
     def peek(self, k=0):
@@ -840,6 +842,8 @@ class PBase:
                 _, src, spec, line = part
                 sub = type(self)(tokenize(src, self.file), self.file)
                 sub.units = self.units                  # `${d in km}` in a string knows the units declared so far
+                sub.unit_origin = self.unit_origin
+                sub.unit_used = self.unit_used
                 for tk in sub.toks:
                     tk.line = line
                 outer = PBase.RECORD

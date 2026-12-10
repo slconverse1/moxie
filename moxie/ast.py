@@ -46,12 +46,16 @@ def _make(name, fields):
             self.partial = False     # made by a call with `_` (takes the callee's effects)
             self.fiber = False       # the body of an inline `go fn (...)`
             self.free = False        # a step of an `eval impure` block: it may have effects
+        if name == "Block":
+            self.unit_origin = {}      # the file's exported unit names -> the package path that exports each (set by parse_program)
+            self.unit_used = set()     # the unit names the file writes in quantities and conversions
         if name == "SqlE":
             self.pipe_pending = False  # its pipe syntax waits for the schema (sqlpipe.resolve_node)
             self.param_src = None      # for a rewritten pipe block: each parameter's position in the pipe text
             self.body_line = 0         # the physical line the block's first line is on
 
-    extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" else ()
+    extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
+        else ("unit_origin", "unit_used") if name == "Block" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls
 
