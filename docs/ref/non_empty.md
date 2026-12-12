@@ -23,7 +23,7 @@ Checks that an `Option` or list has something in it, as a `Result`.
 
 - `x`: an `Option` or a `List`.
 
-**Returns** for a list, `Ok` of a `NonEmpty` (a `head` and a `tail`, so the first item is always there); for an `Option`, `Ok(value)`. Otherwise an `Err` with code `MISSING`.
+**Returns** for a list, `Ok` of a `NonEmpty` (a `head` and a `tail`, so the first item is always there); for an `Option`, `Ok(value)`. Otherwise an `Err` with code `ErrorCode.MISSING`.
 
 ## Effects {#effects}
 

@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [JSON and data from outside](../learn/30-json.html)*
 
-<p>toml: TOML configuration text (v1.0), as `import toml`.  `parse` reads text into a `json.Dyn` map, and `write` makes text from one. Supported: comments, keys (bare, quoted, and dotted), `[table]` headers, basic and literal strings, integers (with `_`), floats, booleans, arrays (which may span lines), and inline tables.  Not supported, and reported as errors: `[[array tables]]`, multi-line strings, dates and times, and hexadecimal, octal, or binary numbers.</p>
+<p>toml: TOML configuration text (v1.0), as `import toml`.  `parse` reads text into a `json.Dyn` map, and `write` makes text from one.</p>
 
 <div class="lib">
 <h3 id="value"><code>value</code></h3>

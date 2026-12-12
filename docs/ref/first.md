@@ -23,7 +23,7 @@ The first item of a source.
 
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`, message "empty") if there are none.
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`, message "empty") if there are none.
 
 ## Effects {#effects}
 

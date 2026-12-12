@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [`for` blocks: chaining `Result` and `Option`](../learn/38-for-comprehensions.html)*
 
-<p>Validated: a value that is either valid or carries errors. Unlike `Result`, which stops at the first error, two independent `Validated` values combine their errors with `Semigroup`, so a `for` block with `and` generators reports every failure at once. Errors are any type with a `Semigroup` (`String` joins, `List` appends).</p>
+<p>Validated: a value that is either valid or carries errors. Errors are any type with a `Semigroup` (`String` joins, `List` appends).</p>
 
 <div class="lib">
 <h3 id="Validated"><code>Validated</code></h3>

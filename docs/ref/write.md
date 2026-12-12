@@ -24,7 +24,7 @@ Puts a value into a channel. If the channel's buffer is full, the writer waits u
 - `w`: a `ChanW[T]` (the writing end of a channel).
 - `x`: the value.
 
-**Returns** `Ok(())`, or `Err` with code `CLOSED` if the channel was closed.
+**Returns** `Ok(())`, or `Err` with code `ErrorCode.CLOSED` if the channel was closed.
 
 ## Effects {#effects}
 

@@ -178,9 +178,9 @@ The `|>` pipe feeds the value on its left into the call on its right, so a calcu
 Two moxie-specific details:
 
 - **Collections have a size.** `List[Student][4]` means "a list of at most four students." Moxie has no garbage collector and no heap, so every list is a fixed block, and `collect()` needs to be told which one you want. A list built from `List(...)` is sized for what you gave it.
-- **A loop doesn't accumulate by itself.** `total += s.score` in a loop body would make a new `total` on each pass and leave the one outside alone, so the compiler rejects it. Write `total@1 += s.score` to update the `total` bound outside the loop (`name@1` means "the nearest outer one"), or, usually better, end a stream in `sum()` or `reduce`, which is shorter.
+- **A loop doesn't accumulate by itself.** `total += s.score` in a loop body with no local `total` is an error, because a loop can't change a name bound outside it. Start the loop's copy with `in total`, and hand the result back with `else`, as in the example below. Usually better still, end a stream in `sum()` or `reduce`, which is shorter.
 
-**Exercise.** Count the students below 60 with a stream, then add up all the scores a second way, with a `for` loop and `@1`. Print both.
+**Exercise.** Count the students below 60 with a stream, then add up all the scores a second way, with a `for` loop that starts with `in`. Print both.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -188,10 +188,16 @@ Two moxie-specific details:
 ```moxie
 below = roster |> filter((s) -> s.score < 60) |> count()
 println("below 60: $below")
-points_total = 0
-for s in roster
-  points_total@1 += s.score
-println(points_total)
+fn pointsTotal(roster List[Student]) Int
+  points_total = 0
+  sum = for s in roster
+    in points_total
+    points_total += s.score
+  else
+    points_total
+  sum
+
+println(pointsTotal(roster))
 ```
 
 The new line it prints:

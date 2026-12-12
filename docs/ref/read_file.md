@@ -23,7 +23,7 @@ Reads a whole text file into a `String`. A file that is missing, unreadable or n
 
 - `p`: the path.
 
-**Returns** `Ok(text)`, or `Err` (code `NOT_FOUND` if there is no such file).
+**Returns** `Ok(text)`, or `Err` (code `ErrorCode.NOT_FOUND` if there is no such file).
 
 ## Effects {#effects}
 

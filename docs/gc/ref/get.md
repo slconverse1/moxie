@@ -8,7 +8,7 @@ title: "get · moxie/gc function"
 
 # `get`
 
-<p class="specref"><a href="../reference.html#fn-get">The alphabetical list</a> · <a href="../spec.html#s8">Collections</a></p>
+<p class="specref"><a href="../reference.html#fn-get">The alphabetical list</a> · <a href="../../spec.html#s8">Collections</a></p>
 
 ## Signature {#signature}
 
@@ -27,7 +27,7 @@ The item at a position or key, as a `Result`, so that a missing item is somethin
 - `xs`: a `List`, `Array` or `Dict`.
 - `i` or `k`: the position (counting from 0) or the key.
 
-**Returns** `Ok(item)`, or `Err` with the code `MISSING` ("no such element" for a position, "no such key" for a key).
+**Returns** `Ok(item)`, or `Err` with the code `ErrorCode.MISSING` ("no such element" for a position, "no such key" for a key).
 
 ## Effects {#effects}
 

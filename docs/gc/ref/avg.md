@@ -8,7 +8,7 @@ title: "avg · moxie/gc function"
 
 # `avg`
 
-<p class="specref"><a href="../reference.html#fn-avg">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-avg">The alphabetical list</a> · <a href="../../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 
@@ -20,7 +20,7 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]
 
 ## Description {#description}
 
-The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `MISSING` and the message "empty".
+The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `ErrorCode.MISSING` and the message "empty".
 
 **Parameters**
 

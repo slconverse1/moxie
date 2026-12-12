@@ -8,7 +8,7 @@ title: "floor · moxie/gc function"
 
 # `floor`
 
-<p class="specref"><a href="../reference.html#fn-floor">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-floor">The alphabetical list</a> · <a href="../../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 

@@ -8,7 +8,7 @@ title: "max · moxie/gc function"
 
 # `max`
 
-<p class="specref"><a href="../reference.html#fn-max">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-max">The alphabetical list</a> · <a href="../../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 
@@ -26,7 +26,7 @@ The larger of two values, or, given a source, its largest item. Values must be o
 - `a`, `b`: two values of one type; or
 - `xs`: a source of items.
 
-**Returns** the larger value; for a source, `Ok(item)`, or `Err` (code `MISSING`) when it is empty.
+**Returns** the larger value; for a source, `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) when it is empty.
 
 ## Effects {#effects}
 

@@ -18,7 +18,7 @@ fn read[T](f FutureR[T]) T
 
 ## Description {#description}
 
-Takes the next value from a channel, or looks at a future. Reading a channel waits, letting other fibers run, until a value is there; `Err` with code `CLOSED` means it has been closed and drained, so a loop can stop. Reading a future never waits: it tells you the state, which is `Future.Pending`, `Future.Resolved(value)` or `Future.Rejected(error)`, and it can be asked again and again with the same answer once the future is complete.
+Takes the next value from a channel, or looks at a future. Reading a channel waits, letting other fibers run, until a value is there; `Err` with code `ErrorCode.CLOSED` means it has been closed and drained, so a loop can stop. Reading a future never waits: it tells you the state, which is `Future.Pending`, `Future.Resolved(value)` or `Future.Rejected(error)`, and it can be asked again and again with the same answer once the future is complete.
 
 **Parameters**
 

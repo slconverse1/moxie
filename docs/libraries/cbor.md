@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [JSON and data from outside](../learn/30-json.html)*
 
-<p>cbor: the CBOR binary format (RFC 8949) for `json.Dyn` values, as `encode` and `decode` (`import cbor`).  The data model is the one `json.Dyn` already has: null, booleans, integers, text, lists, and maps with text keys. Integers use the shortest form the standard allows. Not yet supported, and reported as errors: floats (the language has no bit-level access to a `Float`), byte strings (a `Dyn` has no bytes case), and tags.</p>
+<p>cbor: the CBOR binary format (RFC 8949) for `json.Dyn` values, as `encode` and `decode` (`import cbor`).</p>
 
 <div class="lib">
 <h3 id="encode"><code>encode</code></h3>

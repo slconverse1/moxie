@@ -8,7 +8,7 @@ title: "write · moxie/gc function"
 
 # `write`
 
-<p class="specref"><a href="../reference.html#fn-write">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-write">The alphabetical list</a> · <a href="../../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ Puts a value into a channel. If the channel's buffer is full, the writer waits u
 - `w`: a `ChanW[T]` (the writing end of a channel).
 - `x`: the value.
 
-**Returns** `Ok(())`, or `Err` with code `CLOSED` if the channel was closed.
+**Returns** `Ok(())`, or `Err` with code `ErrorCode.CLOSED` if the channel was closed.
 
 ## Effects {#effects}
 

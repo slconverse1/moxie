@@ -8,7 +8,7 @@ title: "read_file · moxie/gc function"
 
 # `read_file`
 
-<p class="specref"><a href="../reference.html#fn-read_file">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-read_file">The alphabetical list</a> · <a href="../../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 
@@ -24,7 +24,7 @@ Reads a whole text file into a `String`. A file that is missing, unreadable or n
 
 - `p`: the path.
 
-**Returns** `Ok(text)`, or `Err` (code `NOT_FOUND` if there is no such file).
+**Returns** `Ok(text)`, or `Err` (code `ErrorCode.NOT_FOUND` if there is no such file).
 
 ## Effects {#effects}
 

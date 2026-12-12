@@ -1,4 +1,4 @@
-"""Writes the "Guide:" line under each Spec heading (docs/spec.md, docs/gc/spec.md) from lessons/_spec.txt.
+"""Writes the "Guide:" line under each Spec heading (docs/spec.md) from lessons/_spec.txt.
 The line sits between <!-- guide --> and <!-- /guide --> so it can be regenerated.   Run: python3 tools/link_spec.py"""
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,18 +26,13 @@ def lesson_numbers():
     return out
 
 
-def link(spec):
-    path = os.path.join(ROOT, "docs", "gc", "spec.md") if spec else None
-    return path
-
-
 def run():
     nums, m = lesson_numbers(), mapping()
     bysec = {}
     for slug, secs in m.items():
         for s in secs:
             bysec.setdefault(s, []).append(slug)
-    for path in (os.path.join(ROOT, "docs", "spec.md"), os.path.join(ROOT, "docs", "gc", "spec.md")):
+    for path in (os.path.join(ROOT, "docs", "spec.md"),):
         t = open(path, encoding="utf-8").read()
         t = re.sub(r"<!-- guide -->.*?<!-- /guide -->\n\n?", "", t, flags=re.S)
         def add(mm):

@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [The system around your program](../learn/44-the-system-around-your-program.html)*
 
-<p>compress: DEFLATE (RFC 1951) with its zlib (RFC 1950) and gzip (RFC 1952) wrappers, and the CRC-32 and Adler-32 checksums, as `import compress`. Reading takes every block kind: stored, fixed Huffman and dynamic Huffman, and checks the checksums. Writing uses LZ77 matches with the fixed Huffman code, which every inflater reads; it compresses repeated text well but does not search for the best match. Unreviewed: tested against Python&#x27;s zlib in both directions, but not checked against other implementations for malformed input.</p>
+<p>compress: DEFLATE (RFC 1951) with its zlib (RFC 1950) and gzip (RFC 1952) wrappers, and the CRC-32 and Adler-32 checksums, as `import compress`. Unreviewed: tested against Python&#x27;s zlib in both directions, but not checked against other implementations for malformed input.</p>
 
 <div class="lib">
 <h3 id="crc32"><code>crc32</code></h3>

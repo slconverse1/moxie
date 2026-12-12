@@ -7,7 +7,7 @@ title: "bit_or · moxie function"
 
 # `bit_or`
 
-<p class="specref"><a href="../reference.html#fn-bit_or">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-bit_or">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 

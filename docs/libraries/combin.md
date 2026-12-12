@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [88. Combinators and combinatorics](../learn/88-combinatorics-and-combinators.html)*
 
-<p>combin: choosing and arranging the items of a list. Every function gives a new list and leaves its argument alone. The lists are built with `+`, so these suit the sizes a program meets, not huge inputs. `factorial` and `choose` give an `Int`, so a result too big for one aborts, as any overflow does.</p>
+<p>combin: choosing and arranging the items of a list, as `import combin`. Every function gives a new list and leaves its argument alone.</p>
 
 <div class="lib">
 <h3 id="choose"><code>choose</code></h3>

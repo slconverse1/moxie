@@ -8,7 +8,7 @@ title: "div · moxie/gc function"
 
 # `div`
 
-<p class="specref"><a href="../reference.html#fn-div">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-div">The alphabetical list</a> · <a href="../../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 
@@ -27,7 +27,7 @@ Divides one `Decimal` by another to a scale you choose. Exact decimal division c
 - `scale`: how many decimal places the result has.
 - `mode`: `#half_even`, `#half_up` or `#down`.
 
-**Returns** `Ok(quotient)`, or `Err` (code `OUT_OF_RANGE`, message "division by zero").
+**Returns** `Ok(quotient)`, or `Err` (code `ErrorCode.OUT_OF_RANGE`, message "division by zero").
 
 ## Effects {#effects}
 

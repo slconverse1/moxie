@@ -39,11 +39,6 @@ nav{position:sticky;top:0;z-index:30;background:var(--bg)}
 .navarr.l{left:0}.navarr.r{right:0}.navarr.off{opacity:.3}.navarr[hidden]{display:none}
 @media (min-width:1100px){.navarr{display:none}}
 @media (max-width:1099px){nav{flex-wrap:nowrap;overflow-x:auto;gap:14px;padding:6px 12px;font-size:14px;align-items:center;-webkit-overflow-scrolling:touch;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav a,nav .sep{flex:none;white-space:nowrap}nav .sep{height:18px;align-self:center}}
-.dtoggle{display:flex;gap:6px}
-.dtoggle a,.dtoggle span{flex:1;text-align:center;padding:7px 8px;border:1px solid var(--line);border-radius:6px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--bg)}
-.dtoggle .cur{background:var(--accent);border-color:var(--accent);color:var(--bg)}
-#toc .dtoggle{position:sticky;top:0;z-index:2;margin:0;padding:12px 0 10px;background:var(--bg)}
-#toc-small .dtoggle{margin:8px 0 6px}
 #hnav{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);max-width:90vw;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .15s;z-index:40}
 #hnav.show{opacity:1}
 #hflow{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:hidden}
@@ -137,15 +132,15 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 <nav>
   {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/about' %}{% assign sect = 'about' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
   {% assign gc = false %}{% assign base = '' %}{% if page.dialect == 'gc' %}{% assign gc = true %}{% assign base = '/gc' %}{% endif %}
-  <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ base | append: '/' | relative_url }}">{% if page.dialect == 'gc' %}moxie/gc{% else %}moxie{% endif %}</a>
+  <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ '/' | relative_url }}">{% if page.dialect == 'gc' %}moxie/gc{% else %}moxie{% endif %}</a>
   <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ base | append: '/learn/' | relative_url }}">Guide</a>
-  <a{% if sect == 'spec' %} class="here"{% endif %} href="{{ base | append: '/spec.html' | relative_url }}">Spec</a>
+  <a{% if sect == 'spec' %} class="here"{% endif %} href="{{ '/spec.html' | relative_url }}">Spec</a>
   <span class="sep" aria-hidden="true"></span>
   <a{% if sect == 'ref' %} class="here"{% endif %} href="{{ base | append: '/reference.html' | relative_url }}">Ref</a>
   <a{% if sect == 'tutorial' %} class="here"{% endif %} href="{{ base | append: '/tutorial.html' | relative_url }}">Tutorial</a>
   <a{% if sect == 'style' %} class="here"{% endif %} href="{{ base | append: '/style.html' | relative_url }}">Style</a>
-  {% if page.dialect == 'gc' %}<a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/gc/try.html' | relative_url }}">Try moxie/gc</a>{% else %}<a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/try.html' | relative_url }}">Try moxie</a>{% endif %}
-  <a{% if sect == 'repl' %} class="here"{% endif %} href="{{ base | append: '/repl.html' | relative_url }}">REPL</a>
+  <a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/try.html' | relative_url }}">Try moxie</a>
+  <a{% if sect == 'repl' %} class="here"{% endif %} href="{{ '/repl.html' | relative_url }}">REPL</a>
   <a{% if sect == 'help' %} class="here"{% endif %} href="{{ base | append: '/help.html' | relative_url }}">Help</a>
   <a{% if sect == 'about' %} class="here"{% endif %} href="{{ '/about.html' | relative_url }}">About</a>
   <a{% if sect == 'fp' %} class="here"{% endif %} href="{{ '/fp.html' | relative_url }}">FP</a>
@@ -172,24 +167,9 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var GC = '{{ page.dialect }}' === 'gc', ROOT = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');
   var dir = ROOT + (GC ? 'gc/' : ''), path = location.pathname.replace(/index\.html$/, '').replace(/\.html$/, '.html');
   var side = document.getElementById('toc'), small = document.getElementById('toc-small');
-  var sec = path.indexOf(dir + 'learn/') === 0 ? 'Guide' : (path === dir + 'spec.html' || path === dir + 'reference.html' || path.indexOf(dir + 'ref/') === 0) ? 'Spec'
+  var sec = path.indexOf(dir + 'learn/') === 0 ? 'Guide' : (path === ROOT + 'spec.html' || path === dir + 'reference.html' || path.indexOf(dir + 'ref/') === 0) ? 'Spec'
           : (path === dir || path === dir.slice(0, -1)) ? 'Intro' : null;
   var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
-  var other = GC ? path.replace(ROOT + 'gc/', ROOT) : path.replace(ROOT, ROOT + 'gc/');
-  var toggle = function () {                 // the only thing left in the contents area: moxie | moxie/gc
-    var tg = el('div', 'dtoggle'), mk = function (on, text, tip) {
-      if (on) return el('span', 'cur', text);
-      var a = el('a', '', text); a.href = other + location.hash; a.title = tip; return a;
-    };
-    tg.appendChild(mk(!GC, 'moxie', 'Switch to the moxie site'));
-    tg.appendChild(mk(GC, 'moxie/gc', 'Switch to the moxie/gc site'));
-    return tg;
-  };
-  if (side) side.insertBefore(toggle(), side.firstChild);
-  if (small) small.insertBefore(toggle(), small.firstChild.nextSibling);
-  window.addEventListener('hashchange', function () {
-    Array.prototype.forEach.call(document.querySelectorAll('.dtoggle a'), function (a) { a.href = other + location.hash; });
-  });
   if (window.self !== window.top) return;   // a frame inside the flow shows a page; it must not touch the history
   if (!sec) return;                          // Tutorial, Style, Try, REPL, Help, FP: not part of the history
   var KEY = 'moxie-nav-' + (GC ? 'gc' : 'moxie'), MAX = 12, S = { l: [], i: -1 };
@@ -469,7 +449,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var side = document.getElementById('toc'), small = document.getElementById('toc-small');
   if (!side || !small) return;
   if (document.body.classList.contains('refpage')) {   // the A-Z bar jumps within this page; Contents lists the sections of the Spec this page belongs to
-    var rdir = '{{ "/" | relative_url }}'.replace(/\/?$/, '/') + ('{{ page.dialect }}' === 'gc' ? 'gc/' : '');
+    var rdir = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');   // the Spec is one page for both dialects, at the root
     try {
       fetch(rdir + 'spec.html').then(function (r) { return r.text(); }).then(function (html) {
         var hs = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('main h2[id]'); if (!hs.length) return;
@@ -633,9 +613,9 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var ref = dir + 'reference.html', set = function (a) { var o = {}; a.forEach(function (n) { o[n] = 1; }); return o; };
   var kw = set(T.kw), fn = set(T.fn), ty = set(T.ty);
   var bare = set(['count', 'first', 'last', 'index', 'show', 'hash', 'set', 'now', 'remove', 'clear', 'values', 'keys', 'items', 'get', 'read', 'write', 'result', 'value']);
-  var words = { package: dir + 'spec.html#s5', channel: ref + '#ty-Chan', atom: ref + '#ty-Atom', stream: ref + '#ty-Stream',
+  var words = { package: ROOT + 'spec.html#s5', channel: ref + '#ty-Chan', atom: ref + '#ty-Atom', stream: ref + '#ty-Stream',
     timer: ref + '#ty-Timer', fiber: ref + '#kw-fiber', tuple: ref + '#kw-tuple', enum: ref + '#kw-enum', interface: ref + '#kw-interface',
-    closure: dir + 'spec.html#s12', contract: dir + 'spec.html#s10c', generic: dir + 'spec.html#s10a', resource: dir + 'spec.html#s21', daemon: ref + '#kw-daemon' };
+    closure: ROOT + 'spec.html#s12', contract: ROOT + 'spec.html#s10c', generic: ROOT + 'spec.html#s10a', resource: ROOT + 'spec.html#s21', daemon: ref + '#kw-daemon' };
   var wre = /\b(package|channel|atom|stream|timer|fiber|tuple|enum|interface|closure|contract|generic|resource|daemon)(s|es)?\b/gi;
   var mkeys = set(['name', 'files', 'entry', 'limit', 'memory', 'strings', 'temps', 'stack', 'warn_threshold', 'header', 'key_warning', 'schema', 'driver', 'fibers', 'pools', 'program', 'database', 'permissions']);
   var isMk = false, aboutManifest = function (b) {    // this block, or one of the three before it, speaks of the manifest
@@ -644,7 +624,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   };
   var target = function (code, blk) {
     var mk = /^\[?([a-z_]+)\]?$/.exec(code.trim());      // a key or table of the manifest (Moxie.toml), where the text is about the manifest
-    if (mk && mkeys[mk[1]] && blk && aboutManifest(blk)) { isMk = true; return dir + 'spec.html#s5'; }
+    if (mk && mkeys[mk[1]] && blk && aboutManifest(blk)) { isMk = true; return ROOT + 'spec.html#s5'; }
     isMk = false;
     var c0 = code.trim(); if (/\s/.test(c0) && /[=$\/"']/.test(c0)) return null;      // a shell line, an assignment, a string: not a bare moxie term
     var m = /^([A-Za-z_]\w*)(?=[\(\[]|\s|$)/.exec(c0); if (!m) return null;

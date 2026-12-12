@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [JSON and data from outside](../learn/30-json.html)*
 
-<p>json: data from outside as an ordinary closed type, with no run-time reflection.  `Dyn` is a plain enum: null, bool, int, float, text, list, and a map kept as a list of `Entry` in the order written. `parse(text)` reads JSON into it, and `to_json()` writes it back. Reading from a `Dyn` is a lookup that gives a `Result` (`d.field(&quot;name&quot;)`, `d.at(0)`, `d.as_int()`), so a missing key or a value of the wrong kind is an `Err`, never an abort. A map is a list of entries, not a `Dict`, because a `Dict` has a fixed capacity and a document&#x27;s size is not known.</p>
+<p>json: data from outside as an ordinary closed type, with no run-time reflection, as `import json`. `Dyn` is a plain enum: null, bool, int, float, text, list, and a map kept as a list of `Entry` in the order written.</p>
 
 <div class="lib">
 <h3 id="Entry"><code>Entry</code></h3>
@@ -20,7 +20,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 <h3 id="Dyn"><code>Dyn</code></h3>
 <pre><code>enum Dyn deriving eq, show</code></pre>
-<p>A JSON value: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, or `DMap`. `parse` reads text into one, and `to_json()` writes it back.</p>
+<p>A JSON value: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, or `DMap`. `parse` reads text into one, and `to_json()` writes it back. Read a value with `d.field(key)`, `d.at(i)`, `d.as_bool()`, `d.as_int()`, `d.as_float()` (an `Int` converts), `d.as_text()` and `d.as_list()`; each gives a `Result` and never aborts, and `d.is_null()` is a `Bool`. Write it with `d.to_json()`, compact, entries in order.</p>
 
 <h3 id="Dynable"><code>Dynable</code></h3>
 <pre><code>interface Dynable</code></pre>

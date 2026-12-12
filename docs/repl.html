@@ -46,6 +46,7 @@ moxie&gt; :quit
 error: :quit is not available in the browser; close the tab to leave</pre>
 <p class="lead">(Enter to run; scroll UP/DN to navigate REPL; use finger or LT/RT arrows to position cursor in current line)</p>
 <div class="bar">
+  <select id="mode" aria-label="Memory mode"><option value="off">GC off</option><option value="on" selected>GC on</option></select>
   <button id="reset" disabled>Reset session</button>
   <button id="stop" disabled>Stop</button>
 </div>
@@ -58,7 +59,7 @@ error: :quit is not available in the browser; close the tab to leave</pre>
 <script>
 // A "?pyodide=/some/dir/" parameter points at a local copy of Pyodide, for testing without the CDN.
 const PYO = new URLSearchParams(location.search).get('pyodide') || 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
-const GC = false;   // tools/make_gc_pages.py sets this to true for the moxie/gc copy
+let gcOn = true;     // the Memory mode select: a new interpreter starts with the chosen GC setting
 const $ = id => document.getElementById(id);
 const log = $('log'), inp = $('inp'), ps = $('ps'), status = $('status'), resetB = $('reset'), stopB = $('stop'), box = $('console');
 let labels = [], track = false;      // the `$resN` labels on screen: a new result moves every earlier one up
@@ -113,8 +114,14 @@ function startWorker(note) {
     else if (m.type === 'done') { addOut(m.out); add(m.err, 'err'); setBusy(false); inp.focus(); }
   };
   mine.onerror = e => { if (mine === worker) { status.textContent = 'Error.'; add('The interpreter stopped: ' + e.message, 'err'); setBusy(false); } };
-  mine.postMessage({ type: 'init', pyo: new URL(PYO, location.href).href, zip: new URL('moxie.zip', location.href).href, gc: GC });
+  mine.postMessage({ type: 'init', pyo: new URL(PYO, location.href).href, zip: new URL('moxie.zip', location.href).href, gc: gcOn });
 }
+// Changing the mode starts a new interpreter, so the bindings and $res values are gone. The transcript and the up-arrow history stay.
+$('mode').onchange = e => {
+  gcOn = e.target.value === 'on';
+  if (worker) { worker.terminate(); worker = null; }
+  startWorker(gcOn ? '-- GC on: session cleared; earlier lines stay above --' : '-- GC off: session cleared; earlier lines stay above --');
+};
 function needsMore(text) {
   return new Promise(res => { const id = nextId++; waiting[id] = res; worker.postMessage({ type: 'more', id, text }); });
 }

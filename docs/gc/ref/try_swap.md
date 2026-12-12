@@ -8,7 +8,7 @@ title: "try_swap · moxie/gc function"
 
 # `try_swap`
 
-<p class="specref"><a href="../reference.html#fn-try_swap">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-try_swap">The alphabetical list</a> · <a href="../../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ Like `swap`, but if the atom has a validator (`Atom[T](v, valid: f)`) and the ne
 - `a`: the `Atom`.
 - `f`: a function from the old value to the new one.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.
 
 ## Effects {#effects}
 

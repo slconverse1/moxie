@@ -8,7 +8,7 @@ title: "parse_number · moxie/gc function"
 
 # `parse_number`
 
-<p class="specref"><a href="../reference.html#fn-parse_number">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-parse_number">The alphabetical list</a> · <a href="../../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 
@@ -26,7 +26,7 @@ Reads a number from text. Text with a decimal point gives a `Double`, and text w
 - `s`: the text.
 - `locale` (optional): a `Locale` such as `Locale.de_de`.
 
-**Returns** `Ok(number)`, or `Err` (code `MISSING`, message "not a number").
+**Returns** `Ok(number)`, or `Err` (code `ErrorCode.MISSING`, message "not a number").
 
 ## Effects {#effects}
 

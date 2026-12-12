@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [Data science](../learn/32-statistics.html)*
 
-<p>stats: statistics and prediction for learning the ideas.  Every function works on an `Array[Double][N]`. The functions that take two arrays (`covariance`, `fit_line`, `rmse`) need the same number of values in each, and a mismatch the compiler can see (arrays of known, different sizes) is a compile error; otherwise the program stops with a failed assertion. Each function is a few lines you can read. Averages and spreads need at least one value, and the spread of a single value is 0.</p>
+<p>stats: statistics and prediction for learning the ideas, as `import stats`.</p>
 
 <div class="lib">
 <h3 id="total"><code>total</code></h3>
@@ -22,19 +22,19 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 <h3 id="mean"><code>mean</code></h3>
 <pre><code>fn mean[N](xs Array[Double][N]) Double</code></pre>
-<p>The average: the total divided by the count.</p>
+<p>The average: the total divided by the count. Needs at least one value.</p>
 <pre><code>mean((1.0, 2.0, 3.0, 4.0))
 2.5</code></pre>
 
 <h3 id="variance"><code>variance</code></h3>
 <pre><code>fn variance[N](xs Array[Double][N]) Double</code></pre>
-<p>The average squared distance from the mean (divide by n: these values are the whole population).</p>
+<p>The average squared distance from the mean (divide by n: these values are the whole population). A single value has a spread of 0.</p>
 <pre><code>variance((2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0))
 4.0</code></pre>
 
 <h3 id="stddev"><code>stddev</code></h3>
 <pre><code>fn stddev[N](xs Array[Double][N]) Double</code></pre>
-<p>The square root of the variance, in the units of the data.</p>
+<p>The square root of the variance, in the units of the data. A single value has a spread of 0.</p>
 <pre><code>stddev((2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0))
 2.0</code></pre>
 

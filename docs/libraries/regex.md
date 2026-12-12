@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [Regular expressions](../learn/31-regex.html)*
 
-<p>regex: regular expressions that run in time proportional to the text, with no backtracking.  `compile(source)` reads a pattern into a `Regex`, or an `Err` that says where it went wrong. The matcher is a Pike VM: it walks the text once, keeping every possible position in the pattern at the same time, so no pattern can take exponential time. That rules out back-references (`\1`) and look-around, which need backtracking, and the compiler says so.  Syntax: `abc` `.` `[a-z]` `[^a-z]` `\d \w \s \D \W \S` `\b \B` `^ $` `\A \z` `|` `( )` `(?: )` `(?&lt;name&gt; )` `(?&lt;name:Int&gt; )`, the repeats `* + ? {n} {n,} {n,m}` and their lazy forms `*? +? ?? {n,m}?`. `^` and `$` mean the start and end of the text. A group with a type (`Int`, `Float`, `Bool`, `String`) hands its text back already read, as a `Cap`.  In a `when`, write the regex as a string literal and the compiler reads it: `Matches(&quot;(?&lt;y:Int&gt;\\d{4})-(\\d\\d)&quot;, (y, m))` tests the whole text, `Finds(...)` the first match anywhere, and the names are typed from the groups (`y` is an `Int`, `m` a `String`; a group that may not take part, such as `(\\d+)?`, gives an `Option`). A mistake in the regex, or a wrong number of names, is a compile error. For a regex built at run time, pin it: `Matches(^re, List(CInt(y), CText(m)))` gets each capture as a `Cap`.</p>
+<p>regex: regular expressions, as `import regex`. `compile(source)` reads a pattern into a `Regex`, or an `Err` that says where it went wrong.</p>
 
 <div class="lib">
 <h3 id="Rng"><code>Rng</code></h3>

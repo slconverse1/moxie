@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [Machine learning, lite](../learn/76-machine-learning-lite.html)*
 
-<p>ml: machine learning for learning the ideas, in plain moxie. Three small methods on one number per example: a logistic model trained by gradient descent, a nearest-neighbour rule and two-group clustering. Each is a few lines you can read, and a bad input is an `Err`, never a surprise.</p>
+<p>ml: machine learning for learning the ideas, as `import ml`. Three small methods on one number per example: a logistic model trained by gradient descent, a nearest-neighbour rule and two-group clustering.</p>
 
 <div class="lib">
 <h3 id="Model"><code>Model</code></h3>

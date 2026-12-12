@@ -8,7 +8,7 @@ title: "first · moxie/gc function"
 
 # `first`
 
-<p class="specref"><a href="../reference.html#fn-first">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-first">The alphabetical list</a> · <a href="../../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 
@@ -24,7 +24,7 @@ The first item of a source.
 
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`, message "empty") if there are none.
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`, message "empty") if there are none.
 
 ## Effects {#effects}
 

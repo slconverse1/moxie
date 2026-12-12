@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [JSON and data from outside](../learn/30-json.html)*
 
-<p>csv: comma-separated values (RFC 4180), as `import csv`.  `parse` reads text into rows of fields, and `write` makes text from rows. A field may be quoted; inside quotes a comma or a line break is part of the field, and `&quot;&quot;` stands for one quote.  Both `\n` and `\r\n` end a row, and blank lines are skipped.  `write` quotes any field that needs it and ends each row with `\n`.</p>
+<p>csv: comma-separated values (RFC 4180), as `import csv`. `parse` reads text into rows of fields, and `write` makes text from rows.</p>
 
 <div class="lib">
 <h3 id="parse"><code>parse</code></h3>

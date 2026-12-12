@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [The system around your program](../learn/44-the-system-around-your-program.html)*
 
-<p>uuid: UUIDs (RFC 9562): random version 4 identifiers, the canonical text form, validation and parsing, as `import uuid`. Random identifiers come from the system&#x27;s random source, so they are unpredictable. The text form is lowercase, 8-4-4-4-12 hex digits.</p>
+<p>uuid: UUIDs (RFC 9562): random version 4 identifiers, the canonical text form, validation and parsing, as `import uuid`.</p>
 
 <div class="lib">
 <h3 id="format"><code>format</code></h3>

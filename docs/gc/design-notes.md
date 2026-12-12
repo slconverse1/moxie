@@ -6,7 +6,7 @@ toc: true
 ---
 # DESIGN NOTES MOXIE/GC
 
-The decisions behind the language, kept by date. They are a record of what was decided and when, and the wording of an early note may be older than the language: the [Spec](spec.html) is the reference for what moxie does now.
+The decisions behind the language, kept by date. They are a record of what was decided and when, and the wording of an early note may be older than the language: the [Spec](../spec.html) is the reference for what moxie does now.
 
 ## Decisions recorded on 2026-11-01
 
@@ -27,7 +27,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 - A channel's capacity is declared and may be any `Int` expression, and `#unbounded` is the explicit unbounded form.
 - `go` waits (and `try_go` fails with NO_SLOT) only when a declared fiber cap is full, and `[fibers] limit` is an optional default cap.
 - `put` returns the updated Dict, as the function form of `d(k) = v`.
-- Atoms, channel elements, and `go` arguments take any value that is not a resource.
+- Atoms and channel elements take any value that is not a resource. `go` arguments are copied in both modes, so a fiber never shares a value with its parent.
 - `moxie build --report` shows an allocation report, and the manifest has a `[memory]` table with `heap` and `slice`.
 - The collector's generation sizes belong to the runtime, there is one young generation for the whole heap, and there is no multi-core scheduling, per-fiber young generation, or per-fiber heap cap.
 - The allocation report has a static part (allocation sites by kind) and an optional run-time part (`moxie run --profile`).

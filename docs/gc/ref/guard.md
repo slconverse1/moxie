@@ -8,7 +8,7 @@ title: "guard · moxie/gc function"
 
 # `guard`
 
-<p class="specref"><a href="../reference.html#fn-guard">The alphabetical list</a> · <a href="../spec.html#s16">Errors and Results</a></p>
+<p class="specref"><a href="../reference.html#fn-guard">The alphabetical list</a> · <a href="../../spec.html#s16">Errors and Results</a></p>
 
 ## Signature {#signature}
 
@@ -24,7 +24,7 @@ A shorter `ensure`, with a built-in error, for when the reason is clear from whe
 
 - `ok`: the condition that must hold.
 
-**Returns** `Ok(())` if it holds, otherwise an `Err` with code `MISSING` and the message "guard".
+**Returns** `Ok(())` if it holds, otherwise an `Err` with code `ErrorCode.MISSING` and the message "guard".
 
 ## Effects {#effects}
 
