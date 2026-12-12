@@ -250,7 +250,7 @@ d("count", """How many items a source has. It reads the whole source, so it must
 **Returns** an `Int`.""",
  ['List("a", "b", "c") |> filter((s) -> s == "b") |> count()'])
 
-d("avg", """The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `MISSING` and the message "empty".
+d("avg", """The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `ErrorCode.MISSING` and the message "empty".
 
 **Parameters**
 
@@ -279,7 +279,7 @@ d("all", """True if the test holds for every item. It stops at the first item th
 **Returns** a `Bool`.""",
  ["List(1, 2, 3) |> all((x) -> x > 0)", "List() |> all((x) -> x > 2)"])
 
-d("find", """The first item for which the test is true. If no item passes, the result is an `Err` with the code `MISSING` and the message "not found", so the caller must say what to do about it.
+d("find", """The first item for which the test is true. If no item passes, the result is an `Err` with the code `ErrorCode.MISSING` and the message "not found", so the caller must say what to do about it.
 
 **Parameters**
 
@@ -296,7 +296,7 @@ d("find_map", """Applies `f`, which gives an `Option`, to the items in turn and 
 - `f`: a function from an item to an `Option`.
 - `xs`: the items.
 
-**Returns** `Ok(value)` for the first `Some`, or `Err` (code `MISSING`) if every result is `None`.""",
+**Returns** `Ok(value)` for the first `Some`, or `Err` (code `ErrorCode.MISSING`) if every result is `None`.""",
  ["List(1, 2, 3) |> find_map((x) -> if x > 1 then Some(x * 10) else None)"])
 
 d("position", """The position, counting from 0, of the first item for which the test is true.
@@ -306,7 +306,7 @@ d("position", """The position, counting from 0, of the first item for which the 
 - `f`: a test on one item.
 - `xs`: the items.
 
-**Returns** `Ok(index)`, or `Err` (code `MISSING`, message "not found") if no item passes.""",
+**Returns** `Ok(index)`, or `Err` (code `ErrorCode.MISSING`, message "not found") if no item passes.""",
  ["List(5, 3, 9) |> position((x) -> x == 9)", "List(5, 3, 9) |> position((x) -> x == 1)"])
 
 d("first", """The first item of a source.
@@ -315,7 +315,7 @@ d("first", """The first item of a source.
 
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`, message "empty") if there are none.""",
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`, message "empty") if there are none.""",
  ["List(7, 8, 9) |> first()", "List() |> first()"])
 
 d("last", """The last item of a source. It reads the whole source, so it must be finite.
@@ -324,7 +324,7 @@ d("last", """The last item of a source. It reads the whole source, so it must be
 
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`, message "empty") if there are none.""",
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`, message "empty") if there are none.""",
  ["List(7, 8, 9) |> last()", "List() |> last()"])
 
 d("min_by", """The item whose key is smallest. If several items have the smallest key, the first of them is given.
@@ -334,7 +334,7 @@ d("min_by", """The item whose key is smallest. If several items have the smalles
 - `f`: a function from an item to its key.
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`) for an empty source.""",
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) for an empty source.""",
  ['List("pear", "fig", "apple") |> min_by((s) -> len(s))'])
 
 d("max_by", """The item whose key is largest. If several items have the largest key, the first of them is given.
@@ -344,7 +344,7 @@ d("max_by", """The item whose key is largest. If several items have the largest 
 - `f`: a function from an item to its key.
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`) for an empty source.""",
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) for an empty source.""",
  ['List("pear", "fig", "apple") |> max_by((s) -> len(s))'])
 
 d("partition", """Splits the items into two lists: those for which the test is true, and the rest. Each list keeps the original order.

@@ -30,6 +30,10 @@ class ControlMixin:
 
     def e_Assign(self, n, sc):
         for tg_ in (n.targets if isinstance(n.targets, list) else [n.targets]):
+            if tg_.__class__ is PPlace and tg_.expr.__class__ is Gimme and isinstance(tg_.expr.n, str):
+                at = "@" if tg_.expr.n == "*" else f"@{tg_.expr.n}"
+                self.err(n.line, f"`{tg_.expr.name}{at} {n.op} ...` writes a binding in an enclosing scope: labels are read-only; "
+                                 f"read it with `{tg_.expr.name}{at}`, or start a local with `in {tg_.expr.name}` and hand the value back")
             if tg_.__class__ is PBind:
                 ov_ = sc.find(tg_.name)
                 if ov_ is not None:

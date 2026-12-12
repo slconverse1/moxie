@@ -172,7 +172,7 @@ tuple NonEmpty[T]
 fn non_empty[T](l List[T]) Result[NonEmpty[T], Error]
   when l
     List(h, ...t) -> Ok(NonEmpty(h, t))
-    _ -> Err(Error(MISSING, "empty"))
+    _ -> Err(Error(ErrorCode.MISSING, "empty"))
 
 impl NonEmpty[T]
   fn to_list(self) List[T] = List(self.head) + self.tail
@@ -182,6 +182,12 @@ impl NonEmpty[T]
   fn reduce1(self, f) = self.tail |> reduce(self.head, f)
   fn min(self) = self.tail |> reduce(self.head, min)
   fn max(self) = self.tail |> reduce(self.head, max)
+// How an integer operation handles overflow: a value of this type is the mode, and its type says the result type.
+enum Overflow[T, R]
+  Wrap Overflow[T, T]
+  Saturate Overflow[T, T]
+  Checked Overflow[T, Result[T, Error]]
+
 enum Option[T] deriving eq, show, read
   Some(value T)
   None

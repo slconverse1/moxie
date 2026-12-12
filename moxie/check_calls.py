@@ -1145,6 +1145,29 @@ class CallsMixin:
                         return self.ty_of_type(x.type)               # `p(name)` is the field called `name`
         return None
 
+    def bare_case_type(self, n, sc):
+        """The type of a bare case name used as a value (`Red`, or `Wrap` for a GADT case with no fields): the enum's type, or the
+        result type the case states. None for anything else (a case with fields, a generic case with no stated result)."""
+        if n.name not in self.cases or len(self.cases[n.name]) != 1 or sc.find(n.name) is not None \
+                or n.name in self.fns or n.name in self.tuples:
+            return None
+        return self.nullary_case_type(self.enums[self.cases[n.name][0]], n.name)
+
+    def nullary_case_type(self, ed, name):
+        """The type of a case with no fields, named `name` in `ed`: the enum's own type, or the result type the case states (a GADT
+        case may mention the enum's parameters, which the call that uses it settles). None when it has fields or is unknown."""
+        gc = next((c for c in ed.cases if c.name == name), None)
+        if gc is None or gc.fields:
+            return None
+        if not getattr(ed, "tparams", None):
+            return ("named", ed.name)
+        if getattr(gc, "ret", None) is not None and not self.case_vars(ed, gc):
+            names = [tp.name for tp in ed.tparams]
+            if not any(x in names for x in self.walk_names(gc.ret)):
+                return self.ty_of_type(gc.ret)
+            return self.holes(self.case_scheme(ed, gc)[3], {})     # `Checked` is `Overflow[T, Result[T, Error]]`: T is for the call to settle
+        return None
+
     def enum_case_type(self, f, sc, call=None):
         """The type of a call of an enum case (`Shape.Circle(1)`, or `Circle(1)` when the name is unambiguous) for a plain enum;
         None for anything else, a generic enum included."""

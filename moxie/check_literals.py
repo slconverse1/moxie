@@ -289,6 +289,9 @@ class LiteralsMixin:
                 self.err(n.line, f"`{n.name}` is a field of `{self.impl_ty}`, but this function declares no `self`: write `self.{n.name}`, "
                                  f"or add `self` as the first parameter")
                 return None, None
+        case_t = self.bare_case_type(n, sc)
+        if case_t is not None:
+            return case_t, None              # `Red` is a `Color`; `Wrap` is the `Mode[Int]` it states, so a use is checked
         if n.name in self.globals or n.name in self.prelude or sc.open:
             return None, None
         self.err(n.line, f"undefined name `{n.name}`")
@@ -355,11 +358,33 @@ class LiteralsMixin:
     def gimme_var(self, n, sc, write):
         """`name@N`: the N-th enclosing block that binds `name`, counting from the current block and skipping its own binding.
         `name@label`: the nearest binding of `name` outside the loop or `do` labeled `#label`; it becomes the number it stands for."""
+        if n.n == "*":
+            # `name@`: the module-level name, whatever the blocks in between bind
+            v = self.top.vars.get(n.name) if getattr(self, "top", None) is not None else None
+            if v is None and (n.name in self.globals or n.name in self.consts):
+                return None
+            if v is None:
+                self.err(n.line, f"`{n.name}@`: no module-level `{n.name}`")
+            return v
+        if isinstance(n.n, str):
+            # `name@label`: a local of the nearest enclosing scope labeled `label`, looked up downward; it is not walked upward
+            s_ = sc
+            while s_ is not None:
+                if s_.label == n.n:
+                    v = s_.vars.get(n.name)
+                    if v is None and getattr(s_, "body", None) is not None:
+                        v = s_.body.vars.get(n.name)     # a function's locals are in its body block
+                    if v is None:
+                        self.err(n.line, f"`{n.name}@{n.n}`: `{n.name}` is not a local of the scope labeled `{n.n}`")
+                    return v
+                s_ = s_.parent
+            self.err(n.line, f"`{n.name}@{n.n}`: no enclosing scope is labeled `{n.n}:`")
+            return None
         s_ = sc
         first = True
         count = 0
         found = None
-        by_label = isinstance(n.n, str)
+        by_label = False
         passed = False
         while s_ is not None:
             v = s_.vars.get(n.name)
@@ -405,8 +430,7 @@ class LiteralsMixin:
                 v = self.gimme_var(probe, Sc(sc), False)
                 if v is None and not (it.name in self.globals or it.name in self.consts):
                     continue                              # the error is already reported
-                if isinstance(it.n, str):
-                    it.n = probe.n                        # a label becomes the layer count it stands for
+                pass                                  # a label stays a name: the interpreter finds the scope by it
             sc.vars[it.name] = copy.copy(v) if v is not None else Var(None)
         return None, None
 

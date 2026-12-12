@@ -14,7 +14,7 @@ tuple Person deriving dyn, show
   addr Addr,
   ok Bool
 '''
-MATH = 'foreign "m"\n  unsafe pure fn cos(x Double) Double\n  pure fn sin(x Double) Double\n'
+MATH = 'foreign "m"\n  pure unsafe fn cos(x Double) Double\n  pure fn sin(x Double) Double\n'
 MATHP = MATH + '  pure fn ptrsort(cmp (Ptr[Double], Ptr[Double]) -> Int32) Int32\n'
 # (name, source, strict, rc_want, word in output)
 CASES = [

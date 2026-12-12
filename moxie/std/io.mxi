@@ -43,13 +43,12 @@ impl Writer for Buffer
     Ok(())
 
 impl Buffer
-  export rewind, seek
   /// Go back to the start, so what was written can be read.
-  fn rewind(ref self) Unit
+  export fn rewind(ref self) Unit
     self = Buffer(data: self.data, pos: 0)
 
   /// Move the read position to byte `at`, kept between the start and the end.
-  fn seek(ref self, at Int) Unit
+  export fn seek(ref self, at Int) Unit
     self = Buffer(data: self.data, pos: max(0, min(at, len(self.data))))
 
 /// The read position of a buffer: how many bytes have been read.

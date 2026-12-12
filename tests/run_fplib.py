@@ -16,9 +16,9 @@ CASES = [
  ("tap passes the value through", 'show = fn (x Int) Unit\n  println("saw ${x}")\nprintln(5.tap(show))\n', "saw 5\n5"),
  ("retry calls again only after a failure", 'n = Atom[Int](0)\nfn flaky() Result[Int, String]\n  k = swap(n, _ + 1)\n  when k < 3\n    true -> Err("fail")\n    false -> Ok(k)\nprintln(retry(5, 1ms, flaky))\nprintln(@n)\n', "Ok(3)\n3"),
  ("retry gives the last Err", 'println(retry(2, 1ms, () -> Err("always")))\n', 'Err("always")'),
- ("retry does not repeat a permanent error", 'n = Atom[Int](0)\nfn gone() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(NOT_FOUND, "gone"))\n_ = retry(4, 1ms, gone)\nprintln(@n)\n', "1"),
- ("retry repeats a transient error", 'n = Atom[Int](0)\nfn down() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(IO_ERROR, "down"))\n_ = retry(3, 1ms, down)\nprintln(@n)\n', "3"),
- ("retry with when", 'n = Atom[Int](0)\nfn down() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(IO_ERROR, "down"))\n_ = retry(3, 1ms, down, when: (e) -> false)\nprintln(@n)\n', "1"),
+ ("retry does not repeat a permanent error", 'n = Atom[Int](0)\nfn gone() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(ErrorCode.NOT_FOUND, "gone"))\n_ = retry(4, 1ms, gone)\nprintln(@n)\n', "1"),
+ ("retry repeats a transient error", 'n = Atom[Int](0)\nfn down() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(ErrorCode.IO_ERROR, "down"))\n_ = retry(3, 1ms, down)\nprintln(@n)\n', "3"),
+ ("retry with when", 'n = Atom[Int](0)\nfn down() Result[Int, Error]\n  _ = swap(n, _ + 1)\n  Err(Error(ErrorCode.IO_ERROR, "down"))\n_ = retry(3, 1ms, down, when: (e) -> false)\nprintln(@n)\n', "1"),
 ]
 BAD = [
  ("distinct_by needs a function", 'xs = List(1)\nr = distinct_by(5, xs)\n', "`distinct_by` can't take"),

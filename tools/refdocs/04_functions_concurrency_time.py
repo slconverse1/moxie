@@ -116,7 +116,7 @@ d("try_swap", """Like `swap`, but if the atom has a validator (`Atom[T](v, valid
 - `a`: the `Atom`.
 - `f`: a function from the old value to the new one.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.""", ["a = Atom(1)\nprintln(try_swap(a, (x) -> x + 1))"])
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.""", ["a = Atom(1)\nprintln(try_swap(a, (x) -> x + 1))"])
 d("try_reset", """Like `reset`, but if the atom's validator rejects the new value you get an `Err` instead of an abort, and the atom is unchanged.
 
 **Parameters**
@@ -124,10 +124,10 @@ d("try_reset", """Like `reset`, but if the atom's validator rejects the new valu
 - `a`: the `Atom`.
 - `v`: the new value.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.""", ["a = Atom(1)\nprintln(try_reset(a, 9))"])
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.""", ["a = Atom(1)\nprintln(try_reset(a, 9))"])
 
 # ---------------------------------------------------------------- channels, futures
-d("read", """Takes the next value from a channel, or looks at a future. Reading a channel waits, letting other fibers run, until a value is there; `Err` with code `CLOSED` means it has been closed and drained, so a loop can stop. Reading a future never waits: it tells you the state, which is `Future.Pending`, `Future.Resolved(value)` or `Future.Rejected(error)`, and it can be asked again and again with the same answer once the future is complete.
+d("read", """Takes the next value from a channel, or looks at a future. Reading a channel waits, letting other fibers run, until a value is there; `Err` with code `ErrorCode.CLOSED` means it has been closed and drained, so a loop can stop. Reading a future never waits: it tells you the state, which is `Future.Pending`, `Future.Resolved(value)` or `Future.Rejected(error)`, and it can be asked again and again with the same answer once the future is complete.
 
 **Parameters**
 
@@ -142,8 +142,8 @@ d("write", """Puts a value into a channel. If the channel's buffer is full, the 
 - `w`: a `ChanW[T]` (the writing end of a channel).
 - `x`: the value.
 
-**Returns** `Ok(())`, or `Err` with code `CLOSED` if the channel was closed.""", ["(r, w) = Chan[Int][2]()\nprintln(write(w, 5))"])
-d("close", """Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `CLOSED`; further writes fail. Closing twice is harmless.
+**Returns** `Ok(())`, or `Err` with code `ErrorCode.CLOSED` if the channel was closed.""", ["(r, w) = Chan[Int][2]()\nprintln(write(w, 5))"])
+d("close", """Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `ErrorCode.CLOSED`; further writes fail. Closing twice is harmless.
 
 **Parameters**
 
@@ -226,7 +226,7 @@ d("with_timeout", """Runs a function but gives up after a time limit. The functi
 - `d`: the time limit.
 - `f`: a function from a `Cancel` to a `Result`.
 
-**Returns** the function's `Result`, or `Err` with code `TIMED_OUT` if time ran out first.""", ["with_timeout(500ms, (c) -> Ok(1))", "fn slow(c Cancel) Result[Int, Error]\n  sleep(300ms)\n  Ok(1)\nprintln(with_timeout(20ms, slow))"])
+**Returns** the function's `Result`, or `Err` with code `ErrorCode.TIMED_OUT` if time ran out first.""", ["with_timeout(500ms, (c) -> Ok(1))", "fn slow(c Cancel) Result[Int, Error]\n  sleep(300ms)\n  Ok(1)\nprintln(with_timeout(20ms, slow))"])
 d("par_map", """Applies a function to every item, running up to `limit` calls at the same time, and returns the results in the original order, whatever order they finished in. The `limit` must be a constant number, because in moxie the fibers are counted before the program runs.
 
 **Parameters**

@@ -29,8 +29,6 @@ def install_prelude(I):
         b = Builtin(fn, name, gen)
         b.pre = pos
         env.vars[name] = b
-    for _k, _c in ERR_CODES.items():
-        env.vars[_k] = _c          # the reserved Error codes: CLOSED, MISSING, ...
     env.vars["args"] = ArrayV([])
     env.vars["env"] = DictV({}, 0)
     env.vars["Connection"] = TypeV("Connection", None)
@@ -1018,19 +1016,16 @@ def _wide(x, b):
     return c
 
 
-@bi("wrapping_add")
 def b_wadd(I, a, kw, ta):
     c = _wide(*a)
     r = int(a[0]) + int(a[1])
     return _wrap(c, r)
 
 
-@bi("wrapping_sub")
 def b_wsub(I, a, kw, ta):
     return _wrap(_wide(*a), int(a[0]) - int(a[1]))
 
 
-@bi("wrapping_mul")
 def b_wmul(I, a, kw, ta):
     return _wrap(_wide(*a), int(a[0]) * int(a[1]))
 
@@ -1079,17 +1074,14 @@ def _sat(c, r):
     return c(max(c.lo(), min(c.hi(), r)))
 
 
-@bi("saturating_add")
 def b_sadd(I, a, kw, ta):
     return _sat(_wide(*a), int(a[0]) + int(a[1]))
 
 
-@bi("saturating_sub")
 def b_ssub(I, a, kw, ta):
     return _sat(_wide(*a), int(a[0]) - int(a[1]))
 
 
-@bi("saturating_mul")
 def b_smul(I, a, kw, ta):
     return _sat(_wide(*a), int(a[0]) * int(a[1]))
 
@@ -1101,34 +1093,22 @@ def _checked(c, r):
     return err_reserved("OUT_OF_RANGE", "overflow")
 
 
-@bi("checked_add")
 def b_cadd(I, a, kw, ta):
     if isinstance(a[0], float):
         return b_finite(I, [a[0] + a[1]], kw, ta)
     return _checked(_wide(*a), int(a[0]) + int(a[1]))
 
 
-@bi("checked_sub")
 def b_csub(I, a, kw, ta):
     if isinstance(a[0], float):
         return b_finite(I, [a[0] - a[1]], kw, ta)
     return _checked(_wide(*a), int(a[0]) - int(a[1]))
 
 
-@bi("checked_mul")
 def b_cmul(I, a, kw, ta):
     if isinstance(a[0], float):
         return b_finite(I, [a[0] * a[1]], kw, ta)
     return _checked(_wide(*a), int(a[0]) * int(a[1]))
-
-
-@bi("checked_div")
-def b_cdiv(I, a, kw, ta):
-    if a[1] == 0:
-        return err_reserved("OUT_OF_RANGE", "division by zero")
-    if isinstance(a[0], float):
-        return b_finite(I, [a[0] / a[1]], kw, ta)
-    return _checked(_wide(*a), idiv(int(a[0]), int(a[1])))
 
 
 def targ_type(I, ta):
@@ -1233,6 +1213,56 @@ def b_round_to(I, a, kw, ta):
     q = Decimal(1).scaleb(-scale)
     v = x.v if isinstance(x, Dec) else Decimal(str(x))
     return Dec(v.quantize(q, rounding=mode), scale)
+
+
+def _overflow_mode(a, kw):
+    """The mode of an `int_*` call (`overflow: Overflow.Wrap`, by label or as the third argument): its case name."""
+    m = kw["overflow"] if "overflow" in kw else (a[2] if len(a) > 2 else None)
+    if not isinstance(m, EnumV) or m.case not in ("Wrap", "Saturate", "Checked"):
+        raise Abort("an integer operation needs an overflow mode: Overflow.Wrap, Overflow.Saturate or Overflow.Checked")
+    return m.case
+
+
+def _int_div(I, a, kw, ta, mode):
+    x, y = a[0], a[1]
+    if isinstance(x, float):
+        return b_finite(I, [x / y], kw, ta) if mode == "Checked" else x / y
+    if y == 0:
+        if mode == "Checked":
+            return err_reserved("OUT_OF_RANGE", "division by zero")
+        raise Abort("division by zero")
+    q = idiv(int(x), int(y))
+    if mode == "Checked":
+        return _checked(_wide(x, y), q)
+    return (_wrap if mode == "Wrap" else _sat)(_wide(x, y), q)
+
+
+def _int_op(I, a, kw, ta, op):
+    mode = _overflow_mode(a, kw)
+    if op == "div":
+        return _int_div(I, a, kw, ta, mode)
+    table = {"add": (b_wadd, b_sadd, b_cadd), "sub": (b_wsub, b_ssub, b_csub), "mul": (b_wmul, b_smul, b_cmul)}[op]
+    return table[("Wrap", "Saturate", "Checked").index(mode)](I, a[:2], kw, ta)
+
+
+@bi("int_add")
+def b_int_add(I, a, kw, ta):
+    return _int_op(I, a, kw, ta, "add")
+
+
+@bi("int_sub")
+def b_int_sub(I, a, kw, ta):
+    return _int_op(I, a, kw, ta, "sub")
+
+
+@bi("int_mul")
+def b_int_mul(I, a, kw, ta):
+    return _int_op(I, a, kw, ta, "mul")
+
+
+@bi("int_div")
+def b_int_div(I, a, kw, ta):
+    return _int_op(I, a, kw, ta, "div")
 
 
 @bi("div")

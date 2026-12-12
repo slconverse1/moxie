@@ -31,7 +31,20 @@ SEARCH_DIR = [None]    # where local packages are found (set by the interpreter)
 UNIT_SCAN = set()      # package files being read for their units, so a cycle of imports ends
 
 
+# The modifier slots, from the outermost scope to the innermost behavior. A declaration's modifiers must come in this order.
+MOD_SLOT = {"export": 0, "internal": 0, "override": 1, "static": 1, "dynamic": 1, "lazy": 1, "inline": 2, "tailrec": 2,
+            "impure": 3, "prints": 3, "parks": 3, "pure": 4, "unsafe": 5}
+MOD_ORDER_TEXT = "visibility (`export` or `internal`), then `override` and `static`, then `inline` and `tailrec`, then the effects, then `pure`, then `unsafe`, then `fn`"
+
+
 class Parser(ExprParser):
+    def check_mod_order(self, words, line):
+        """Each modifier must come in its slot: `static` before `pure`, and never `pure inline fn`."""
+        ranked = [w for w in words if w in MOD_SLOT]
+        for a, b in zip(ranked, ranked[1:]):
+            if MOD_SLOT[a] > MOD_SLOT[b]:
+                self.err_at(line, f"`{b}` must come before `{a}`: the modifiers go in the order {MOD_ORDER_TEXT}")
+
 
     # ------------------------------------------------------------ module
     def parse_module(self):
@@ -111,10 +124,17 @@ class Parser(ExprParser):
             a = self.peek()
             if a.kind == "OP" and a.val == "@" and not a.sp:
                 b = self.peek(1)
-                if b.sp or not ((b.kind == "INT" and isinstance(b.val, int)) or (b.kind == "NAME" and b.val[:1].islower())):
-                    self.err("`@` in an `in` line is followed by a layer number or a loop label: `in total@2`, `in total@serve`", b)
-                self.next()
-                n = self.next().val
+                if not b.sp and b.kind == "INT":
+                    self.err("a layer number is not allowed: write `in total@label`, or `in total@` for the module-level `total`", b)
+                if not b.sp and b.kind == "NAME" and b.val[:1].islower():
+                    self.next()
+                    n = self.next().val
+                elif b.sp or self.at_global_end(1):
+                    n = "*"                                      # `in count@`: a copy of the module-level `count`
+                    self.next()
+                else:
+                    self.err("`@` in an `in` line is followed by a label or nothing: `in total@serve`, or `in total@` for the module-level name", b)
+                    self.next()
             if any(i.name == name for i in items):
                 self.err(f"`{name}` is listed twice on the `in` line")
             items.append(Gimme(n, name, line=t.line))
@@ -256,6 +276,15 @@ class Parser(ExprParser):
         line = t.line
         if self.at_bare_call():                 # `println` then its arguments, indented under it
             return ExprStmt(self.parse_bare_call(), line=line)
+        if t.kind == "NAME" and t.val[:1].islower() and self.at_op(":", 1) and not self.peek(1).sp \
+                and self.peek(2).kind == "NAME" and self.peek(2).val == "fn":
+            self.next()                                         # `t: fn sum(...)`: the function's scope is labeled `t`
+            self.next()
+            s = self.parse_stmt_core(allow_decl)
+            if s.__class__ is not FnDecl:
+                self.err("a label goes before a `fn` declaration here", t)
+            s.label = t.val
+            return s
         if getattr(self, "collecting", 0) and t.kind == "OP" and t.val == "...":       # `...items` in a block of children
             self.next()
             return ExprStmt(Splat(self.parse_expr(), line=line), line=line)
@@ -310,14 +339,12 @@ class Parser(ExprParser):
             if v == "continue":
                 self.next()
                 lab = None
-                if self.peek().kind == "HASH":
-                    lab = self.next().val
+                if self.label_follows():
+                    lab = self.next().val                       # `continue t`: the loop labeled `t:`
                 return self.trail_if(Continue(lab, line=line))
             if v == "end" and self.peek(1).kind == "NL" and self.p > 0 and self.toks[self.p - 1].kind == "DEDENT":
                 self.next()
                 return UnitLit(line=line)
-        if t.kind == "HASH" and self.peek(1).kind == "NAME" and self.peek(1).val in ("for", "while", "do"):
-            pass
         # assignment?
         a = self.try_assign()
         if a is not None:
@@ -355,17 +382,27 @@ class Parser(ExprParser):
             return TrailIf(s, c, line=line)
         return s
 
+    def label_follows(self):
+        """A lowercase name right after break or continue is a label, unless it is a keyword that starts a modifier or a value."""
+        tk = self.peek()
+        return (tk.kind == "NAME" and tk.val[:1].islower()
+                and tk.val not in ("with", "daemon", "if", "else", "elif", "end", "unless"))
+
     def parse_break(self):
         line = self.next().line
         label = None
         daemon = False
-        if self.peek().kind == "HASH":
-            label = self.next().val
-        elif self.at_name("daemon"):
+        if self.at_name("daemon"):
             self.next()
             daemon = True
+        elif self.label_follows():
+            label = self.next().val                             # `break t` leaves the loop labeled `t:`; `break t with v` also gives it a value
         e = None
-        if self.at_op("(") and not self.peek().sp:
+        if self.at_name("with"):
+            self.next()
+            e = self.parse_expr()
+            return Break(label, e, daemon, line=line)
+        if label is None and self.at_op("(") and not self.peek().sp:
             args = self.parse_args()
             if len(args) == 1:
                 e = args[0].expr
@@ -824,6 +861,8 @@ class Parser(ExprParser):
                 mods.append("fiber:" + str(self.peek(i + 2).val))        # fiber[3] fn: at most 3 alive at once
                 i += 3
             i += 1
+        if mods:
+            self.check_mod_order(mods, self.peek(0).line)
         t = self.peek(i)
         if t.kind != "NAME":
             return None
@@ -1102,6 +1141,8 @@ class Parser(ExprParser):
         if not (t.kind == "NAME" and t.val == "property"):
             return False
         n = self.peek(i + 1)
+        if n.kind == "NAME" and n.val in ("static", "lazy"):
+            self.err_at(t.line, f"`{n.val}` must come before `property`: write `{n.val} property ...`")
         if n.kind == "OP" and n.val == "[":
             return True
         return n.kind == "NAME" and (self.type_follows(i + 2) or self.at_op(":", i + 2))
@@ -1440,18 +1481,17 @@ class Parser(ExprParser):
             if not iface and not members and getattr(self, "member_depth", 0) == 1 and not hasattr(members, "exports") \
                     and self.peek().kind == "NAME" and self.peek().val == "export" and self.peek(1).kind == "NAME" \
                     and self.peek(1).val not in EXPORT_LINE_STOP:
-                # the impl's export line: `export origin, sum`, the first line of the impl, listing the functions other packages may call
+                self.err("an `export` list of names is not in the language: write `export` before each `fn` it exports, or `export` over a block of them")
                 self.next()
-                names = [self.expect_ident("a function name after `export`").val]
-                while self.eat_op(","):
-                    names.append(self.expect_ident("a function name").val)
-                members.exports = names
+                while self.peek().kind != "NL" and self.peek().kind != "EOF":
+                    self.next()
                 self.end_line()
                 continue
-            # the modifiers of a member may come in any order (the order is not checked yet): `override` goes first, so the rule below sees it
+            # the modifiers of a member must be in their slot order; `override` is moved to the front afterwards, so the rule below sees it
             run = []
             while self.peek(len(run)).kind == "NAME" and self.peek(len(run)).val in ("export", "internal", "override", "static", "dynamic"):
                 run.append(len(run))
+            self.check_mod_order([self.peek(x).val for x in run], self.peek().line)
             if len(run) > 1 and any(self.peek(x).val == "override" for x in run):
                 ms = [self.toks[self.p + x] for x in run]
                 ms = [m for m in ms if m.val == "override"] + [m for m in ms if m.val != "override"]
@@ -2202,10 +2242,79 @@ def imported_refined(stmts, file):
     return out
 
 
+# A line of modifiers, followed by an indented block, applies to each declaration in the block:
+#     static lazy
+#       property w Int
+#         get
+#           1
+# A member's modifiers and the block's are merged, deduplicated, and put in the modifier slot order
+# (visibility, override and static, inline and tailrec, effects, pure, unsafe), so the written order does not matter.
+BLOCK_MODS = {"static", "export", "internal", "override", "dynamic", "lazy", "inline", "tailrec", "pure", "impure", "unsafe", "prints", "parks"}
+BLOCK_STARTS = {"fn", "property", "lazy", "static", "export", "internal", "override", "dynamic", "inline", "tailrec", "pure", "impure", "unsafe", "prints", "parks"}
+SLOT = {"export": 0, "internal": 0, "override": 1, "static": 1, "dynamic": 1, "lazy": 1, "inline": 2, "tailrec": 2,
+        "impure": 3, "prints": 3, "parks": 3, "pure": 4, "unsafe": 5}
+
+def _merged_modifiers(own, block):
+    names = list(dict.fromkeys(block + own))
+    return sorted(names, key=lambda m: SLOT.get(m, 9))
+
+def expand_modifier_blocks(toks):
+    out, i, n = [], 0, len(toks)
+    while i < n:
+        t = toks[i]
+        at_start = not out or out[-1].kind in ("NL", "INDENT", "DEDENT")
+        # the header: one or more modifier words alone on a line, then NL INDENT
+        k = i
+        header = []
+        while k < n and toks[k].kind == "NAME" and toks[k].val in BLOCK_MODS:
+            header.append(toks[k].val); k += 1
+        if (at_start and header and k + 1 < n and toks[k].kind == "NL" and toks[k + 1].kind == "INDENT"
+                and k + 2 < n and toks[k + 2].kind == "NAME" and toks[k + 2].val in BLOCK_STARTS):
+            depth, j = 0, k + 1
+            while j < n:
+                kind = toks[j].kind
+                if kind == "INDENT": depth += 1
+                elif kind == "DEDENT":
+                    depth -= 1
+                    if depth == 0: break
+                j += 1
+            if j >= n:
+                out.append(t); i += 1; continue
+            body = expand_modifier_blocks(toks[k + 2:j])
+            lined, depth, starts, idx = [], 0, True, 0
+            # each line at the block's top level: its own leading modifiers, merged with the block's
+            def take_line(seq, s):
+                own, q = [], s
+                while q < len(seq) and seq[q].kind == "NAME" and seq[q].val in BLOCK_MODS:
+                    own.append(seq[q].val); q += 1
+                return own, q
+            while idx < len(body):
+                b = body[idx]
+                if starts and depth == 0 and b.kind not in ("NL", "INDENT", "DEDENT"):
+                    own, q = take_line(body, idx)
+                    merged = _merged_modifiers(own, header)
+                    for m in merged:
+                        lined.append(type(b)("NAME", m, b.line, b.col))
+                    idx = q
+                    starts = False
+                    continue
+                if b.kind == "INDENT": depth += 1
+                elif b.kind == "DEDENT": depth -= 1
+                lined.append(b)
+                if b.kind == "NL" and depth == 0:
+                    starts = True
+                idx += 1
+            out.extend(lined)
+            i = j + 1
+            continue
+        out.append(t); i += 1
+    return out
+
+
 def parse_program(src, file="<input>"):
     from . import pexpr
     pexpr.CAST_STYLE.pop(file, None)
-    toks = tokenize(src, file)
+    toks = expand_modifier_blocks(tokenize(src, file))
     p = Parser(toks, file)
     prog = apply_refined_aliases(p.parse_module(), file)
     prog.unit_origin = p.unit_origin

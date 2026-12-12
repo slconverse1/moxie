@@ -2,7 +2,7 @@
 import os, re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 g = open(os.path.join(ROOT, "docs", "grammar.ebnf")).read().rstrip("\n")
-for p in ("spec.md", os.path.join("gc", "spec.md")):
+for p in ("spec.md",):   # one Spec serves both dialects
     path = os.path.join(ROOT, "docs", p)
     s = open(path).read()
     i = s.index("## 30. Grammar")

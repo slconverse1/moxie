@@ -639,6 +639,15 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return Done(UNIT)
 
     def gimme_scope(self, n, env):
+        if n.n == "*":
+            return env.mod                                 # `name@`: the module-level scope
+        if isinstance(n.n, str):
+            e = env
+            while e is not None:
+                if e.labels == n.n:
+                    return e                               # `name@label`: the nearest scope labeled `label`, looked up downward
+                e = e.parent
+            raise Abort(f"no enclosing scope is labeled `{n.n}:`", n.line)
         layers = []
         e = env
         while e is not None:
@@ -1070,6 +1079,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     def ev_Block(self, n, env, hint=None, scope=True):
         e = Env(env) if scope else env
+        if scope and getattr(n, "label", None) is not None:
+            e.labels = n.label                           # `t: if`: this branch's scope is labeled `t`
         last = UNIT
         stmts = n.stmts
         k = len(stmts) - 1
@@ -1165,6 +1176,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if self.heap_limit is not None:
                 heap.tick(self)
             I = Env(L)
+            I.labels = getattr(n, "label", None)     # `t: for`: `name@t` looks into this loop
             b = {}
             if not self.pmatch(n.pat, x, b, env):
                 raise Abort("for pattern did not match", n.line)
@@ -1255,6 +1267,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if self.heap_limit is not None:
                 heap.tick(self)
             I = Env(L)
+            I.labels = getattr(n, "label", None)     # `t: for`: `name@t` looks into this loop
             try:
                 yield from self.loop_body(n.body, I)
             except ContinueEx as c:
@@ -1279,6 +1292,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         L = Env(env, hidden=True)
         while True:
             I = Env(L)
+            I.labels = getattr(n, "label", None)     # `t: for`: `name@t` looks into this loop
             try:
                 yield from self.loop_body(n.body, I)
             except ContinueEx as c:

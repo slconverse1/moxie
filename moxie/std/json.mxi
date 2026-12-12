@@ -1,9 +1,5 @@
-//! json: data from outside as an ordinary closed type, with no run-time reflection.
-//!
+//! json: data from outside as an ordinary closed type, with no run-time reflection, as `import json`.
 //! `Dyn` is a plain enum: null, bool, int, float, text, list, and a map kept as a list of `Entry` in the order written.
-//! `parse(text)` reads JSON into it, and `to_json()` writes it back. Reading from a `Dyn` is a lookup that gives a `Result`
-//! (`d.field("name")`, `d.at(0)`, `d.as_int()`), so a missing key or a value of the wrong kind is an `Err`, never an abort.
-//! A map is a list of entries, not a `Dict`, because a `Dict` has a fixed capacity and a document's size is not known.
 
 forward enum Dyn
 
@@ -13,6 +9,7 @@ export tuple Entry deriving eq, show
   value Dyn
 
 /// A JSON value: `DNull`, `DBool`, `DInt`, `DFloat`, `DText`, `DList`, or `DMap`. `parse` reads text into one, and `to_json()` writes it back.
+/// Read a value with `d.field(key)`, `d.at(i)`, `d.as_bool()`, `d.as_int()`, `d.as_float()` (an `Int` converts), `d.as_text()` and `d.as_list()`; each gives a `Result` and never aborts, and `d.is_null()` is a `Bool`. Write it with `d.to_json()`, compact, entries in order.
 export enum Dyn deriving eq, show
   DNull
   DBool(b Bool)
@@ -23,40 +20,39 @@ export enum Dyn deriving eq, show
   DMap(fields List[Entry])
 
 impl Dyn
-  export field, at, as_bool, as_int, as_float, as_text, as_list, is_null
-  fn field(self, key String) Result[Dyn, Error]
+  export fn field(self, key String) Result[Dyn, Error]
     when self
       DMap(es) ->
         when es |> filter((e) -> e.key == key) |> first()
           Ok(e) -> Ok(e.value)
           Err(_) -> Err(Error(code: 4, message: "no key \"$key\""))
       _ -> Err(Error(code: 1, message: "not a map"))
-  fn at(self, i Int) Result[Dyn, Error]
+  export fn at(self, i Int) Result[Dyn, Error]
     when self
       DList(xs) -> if i >= 0 and i < len(xs) then Ok(xs(i)) else Err(Error(code: 4, message: "no such element"))
       _ -> Err(Error(code: 1, message: "not a list"))
-  fn as_bool(self) Result[Bool, Error]
+  export fn as_bool(self) Result[Bool, Error]
     when self
       DBool(b) -> Ok(b)
       _ -> Err(Error(code: 1, message: "not a Bool"))
-  fn as_int(self) Result[Int, Error]
+  export fn as_int(self) Result[Int, Error]
     when self
       DInt(i) -> Ok(i)
       _ -> Err(Error(code: 1, message: "not an Int"))
-  fn as_float(self) Result[Float, Error]
+  export fn as_float(self) Result[Float, Error]
     when self
       DFloat(x) -> Ok(x)
       DInt(i) -> Ok(cast[Float](i))
       _ -> Err(Error(code: 1, message: "not a number"))
-  fn as_text(self) Result[String, Error]
+  export fn as_text(self) Result[String, Error]
     when self
       DText(s) -> Ok(s)
       _ -> Err(Error(code: 1, message: "not a String"))
-  fn as_list(self) Result[List[Dyn], Error]
+  export fn as_list(self) Result[List[Dyn], Error]
     when self
       DList(xs) -> Ok(xs)
       _ -> Err(Error(code: 1, message: "not a list"))
-  fn is_null(self) Bool
+  export fn is_null(self) Bool
     when self
       DNull -> true
       _ -> false
@@ -143,8 +139,7 @@ fn json_quote(s String) String
   "\"$body\""
 
 impl Dyn
-  export to_json
-  fn to_json(self) String
+  export fn to_json(self) String
     when self
       DNull -> "null"
       DBool(b) -> "$b"

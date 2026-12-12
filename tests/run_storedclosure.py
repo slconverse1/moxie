@@ -9,7 +9,7 @@ LOCALC = 'fn begin(n Int) Unit\n  k = 3\n  m = k * 2\n  t Dict[String, (Int) -> 
 REBOUND = 'fn begin(n Int) Unit\n  k = 3\n  k = k + n\n  t Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * k)\n  println(t("a").unwrap()(5))\nbegin(1)\n'
 PARAM = 'fn begin(n Int) Unit\n  t Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * n)\n  println(t("a").unwrap()(5))\nbegin(1)\n'
 ENTRY_REBOUND = 'rate = 3\nrate += 1\nt Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * rate)\nprintln(t("a").unwrap()(5))\n'
-LOOPED = 'fn begin() Unit\n  k = 3\n  for i in List(1, 2)\n    k = k@1 + i\n  t Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * k)\n  println(t("a").unwrap()(5))\nbegin()\n'
+LOOPED = 'fn begin() Unit\n  k = 3\n  k = for i in List(1, 2)\n    in k\n    k += i\n  else\n    k\n  t Dict[String, (Int) -> Int] = Dict("a" -> (x Int) -> x * k)\n  println(t("a").unwrap()(5))\nbegin()\n'
 SAME = 'fn begin(a Int, b Int) Unit\n  t = Dict("x" -> (v Int) -> v + a, "y" -> (v Int) -> v * b)\n  println(t("y").unwrap()(4))\nbegin(2, 3)\n'
 MIXED = 'fn begin(a Int, s String) Unit\n  t = Dict("x" -> (v Int) -> v + a, "y" -> (v Int) -> len(s) + v)\n  println(t("x").unwrap()(1))\nbegin(2, "ab")\n'
 WRITTEN = 'fn begin(a Int, b Int) Unit\n  t Dict[String, (Int) -> Int with (Int)] = Dict("x" -> (v Int) -> v + a, "y" -> (v Int) -> v * b)\n  println(t("y").unwrap()(4))\nbegin(2, 3)\n'

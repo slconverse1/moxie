@@ -1,8 +1,4 @@
 //! cbor: the CBOR binary format (RFC 8949) for `json.Dyn` values, as `encode` and `decode` (`import cbor`).
-//!
-//! The data model is the one `json.Dyn` already has: null, booleans, integers, text, lists, and maps with text keys.
-//! Integers use the shortest form the standard allows. Not yet supported, and reported as errors: floats (the language
-//! has no bit-level access to a `Float`), byte strings (a `Dyn` has no bytes case), and tags.
 
 import json
 
@@ -55,14 +51,20 @@ fn enc(d json.Dyn) Result[List[Byte], Error]
     DMap(fields) -> enc_map(fields, head(5, len(fields)))
 
 fn enc_list(items List[json.Dyn], out List[Byte]) Result[List[Byte], Error]
-  for it in items
-    out@1 = out + enc(it)?
-  Ok(out)
+  all = for it in items
+    in out
+    out = out + enc(it)?
+  else
+    out
+  Ok(all)
 
 fn enc_map(fields List[json.Entry], out List[Byte]) Result[List[Byte], Error]
-  for e in fields
-    out@1 = out + head(3, len(e.key)) + List(...to_utf8(e.key)) + enc(e.value)?
-  Ok(out)
+  all = for e in fields
+    in out
+    out = out + head(3, len(e.key)) + List(...to_utf8(e.key)) + enc(e.value)?
+  else
+    out
+  Ok(all)
 
 /// Write a value as CBOR bytes.
 export fn encode(d json.Dyn) Result[Array[Byte], Error]
@@ -75,9 +77,12 @@ fn be_read(bs Array[Byte], i Int, k Int) Result[Int, Error]
     Err(oops("the value is cut short", i))
   else
     n = 0
-    for j in 0..<k
-      n@1 = n * 256 + cast[Int](bs(i + j))
-    Ok(n)
+    total = for j in 0..<k
+      in n
+      n = n * 256 + cast[Int](bs(i + j))
+    else
+      n
+    Ok(total)
 
 fn dec(bs Array[Byte], i Int) Result[Got, Error]
   if i >= len(bs)
@@ -129,24 +134,31 @@ fn text_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
 fn array_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
   items = List[json.Dyn]()
   k = j
-  for _ in 0..<n
+  done = for _ in 0..<n
+    in items, k
     g = dec(bs, k)?
-    items@1 = items + List(g.v)
-    k@1 = g.i
-  Ok(Got(v: json.Dyn.DList(items), i: k))
+    items = items + List(g.v)
+    k = g.i
+  else
+    (items, k)
+  its, ke = done
+  Ok(Got(v: json.Dyn.DList(its), i: ke))
 
 fn map_item(n Int, bs Array[Byte], j Int) Result[Got, Error]
   fields = List[json.Entry]()
   k = j
-  for _ in 0..<n
+  done = for _ in 0..<n
+    in fields, k
     key = dec(bs, k)?
-    when key.v
+    fields, k = when key.v
       DText(s) ->
         val = dec(bs, key.i)?
-        fields@1 = fields + List(json.Entry(key: s, value: val.v))
-        k@1 = val.i
+        (fields + List(json.Entry(key: s, value: val.v)), val.i)
       _ -> return Err(oops("a map key must be text", k))
-  Ok(Got(v: json.Dyn.DMap(fields), i: k))
+  else
+    (fields, k)
+  fs, ke = done
+  Ok(Got(v: json.Dyn.DMap(fs), i: ke))
 
 /// Read the CBOR bytes of one value into a `Dyn`. The bytes must hold exactly that value.
 export fn decode(bs Array[Byte]) Result[json.Dyn, Error]

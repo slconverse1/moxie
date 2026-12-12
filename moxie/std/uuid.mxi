@@ -1,5 +1,4 @@
 //! uuid: UUIDs (RFC 9562): random version 4 identifiers, the canonical text form, validation and parsing, as `import uuid`.
-//! Random identifiers come from the system's random source, so they are unpredictable. The text form is lowercase, 8-4-4-4-12 hex digits.
 
 import encoding
 

@@ -1,6 +1,4 @@
-//! Validated: a value that is either valid or carries errors. Unlike `Result`, which stops at the first error, two independent
-//! `Validated` values combine their errors with `Semigroup`, so a `for` block with `and` generators reports every failure at once.
-//! Errors are any type with a `Semigroup` (`String` joins, `List` appends).
+//! Validated: a value that is either valid or carries errors. Errors are any type with a `Semigroup` (`String` joins, `List` appends).
 
 /// A `Validated` holds either a valid `value` of type `T`, or the combined `errors` of type `E`.
 export enum Validated[T, E]

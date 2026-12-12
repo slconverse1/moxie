@@ -27,8 +27,11 @@ CASES = [
   '  subsets = combin.powerset(xs)\n'
   '  perms = combin.permutations(xs)\n'
   '  ok = len(subsets) == pow2(n) and len(perms) == combin.factorial(n)\n'
-  '  for k in 0..n\n'
-  '    ok@1 = ok and len(combin.combinations(xs, k)) == combin.choose(n, k)\n'
+  '  ok = for k in 0..n\n'
+  '    in ok\n'
+  '    ok = ok and len(combin.combinations(xs, k)) == combin.choose(n, k)\n'
+  '  else\n'
+  '    ok\n'
   '  ok\n'
   'for n in 0..6\n'
   '  println(check(n))\n', 0, "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue"),

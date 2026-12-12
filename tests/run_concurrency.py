@@ -59,7 +59,7 @@ chk("an early exit with ? cancels, then waits", WORKER + '''fn job() Result[Int,
   rx, tx = Chan[String][4]()
   wait s
     _ = go worker(1, tx, s)
-    x = Err(Error(MISSING, "no"))?
+    x = Err(Error(ErrorCode.MISSING, "no"))?
     Ok(1)
 
 println(job())

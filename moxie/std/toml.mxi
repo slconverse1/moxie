@@ -1,7 +1,4 @@
 //! toml: TOML configuration text (v1.0), as `import toml`.  `parse` reads text into a `json.Dyn` map, and `write` makes text from one.
-//! Supported: comments, keys (bare, quoted, and dotted), `[table]` headers, basic and literal strings, integers (with `_`), floats,
-//! booleans, arrays (which may span lines), and inline tables.  Not supported, and reported as errors: `[[array tables]]`, multi-line
-//! strings, dates and times, and hexadecimal, octal, or binary numbers.
 
 import json
 import names (DBool, DInt, DFloat, DText, DList, DMap, Entry) from json

@@ -1,7 +1,4 @@
-//! A small HTTP/1.1 client and server over moxie's own sockets (`import http`). It is for plain, low-profile jobs: text
-//! bodies, `Content-Length` framing, and one request per connection (`Connection: close`). There is no TLS, no chunked
-//! encoding, no redirects, and no keep-alive. A client call needs the `net.connect` permission and a server needs
-//! `net.listen`; neither runs in the browser.
+//! A small HTTP/1.1 client and server, as `import http`.
 
 /// One header line: `Content-Type: text/plain` is `Header(name: "Content-Type", value: "text/plain")`.
 export tuple Header
@@ -27,11 +24,11 @@ fn crlf() String
 fn lower_eq(a String, b String) Bool
   lower(a) == lower(b)
 
-/// The value of the first header called `name` (names compare without regard to case), or an `Err` (MISSING).
+/// The value of the first header called `name` (names compare without regard to case), or an `Err` (ErrorCode.MISSING).
 export fn header_value(headers List[Header], name String) Result[String, Error]
   hits = headers |> filter((h) -> lower_eq(h.name, name)) |> collect()
   if len(hits) == 0
-    Err(Error(code: MISSING, message: "no such header"))
+    Err(Error(code: ErrorCode.MISSING, message: "no such header"))
   else
     Ok(hits(0).value)
 
@@ -75,7 +72,7 @@ fn read_body(c Io, headers List[Header]) Result[String, Error]
       count = parse_number(s)
       when count
         Ok(k) -> if k == 0 then Ok("") else from_utf8(read_bytes(c, k)?)
-        Err(e) -> Err(Error(code: BAD_ENCODING, message: "bad Content-Length"))
+        Err(e) -> Err(Error(code: ErrorCode.BAD_ENCODING, message: "bad Content-Length"))
     Err(e) -> Ok("")
 
 /// Reads one request from a connection.
@@ -83,7 +80,7 @@ export fn read_request(c Io) Result[Request, Error]
   first = trim(read_line(c)?)
   parts = split(first, " ")
   if len(parts) < 2
-    return Err(Error(code: BAD_ENCODING, message: "bad request line"))
+    return Err(Error(code: ErrorCode.BAD_ENCODING, message: "bad request line"))
   headers = read_headers(c, List[Header]())?
   body = read_body(c, headers)?
   Ok(Request(method: parts(0), path: parts(1), headers: headers, body: body))
@@ -131,25 +128,25 @@ export fn serve(l Listener, handler (Request) -> Response) Unit
 fn read_status(line String) Result[Int, Error]
   parts = split(trim(line), " ")
   if len(parts) < 2
-    Err(Error(code: BAD_ENCODING, message: "bad status line"))
+    Err(Error(code: ErrorCode.BAD_ENCODING, message: "bad status line"))
   else
     when parse_number(parts(1))
       Ok(n) -> Ok(n)
-      Err(e) -> Err(Error(code: BAD_ENCODING, message: "bad status code"))
+      Err(e) -> Err(Error(code: ErrorCode.BAD_ENCODING, message: "bad status code"))
 
 fn read_response_body(c Io, headers List[Header]) Result[String, Error]
   when header_value(headers, "Content-Length")
     Ok(s) -> read_body(c, headers)
     Err(e) -> read_all(c)
 
-/// Sends a request to `host:port` and returns the response. `body` may be empty, and `headers` are sent as given.
+/// Sends a request to `host:port` and returns the response. `body` may be empty, and `headers` are sent as given, with `Host`, `Content-Length` and `Connection: close` added for you. A response with no `Content-Length` is read to the end of the connection.
 export fn request(host String, port Int, method String, path String, headers List[Header], body String) Result[Response, Error]
   c = connect(host, port)?
   extra = List(Header(name: "Host", value: host)) + headers
   sent = write_message(c, "${method} ${path} HTTP/1.1", extra, body)
   if is_err(sent)
     close(c)
-    return Err(Error(code: IO_ERROR, message: "could not send the request"))
+    return Err(Error(code: ErrorCode.IO_ERROR, message: "could not send the request"))
   status = read_status(read_line(c)?)?
   hs = read_headers(c, List[Header]())?
   reply = read_response_body(c, hs)?

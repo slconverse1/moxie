@@ -1,6 +1,5 @@
 //! logging: levelled messages to standard error, as `import logging`.  A `Logger` has a name and a threshold; a message below the threshold
 //! is dropped.  Each line reads `LEVEL name: message key=value ...`, so a program can tell its own output from a library's by the name.
-//! Lines carry no timestamp, which keeps the output the same from run to run; write `now()` into a field when you want one.
 
 /// How serious a message is. Ordered from least to most serious.
 export enum Level

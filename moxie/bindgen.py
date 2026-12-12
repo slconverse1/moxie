@@ -624,7 +624,7 @@ def make_wrappers(g, decls, lib, side, comments):
         for cl in comments.get(name, "").split("\n"):
             if cl.strip():
                 lines.append(f"/// {cl.strip()}")
-        head = f"export {info.get('mark', '')}{info['eff']} fn {w}({', '.join(sig)})"
+        head = f"export {info['eff']} {info.get('mark', '')}fn {w}({', '.join(sig)})"
         callx = f"{name}({', '.join(call)})"
         zero_ok = all(ZERO.get(p[2]) for p in outs)
         if mode == "status" and zero_ok:
@@ -663,7 +663,7 @@ def make_wrappers(g, decls, lib, side, comments):
                     else:
                         sig2.append(f"{p[0]} {clean_cb(p[2])}")
                         call2.append(p[0])
-                head = f"export {info.get('mark', '')}{info['eff']} fn {w}({', '.join(sig2)})"
+                head = f"export {info['eff']} {info.get('mark', '')}fn {w}({', '.join(sig2)})"
                 callx = f"{name}({', '.join(call2)})"
             r = " " + (info["rtxt"] or "Unit")
             lines.append(f"{head}{r} = {callx}")

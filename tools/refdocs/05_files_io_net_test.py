@@ -10,7 +10,7 @@ d("read_file", """Reads a whole text file into a `String`. A file that is missin
 
 - `p`: the path.
 
-**Returns** `Ok(text)`, or `Err` (code `NOT_FOUND` if there is no such file).""",
+**Returns** `Ok(text)`, or `Err` (code `ErrorCode.NOT_FOUND` if there is no such file).""",
  [T + 'write_file(p, "hello")\nprintln(read_file(p))\nremove_file(p)', 'read_file("/no/such/file") |> is_err()'])
 d("write_file", """Writes text to a file, replacing whatever was there, and creating the file if needed. The folder must already exist; see `make_dir`.
 
@@ -35,7 +35,7 @@ d("remove_file", """Deletes a file. A missing file is an `Err`.
 
 - `p`: the path.
 
-**Returns** `Ok(())`, or `Err` (code `NOT_FOUND` if there was no such file).""",
+**Returns** `Ok(())`, or `Err` (code `ErrorCode.NOT_FOUND` if there was no such file).""",
  [T + 'write_file(p, "x")\nprintln(remove_file(p))\nprintln(path_exists(p))'])
 d("remove_dir", """Deletes a folder. The folder has to be empty; this is deliberate, so one call can't wipe out a tree by mistake.
 
@@ -183,7 +183,7 @@ d("read_line", """Reads one line of input, without its line end. It waits, letti
 
 - `src` (optional): an `Io` to read from; the default is standard input.
 
-**Returns** `Ok(line)`, or `Err` with code `CLOSED` ("end of input") at the end of the input.""",
+**Returns** `Ok(line)`, or `Err` with code `ErrorCode.CLOSED` ("end of input") at the end of the input.""",
  ['fn first() Result[String, Error]\n  read_line()\nprintln(with_stdin("one\\ntwo\\n", first))', 'fn first() Result[String, Error]\n  read_line()\nprintln(is_err(with_stdin("", first)))'])
 d("read_all", """Reads everything that is left of the input, as one `String`.
 
