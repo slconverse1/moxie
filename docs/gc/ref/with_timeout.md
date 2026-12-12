@@ -8,7 +8,7 @@ title: "with_timeout · moxie/gc function"
 
 # `with_timeout`
 
-<p class="specref"><a href="../reference.html#fn-with_timeout">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-with_timeout">The alphabetical list</a> · <a href="../../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ Runs a function but gives up after a time limit. The function receives a `Cancel
 - `d`: the time limit.
 - `f`: a function from a `Cancel` to a `Result`.
 
-**Returns** the function's `Result`, or `Err` with code `TIMED_OUT` if time ran out first.
+**Returns** the function's `Result`, or `Err` with code `ErrorCode.TIMED_OUT` if time ran out first.
 
 ## Effects {#effects}
 

@@ -119,7 +119,7 @@ PayError.NotFound(9)
 
 An error that carries run-time text must be a typed payload such as `NotFound(id: id)`, since a static-string `Error` can't hold it.
 
-Guards are ordinary functions from the prelude: `ensure(cond, err)` for `Result`, `guard(cond)` for a plain condition (`Ok(())`, or an `Err` with the code `MISSING`), and `or_else` to recover from a failure.
+Guards are ordinary functions from the prelude: `ensure(cond, err)` for `Result`, `guard(cond)` for a plain condition (`Ok(())`, or an `Err` with the code `ErrorCode.MISSING`), and `or_else` to recover from a failure.
 
 ## Independent generators: `and`
 
@@ -137,6 +137,8 @@ println(both(Ok(1), Ok(2)))
 ```output
 Ok(3)
 ```
+
+A type that keeps every error, such as `Validated` from the standard package `fp.validated`, works the same way: `and` lines combine the errors instead of stopping at the first. The `Result` example above stops at its first `Err`, while `Validated` reports them all.
 
 ## Comprehensions that build a collection
 

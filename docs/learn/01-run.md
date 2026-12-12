@@ -64,12 +64,9 @@ $res1 String = "hi there"
 
 `:help` lists the commands and `:quit` leaves.
 
-## Two dialects
+## Two modes
 
-Moxie comes in two dialects. **Moxie** has no garbage collector: values that own something (a file, a socket, a big buffer) are tracked by the compiler, and you move them or close them. **moxie/gc** has a garbage collector and drops those rules. The two are the same language for nearly everything in this course, and the lessons say so when they differ.
-
-This copy of the course is for GC-free moxie, the default. To run the other dialect, add `--gc`: `python3 -m moxie --gc run hello.mxi`. The moxie/gc course is a separate copy of these lessons.
-
+Moxie runs in one of two modes, and the lessons say which one a passage is about. With GC off (the default), values that own something (a file, a socket, a big buffer) are tracked by the compiler, and you move them or close them. With GC on, a garbage collector takes over those jobs. The two are the same language for nearly everything in this course. Add `--gc` to any command to run with GC on: `python3 -m moxie --gc run hello.mxi`.
 ## Two styles
 
 Calls, collections, and declarations can be written in strict style, with commas and parentheses, or in free style, with indentation instead. [Strict and free style](60-strict-and-free-style.html) covers both.

@@ -5,7 +5,7 @@ enum Shape
   Empty
 
 impl Shape
-  fn area() Double
+  fn area(self) Double
     when self
       Circle(r) -> 3.14159 * r * r
       Rect(w, h) -> w * h

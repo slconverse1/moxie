@@ -1,6 +1,4 @@
-//! combin: choosing and arranging the items of a list. Every function gives a new list and leaves its argument alone. The
-//! lists are built with `+`, so these suit the sizes a program meets, not huge inputs. `factorial` and `choose` give an
-//! `Int`, so a result too big for one aborts, as any overflow does.
+//! combin: choosing and arranging the items of a list, as `import combin`. Every function gives a new list and leaves its argument alone.
 
 /// The number of ways to choose `k` items from `n`, with no order (n choose k). Zero when `k` is out of range.
 ///

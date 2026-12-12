@@ -24,7 +24,7 @@ Applies `f`, which gives an `Option`, to the items in turn and returns the first
 - `f`: a function from an item to an `Option`.
 - `xs`: the items.
 
-**Returns** `Ok(value)` for the first `Some`, or `Err` (code `MISSING`) if every result is `None`.
+**Returns** `Ok(value)` for the first `Some`, or `Err` (code `ErrorCode.MISSING`) if every result is `None`.
 
 ## Effects {#effects}
 

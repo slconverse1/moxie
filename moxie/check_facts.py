@@ -441,7 +441,7 @@ class FactsMixin:
                 lo, hi = self.FIT[wt]
                 if not lo <= r <= hi:
                     self.err(n.line, f"this is {lv} {op} {rv} = {r}, which does not fit `{wt}` ({lo} to {hi}): use a wider type, "
-                                     f"or `wrapping_{'add' if op == '+' else 'sub' if op == '-' else 'mul'}` if wrapping is what you want")
+                                     f"or `int_{'add' if op == '+' else 'sub' if op == '-' else 'mul'}(a, b, overflow: Overflow.Wrap)` if wrapping is what you want")
         if n.op in ("==", "~=", "<", ">", "<=", ">=") and a is not None and a == b and a.__class__ is tuple and a[0] == "named" \
                 and (a[1] in self.tuples or a[1] in self.enums):
             ordering = n.op in ("<", ">", "<=", ">=")

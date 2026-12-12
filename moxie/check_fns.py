@@ -34,6 +34,7 @@ class FnsMixin:
             self.err(n.line, "an open tuple type (`(name String, ...)`) can only be the type of a parameter: a result has to say exactly which fields it has")
         inner = Sc(sc)
         inner.fnb = True
+        inner.label = getattr(n, "label", None)     # `t: fn`: `name@t` reads this function's own locals
         sess_start = len(SESS["vars"])
         for tp_ in n.tparams or []:
             self.check_iface_names(tp_.bounds or [], n.line, f" in the bound of `{tp_.name}`")

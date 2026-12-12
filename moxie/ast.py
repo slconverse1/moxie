@@ -49,13 +49,17 @@ def _make(name, fields):
         if name == "Block":
             self.unit_origin = {}      # the file's exported unit names -> the package path that exports each (set by parse_program)
             self.unit_used = set()     # the unit names the file writes in quantities and conversions
+        if name == "FnDecl":
+            self.label = None          # `t: fn`: the label of this function's scope
+        if name == "Block":
+            self.label = None          # `t: if`: the label of the block this is a branch of
         if name == "SqlE":
             self.pipe_pending = False  # its pipe syntax waits for the schema (sqlpipe.resolve_node)
             self.param_src = None      # for a rewritten pipe block: each parameter's position in the pipe text
             self.body_line = 0         # the physical line the block's first line is on
 
     extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
-        else ("unit_origin", "unit_used") if name == "Block" else ()
+        else ("unit_origin", "unit_used", "label") if name == "Block" else ("label",) if name == "FnDecl" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls
 

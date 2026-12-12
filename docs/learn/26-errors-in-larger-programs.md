@@ -138,7 +138,7 @@ Ok(0)
 
 ## Trying again
 
-`retry(n, delay, f)` calls `f` once, and calls it again only if it failed, waiting `delay` between tries, for up to `n` tries in all. It doesn't repeat an error that a second try can't change, such as `NOT_FOUND` or `DENIED`:
+`retry(n, delay, f)` calls `f` once, and calls it again only if it failed, waiting `delay` between tries, for up to `n` tries in all. It doesn't repeat an error that a second try can't change, such as `ErrorCode.NOT_FOUND` or `ErrorCode.DENIED`:
 
 ```moxie
 tries = Atom[Int](0)

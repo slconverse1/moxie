@@ -24,7 +24,7 @@ Like `swap`, but if the atom has a validator (`Atom[T](v, valid: f)`) and the ne
 - `a`: the `Atom`.
 - `f`: a function from the old value to the new one.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.
 
 ## Effects {#effects}
 

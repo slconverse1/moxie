@@ -24,7 +24,7 @@ The item whose key is largest. If several items have the largest key, the first 
 - `f`: a function from an item to its key.
 - `xs`: the items.
 
-**Returns** `Ok(item)`, or `Err` (code `MISSING`) for an empty source.
+**Returns** `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) for an empty source.
 
 ## Effects {#effects}
 

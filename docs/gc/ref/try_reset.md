@@ -8,7 +8,7 @@ title: "try_reset · moxie/gc function"
 
 # `try_reset`
 
-<p class="specref"><a href="../reference.html#fn-try_reset">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-try_reset">The alphabetical list</a> · <a href="../../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ Like `reset`, but if the atom's validator rejects the new value you get an `Err`
 - `a`: the `Atom`.
 - `v`: the new value.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.
 
 ## Effects {#effects}
 

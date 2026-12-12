@@ -791,7 +791,7 @@ REPL: `moxie/repl.py`, started by `moxie repl`. A `Session` keeps the accepted s
 
 Moxie REPL page (`docs/repl.html`, `docs/repl-worker.js`): the same in-browser setup as Try moxie (Pyodide in a worker, `moxie.zip`), holding one `moxie.repl.Session` whose output goes to StringIO buffers. Enter submits unless the input is unfinished (`needs_more`), Up recalls earlier inputs, "moxie/gc rules" starts a new session, Stop clears the session. The page UI was smoke-tested with a stub worker; the Pyodide path itself mirrors try-worker.js and was not run here (the sandbox cannot reach the Pyodide CDN).
 
-The moxie/gc site has its own Try and REPL pages, `docs/gc/try.html` and `docs/gc/repl.html`. They are generated from `docs/try.html` and `docs/repl.html` by `python3 tools/make_gc_pages.py` (run it after editing either source page). The gc pages in `docs/gc/*.md` carry `dialect: gc` in their front matter, which makes the shared layout show the gc nav.
+Try moxie and the REPL have a Memory mode select (GC off or GC on) that sets the interpreter's GC setting for each run. Switching the REPL's mode starts a new interpreter, so its bindings are cleared while the transcript and up-arrow history stay.
 
 On the REPL pages a new result renumbers the `$resN` labels already on screen (the page tracks them), so the transcript always matches the names you can type. The terminal REPL cannot redraw earlier lines, so its earlier labels stay as printed; `:results` shows the current numbering.
 

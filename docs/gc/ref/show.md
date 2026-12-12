@@ -8,7 +8,7 @@ title: "show · moxie/gc function"
 
 # `show`
 
-<p class="specref"><a href="../reference.html#fn-show">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-show">The alphabetical list</a> · <a href="../../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 

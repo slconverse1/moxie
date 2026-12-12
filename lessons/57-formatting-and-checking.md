@@ -51,7 +51,7 @@ It follows one rule: it reports only what it can *prove*, so a value whose type 
 - **Errors as values.** `?` needs a `Result` operand in a function that returns a `Result` with the same error (or a `From` impl that converts it), so it's an error in a function that returns `Unit` and inside a `daemon` body.
 - **Ownership.** Use after move, `ref` and `move` mismatches, and a resource that outlives what it may.
 - **Sizes and numbers.** Array and MultiArray shapes, a constant index past the end of an array or of a list whose length the text gives, a negative constant index, a literal that doesn't fit a bounded integer, and division by a constant zero.
-- **Shadowing.** A name bound with `=` in a deeper block is a new name that hides the outer one, and the compiler warns. When the line also reads that name (`total += i`), it's an error that points to `total@1`.
+- **Shadowing.** A name bound with `=` in a deeper block is a new name that hides the outer one, and that's allowed. `in total` starts the block's copy from the outer value. A compound assignment such as `total += i` to a name with no local in the block is an error that points to `in total`.
 - **Effects and permissions.** What a function prints, parks on, or reaches, checked against its declaration and the manifest's grants, through calls and imported packages.
 
 Here is one of the *what a type can do* checks:

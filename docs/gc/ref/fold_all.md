@@ -8,7 +8,7 @@ title: "fold_all · moxie/gc function"
 
 # `fold_all`
 
-<p class="specref"><a href="../reference.html#fn-fold_all">The alphabetical list</a> · <a href="../spec.html#s8">Collections</a></p>
+<p class="specref"><a href="../reference.html#fn-fold_all">The alphabetical list</a> · <a href="../../spec.html#s8">Collections</a></p>
 
 ## Signature {#signature}
 

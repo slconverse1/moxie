@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [In-place algorithms: `mutable` blocks](../learn/56-mutable-blocks.html)*
 
-<p>algo: well-known algorithms that are fastest with in-place writes, each a `mutable` block.  Every function takes an array and gives back a new one: the array is copied in, the algorithm writes into the copy in place, and the caller gets an ordinary immutable value, so none of these functions is visible from outside as anything but a pure function. The sizes are compile-time sizes (`Array[T][N]`), so `N` is the same for the argument and the result.</p>
+<p>algo: well-known algorithms, as `import algo`.</p>
 
 <div class="lib">
 <h3 id="quicksort"><code>quicksort</code></h3>

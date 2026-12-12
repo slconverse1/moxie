@@ -1,6 +1,4 @@
-//! csv: comma-separated values (RFC 4180), as `import csv`.  `parse` reads text into rows of fields, and `write` makes text from rows.
-//! A field may be quoted; inside quotes a comma or a line break is part of the field, and `""` stands for one quote.  Both `\n` and
-//! `\r\n` end a row, and blank lines are skipped.  `write` quotes any field that needs it and ends each row with `\n`.
+//! csv: comma-separated values (RFC 4180), as `import csv`. `parse` reads text into rows of fields, and `write` makes text from rows.
 
 /// The character at position `i` of `s`.
 fn at(s String, i Int) String

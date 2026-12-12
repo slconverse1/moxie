@@ -114,6 +114,10 @@ def ph_lambda(body, line, file="<input>"):
 CAST_STYLE = {}
 
 
+# tokens that may follow `name@` when it names the module-level `name`
+LOOP_LABEL_KW = {"for", "while", "do"}
+GLOBAL_AFTER = {")", "]", "}", ",", "=", "+=", "-=", "*=", "/=", "+", "-", "*", "/", "<", ">", "==", "!=", "<=", ">=", ";"}
+
 class ExprParser(PBase):
     in_hs = False            # inside `hs{...}`: the Haskell operator table applies
     stop_bol = 0
@@ -453,6 +457,11 @@ class ExprParser(PBase):
         e = self.parse_atom()
         return self.postfix_loop(e)
 
+    def at_global_end(self, k):
+        """True when the token k ahead ends a `name@` reference, so `name@` means the module-level name (no label follows)."""
+        nt = self.peek(k)
+        return nt.kind in ("NL", "EOF", "DEDENT") or (nt.kind == "OP" and nt.val in GLOBAL_AFTER)
+
     def postfix_loop(self, e):
         while True:
             t = self.peek()
@@ -463,8 +472,10 @@ class ExprParser(PBase):
             v = t.val
             if v == "@" and not t.sp and e.__class__ is Name and self.peek(1).kind == "INT" and not self.peek(1).sp \
                     and isinstance(self.peek(1).val, int):
-                self.next()                                        # `total@1`: the nearest enclosing block's `total` (Spec 2)
-                e = Gimme(self.next().val, e.name, line=t.line)
+                self.err(f"`{e.name}@{self.peek(1).val}`: a layer number is not allowed; write `{e.name}@label`, with the label next to the block (`s: fn ...`, `serve: for ...`)", t)
+            elif v == "@" and not t.sp and e.__class__ is Name and self.at_global_end(1):
+                self.next()                                        # `count@`: the module-level `count`, read-only; no label, so it works under any shadowing
+                e = Gimme("*", e.name, line=t.line)
             elif v == "@" and not t.sp and e.__class__ is Name and self.peek(1).kind == "NAME" and not self.peek(1).sp \
                     and (self.peek(1).val[:1].islower()) and not self.at_op("(", 2):
                 self.next()                                        # `total@serve`: the `total` outside the loop labeled `#serve`
@@ -1025,13 +1036,28 @@ class ExprParser(PBase):
         if k == "DUR":
             self.next()
             return DurLit(t.val, t.extra, line=line)
-        if k == "HASH":
-            nt = self.peek(1)
-            if nt.kind == "NAME" and nt.val in ("for", "while", "do"):
-                self.next()
-                e = self.parse_atom()
-                e.label = t.val
+        if k == "NAME" and self.at_op(":", 1) and not self.peek(1).sp and t.val[:1].islower() \
+                and self.peek(2).kind == "NAME" and self.peek(2).val in LOOP_LABEL_KW | {"if", "when", "mutable"}:
+            self.next()                                        # `t: for ...`: the loop is labeled `t`
+            self.next()
+            e = self.parse_atom()
+            if e.__class__ is WhenE:
+                for arm in e.arms:
+                    if arm.body.__class__ is Block:
+                        arm.body.label = t.val                 # `t: when`: each arm's block is the scope `name@t` looks into
                 return e
+            if e.__class__ is IfE:
+                for _, b_ in e.branches:
+                    if b_.__class__ is Block:
+                        b_.label = t.val                       # `t: if`: each branch block is the scope `name@t` looks into
+                if e.else_.__class__ is Block:
+                    e.else_.label = t.val
+                return e
+            e.label = t.val
+            if getattr(e, "body", None).__class__ is Block:
+                e.body.label = t.val                           # the loop's body block is the scope `name@t` looks into
+            return e
+        if k == "HASH":
             self.next()
             return KwLit(t.val, line=line)
         if k == "OP":

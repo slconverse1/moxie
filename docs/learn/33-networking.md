@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Networking, deadlines, and parallel work · Moxie Mixer’s Guide"
 ---
-# 48. Networking, deadlines, and parallel work
+# 49. Networking, deadlines, and parallel work
 
 In the Spec: [Files and sockets](../spec.html#s21c), [Networking (the `http` package)](../spec.html#s26b)
 {: .specref}
@@ -107,7 +107,7 @@ There is no TLS and no chunked body in this package, and the body is text. Both 
 
 ## Waiting with a deadline
 
-Every call that can wait on the outside world takes `timeout:`, a `Duration`: `read(ch, timeout: d)`, `accept`, `connect`, `receive`, `wait_child`, `run_command`, and `read_line` on a socket. When the time passes with nothing to show, the call returns an `Err` with the reserved code `TIMED_OUT`, so a timeout is never confused with a dropped connection (`IO_ERROR`), and `retry` treats it as worth another try.
+Every call that can wait on the outside world takes `timeout:`, a `Duration`: `read(ch, timeout: d)`, `accept`, `connect`, `receive`, `wait_child`, `run_command`, and `read_line` on a socket. When the time passes with nothing to show, the call returns an `Err` with the reserved code `ErrorCode.TIMED_OUT`, so a timeout is never confused with a dropped connection (`ErrorCode.IO_ERROR`), and `retry` treats it as worth another try.
 
 A timeout gives up *waiting*; it undoes nothing. A `run_command` that times out has had its program killed, and a `read` that times out has taken nothing from the channel.
 
@@ -137,7 +137,7 @@ Err(Error(code: 12, message: "read: timed out"))
 
 ## Racing and time limits
 
-`timeout:` covers calls that wait on the outside world. For your own work, `race(f, g)` runs two functions at once and gives the result of whichever finishes first, and `with_timeout(d, f)` runs `f` and gives `Err` with `TIMED_OUT` if it is still going after `d`.
+`timeout:` covers calls that wait on the outside world. For your own work, `race(f, g)` runs two functions at once and gives the result of whichever finishes first, and `with_timeout(d, f)` runs `f` and gives `Err` with `ErrorCode.TIMED_OUT` if it is still going after `d`.
 
 Each function takes a `Cancel` token, because in moxie stopping is a request: when `race` has a winner it sets the other's token, and when `with_timeout` runs out of time it sets the token. The other function ends only if it looks (`is_canceled(c)`, or `canceled(c) ->` in a `select`, [Waiting on several things: select, timers, and cancelling](23-select-timers-cancel.html)). Both are structured: they wait for the slower function to end before they return, so none outlives its call.
 
@@ -146,7 +146,7 @@ fn polite(c Cancel) Result[Int, Error]
   for true
     select
       canceled(c) ->
-        return Err(Error(CLOSED, "canceled"))
+        return Err(Error(ErrorCode.CLOSED, "canceled"))
 
       else
         sleep(5ms)
@@ -168,7 +168,7 @@ Ok(42)
 Err(Error(code: 12, message: "with_timeout: timed out"))
 ```
 
-`race` gives whatever finished first, an `Err` included, and the two functions must have the same result type. `with_timeout` takes a function that gives `Result[T, Error]` and gives the same type back, so `TIMED_OUT` joins the reserved errors you already handle. Each call site counts against the program's fibers: 2 for `race`, 1 for `with_timeout`.
+`race` gives whatever finished first, an `Err` included, and the two functions must have the same result type. `with_timeout` takes a function that gives `Result[T, Error]` and gives the same type back, so `ErrorCode.TIMED_OUT` joins the reserved errors you already handle. Each call site counts against the program's fibers: 2 for `race`, 1 for `with_timeout`.
 
 ## Doing the work in parallel
 
@@ -215,10 +215,10 @@ The order of any output the calls themselves print is up to the scheduler, but t
 
 - A socket is an `Io`; `connect` and `accept` return a `Result`, and park only their own fiber.
 - `import http`: a server is a function from `Request` to `Response`.
-- `timeout:` turns a wait into an `Err` with code `TIMED_OUT`.
+- `timeout:` turns a wait into an `Err` with code `ErrorCode.TIMED_OUT`.
 - `race` and `with_timeout` stop work by *asking*, through a `Cancel` token.
 - `par_map` and `par_traverse` give results in input order, with a compile-time `limit:`.
 
 ---
 
-[← JSON and data from outside](30-json.html) · [Contents](./) · [Databases with SQLite →](35-sql.html)
+[← Types from sample files](30a-schemas-from-samples.html) · [Contents](./) · [Databases with SQLite →](35-sql.html)

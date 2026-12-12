@@ -184,9 +184,9 @@ The `|>` pipe feeds the value on its left into the call on its right, so a calcu
 Two moxie-specific details:
 
 - **Collections grow as needed.** **[gc]** `List[Student]` is a list of students of any length, and `collect()` picks the container from the type you declare. You can add a size as a hint, `List[Student][4]`, but it only reserves room and changes nothing else. (In plain moxie that size is a hard limit, because there is no heap.) Only `Array` and `MultiArray` keep their sizes in their types. All fibers share one heap, and a garbage collector reclaims whatever nothing can reach, so you never plan your memory.
-- **A loop doesn't accumulate by itself.** `total += s.score` in a loop body would make a new `total` on each pass and leave the one outside alone, so the compiler rejects it. Write `total@1 += s.score` to update the `total` bound outside the loop (`name@1` means "the nearest outer one"), or, usually better, end a stream in `sum()` or `reduce`, which is shorter.
+- **A loop doesn't accumulate by itself.** `total += s.score` in a loop body needs a `total` to start from, so the compiler rejects it unless the body begins with `in total`. The loop then hands its result out through `else`, and you assign that result to a name. Or, usually better, end a stream in `sum()` or `reduce`, which is shorter.
 
-**Exercise.** Count the students below 60 with a stream, then add up all the scores a second way, with a `for` loop and `@1`. Print both.
+**Exercise.** Count the students below 60 with a stream, then add up all the scores a second way, with a `for` loop that starts with `in points_total`. Print both.
 
 <details markdown="1">
 <summary>Solution</summary>
@@ -194,9 +194,11 @@ Two moxie-specific details:
 ```moxie
 below = roster |> filter((s) -> s.score < 60) |> count()
 println("below 60: $below")
-points_total = 0
-for s in roster
-  points_total@1 += s.score
+points_total = for s in roster
+  in points_total
+  points_total = points_total + s.score
+else
+  points_total
 println(points_total)
 ```
 

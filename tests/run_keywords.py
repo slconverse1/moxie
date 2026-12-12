@@ -16,7 +16,7 @@ def paragraph(path, label):
         return None, None
     return int(m.group(1)), m.group(0)
 
-for path in ("spec.md", os.path.join("gc", "spec.md")):
+for path in ("spec.md",):
     n, line = paragraph(path, "Hard keywords")
     if n is not None and n != len(HARD):
         fails.append(f"{path}: says {n} hard keywords; the source has {len(HARD)}")
@@ -31,7 +31,7 @@ for path in ("spec.md", os.path.join("gc", "spec.md")):
             fails.append(f"{path}: soft keywords not named in the Spec: {', '.join(missing)}")
 
 # hard words named in the Spec's hard list
-for path in ("spec.md", os.path.join("gc", "spec.md")):
+for path in ("spec.md",):
     n, line = paragraph(path, "Hard keywords")
     text = open(os.path.join(ROOT, "docs", path), encoding="utf-8").read()
     i = text.index(line) + len(line)

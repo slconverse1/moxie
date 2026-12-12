@@ -199,12 +199,7 @@ FUNCS = [
   ("sqrt", "Square root."), ("floor", "Rounds down to an Int."), ("ceil", "Rounds up to an Int."), ("round", "Rounds to the nearest Int."),
   ("finite", "Ok(x) when x is a finite number, an Err otherwise."),
   ("is_nan", "True for not-a-number."), ("is_inf", "True for infinity."), ("is_finite", "True for an ordinary number."),
-  ("checked_add", "Addition that gives an Err instead of overflowing."), ("checked_sub", "Subtraction that gives an Err instead of overflowing."),
-  ("checked_mul", "Multiplication that gives an Err instead of overflowing."), ("checked_div", "Division that gives an Err for zero or overflow."),
-  ("wrapping_add", "Addition that wraps around on overflow."), ("wrapping_sub", "Subtraction that wraps around on overflow."),
-  ("wrapping_mul", "Multiplication that wraps around on overflow."),
-  ("saturating_add", "Addition that stops at the largest or smallest value."), ("saturating_sub", "Subtraction that stops at the largest or smallest value."),
-  ("saturating_mul", "Multiplication that stops at the largest or smallest value."),
+  ("int_add", "Addition with an overflow mode: `Overflow.Wrap`, `Overflow.Saturate`, or `Overflow.Checked`, whose type sets the result type."), ("int_sub", "Subtraction with an overflow mode, as `int_add`."), ("int_mul", "Multiplication with an overflow mode, as `int_add`."), ("int_div", "Division with an overflow mode: `Overflow.Checked` gives a `Result` for a zero divisor or `MIN / -1`; `Wrap` and `Saturate` give an `Int`."), ("int_div", "Division with an overflow mode: `Overflow.Checked` gives a `Result` for a zero divisor or `MIN / -1`; `Wrap` and `Saturate` give an `Int`."),
   ("bit_and", "Bitwise and."), ("bit_or", "Bitwise or."), ("bit_xor", "Bitwise exclusive or."), ("bit_not", "Bitwise complement."),
   ("shl", "Shifts bits left."), ("shr", "Shifts bits right."),
   ("parse_number", "Reads a number from text, optionally in a locale's format; an Err if it isn't one."),
@@ -285,17 +280,17 @@ FUNCS = [
   ("add_time", "A Time moved by a Duration, or an Err past midnight."), ("time_between", "The Duration from one Time to another."),
  ]),
  ("Files and paths", "s21c", [
-  ("read_file", "A file's text."), ("write_file", "Writes text to a file."), ("make_dir", "Creates a directory."),
-  ("remove_file", "Deletes a file."), ("remove_dir", "Deletes a directory."), ("rename_path", "Renames a file or directory."),
-  ("list_dir", "The sorted names in a directory."), ("path_exists", "Ok(true) or Ok(false)."), ("file_info", "A file's kind and size."),
+  ("read_file", "A file's text."), ("write_file", "Writes text to a file."), ("make_dir", "Creates a directory and any missing parents; succeeds if it already exists."),
+  ("remove_file", "Deletes a file; a directory gives IO_ERROR."), ("remove_dir", "Deletes an empty directory."), ("rename_path", "Moves a file or directory and replaces a file at the target."),
+  ("list_dir", "The sorted names in a directory, as an Array[String]."), ("path_exists", "Ok(true) or Ok(false) for a path that does not exist; only a refusal is an Err."), ("file_info", "A FileInfo: kind (\"file\", \"dir\" or \"other\"), size in bytes, and is_file() and is_dir()."),
   ("path_join", "Joins path pieces."), ("path_name", "The last piece of a path."), ("path_parent", "A path without its last piece."),
-  ("path_stem", "The file name without its extension."), ("path_ext", "The file name's extension."),
+  ("path_stem", "The file name without its extension."), ("path_ext", "The extension, without its dot; empty for none."),
   ("cwd", "The current directory."), ("temp_dir", "The temporary directory."), ("home_dir", "The user's home directory."),
  ]),
  ("Input and output", "s21b", [
   ("println", "Prints a value and a newline."), ("print", "Prints a value."),
   ("eprintln", "Prints a value and a newline on standard error."), ("eprint", "Prints a value on standard error."),
-  ("flush", "Sends buffered output on."), ("read_line", "The next line of input; an Err at the end."),
+  ("flush", "Sends buffered output on."), ("read_line", "The next line of input, without its line end; an Err with CLOSED at the end of input."),
   ("read_all", "All the rest of the input."), ("stdin_lines", "The lines of standard input, as a stream."),
   ("lines", "The lines of a socket or file, as a stream."), ("read_bytes", "Up to n bytes."), ("write_bytes", "Writes bytes."),
   ("with_stdin", "Runs a function with given text as standard input."),
@@ -417,11 +412,12 @@ dl.ref dt.hit code { text-decoration: underline; text-decoration-thickness: 2px;
 
 CASES = ["Ok", "Err"]
 CONSTANTS = ["Double.INF", "Double.NAN", "Int.MAX", "Int.MIN"]
-ERROR_CODES = ["ABANDONED", "BAD_ENCODING", "BAD_FORMAT", "CLOSED", "DENIED", "IO_ERROR", "MISSING", "NO_SLOT", "NOT_FOUND", "OUT_OF_RANGE", "TIMED_OUT", "TOO_LONG", "TOO_SHORT"]
+ERROR_CODES = ["ErrorCode.ABANDONED", "ErrorCode.BAD_ENCODING", "ErrorCode.BAD_FORMAT", "ErrorCode.CLOSED", "ErrorCode.DENIED", "ErrorCode.IO_ERROR", "ErrorCode.MISSING", "ErrorCode.NO_SLOT", "ErrorCode.NOT_FOUND", "ErrorCode.OUT_OF_RANGE", "ErrorCode.TIMED_OUT", "ErrorCode.TOO_LONG", "ErrorCode.TOO_SHORT"]
 TUPLES_ENUMS = ["All", "Any", "Connection", "Date", "FileChange", "FileInfo", "FileMode", "Key", "Locale", "Max", "Min", "Output", "Packet", "Period", "Product", "Sum", "Time"]
 VALUES = ["args", "env", "stderr", "stdin", "stdout"]
 
 def build(gc):
+    sp = "../" if gc else ""   # the GC reference lives in docs/gc, one level down from the Spec
     S = load_sigs()
     name = "moxie/gc" if gc else "moxie"
     out = ["---", "layout: default", "toc: true", "terms: false", "refpage: true"]
@@ -431,7 +427,7 @@ def build(gc):
     out.append("")
     out.append("# Spec reference: keywords, types, and functions")
     out.append("")
-    out.append("This is part of the [%s Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % name.capitalize())
+    out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
     out.append("")
     entries = []   # (sort name, order, id, tag, description, signature or None, section id)
     for n, d, sec in HARD: entries.append((n, 0, "kw-" + n, "hard keyword", d, None, sec))
@@ -450,7 +446,7 @@ def build(gc):
     prelude_fn = {n for _, _, items in FUNCS for n, _ in items}
     prelude_ty = {n for n, _ in TYPES}
     prelude_other = {n for n in prelude_env_names() if n not in prelude_fn and n not in prelude_ty}
-    spec_home = spec_sections(os.path.join(ROOT, "docs", "gc" if gc else "", "spec.md"))
+    spec_home = spec_sections(os.path.join(ROOT, "docs", "spec.md"))
     prelude = sorted(prelude_fn | prelude_ty | prelude_other, key=str.lower)
 
     # the index: a traditional list of links to each part of this page
@@ -495,7 +491,8 @@ def build(gc):
         link = ' <a href="spec.html#%s">%s</a>' % (sec, SPEC_TITLES.get(sec, sec)) if sec else ""
         eff = effect_line(n) if tag == "function" else ""
         if tag == "function": link += ' <a href="ref/%s.html">Full description</a>' % n
-        out.append("<dd>%s%s%s%s</dd>" % (md_inline(d), link, ('<br><code class="sig">%s</code>' % esc(sg)) if sg else "",
+        # signature first, so its parameter names are on the page before the description that uses them
+        out.append("<dd>%s%s%s%s</dd>" % (('<code class="sig">%s</code><br><br>' % esc(sg)) if sg else "", md_inline(d), link,
                                             ('<br><span class="eff">%s</span>' % esc(eff)) if eff else ""))
     out.append("</dl>"); out.append("")
 
@@ -532,7 +529,7 @@ def build(gc):
         if n in prelude_fn: return '<a href="#fn-%s">%s</a>' % (n, c)
         if n in prelude_ty: return '<a href="#ty-%s">%s</a>' % (n, c)
         if n in PRELUDE_NOTE_IDS: return '<a href="#pn-%s">%s</a>' % (n, c)
-        if n in spec_home: return '<a href="spec.html#%s">%s</a>' % (spec_home[n], c)
+        if n in spec_home: return '<a href="%sspec.html#%s">%s</a>' % (sp, spec_home[n], c)
         return c
     def group(title, names, note=""):
         names = sorted(names, key=str.lower)

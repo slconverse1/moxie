@@ -23,7 +23,7 @@ Deletes a file. A missing file is an `Err`.
 
 - `p`: the path.
 
-**Returns** `Ok(())`, or `Err` (code `NOT_FOUND` if there was no such file).
+**Returns** `Ok(())`, or `Err` (code `ErrorCode.NOT_FOUND` if there was no such file).
 
 ## Effects {#effects}
 

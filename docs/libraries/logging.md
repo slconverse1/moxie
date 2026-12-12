@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [The system around your program](../learn/44-the-system-around-your-program.html)*
 
-<p>logging: levelled messages to standard error, as `import logging`.  A `Logger` has a name and a threshold; a message below the threshold is dropped.  Each line reads `LEVEL name: message key=value ...`, so a program can tell its own output from a library&#x27;s by the name. Lines carry no timestamp, which keeps the output the same from run to run; write `now()` into a field when you want one.</p>
+<p>logging: levelled messages to standard error, as `import logging`.  A `Logger` has a name and a threshold; a message below the threshold is dropped.  Each line reads `LEVEL name: message key=value ...`, so a program can tell its own output from a library&#x27;s by the name.</p>
 
 <div class="lib">
 <h3 id="Level"><code>Level</code></h3>

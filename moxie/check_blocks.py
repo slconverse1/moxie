@@ -32,6 +32,10 @@ class BlocksMixin:
 
     def _e_Block0(self, n, sc, new_scope=True):
         inner = Sc(sc) if new_scope else sc
+        if new_scope and getattr(n, "label", None) is not None:
+            inner.label = n.label                        # `t: if`: this branch's scope is labeled `t`
+        if new_scope and sc is not None and sc.fnb and sc.label is not None:
+            sc.body = inner                              # `t: fn`: the function's body block is where its locals live
         if new_scope and id(n) in self.loop_bodies:
             inner.loopbody = True
             inner.label = self.loop_labels.get(id(n))
@@ -50,7 +54,7 @@ class BlocksMixin:
                 used = set(names_in(st))
                 for nm in [x for x in lost if x in used]:
                     self.err(getattr(st, "line", 0) or n.line, f"`{nm}` is changed inside the loop (line {lost[nm]}) only for the loop's own condition, so here it still has "
-                                                              f"its old value: write `{nm}@1` in the loop to change this one, or give it back with `else {nm}`")
+                                                              f"its old value: write `in {nm}` on the loop's first line to start this loop's copy from the outer one, or give it back with `else {nm}`")
                     del lost[nm]
                 if st.__class__ is Assign and st.targets.__class__ is PBind:
                     lost.pop(st.targets.name, None)
@@ -379,13 +383,18 @@ class BlocksMixin:
                     from .tally import names_in
                     if n.op != "=" or nm in names_in(n.value):
                         form = f"{nm} {n.op} ..." if n.op != "=" else f"{nm} = ... {nm} ..."
-                        self.err(n.line, f"`{form}` reads the outer `{nm}` but defines a new `{nm}` that disappears when this block ends, so the outer one never changes: "
-                                         f"write `{nm}@1 {n.op} ...` to change the outer one (or `reduce` to fold a stream)")
-                    else:
-                        self.diags.append(Diag(n.line, f"`{nm}` here is a new `{nm}` that hides the outer one until this block ends; "
-                                                       f"write `{nm}@1` to change the outer one", "warning"))
+                        self.err(n.line, f"`{form}` needs a `{nm}` to start from: write `in {nm}` on the first line of this block to start from the outer `{nm}`, "
+                                         f"or `{nm} = ...` to declare a new one")
+                    # a plain `=` that hides an outer name is a shadow, allowed without a warning; `in` starts from the outer value
                 return
             if s.fnb:
+                if n.op != "=":
+                    g = s.parent
+                    while g is not None and nm not in g.vars:
+                        g = g.parent
+                    if g is not None and g.parent is None:      # a module-level name: bound once, so `+=` needs a local first
+                        self.err(n.line, f"`{nm} {n.op} ...` changes the module-level `{nm}`, which is bound once: "
+                                         f"write `in {nm}` on the first line of this block to start a local from it")
                 return
             s, d = s.parent, d + 1
 

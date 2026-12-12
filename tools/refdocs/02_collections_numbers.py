@@ -30,7 +30,7 @@ d("get", """The item at a position or key, as a `Result`, so that a missing item
 - `xs`: a `List`, `Array` or `Dict`.
 - `i` or `k`: the position (counting from 0) or the key.
 
-**Returns** `Ok(item)`, or `Err` with the code `MISSING` ("no such element" for a position, "no such key" for a key).""",
+**Returns** `Ok(item)`, or `Err` with the code `ErrorCode.MISSING` ("no such element" for a position, "no such key" for a key).""",
  ["get(List(10, 20, 30), 1)", "get(List(10, 20, 30), 9)", 'get(Dict("a" -> 1), "a")', 'get(Dict("a" -> 1), "b")'])
 
 d("get_or", """The value you ask for, or `default` when it is not there. It works on a `Result` (an `Err` gives the default), an `Option` (`None` gives the default), a `Dict` (a missing key) and a `List` (a position out of range).
@@ -179,7 +179,7 @@ d("min", """The smaller of two values, or, given a source, its smallest item. Va
 - `a`, `b`: two values of one type; or
 - `xs`: a source of items.
 
-**Returns** the smaller value; for a source, `Ok(item)`, or `Err` (code `MISSING`) when it is empty.""",
+**Returns** the smaller value; for a source, `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) when it is empty.""",
  ["min(3, 5)", 'min("b", "a")', "List(3, 1, 2) |> min()", "List() |> min()"])
 
 d("max", """The larger of two values, or, given a source, its largest item. Values must be orderable (`deriving ord` for a tuple or enum you declare).
@@ -189,7 +189,7 @@ d("max", """The larger of two values, or, given a source, its largest item. Valu
 - `a`, `b`: two values of one type; or
 - `xs`: a source of items.
 
-**Returns** the larger value; for a source, `Ok(item)`, or `Err` (code `MISSING`) when it is empty.""",
+**Returns** the larger value; for a source, `Ok(item)`, or `Err` (code `ErrorCode.MISSING`) when it is empty.""",
  ["max(3, 5)", 'max("a", "b")', "List(3, 1, 2) |> max()", "List() |> max()"])
 
 d("clamp", """Limits a value to a range: below the low bound it gives the low bound, above the high bound it gives the high bound, and otherwise the value itself.
@@ -255,7 +255,7 @@ d("finite", """Checks that a floating-point number is an ordinary number: not in
 
 - `x`: a `Double`.
 
-**Returns** `Ok(x)`, or `Err` (code `OUT_OF_RANGE`, message "not finite").""",
+**Returns** `Ok(x)`, or `Err` (code `ErrorCode.OUT_OF_RANGE`, message "not finite").""",
  ["finite(1.5)", "finite(1.0 / 0.0)", "finite(0.0 / 0.0)"])
 
 d("is_nan", """True if the number is `NAN`, "not a number", such as the result of `0.0 / 0.0`. `NAN` is not equal to anything, itself included, so `==` can't find it.
@@ -285,96 +285,30 @@ d("is_finite", """True if the number is neither infinity nor `NAN`.
 **Returns** a `Bool`.""",
  ["is_finite(1.0)", "is_finite(1.0 / 0.0)"])
 
-d("checked_add", """Addition that reports overflow instead of aborting or wrapping. Use it when the numbers come from outside and might be too big.
+d("int_add", """Addition with an explicit overflow mode: `int_add(a, b, overflow: m)`. The mode is a value of the prelude type `Overflow[T, R]`, and its type sets the result type, so the same call can be an `Int` or a `Result`.
 
 **Parameters**
 
 - `a`, `b`: two integers of one type.
+- `overflow`: `Overflow.Wrap` (wraps around, as `wrapping_add` does), `Overflow.Saturate` (sticks at the limit, as `saturating_add` does), or `Overflow.Checked` (reports overflow, as `checked_add` does).
 
-**Returns** `Ok(sum)`, or `Err` (code `OUT_OF_RANGE`, message "overflow") if the sum doesn't fit the type.""",
- ["checked_add(1, 2)", "checked_add(9223372036854775807, 1)"])
+**Returns** an `Int` for `Wrap` and `Saturate`, and `Ok(sum)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked`.""",
+ ["int_add(9223372036854775807, 1, overflow: Overflow.Wrap)", "int_add(9223372036854775807, 1, overflow: Overflow.Saturate)", "int_add(2, 3, overflow: Overflow.Checked)"])
 
-d("checked_sub", """Subtraction that reports overflow instead of aborting or wrapping.
+d("int_sub", """Subtraction with an explicit overflow mode: `int_sub(a, b, overflow: m)`, the same as `int_add` with `b` taken from `a`.
 
-**Parameters**
+**Returns** an `Int` for `Wrap` and `Saturate`, and `Ok(difference)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked`.""",
+ ["int_sub(-9223372036854775808, 1, overflow: Overflow.Saturate)"])
 
-- `a`, `b`: two integers of one type.
+d("int_div", """Division with an explicit overflow mode: `int_div(a, b, overflow: m)`. There is no wrapping overflow for a zero divisor, so `Wrap` and `Saturate` abort on zero, as `/` does.
 
-**Returns** `Ok(a - b)`, or `Err` (code `OUT_OF_RANGE`, message "overflow") if the result doesn't fit the type.""",
- ["checked_sub(1, 2)", "checked_sub(cast[UInt8](1), cast[UInt8](2))"])
+**Returns** `Ok(quotient)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked` when the divisor is zero or the result is `MIN / -1`; for `Wrap` the result of `MIN / -1` is `MIN`, and for `Saturate` it is the largest value.""",
+ ["int_div(7, 2, overflow: Overflow.Checked)", "int_div(7, 0, overflow: Overflow.Checked)"])
 
-d("checked_mul", """Multiplication that reports overflow instead of aborting or wrapping.
+d("int_mul", """Multiplication with an explicit overflow mode: `int_mul(a, b, overflow: m)`, the same as `int_add` with multiplication.
 
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** `Ok(product)`, or `Err` (code `OUT_OF_RANGE`, message "overflow") if the product doesn't fit the type.""",
- ["checked_mul(3, 4)", "checked_mul(4611686018427387904, 4)"])
-
-d("checked_div", """Division that reports a zero divisor, and overflow, instead of aborting. Integer division rounds towards zero.
-
-**Parameters**
-
-- `a`: the dividend.
-- `b`: the divisor.
-
-**Returns** `Ok(quotient)`, or `Err` (code `OUT_OF_RANGE`, message "division by zero") when `b` is 0.""",
- ["checked_div(7, 2)", "checked_div(7, 0)"])
-
-d("wrapping_add", """Addition that wraps around on overflow, as a clock does: past the largest value it continues from the smallest. Without the word `wrapping`, overflow aborts. Useful for hashes and checksums.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the sum modulo the size of the type.""",
- ["wrapping_add(cast[Int8](127), cast[Int8](1))", "wrapping_add(cast[UInt8](250), cast[UInt8](10))"])
-
-d("wrapping_sub", """Subtraction that wraps around on overflow.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the difference modulo the size of the type.""",
- ["wrapping_sub(cast[UInt8](0), cast[UInt8](1))"])
-
-d("wrapping_mul", """Multiplication that wraps around on overflow.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the product modulo the size of the type.""",
- ["wrapping_mul(cast[Int8](100), cast[Int8](2))"])
-
-d("saturating_add", """Addition that stops at the largest or smallest value of the type instead of overflowing.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the sum, or the largest value if the true sum is too big.""",
- ["saturating_add(cast[Int8](127), cast[Int8](1))", "saturating_add(cast[Int8](1), cast[Int8](2))"])
-
-d("saturating_sub", """Subtraction that stops at the largest or smallest value of the type instead of overflowing. For an unsigned type the smallest value is 0.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the difference, limited to what the type can hold.""",
- ["saturating_sub(cast[UInt8](1), cast[UInt8](5))", "saturating_sub(cast[Int8](-100), cast[Int8](100))"])
-
-d("saturating_mul", """Multiplication that stops at the largest or smallest value of the type instead of overflowing.
-
-**Parameters**
-
-- `a`, `b`: two integers of one type.
-
-**Returns** the product, limited to what the type can hold.""",
- ["saturating_mul(cast[Int8](100), cast[Int8](2))"])
+**Returns** an `Int` for `Wrap` and `Saturate`, and `Ok(product)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked`.""",
+ ["int_mul(9223372036854775807, 2, overflow: Overflow.Wrap)"])
 
 d("bit_and", """Bitwise and: each bit of the result is 1 only where both inputs have a 1.
 
@@ -439,7 +373,7 @@ d("parse_number", """Reads a number from text. Text with a decimal point gives a
 - `s`: the text.
 - `locale` (optional): a `Locale` such as `Locale.de_de`.
 
-**Returns** `Ok(number)`, or `Err` (code `MISSING`, message "not a number").""",
+**Returns** `Ok(number)`, or `Err` (code `ErrorCode.MISSING`, message "not a number").""",
  ['parse_number("42")', 'parse_number("-7")', 'parse_number("3.5")', 'parse_number("x")', 'parse_number("1e3")'])
 
 d("random", """A random `Double` from 0 up to, but not including, 1. Random numbers come from the system's generator, so a program that uses them uses the system.
@@ -484,7 +418,7 @@ d("try_cast", """Like `cast`, but a value that doesn't fit is a `Result` and not
 - `T` (in brackets): the type to convert to.
 - `x`: the number.
 
-**Returns** `Ok(value)`, or `Err` (code `OUT_OF_RANGE`, message "does not fit").""",
+**Returns** `Ok(value)`, or `Err` (code `ErrorCode.OUT_OF_RANGE`, message "does not fit").""",
  ["try_cast[Int8](100)", "try_cast[Int8](300 + len(\"\"))", "try_cast[UInt8](-1)"])
 
 d("wrap_to", """Converts an integer to a narrower or differently signed type by keeping the low bits, as a C cast would. Nothing aborts; values that don't fit wrap around.
@@ -517,5 +451,5 @@ d("div", """Divides one `Decimal` by another to a scale you choose. Exact decima
 - `scale`: how many decimal places the result has.
 - `mode`: `#half_even`, `#half_up` or `#down`.
 
-**Returns** `Ok(quotient)`, or `Err` (code `OUT_OF_RANGE`, message "division by zero").""",
+**Returns** `Ok(quotient)`, or `Err` (code `ErrorCode.OUT_OF_RANGE`, message "division by zero").""",
  ["div(10.00d, 3.00d, 4, #half_up)", "div(10.00d, 4.00d, 1, #half_even)", "div(1.0d, 0.0d, 2, #half_up)"])

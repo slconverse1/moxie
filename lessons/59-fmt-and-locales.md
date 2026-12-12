@@ -34,7 +34,7 @@ Prefer interpolation when the text and the values sit together. Use `fmt` when t
 
 ## A template that comes from data
 
-For a template that comes from data, such as a message loaded from a file, use `try_fmt`, which takes any template and returns a `Result`: `Err` with the code `BAD_FORMAT` when the template or the arguments don't fit:
+For a template that comes from data, such as a message loaded from a file, use `try_fmt`, which takes any template and returns a `Result`: `Err` with the code `ErrorCode.BAD_FORMAT` when the template or the arguments don't fit:
 
 ```moxie
 template = "{:>6}|{:.1f}"

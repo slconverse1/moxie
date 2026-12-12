@@ -8,7 +8,7 @@ title: "compose · moxie/gc function"
 
 # `compose`
 
-<p class="specref"><a href="../reference.html#fn-compose">The alphabetical list</a> · <a href="../spec.html#s25">Functional programming support</a></p>
+<p class="specref"><a href="../reference.html#fn-compose">The alphabetical list</a> · <a href="../../spec.html#s25">Functional programming support</a></p>
 
 ## Signature {#signature}
 

@@ -24,7 +24,7 @@ Like `reset`, but if the atom's validator rejects the new value you get an `Err`
 - `a`: the `Atom`.
 - `v`: the new value.
 
-**Returns** `Ok(new value)`, or `Err` with code `OUT_OF_RANGE`.
+**Returns** `Ok(new value)`, or `Err` with code `ErrorCode.OUT_OF_RANGE`.
 
 ## Effects {#effects}
 

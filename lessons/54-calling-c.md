@@ -78,11 +78,11 @@ The answer is 6, because `é` is two bytes in UTF-8.
 
 ## Handles
 
-A library that hands back an opaque pointer, such as a database, is declared as a **handle**, with the function that closes it. A handle is a resource: move-only, closed once, and the compiler rejects use after the close. A handle counts in the [pool tally]({{L:limits-pools-memory}}) too. A function that returns `Result[Store, Error]` gives `Err(MISSING)` when C returns NULL.
+A library that hands back an opaque pointer, such as a database, is declared as a **handle**, with the function that closes it. A handle is a resource: move-only, closed once, and the compiler rejects use after the close. A handle counts in the [pool tally]({{L:limits-pools-memory}}) too. A function that returns `Result[Store, Error]` gives `Err(ErrorCode.MISSING)` when C returns NULL.
 
 This needs a library to call, so it is shown but not run:
 
-```moxie-nocheck
+```moxie
 foreign "store"
   handle Store closes store_close
   impure fn store_open(path CString) Result[Store, Error]
@@ -100,7 +100,7 @@ A callback that C **keeps** and calls later, perhaps from a thread of its own, c
 
 If C needs an **answer** from the kept callback, declare `cb Handler[(Int32) -> Int32]` and pass a function. When C calls from its own thread, the function runs in a fiber of its own (it may sleep or read), and the C thread waits for the result. A foreign function that waits for such a thread must be declared `parks`:
 
-```moxie-nocheck
+```moxie
 foreign "sensor"
   impure fn on_reading(cb Events[(Int32, Double)])
   impure fn on_query(cb Handler[(Int32) -> Int32])
@@ -120,7 +120,7 @@ for i in 1..3
 $ moxie bindgen sensor.h --package sensorx --lib sensor --wrap
 ```
 
-```moxie-nocheck
+```toml
 [functions.sensor_subscribe]
 keeps = ["cb"]
 ```
@@ -131,7 +131,7 @@ A declaration that doesn't match the real C signature (an `Int32` where C takes 
 
 A package may contain `foreign` blocks only when its manifest has a `[native]` section, which lists the libraries it may name and where to look for them:
 
-```moxie-nocheck
+```toml
 [native]
 libs = ["z"]
 paths = ["native"]

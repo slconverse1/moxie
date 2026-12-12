@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Typeclasses · Moxie Mixer’s Guide"
 ---
-# 67. Typeclasses
+# 69. Typeclasses
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
@@ -248,7 +248,7 @@ The default is specialized for each implementing type.
 - Superclasses are embedded interfaces; constraints are bounds like `[T Monoid]`.
 - `deriving` is `deriving show, eq, ord, read`.
 - Instances must live with the type or the interface (no orphans).
-- Default method bodies and associated types exist. Missing from the language: functional dependencies, type families (see the next lesson for type functions), and [monad transformers](../fp.html#monad-transformer) (in GC-free moxie; moxie/gc has them as the library `fp.trans`).
+- Default method bodies and associated types exist. Missing from the language: functional dependencies, type families (see the next lesson for type functions), and [monad transformers](../fp.html#monad-transformer) (with GC off; with GC on they come as the library `fp.trans`).
 
 ## Mistakes
 

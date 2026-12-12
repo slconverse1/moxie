@@ -13,7 +13,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [Transformers and the mtl classes](../learn/63-transformers.html)*
 
-<p>Monad transformers and the mtl-style classes that let code say what it needs.  Write a program once as `fn prog[M[_]: Monad + MonadState[Int] + MonadError[String]]() M[Int]`, using `M.get()`, `M.put(n)`, `M.throw_error(e)` and `flat_map`, then choose the stack when you call it: `prog[StateT[ExceptT[Identity, String, _], Int, _]]()`. Return-type polymorphism needs the type written out, so write the stack at the call and `M.` inside.</p>
+<p>Monad transformers and the mtl-style classes that let code say what it needs.</p>
 
 <div class="lib">
 <h3 id="Identity"><code>Identity</code></h3>

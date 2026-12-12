@@ -5,7 +5,7 @@ title: "Templates and locales · Moxie Mixer’s Guide"
 ---
 # 9. Templates and locales
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e)
+In the Spec: [Scalars, numbers, text, ranges, and units of measure](../spec.html#s6), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e)
 {: .specref}
 
 [Text](05-text.html) introduced format specs inside interpolation, `${price:.2f}`. This lesson covers the other ways to put values into text: a template written apart from its values, a template loaded at run time, and numbers and dates written the way a particular place writes them.
@@ -46,7 +46,7 @@ Prefer interpolation when the text and the values sit together. Use `fmt` when t
 
 ## A template that comes from data
 
-For a template that comes from data, such as a message loaded from a file, use `try_fmt`, which takes any template and returns a `Result`: `Err` with the code `BAD_FORMAT` when the template or the arguments don't fit:
+For a template that comes from data, such as a message loaded from a file, use `try_fmt`, which takes any template and returns a `Result`: `Err` with the code `ErrorCode.BAD_FORMAT` when the template or the arguments don't fit:
 
 ```moxie
 template = "{:>6}|{:.1f}"

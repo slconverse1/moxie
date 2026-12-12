@@ -3,7 +3,7 @@
 Moxie is a design language, a language-design exercise: (mostly) compile-time type-safe, immutable, practical functional programming, Go-style channels and fibers, and, in the plain dialect, no garbage collector and no heap. A second dialect, moxie/gc, adds a collector; the two are kept apart because they make different promises. This repository holds the language documents and a reference interpreter written in plain Python 3.
 
 - **Site:** https://slconverse1.github.io/moxie/ (the Site Intro, Tutorial, Mixer’s Guide, Spec, and an in-browser "Try moxie" page)
-- **`docs/`** the documents, as the site's source: `index.md` (Site Intro), `tutorial.md`, `spec.md`, `learn/` (the Mixer’s Guide, built from `lessons/`), and `gc/` for moxie/gc, the garbage-collected dialect (its Site Intro, Spec, and Mixer’s Guide)
+- **`docs/`** the documents, as the site's source: `index.md` (Site Intro, one intro for both modes), `tutorial.md`, `spec.md` (one Spec for both modes, GC-on text marked in place), `learn/` (the Mixer's Guide, built from `lessons/` with GC-on and GC-off text labelled), and `gc/` for the GC-on pages that are still separate (tutorial, reference, help)
 - **`moxie/`** the reference interpreter (standard library only)
 - **`archive/`** the retired Mixer's Guides (`mixers-guide.md`, `mixers-guide-gc.md`), kept for reference and not published; the Mixer’s Guide replaced them. Their code blocks still back `tests/run_guide.py` and `run_gc_guide.py` through frozen corpora.
 - **`examples/`**, **`tests/`**, **`INTERPRETER.md`**, **`FIXLIST.md`** the interpreter's samples, tests, notes, and a list of problems found in the Spec and Guide
@@ -18,6 +18,8 @@ Moxie is a design language, a language-design exercise: (mostly) compile-time ty
 The interpreter needs Python 3.11 or later (tested on 3.11, 3.12, and 3.13) and nothing else. `INTERPRETER.md` lists what it checks and what it doesn't yet.
 
 ## Changes
+
+**2026-12-12 (One guide, two modes):** The Mixer’s Guide is now one set of pages in `docs/learn/`, built from `lessons/` by `tools/make_learn.py`. GC-on and GC-off text sits in the same lesson, marked with `@gc` and `@nogc` and labelled "With GC on." / "With GC off." on the page. The separate `docs/gc/learn/` copy, and the GC-only `docs/gc/index.md` and `docs/gc/spec.md`, were removed; the single intro and spec replace them. `tests/run_learn.py` checks all 1243 examples in both modes.
 
 **2026-12-05 (Our debts):** the "Our debts" list in both intros (`docs/index.md` and `docs/gc/index.md`) now names F# type providers, which moxie's `sql` blocks come close to with column types read from the schema file at compile time, and GoogleSQL pipe syntax, which moxie implements for the operators its SQL lesson lists. `docs/`.
 

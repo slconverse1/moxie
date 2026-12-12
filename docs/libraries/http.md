@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [Networking, deadlines, and parallel work](../learn/33-networking.html)*
 
-<p>A small HTTP/1.1 client and server over moxie&#x27;s own sockets (`import http`). It is for plain, low-profile jobs: text bodies, `Content-Length` framing, and one request per connection (`Connection: close`). There is no TLS, no chunked encoding, no redirects, and no keep-alive. A client call needs the `net.connect` permission and a server needs `net.listen`; neither runs in the browser.</p>
+<p>A small HTTP/1.1 client and server, as `import http`.</p>
 
 <div class="lib">
 <h3 id="Header"><code>Header</code></h3>
@@ -60,7 +60,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 <h3 id="request"><code>request</code></h3>
 <pre><code>fn request(host String, port Int, method String, path String, headers List[Header], body String) Result[Response, Error]</code></pre>
-<p>Sends a request to `host:port` and returns the response. `body` may be empty, and `headers` are sent as given.</p>
+<p>Sends a request to `host:port` and returns the response. `body` may be empty, and `headers` are sent as given, with `Host`, `Content-Length` and `Connection: close` added for you. A response with no `Content-Length` is read to the end of the connection.</p>
 
 <h3 id="get"><code>get</code></h3>
 <pre><code>fn get(host String, port Int, path String) Result[Response, Error]</code></pre>

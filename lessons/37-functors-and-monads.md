@@ -6,7 +6,7 @@ You don't have to know the names to use any of it; `map`, `?`, and `|>>` work wi
 
 ## The three interfaces
 
-```moxie-nocheck
+```moxie
 interface Functor[F[_]]
   fn fmap[A, B](self F[A], f (A) -> B) F[B]
 

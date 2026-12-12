@@ -8,7 +8,7 @@ title: "close · moxie/gc function"
 
 # `close`
 
-<p class="specref"><a href="../reference.html#fn-close">The alphabetical list</a> · <a href="../spec.html#s18">Atoms, futures, channels, timers</a></p>
+<p class="specref"><a href="../reference.html#fn-close">The alphabetical list</a> · <a href="../../spec.html#s18">Atoms, futures, channels, timers</a></p>
 
 ## Signature {#signature}
 
@@ -18,7 +18,7 @@ fn close[T](x T) Unit
 
 ## Description {#description}
 
-Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `CLOSED`; further writes fail. Closing twice is harmless.
+Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `ErrorCode.CLOSED`; further writes fail. Closing twice is harmless.
 
 **Parameters**
 

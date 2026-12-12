@@ -69,7 +69,7 @@
 54-calling-c: s21a
 65-byte-streams: s21c
 60-the-two-dialects: s3, s28
-66-the-rest-of-moxie: s27
+66-the-rest-of-moxie: s27, s26f
 64-where-to-go-next: s29, s30
 68-side-effects-and-referential-transparency: s10, s15
 69-eager-and-lazy-evaluation: s10
@@ -89,3 +89,4 @@
 84-comprehensions: s14
 85-top-level-files-and-the-entry-file: s1, s4, s5
 87-the-manifest: s5, s24
+88-combinatorics-and-combinators: s8, s5, s13

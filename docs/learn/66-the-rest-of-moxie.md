@@ -3,23 +3,23 @@ layout: default
 learn: true
 title: "…moxie: the rest of the moxie toolbox · Moxie Mixer’s Guide"
 ---
-# 77. …moxie: the rest of the moxie toolbox
+# 79. …moxie: the rest of the moxie toolbox
 
-In the Spec: [Prelude reference](../spec.html#s27)
+In the Spec: [Prelude reference](../spec.html#s27), [Other libraries: rules](../spec.html#s26f)
 {: .specref}
 
 The earlier lessons teach the language by topic. This page gathers the small things they skipped: a few more numeric functions, some stream and `Result` helpers, a handful of resource and library calls. Nothing here is needed to read the rest of the guide, and you can come back to any of it when a program asks for it. Most sections point to the lesson that covers their neighbourhood.
 
 ## Numbers that check themselves
 
-A plain `+` on integers aborts when the result doesn't fit, so overflow is never silent. When you want a different behavior, ask for it by name. `checked_add`, `checked_sub`, `checked_mul`, and `checked_div` return a `Result`, with an `Err` on overflow or a zero divisor:
+A plain `+` on integers aborts when the result doesn't fit, so overflow is never silent. When you want a different behavior, ask for it by name. `int_add` with `Overflow.Checked`, `int_sub` with `Overflow.Checked`, `int_mul` with `Overflow.Checked`, and `int_div` with `Overflow.Checked` return a `Result`, with an `Err` on overflow or a zero divisor:
 
 ```moxie
-println(checked_div(7, 2))
-println(checked_div(7, 0))
+println(int_div(7, 2, overflow: Overflow.Checked))
+println(int_div(7, 0, overflow: Overflow.Checked))
 a Int8 = 100
-println(checked_add(a, a))
-println(checked_add(a, 20))
+println(int_add(a, a, overflow: Overflow.Checked))
+println(int_add(a, 20, overflow: Overflow.Checked))
 ```
 **Output:**
 
@@ -30,12 +30,12 @@ Err(Error(code: 6, message: "overflow"))
 Ok(120)
 ```
 
-`wrapping_add` and its relatives wrap around, which is what hashes and checksums want, and `saturating_add` and its relatives stick at the limit:
+`int_add` with `Overflow.Wrap` and its relatives wrap around, which is what hashes and checksums want, and `int_add` with `Overflow.Saturate` and its relatives stick at the limit:
 
 ```moxie
 x UInt8 = 250
-println(wrapping_add(x, 10))
-println(saturating_add(x, 10))
+println(int_add(x, 10, overflow: Overflow.Wrap))
+println(int_add(x, 10, overflow: Overflow.Saturate))
 ```
 **Output:**
 
@@ -126,7 +126,7 @@ Array(104, 195, 169)
 Ok("hé")
 ```
 
-`from_utf8` gives an `Err` with `BAD_ENCODING` when the bytes aren't valid UTF-8. Text is in [Text](05-text.html), and bytes in [Input, output, and files](28-input-output-files.html) and [Byte streams: Reader and Writer](65-byte-streams.html).
+`from_utf8` gives an `Err` with `ErrorCode.BAD_ENCODING` when the bytes aren't valid UTF-8. Text is in [Text](05-text.html), and bytes in [Input, output, and files](28-input-output-files.html) and [Byte streams: Reader and Writer](65-byte-streams.html).
 
 ## Stream and Result helpers
 
@@ -310,7 +310,7 @@ The Spec has the rest, section by section.
 
 ## What to remember
 
-- Arithmetic never fails silently: `checked_*` gives a `Result`, `wrapping_*` wraps, and `saturating_*` sticks at the limit.
+- Arithmetic never fails silently: `int_*` with `Overflow.Checked` gives a `Result`, `int_*` with `Overflow.Wrap` wraps, and `int_*` with `Overflow.Saturate` sticks at the limit.
 - Float division by zero gives `INF` or `NAN`, so use `is_nan`, `is_inf`, and `is_finite`.
 - `collect_errors` gives all the errors; `ok_or` turns an `Option` into a `Result`.
 - A range is a value with `first`, `last`, and `step`.
@@ -318,4 +318,4 @@ The Spec has the rest, section by section.
 
 ---
 
-[← Moxie and moxie/gc side by side](60-the-two-dialects.html) · [Contents](./) · [The manifest →](87-the-manifest.html)
+[← Moxie with GC on and off, side by side](60-the-two-dialects.html) · [Contents](./) · [The manifest →](87-the-manifest.html)

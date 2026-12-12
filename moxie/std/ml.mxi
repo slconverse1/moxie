@@ -1,6 +1,5 @@
-//! ml: machine learning for learning the ideas, in plain moxie. Three small methods on one number per example: a
-//! logistic model trained by gradient descent, a nearest-neighbour rule and two-group clustering. Each is a few
-//! lines you can read, and a bad input is an `Err`, never a surprise.
+//! ml: machine learning for learning the ideas, as `import ml`. Three small methods on one number per example: a
+//! logistic model trained by gradient descent, a nearest-neighbour rule and two-group clustering.
 
 // ---------------------------------------------------------------- logistic regression
 

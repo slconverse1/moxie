@@ -97,7 +97,7 @@ println(total)
 12
 ```
 
-When the input ends, `read_line()` does not crash; it returns an `Err` with the code `CLOSED`:
+When the input ends, `read_line()` does not crash; it returns an `Err` with the code `ErrorCode.CLOSED`:
 
 ```moxie
 when read_line()
@@ -110,7 +110,7 @@ when read_line()
 end of input: end of input
 ```
 
-Input is UTF-8. Input that is not gives an `Err` with the code `BAD_ENCODING`.
+Input is UTF-8. Input that is not gives an `Err` with the code `ErrorCode.BAD_ENCODING`.
 
 All of these *park*: while a fiber waits for input, only that fiber is held up. [Fibers and channels](22-fibers-and-channels.html) explains fibers; the point here is that waiting for a person to type does not freeze the rest of the program.
 
@@ -179,12 +179,12 @@ Paths use `/` on every system.
 
 ### When it fails
 
-A missing file, a refused permission, a failing disk: these are ordinary `Err` values, with the reserved codes `NOT_FOUND`, `DENIED`, and `IO_ERROR`:
+A missing file, a refused permission, a failing disk: these are ordinary `Err` values, with the reserved codes `ErrorCode.NOT_FOUND`, `ErrorCode.DENIED`, and `ErrorCode.IO_ERROR`:
 
 ```moxie
 when read_file("missing.txt")
   Ok(t) -> println(t)
-  Err(e) -> println("not found: ${e.code == NOT_FOUND}")
+  Err(e) -> println("not found: ${e.code == ErrorCode.NOT_FOUND}")
 ```
 **Output:**
 
@@ -260,17 +260,17 @@ Ok(Array("b.txt"))
 Ok(false)
 ```
 
-A name from `list_dir` is only a name, not a path: join it with its directory before you use it, as the example above does with `path_join`. `remove_file` refuses a directory, and `remove_dir` refuses one that is not empty; a missing path is `NOT_FOUND`.
+A name from `list_dir` is only a name, not a path: join it with its directory before you use it, as the example above does with `path_join`. `remove_file` refuses a directory, and `remove_dir` refuses one that is not empty; a missing path is `ErrorCode.NOT_FOUND`.
 
 ## Permissions
 
-Reading a file or directory needs the `fs.read` permission and changing one needs `fs.write`; the Spec has the details, and a [later lesson](44-the-system-around-your-program.html) shows how a program declares what it needs. A program that tries something it was not allowed to do gets the `DENIED` code, not a crash.
+Reading a file or directory needs the `fs.read` permission and changing one needs `fs.write`; the Spec has the details, and a [later lesson](44-the-system-around-your-program.html) shows how a program declares what it needs. A program that tries something it was not allowed to do gets the `ErrorCode.DENIED` code, not a crash.
 
 ## What to remember
 
 - `args` is an array; use `get(args, 0)` for an optional argument. `env("X")` is a `Result`.
 - `println(out, ...)` writes to any `Io`; `eprintln` writes to standard error.
-- `read_line()`, `read_all()`, and `stdin_lines()` read; end of input is an `Err` with code `CLOSED`.
+- `read_line()`, `read_all()`, and `stdin_lines()` read; end of input is an `Err` with code `ErrorCode.CLOSED`.
 - Files are `Io` values. Open them, close them, and expect an `Err`.
 - Path functions on text never fail; functions that touch the disk always return a `Result`.
 

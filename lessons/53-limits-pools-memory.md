@@ -5,12 +5,12 @@ A moxie program has no garbage collector, so the compiler works out ahead of tim
 @end
 
 @gc
-In moxie/gc the runtime manages memory for you, so pools and budgets are not part of the language. A fiber function can still say how many copies may run at once with `fiber[n]`, which this lesson starts with, but the pool header and the memory budget described later apply only to GC-free moxie.
+With GC on, the runtime manages memory for you, so pools and budgets are not part of the language. A fiber function can still say how many copies may run at once with `fiber[n]`, which this lesson starts with, but the pool header and the memory budget described later apply only with GC off.
 @end
 
 ## How many fibers at once
 
-A fiber function says how many copies may run at once with `fiber[n]`. The manifest can give a default with `[fibers] limit`. `go` waits for a free slot when all of them are alive, and `try_go` returns `Err(NO_SLOT)` instead:
+A fiber function says how many copies may run at once with `fiber[n]`. The manifest can give a default with `[fibers] limit`. `go` waits for a free slot when all of them are alive, and `try_go` returns `Err(ErrorCode.NO_SLOT)` instead:
 
 ```moxie
 fiber[2] fn w(tx ChanW[Int]) Unit
@@ -44,7 +44,7 @@ The program is then held to the header's numbers: a pool that would go over its 
 
 The manifest can also set a memory budget:
 
-```moxie-nocheck
+```toml
 [fibers]
 memory = "64KiB"
 stack = "16KiB"
@@ -66,7 +66,7 @@ Mistakes: keeping an old header after changing the program (it is refused as sta
 
 ## What to remember
 
-- `fiber[n]` limits how many copies of a fiber run at once; `go` waits for a slot, `try_go` gives `Err(NO_SLOT)`.
+- `fiber[n]` limits how many copies of a fiber run at once; `go` waits for a slot, `try_go` gives `Err(ErrorCode.NO_SLOT)`.
 @nogc
 - `moxie pools` shows the counts; a pool header pins them for a build.
 - A memory budget in `Moxie.toml` needs a limit on every fiber function and a known size for every pool element.

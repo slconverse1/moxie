@@ -36,10 +36,14 @@ fit: labels must be 0.0 or 1.0
 
 Two arrays of *known, different* sizes are a compile error instead, because the compiler can see the mismatch before the program runs.
 
-```moxie-nocheck
+```moxie
+import ml
 xs Array[Double] = (0.0, 1.0)
 ys Array[Double] = (0.0, 1.0, 1.0)
 println(ml.fit(xs, ys, 0.5, 10))
+```
+```error
+main.mxi:4: error: `ml.fit` needs one type for its type parameters, but `labels` gets `Array[Double][3]` where `Array[Double][2]` was fixed by another argument
 ```
 
 ## What the model says

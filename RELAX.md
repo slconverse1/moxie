@@ -24,7 +24,7 @@ Status key: A = recommend, B = worth discussing, C = recommend keeping.
 13. **Paths take named fields only** (C). Decided 2026-11-08.
 
 ## 4. Numbers and checks (B)
-14. **Fixed-width overflow always aborts.** Offer per-operation choice. Reuse: `wrapping_add`, `saturating_add`, `checked_add` style functions as library functions, with no operator change. Check what the prelude already has before adding.
+14. **Fixed-width overflow always aborts.** Offer per-operation choice. Reuse: `int_add` with `Overflow.Wrap`, `int_add` with `Overflow.Saturate`, `int_add` with `Overflow.Checked` style functions as library functions, with no operator change. Check what the prelude already has before adding.
 15. **Contracts removed in release builds** is already a choice (`keep_in_release`). No change.
 
 ## 5. Module level (B)

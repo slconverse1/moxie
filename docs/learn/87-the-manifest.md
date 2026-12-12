@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The manifest · Moxie Mixer’s Guide"
 ---
-# 78. The manifest
+# 80. The manifest
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5), [Tooling, tests, and checks](../spec.html#s24)
 {: .specref}
@@ -41,6 +41,8 @@ mode = "gc-on"
 
 ## Limits
 
+**With GC off.**
+
 The manifest of the entry package also sets the limits the runtime checks at startup. `[fibers]` sets how many copies of each fiber function may run at once and how much memory each fiber gets, and `[pools]` sets the resource pools. `[program]` sets the total memory budget:
 
 ```toml
@@ -51,6 +53,11 @@ limit = 8
 ```
 
 [Limits, pools, and the memory budget](53-limits-pools-memory.html) explains each of these.
+
+
+**With GC on.**
+
+With GC on, the runtime manages memory, so the limits in this section don't apply: there are no pools, no memory budget, and no startup check of either. A fiber function can still cap how many copies run at once with `fiber[n]`, as [Limits, pools, and the memory budget](53-limits-pools-memory.html) describes.
 
 
 ## Permissions and databases

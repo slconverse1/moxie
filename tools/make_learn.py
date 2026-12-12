@@ -3,13 +3,13 @@ import sys
 
 lessons/_toc.txt lists the course:  a line `# Part title` starts a part; every other non-blank line is a lesson file name
 (without .md).  A lesson starts with `# Title`.  In a lesson:
-  @gc ... @end      text kept only in the moxie/gc pages
-  @nogc ... @end    text kept only in the GC-free pages
+  @gc ... @end      text shown only with GC on (labelled "With GC on.")
+  @nogc ... @end    text shown only with GC off (labelled "With GC off.")
   ```moxie          a self-contained example, checked by tests/run_learn.py
   ```output         the exact output of the example above it (checked)
   ```error          a substring of the compile or run-time error the example above it must print
   ```moxie-nocheck  a snippet that is shown but not run
-Writes docs/learn/ and docs/gc/learn/ (one page per lesson, plus an index).   Run: python3 tools/make_learn.py
+Writes docs/learn/ (one page per lesson, plus an index; GC-on and GC-off text is labelled inline).   Run: python3 tools/make_learn.py
 """
 import os, re, shutil
 
@@ -56,17 +56,46 @@ def dialect_text(text, gc):
     return "\n".join(out)
 
 
+def labelled(text):
+    """One page for both modes: @nogc blocks get a 'With GC off' label and @gc blocks a 'With GC on' label;
+    unmarked text is shared by both modes."""
+    out, stack = [], None
+    for line in text.split("\n"):
+        s = line.strip()
+        if s in ("@gc", "@nogc"):
+            assert stack is None, "nested @gc/@nogc"
+            stack = s
+            out.append("**With GC on.**" if s == "@gc" else "**With GC off.**")
+            out.append("")
+        elif s == "@end":
+            assert stack is not None, "@end without @gc/@nogc"
+            stack = None
+            out.append("")
+        else:
+            out.append(line)
+    assert stack is None, "unterminated @gc/@nogc"
+    return "\n".join(out)
+
+
 def title_of(text):
     m = re.match(r"# (.+)", text)
     assert m, "a lesson starts with # Title"
     return m.group(1).strip()
 
 
-def render(text, gc):
-    text = dialect_text(text, gc)
-    text = re.sub(r"^```moxie\n//! file: (\S+)\n", lambda mm: f"**`{mm.group(1)}`**\n\n```moxie\n", text, flags=re.M)   # a supporting file is shown with its name
+def render(text):
+    return finish(labelled(text))
+
+
+def render_mode(text, gc):
+    """One mode's view of a lesson (only the blocks for that mode, no labels): used by tests/run_learn.py."""
+    return finish(dialect_text(text, gc))
+
+
+def finish(text):
+    text = re.sub(r"^```(moxie|toml|sql)\n//! file: (\S+)\n", lambda mm: f"**`{mm.group(2)}`**\n\n```{mm.group(1)}\n", text, flags=re.M)   # a supporting file is shown with its name
     text = re.sub(r"^//! .*\n", "", text, flags=re.M)             # directives for the test runner
-    text = re.sub(r"^```moxie-nocheck$", "```moxie", text, flags=re.M)
+    text = re.sub(r"^```moxie-nocheck$", "```moxie-nocheck", text, flags=re.M)   # shown, not run: the runner skips it
     text = re.sub(r"^```output$", "**Output:**\n\n```", text, flags=re.M)
     text = re.sub(r"^```error$", "**The compiler says:**\n\n```", text, flags=re.M)
     return text
@@ -130,17 +159,17 @@ def lessons():
     return out
 
 
-def build(gc):
-    base = os.path.join(ROOT, "docs", "gc", "learn") if gc else os.path.join(ROOT, "docs", "learn")
+def build():
+    base = os.path.join(ROOT, "docs", "learn")
     shutil.rmtree(base, ignore_errors=True)
     os.makedirs(base)
-    name = "moxie/gc" if gc else "moxie"
+    name = "moxie"
     parts = lessons()
     flat = [(p, s, t, txt) for p, ls in parts for (s, t, txt) in ls]
-    dia = ("dialect: gc\n" if gc else "") + "learn: true\n"
+    dia = "learn: true\n"
     # the sidebar: one list per dialect, in docs/_includes, shared by every lesson page
     nav = ["<ul>"]
-    nav.append(f'<li class="back"><a href="index.html">{"MOXIE/GC" if gc else "MOXIE"} MIXER’S GUIDE</a></li>')
+    nav.append('<li class="back"><a href="index.html">MOXIE MIXER’S GUIDE</a></li>')
     _POS.clear()
     _POS.update({s_: i + 1 for i, (p_, s_, t_, txt_) in enumerate(flat)})
     k = 0
@@ -152,7 +181,7 @@ def build(gc):
     nav.append("</ul>")
     inc = os.path.join(ROOT, "docs", "_includes")
     os.makedirs(inc, exist_ok=True)
-    open(os.path.join(inc, "learn-nav-gc.html" if gc else "learn-nav.html"), "w", encoding="utf-8").write("\n".join(nav) + "\n")
+    open(os.path.join(inc, "learn-nav.html"), "w", encoding="utf-8").write("\n".join(nav) + "\n")
     idx = [f"---\nlayout: default\n{dia}title: \"{name.capitalize()} Mixer’s Guide\"\n---\n# {name.upper()} MIXER’S GUIDE\n"]
     idx.append(open(os.path.join(SRC, "_intro.md"), encoding="utf-8").read().strip().replace("{{name}}", name) + "\n")
     n = 0
@@ -177,7 +206,7 @@ def build(gc):
     for s_ in flat:
         assert re.sub(r'^[0-9]+[a-z]?-', '', s_[1]) in links, "no _links.txt entry for " + s_[1]
     for i, (p, s, t, txt) in enumerate(flat):
-        body = render(txt, gc).replace("{{FP}}", "../../" if gc else "../")   # the FP Overview sits at the site root
+        body = render(txt).replace("{{FP}}", "../")   # the FP Overview sits at the site root
         body = resolve(body, s + ".md", links, nums, titles)
         if s in sl:
             refs = ", ".join(f"[{h[1]}](../spec.html#{sid})" for sid, h in sl[s])
@@ -195,8 +224,4 @@ def build(gc):
 
 
 if __name__ == "__main__":
-    if "--from-lessons" not in sys.argv:
-        raise SystemExit("The published guide (docs/learn, docs/gc/learn) is now the source. "
-                         "Regenerating from lessons/ overwrites it: pass --from-lessons to do that on purpose.")
-    for gc in (False, True):
-        print(("gc  " if gc else "GC-free ") + str(build(gc)) + " lessons")
+    print(str(build()) + " lessons")

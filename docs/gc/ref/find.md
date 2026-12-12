@@ -8,7 +8,7 @@ title: "find · moxie/gc function"
 
 # `find`
 
-<p class="specref"><a href="../reference.html#fn-find">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-find">The alphabetical list</a> · <a href="../../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 
@@ -18,7 +18,7 @@ fn find[T](f (T) -> Bool, xs Seq[T]) Result[T, Error]
 
 ## Description {#description}
 
-The first item for which the test is true. If no item passes, the result is an `Err` with the code `MISSING` and the message "not found", so the caller must say what to do about it.
+The first item for which the test is true. If no item passes, the result is an `Err` with the code `ErrorCode.MISSING` and the message "not found", so the caller must say what to do about it.
 
 **Parameters**
 

@@ -44,7 +44,7 @@ def page_text(name, gc, entry, results, S):
     out += ['title: "%s · %s function"' % (name, dialect), "---", ""]
     out.append("# `%s`" % name); out.append("")
     back = '<a href="../reference.html#fn-%s">The alphabetical list</a>' % name
-    link = ' · <a href="../spec.html#%s">%s</a>' % (sec, mr.SPEC_TITLES.get(sec, sec)) if sec else ""
+    link = ' · <a href="%sspec.html#%s">%s</a>' % ("../../" if gc else "../", sec, mr.SPEC_TITLES.get(sec, sec)) if sec else ""
     out.append('<p class="specref">%s%s</p>' % (back, link)); out.append("")
     out.append("## Signature {#signature}"); out.append("")
     out.append("```"); out.append(mr.full_sig(name, S)); out.append("```"); out.append("")

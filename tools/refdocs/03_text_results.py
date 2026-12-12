@@ -159,7 +159,7 @@ d("try_fmt", """Like `fmt`, but a template that doesn't match its arguments is a
 - `template`: the text with `{}` holes.
 - `args`: the values to put in.
 
-**Returns** `Ok(text)`, or `Err` with code `BAD_FORMAT` if the number of holes and arguments differ.""",
+**Returns** `Ok(text)`, or `Err` with code `ErrorCode.BAD_FORMAT` if the number of holes and arguments differ.""",
  ['try_fmt("{}-{}", 1, 2)', 'try_fmt(trim("{}-{} "), 1)'])
 d("show", """Turns any value into text, in the form you would write it in a program, so `show("a")` includes the quotes. `println` and `fmt` use it for you; call it when you need the text itself. A `Secret` shows as `Secret(...)`, never its contents.
 
@@ -263,7 +263,7 @@ d("guard", """A shorter `ensure`, with a built-in error, for when the reason is 
 
 - `ok`: the condition that must hold.
 
-**Returns** `Ok(())` if it holds, otherwise an `Err` with code `MISSING` and the message "guard".""",
+**Returns** `Ok(())` if it holds, otherwise an `Err` with code `ErrorCode.MISSING` and the message "guard".""",
  ["guard(1 < 2)", "guard(2 < 1)"])
 d("fail", """A failed `Result` with an error you make on the spot. The type of the success value is written in brackets.
 
@@ -342,5 +342,5 @@ d("non_empty", """Checks that an `Option` or list has something in it, as a `Res
 
 - `x`: an `Option` or a `List`.
 
-**Returns** for a list, `Ok` of a `NonEmpty` (a `head` and a `tail`, so the first item is always there); for an `Option`, `Ok(value)`. Otherwise an `Err` with code `MISSING`.""",
+**Returns** for a list, `Ok` of a `NonEmpty` (a `head` and a `tail`, so the first item is always there); for an `Option`, `Ok(value)`. Otherwise an `Err` with code `ErrorCode.MISSING`.""",
  ["non_empty(List(1))", "non_empty(List())"])

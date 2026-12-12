@@ -5,7 +5,7 @@ title: "Arrays and grids · Moxie Mixer’s Guide"
 ---
 # 23. Arrays and grids
 
-In the Spec: [Collections](../spec.html#s8), [Memory model: S-space, T-space, and resets](../spec.html#s3)
+In the Spec: [Collections](../spec.html#s8), [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3)
 {: .specref}
 
 A `List` can be any length and can change length when you add to it. An `Array` has a size that is part of its type, fixed when the array is made. That makes arrays the right tool when the size is part of the meaning: three color channels, eight bytes, a 3 by 3 board. It also lets the compiler catch mistakes about size before the program runs.
@@ -92,11 +92,18 @@ println("$a $b $c")
 20 30 40
 ```
 
-A slice in GC-free moxie is a *borrowed view* of the original, so it can't be returned from a function or stored, since it only makes sense while the array it came from is around. `copy(slice)` makes an array you own.
+**With GC off.**
+
+A slice with GC off is a *borrowed view* of the original, so it can't be returned from a function or stored, since it only makes sense while the array it came from is around. `copy(slice)` makes an array you own.
+
+**With GC on.**
+
+With GC on, a slice is an ordinary value that may share storage with its parent, so it can be kept and returned freely.
+
 
 ## Changing an element
 
-Like everything else, arrays don't change in place. `set` gives back a new array with one position replaced, and an assignment to an element rebinds the name to the changed copy:
+Arrays never change as far as your program can see. `set` gives back a new array with one position replaced, and an assignment to an element rebinds the name to it. The compiler may reuse the old array's storage when nothing else can still see it, as [Sharing a value, and updating it in place](03-values-and-names.html) explains:
 
 ```moxie
 numbers Array[Int] = (10, 20, 30)

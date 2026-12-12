@@ -54,7 +54,7 @@ error: 'secret' in package util is not exported (add `export` to its declaration
 
 ## Importing particular names
 
-`import util (shout)` brings just the named functions in, unqualified. `import util as u` renames the package:
+`import names (shout) from util` brings just the named functions in, unqualified. `import util as u` renames the package:
 
 ```moxie
 //! file: util.mxi
@@ -62,7 +62,7 @@ export fn shout(s String) String = upper(s) + "!"
 export fn whisper(s String) String = lower(s) + "..."
 ```
 ```moxie
-import util (shout)
+import names (shout) from util
 import util as u
 println(shout("a"))
 println(u.whisper("B"))
@@ -116,7 +116,7 @@ An *internal alias* is written the same way with `internal` in place of `export`
 
 A package of several files has its own folder with a `Moxie.toml` that lists the files in the order they are compiled. The files share the package's `internal` names in that order, and `import shapes` finds the folder:
 
-```moxie
+```toml
 //! file: shapes/Moxie.toml
 files = ["base.mxi", "area.mxi"]
 ```
@@ -165,8 +165,10 @@ Moxie programs are linked statically, from source, and code that can never run i
 
 ## Limits and pools
 
-In GC-free moxie the compiler works out ahead of time how many of each counted resource a program can have: channels, timers, atoms, files and sockets, and fibers. `moxie pools file.mxi` prints the counts, and the manifest can set memory budgets (`[fibers] memory`, `[program] memory`). That is covered in the Spec; it is what lets a moxie program say, before it starts, how much memory it will use.
-
+@nogc
+With GC off, the compiler works out ahead of time how many of each counted resource a program can have: channels, timers, atoms, files and sockets, and fibers. `moxie pools file.mxi` prints the counts, and the manifest can set memory budgets (`[fibers] memory`, `[program] memory`). That is covered in the Spec; it is what lets a moxie program say, before it starts, how much memory it will use.
+@end
 @gc
-In moxie/gc there is no memory budget to declare: the collector manages memory, so pools and budgets don't apply.
+
+With GC on, there is no memory budget to declare: the collector manages memory, so pools and budgets don't apply.
 @end

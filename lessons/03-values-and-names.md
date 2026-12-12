@@ -56,7 +56,33 @@ count Int = "three"
 error: mismatched types: expected `Int`, found `String`
 ```
 
-## Names are fixed to their values
+## Reading a shadowed name with a label
+
+A nested block may declare a name that an enclosing scope already has. The new name hides the outer one for the rest of the block, and that's allowed. To read the hidden name, put a label before the scope that owns it, and write `name@label`:
+
+```moxie
+f: fn pick(flag Bool) Int
+  x = 1
+  r = if flag
+    x = 2
+    x + x@f
+  else
+    x
+  r
+
+println(pick(true))
+println(pick(false))
+```
+```output
+3
+1
+```
+
+`x@f` reads the `x` that belongs to `pick`'s own scope, so `2 + 1` gives 3. The lookup goes down into the labelled scope and never walks upward, and `x@` on its own reads a module-level `x`, past any shadow.
+
+Labels are read-only. `x@f = 50` is a compile error, because it would change a binding that belongs to another scope. A loop that needs to accumulate into an outer value starts its own copy with `in`, and hands the result back with `else`, as the [loops lesson]({{L:loops}}) shows.
+
+## Immutability: names are fixed to their values
 
 Values never change in moxie. There is no way to reach into `count` and alter it. What you can do is bind the name again, to a new value:
 
@@ -97,7 +123,25 @@ inside: 2
 outside: 1
 ```
 
-The inner `n = 2` made a new `n` that exists only inside the `if`. The outer `n` is untouched, and the compiler warns you that the name is hidden. The [lesson on loops]({{L:loops}}) shows how to update an outer name on purpose (`n@1 = 2`, or a loop's own result), and the [lesson on functions]({{L:functions}}) explains why a function sees only the names bound above it.
+The inner `n = 2` made a new `n` that exists only inside the `if`. The outer `n` is untouched. To start the inner name from the outer value, write `in n` on the block's first line. The [lesson on loops]({{L:loops}}) shows how a loop hands a value back with `else`, and the [lesson on functions]({{L:functions}}) explains why a function sees only the names bound above it.
+
+## Immutability: sharing and in-place updates
+
+Immutability is what makes sharing safe. Values can have more than one name, because no name can change them. `b = a` gives `b` the same value as `a`. Nothing is copied, and neither name can change the value:
+
+```moxie
+a = Array(1, 2, 3)
+b = a
+a(1) = 20
+println(a)
+println(b)
+```
+```output
+Array(1, 20, 3)
+Array(1, 2, 3)
+```
+
+The assignment `a(1) = 20` built a new array for `a`, and `b` still holds the old one. Underneath, the compiler may reuse the storage of the old array instead of copying it, but only when nothing else can still see the old value: no other name, slice, Atom, channel, or closure that is read later, and no later use of the old value on any path. You can't tell the difference between a copy and a reuse, so the choice is the compiler's. With GC off the reuse is a guarantee; with GC on the compiler may do it. A [`mutable` block]({{L:mutable-blocks}}) writes in place in both modes.
 
 ## Several names at once
 

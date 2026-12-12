@@ -184,4 +184,4 @@ By default only the function that does the thing is marked, so a wrapper that ch
 
 ---
 
-[← Builders: a DSL without macros](29-builders-and-blocks.html) · [Contents](./) · [Networking, deadlines, and parallel work →](33-networking.html)
+[← Builders: a DSL without macros](29-builders-and-blocks.html) · [Contents](./) · [Types from sample files →](30a-schemas-from-samples.html)

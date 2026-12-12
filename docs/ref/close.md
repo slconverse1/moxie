@@ -17,7 +17,7 @@ fn close[T](x T) Unit
 
 ## Description {#description}
 
-Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `CLOSED`; further writes fail. Closing twice is harmless.
+Closes a channel or a resource. Readers get what is already buffered and then `Err` with code `ErrorCode.CLOSED`; further writes fail. Closing twice is harmless.
 
 **Parameters**
 

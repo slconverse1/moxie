@@ -191,7 +191,7 @@ Ok(4.666666666666667)
 List(5, 3, 8, 1, 9, 2)
 ```
 
-`max`, `min`, `first`, `last`, `find`, and `avg` give a `Result`, because an empty stream has no such element. The error is the standard `MISSING`. `sum` of an empty stream is zero, and `product` of one is one. `reduce(start, f)` combines all the elements into one value, starting from `start`, which is how you write your own aggregates.
+`max`, `min`, `first`, `last`, `find`, and `avg` give a `Result`, because an empty stream has no such element. The error is the standard `ErrorCode.MISSING`. `sum` of an empty stream is zero, and `product` of one is one. `reduce(start, f)` combines all the elements into one value, starting from `start`, which is how you write your own aggregates.
 
 `collect()` gathers the stream back into a `List`. `partition(pred)` splits into two lists, `unzip()` splits pairs, and `group_by(key)` and `frequencies()` build a `Dict`:
 

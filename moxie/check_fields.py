@@ -33,9 +33,10 @@ class FieldsMixin:
                     and n.name not in self.fns and n.name not in ("values", "value_of", "from_index"):
                 self.err(n.line, f"`{ed.name}` has no case `{n.name}`; its cases are " + ", ".join(f"`{c.name}`" for c in ed.cases))
             cs0 = next((c for c in ed.cases if c.name == n.name), None)
-            if cs0 is not None and not (cs0.fields or []) and not getattr(ed, "tparams", None) and not getattr(ed, "fields", None) \
-                    and id(n) not in self.callee_fields:
-                return ("named", ed.name), None              # `Color.Red` is a Color
+            if cs0 is not None and not (cs0.fields or []) and not getattr(ed, "fields", None) and id(n) not in self.callee_fields:
+                ct = self.nullary_case_type(ed, n.name)
+                if ct is not None:
+                    return ct, None              # `Color.Red` is a Color; `Overflow.Checked` is the result type it states
         if o.__class__ is Name and o.name in self.tuples and sc.find(o.name) is None and o.name not in self.fns:
             sp = self.prop_in(self.tuples[o.name], n.name)       # `Account.rate`: a static property, read through the type
             if sp is not None and sp.static:

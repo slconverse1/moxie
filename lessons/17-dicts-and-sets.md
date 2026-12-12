@@ -23,10 +23,10 @@ Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 All the keys have one type and all the values have one type, so this is a `Dict[String, Int]`. To mix types, name a union or an enum, which [a later lesson]({{L:types-of-types}}) shows.
 
 @nogc
-In GC-free moxie a dict also has a *capacity*, the room reserved for its entries, written as `Dict[String, Int][10]()` for an empty one that can hold ten. A dict made from a literal has exactly the capacity of its literal, and the examples in this lesson sometimes write the capacity because they add entries. Adding to a full dict aborts, and `put` returns a `Result` that says `NO_SLOT` instead.
+With GC off, a dict also has a *capacity*, the room reserved for its entries, written as `Dict[String, Int][10]()` for an empty one that can hold ten. A dict made from a literal has exactly the capacity of its literal, and the examples in this lesson sometimes write the capacity because they add entries. Adding to a full dict aborts, and `put` returns a `Result` that says `ErrorCode.NO_SLOT` instead.
 @end
 @gc
-In moxie/gc a dict grows as needed. A capacity, as in `Dict[String, Int][10]()`, is only an optional hint.
+With GC on, a dict grows as needed. A capacity, as in `Dict[String, Int][10]()`, is only an optional hint.
 @end
 
 ## Looking a key up
@@ -108,7 +108,6 @@ Dict("alice" -> 31, "bob" -> 25, "carol" -> 41, "dave" -> 7)
 
 `ages` is unchanged. `alice -> 31` replaced the old `alice` where it stood, and `dave` is new, at the end. For a single change there is `put`, and `remove` makes a Dict without a key:
 
-@nogc
 ```moxie
 ages = Dict[String, Int][4]("alice" -> 30, "bob" -> 25)
 println
@@ -119,28 +118,19 @@ println
 println(remove(ages, "bob"))
 ```
 ```output
+@nogc
 Ok(Dict("alice" -> 30, "bob" -> 25, "carol" -> 41))
 Dict("alice" -> 30)
 ```
 
-`put` gives a `Result`, because a GC-free dict has a fixed capacity and a full one can't take another key. Here the capacity is 4, so there is room and the result is `Ok` with the updated dict. A dict made from a plain literal has exactly its literal's capacity, so `put` of a new key on one gives `Err` with the code `NO_SLOT`.
+`put` gives a `Result`, because a dict with GC off has a fixed capacity and a full one can't take another key. Here the capacity is 4, so there is room and the result is `Ok` with the updated dict. A dict made from a plain literal has exactly its literal's capacity, so `put` of a new key on one gives `Err` with the code `ErrorCode.NO_SLOT`.
 @end
 @gc
-```moxie
-ages = Dict[String, Int][4]("alice" -> 30, "bob" -> 25)
-println
-  put
-    ages
-    "carol"
-    41
-println(remove(ages, "bob"))
-```
-```output
 Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 Dict("alice" -> 30)
 ```
 
-In moxie/gc, `put` gives the updated dict directly, since a dict grows as needed and nothing can be full.
+With GC on, `put` gives the updated dict directly, since a dict grows as needed and nothing can be full.
 @end
 
 An assignment through a name does the same thing, rebinding it to a changed copy:

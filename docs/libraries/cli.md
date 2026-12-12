@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [The system around your program](../learn/44-the-system-around-your-program.html)*
 
-<p>cli: reads a program&#x27;s command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program&#x27;s name, as `List(args...)`), and read them back with `option`, `has`, and `positional`. The rules: `--name=value` sets an option; a bare `--name` or a short `-x` sets a flag to &quot;true&quot;; anything else is a positional argument; `--` ends the options, and every argument after it is positional. A value that starts with a dash must be written with `=`. A repeated option keeps its last value.</p>
+<p>cli: reads a program&#x27;s command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program&#x27;s name, as `List(args...)`), and read them back with `option`, `has`, and `positional`.</p>
 
 <div class="lib">
 <h3 id="Parsed"><code>Parsed</code></h3>

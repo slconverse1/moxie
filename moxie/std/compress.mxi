@@ -1,6 +1,4 @@
 //! compress: DEFLATE (RFC 1951) with its zlib (RFC 1950) and gzip (RFC 1952) wrappers, and the CRC-32 and Adler-32 checksums, as `import compress`.
-//! Reading takes every block kind: stored, fixed Huffman and dynamic Huffman, and checks the checksums. Writing uses LZ77 matches
-//! with the fixed Huffman code, which every inflater reads; it compresses repeated text well but does not search for the best match.
 //! Unreviewed: tested against Python's zlib in both directions, but not checked against other implementations for malformed input.
 
 /// The CRC-32 (IEEE) of `bs`: the checksum gzip stores.

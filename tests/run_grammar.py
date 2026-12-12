@@ -12,7 +12,7 @@ def spec_has_grammar(path):
     text = open(os.path.join(ROOT, "docs", path)).read()
     return "```\n" + open(os.path.join(ROOT, "docs", "grammar.ebnf")).read().rstrip("\n") + "\n```" in text
 
-stale = [p for p in ("spec.md", os.path.join("gc", "spec.md")) if not spec_has_grammar(p)]
+stale = [p for p in ("spec.md",) if not spec_has_grammar(p)]
 for p in stale:
     print(f"docs/{p} does not contain the current docs/grammar.ebnf in section 30")
 if stale:

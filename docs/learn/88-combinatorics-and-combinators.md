@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Combinators and combinatorics · Moxie Mixer’s Guide"
 ---
-# 88. Combinators and combinatorics
+# 90. Combinators and combinatorics
 
 In the Spec: [Collections](../spec.html#s8), [Packages, modules, imports, exports, linking](../spec.html#s5), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
@@ -222,3 +222,7 @@ This is the value-level version of combinatorial species. The full theory, which
 
 - [Types that compute](47-types-that-compute.html) for the type-level machinery that `Species` uses.
 - [Mapping, sequencing, and combining](37-functors-and-monads.html) for the interfaces over type constructors that the species example relies on.
+
+---
+
+[← Algebraic data types](79-algebraic-data-types.html) · [Contents](./)

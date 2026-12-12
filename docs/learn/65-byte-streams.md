@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Byte streams: Reader and Writer · Moxie Mixer’s Guide"
 ---
-# 75. Byte streams: Reader and Writer
+# 77. Byte streams: Reader and Writer
 
 In the Spec: [Files and sockets](../spec.html#s21c)
 {: .specref}
@@ -147,4 +147,4 @@ Counting(bytes: 13)
 
 ---
 
-[← Calling C](54-calling-c.html) · [Contents](./) · [Moxie and moxie/gc side by side →](60-the-two-dialects.html)
+[← Calling C](54-calling-c.html) · [Contents](./) · [Moxie with GC on and off, side by side →](60-the-two-dialects.html)

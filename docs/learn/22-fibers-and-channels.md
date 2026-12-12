@@ -67,7 +67,7 @@ Ok("b")
 Err(Error(code: 1, message: "channel closed"))
 ```
 
-The third read gives `Err(...)` with the code `CLOSED`.
+The third read gives `Err(...)` with the code `ErrorCode.CLOSED`.
 
 ## Starting a fiber
 
@@ -116,6 +116,10 @@ error: use of moved value `tx` (moved at line 4)
 
 Passing a resource to a function that only *uses* it lends it for the call, as `println(f, "hi")` does with a file. A function that closes it, moves it on, or returns it takes it over, and then the call says `move`. The compiler works out which is which, and tells you if you left off the `move`.
 
+**With GC on.**
+
+(With GC on, channel ends are still moved to the fiber that owns them, because that is what makes a channel's closing well defined. The memory ownership rules of the GC-off mode don't apply to ordinary values.)
+
 
 ## Several senders: clone
 
@@ -143,19 +147,26 @@ The workers write 10, 20 and 30 in some order, and the three reads add up to 60 
 
 ## Fan-in and results
 
-A common shape: start several fibers, each of which writes its result to a shared channel, then collect them. The loop below starts four, and the main program adds up what comes back. Reading with `for` ends when the channel is closed and empty:
+A common shape: start several fibers, each of which writes its result to a shared channel, then collect them. The function below starts four, and adds up what comes back. Reading with `for` ends when the channel is closed and empty:
 
 ```moxie
 fiber fn square(n Int, out ChanW[Int]) Unit
   \write(out, n * n)
-rx, tx = Chan[Int][4]()
-for n in 1..3
-  go square(n, clone(tx))
-go square(4, move tx)
-total = 0
-for v in rx
-  total@1 += v
-println(total)
+
+fn sumSquares() Int
+  rx, tx = Chan[Int][4]()
+  for n in 1..3
+    go square(n, clone(tx))
+  go square(4, move tx)
+  total = 0
+  result = for v in rx
+    in total
+    total += v
+  else
+    total
+  result
+
+println(sumSquares())
 ```
 **Output:**
 
@@ -183,7 +194,7 @@ Here the only fiber waits to read a channel that nobody will ever write to (the 
 
 ## Limiting how many
 
-`fiber[n] fn` limits how many copies of a fiber may be alive at once. `go` waits for a free slot when all `n` are busy, which is a simple way to bound the load; `try_go` never waits, and tells you with `Err(NO_SLOT)` that no slot was free:
+`fiber[n] fn` limits how many copies of a fiber may be alive at once. `go` waits for a free slot when all `n` are busy, which is a simple way to bound the load; `try_go` never waits, and tells you with `Err(ErrorCode.NO_SLOT)` that no slot was free:
 
 ```moxie
 fiber[1] fn slow(n Int, out ChanW[Int]) Unit

@@ -99,7 +99,7 @@ Standard output shows only `8`: the `dbg` line went to the error stream. The com
 - **Errors as values.** `?` needs a `Result` in a function that returns a `Result`.
 - **Ownership.** Use after move, `ref` and `move` mismatches.
 - **Sizes and numbers.** Array shapes, a constant index past the end, a literal that doesn't fit its type, division by a constant zero.
-- **Shadowing.** A name bound in an inner block hides the outer one, and the compiler tells you when you probably meant `name@1`.
+- **Shadowing.** A name bound in an inner block hides the outer one. `in name` starts the inner copy from the outer value, and `name@label` reads a name in a labelled scope.
 - **Effects.** What a function prints, waits on, or reaches, checked against what it says about itself.
 
 What it leaves alone is whatever depends on a value that only exists when the program runs, such as whether a Dict key is present or which index a variable holds. Those are the places for tests.

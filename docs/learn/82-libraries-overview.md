@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Overview · Moxie Mixer’s Guide"
 ---
-# 50. Overview
+# 52. Overview
 
 In the Spec: [Standard libraries](../spec.html#s26)
 {: .specref}
@@ -54,19 +54,48 @@ The second and third forms keep your code short. The first keeps it clear about 
 
 These are the packages that come with moxie, each imported by name, and the lessons that cover them:
 
+**With GC off.**
+
 - **Algorithms** ([Algorithms](../libraries/algo.html)) sorting, searching, and other common routines over collections.
 - **Combinatorics** ([Combinatorics](../libraries/combin.html)) choosing and arranging items: subsets, permutations, and counts.
+
+**With GC on.**
+
+- **Algorithms** ([Algorithms](../../libraries/algo.html)) sorting, searching, and other common routines over collections.
+- **Combinatorics** ([Combinatorics](../../libraries/combin.html)) choosing and arranging items: subsets, permutations, and counts.
+
 - **Byte streams** ([Byte streams](65-byte-streams.html)) the `Reader` and `Writer` interfaces, and in-memory buffers.
 - **JSON** ([JSON](30-json.html)) reads and writes structured data.
+**With GC off.**
+
 - **CBOR** ([CBOR](../libraries/cbor.html)) the binary form of the same data (RFC 8949), with `encode` and `decode`.
+
+**With GC on.**
+
+- **CBOR** ([CBOR](../../libraries/cbor.html)) the binary form of the same data (RFC 8949), with `encode` and `decode`.
+
 - **Regular expressions** ([Regular expressions](31-regex.html)) match and replace patterns in text.
 - **Data science** ([Data science](32-statistics.html)) computes means, spreads, and correlations of numbers.
 - **Networking** ([Networking](33-networking.html)) talks to other programs over a socket or HTTP.
 - **Machine learning** ([Machine learning, lite](76-machine-learning-lite.html)) fits simple models to data.
+**With GC off.**
+
 - **Session types** ([Session types](../libraries/session.html)) typed protocols between the parts of a program.
 
+**With GC on.**
+
+- **Session types** ([Session types](../../libraries/session.html)) typed protocols between the parts of a program.
+
+
 SQLite, files, the standard streams, and dates and times are built into the language and need no import; see [SQLite](35-sql.html), [Input and output](28-input-output-files.html), and [Calendar arithmetic](44-the-system-around-your-program.html#calendar-arithmetic).
+**With GC off.**
+
 - **Functional programming** ([fp.cont](../libraries/fp-cont.html), [fp.freer](../libraries/fp-freer.html), [fp.reader](../libraries/fp-reader.html), [fp.state](../libraries/fp-state.html), [fp.writer](../libraries/fp-writer.html), and [fp.trans](../libraries/fp-trans.html)) continuations, the freer, reader, state, and writer monads, and monad transformers.
+
+**With GC on.**
+
+- **Functional programming** ([fp.cont](../../libraries/fp-cont.html), [fp.freer](../../libraries/fp-freer.html), [fp.reader](../../libraries/fp-reader.html), [fp.state](../../libraries/fp-state.html), [fp.writer](../../libraries/fp-writer.html), and [fp.trans](../../libraries/fp-trans.html)) continuations, the freer, reader, state, and writer monads, and monad transformers.
+
 
 Here is a regular expression, imported like any other package:
 
@@ -84,7 +113,7 @@ true
 
 The functional programming modules are a library too, but they reach further into the language. They give you types such as monads and state, and they explain how a program can be built from pure functions. The functional programming lessons begin with [Purity and composition](36-purity-and-composition.html), and [Functors and monads](37-functors-and-monads.html) introduces the types that the `fp` modules provide.
 
-Some of these modules exist only in the garbage-collected dialect, which you select with `--gc`. [The two dialects](60-the-two-dialects.html) explains which features each dialect has.
+Some of these modules exist only in GC-on mode, which you select with `--gc`. [The two modes](60-the-two-dialects.html) explains which features each mode has.
 
 ## Where to go next
 
@@ -92,4 +121,4 @@ Start with whichever library your program needs. Each library lesson links to a 
 
 ---
 
-[← Databases with SQLite](35-sql.html) · [Contents](./) · [Regular expressions →](31-regex.html)
+[← Typed rows and the schema](35a-typed-rows.html) · [Contents](./) · [Regular expressions →](31-regex.html)

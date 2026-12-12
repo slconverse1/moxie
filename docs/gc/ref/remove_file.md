@@ -8,7 +8,7 @@ title: "remove_file · moxie/gc function"
 
 # `remove_file`
 
-<p class="specref"><a href="../reference.html#fn-remove_file">The alphabetical list</a> · <a href="../spec.html#s21c">Files and sockets</a></p>
+<p class="specref"><a href="../reference.html#fn-remove_file">The alphabetical list</a> · <a href="../../spec.html#s21c">Files and sockets</a></p>
 
 ## Signature {#signature}
 
@@ -24,7 +24,7 @@ Deletes a file. A missing file is an `Err`.
 
 - `p`: the path.
 
-**Returns** `Ok(())`, or `Err` (code `NOT_FOUND` if there was no such file).
+**Returns** `Ok(())`, or `Err` (code `ErrorCode.NOT_FOUND` if there was no such file).
 
 ## Effects {#effects}
 

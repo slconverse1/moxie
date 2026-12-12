@@ -8,7 +8,7 @@ title: "position · moxie/gc function"
 
 # `position`
 
-<p class="specref"><a href="../reference.html#fn-position">The alphabetical list</a> · <a href="../spec.html#s14">Pipelines and streams</a></p>
+<p class="specref"><a href="../reference.html#fn-position">The alphabetical list</a> · <a href="../../spec.html#s14">Pipelines and streams</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ The position, counting from 0, of the first item for which the test is true.
 - `f`: a test on one item.
 - `xs`: the items.
 
-**Returns** `Ok(index)`, or `Err` (code `MISSING`, message "not found") if no item passes.
+**Returns** `Ok(index)`, or `Err` (code `ErrorCode.MISSING`, message "not found") if no item passes.
 
 ## Effects {#effects}
 

@@ -19,7 +19,7 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]
 
 ## Description {#description}
 
-The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `MISSING` and the message "empty".
+The mean of the items, as a floating-point number. An empty source has no mean, so it gives an `Err` with the code `ErrorCode.MISSING` and the message "empty".
 
 **Parameters**
 

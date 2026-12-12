@@ -8,7 +8,7 @@ title: "add_days · moxie/gc function"
 
 # `add_days`
 
-<p class="specref"><a href="../reference.html#fn-add_days">The alphabetical list</a> · <a href="../spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a></p>
+<p class="specref"><a href="../reference.html#fn-add_days">The alphabetical list</a> · <a href="../../spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

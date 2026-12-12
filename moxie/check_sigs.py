@@ -87,6 +87,16 @@ class SigsMixin:
                 self.err(n.line, f"option `{a.label}` of `{fn.name}` expects `{tshow(want)}`, found `{tshow(got)}`")
         return [a for a in args if not getattr(a, "label", None)], ats
 
+    def mode_unlabeled(self, name, args):
+        """The arguments of a call with the overflow mode of an integer operation (`int_add(a, b, overflow: Overflow.Wrap)`) with that
+        label dropped: the mode is the third parameter, so a label on the last argument names it and changes nothing else."""
+        if name in ("int_add", "int_sub", "int_mul") and args and getattr(args[-1], "label", None) == "overflow" \
+                and not any(getattr(a, "label", None) for a in args[:-1]):
+            last = copy.copy(args[-1])
+            last.label = None
+            return args[:-1] + [last]
+        return args
+
     def sig_overloads(self, fn, args, sc, extra, ufcs=False):
         """The prelude signatures for a call of a builtin by its plain name (or as a method of a receiver of known type), or None."""
         if not ufcs and (fn.__class__ is not Name or sc.find(fn.name) is not None):
@@ -95,7 +105,7 @@ class SigsMixin:
             return None
         name = fn.name
         if name in self.overloads or name in self.fns or name in self.tuples or name in self.aliases or name in self.cases \
-                or any(k[1] == name for k in self.methods) or extra_bad(args):
+                or any(k[1] == name for k in self.methods) or extra_bad(self.mode_unlabeled(name, args)):
             return None
         sigs = self.load_sigs().get(name)
         if sigs is None:

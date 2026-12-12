@@ -8,7 +8,7 @@ title: "read_line · moxie/gc function"
 
 # `read_line`
 
-<p class="specref"><a href="../reference.html#fn-read_line">The alphabetical list</a> · <a href="../spec.html#s21b">Standard input and output</a></p>
+<p class="specref"><a href="../reference.html#fn-read_line">The alphabetical list</a> · <a href="../../spec.html#s21b">Standard input and output</a></p>
 
 ## Signature {#signature}
 
@@ -25,7 +25,7 @@ Reads one line of input, without its line end. It waits, letting other fibers ru
 
 - `src` (optional): an `Io` to read from; the default is standard input.
 
-**Returns** `Ok(line)`, or `Err` with code `CLOSED` ("end of input") at the end of the input.
+**Returns** `Ok(line)`, or `Err` with code `ErrorCode.CLOSED` ("end of input") at the end of the input.
 
 ## Effects {#effects}
 

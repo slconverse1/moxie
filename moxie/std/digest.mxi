@@ -1,6 +1,4 @@
-//! digest: SHA-256 and HMAC-SHA-256 (FIPS 180-4, RFC 2104), as `import digest`.
-//! Each function takes bytes (or text, through its `_hex` form) and returns the digest as bytes; `_hex` forms return lowercase hex.
-//! A digest is a fingerprint, not a password hash: for passwords use a dedicated slow function.
+//! digest: SHA-256 and HMAC-SHA-256 (FIPS 180-4, RFC 2104), as `import digest`. Each function takes bytes (or text, through its `_hex` form) and returns the digest as bytes; `_hex` forms return lowercase hex.
 //! Unreviewed: this is tested against hashlib and hmac, but no cryptography expert has reviewed it. Use it knowingly.
 
 import encoding
@@ -65,7 +63,7 @@ fn compress(pad Array[Byte], blk Int, hs List[UInt32]) List[UInt32]
     for t in 0..<16
       w = w + List(word_at(pad, blk * 64 + 4 * t))
     for t in 16..<64
-      w = w + List(wrapping_add(wrapping_add(small_sigma1(w(t - 2)), w(t - 7)), wrapping_add(small_sigma0(w(t - 15)), w(t - 16))))
+      w = w + List(int_add(int_add(small_sigma1(w(t - 2)), w(t - 7), overflow: Overflow.Wrap), int_add(small_sigma0(w(t - 15)), w(t - 16), overflow: Overflow.Wrap), overflow: Overflow.Wrap))
     a = hs(0)
     b = hs(1)
     c = hs(2)
@@ -75,17 +73,17 @@ fn compress(pad Array[Byte], blk Int, hs List[UInt32]) List[UInt32]
     g = hs(6)
     h = hs(7)
     for t in 0..<64
-      t1 = wrapping_add(wrapping_add(h, big_sigma1(e)), wrapping_add(wrapping_add(choose(e, f, g), cast[UInt32](round_constants()(t))), w(t)))
-      t2 = wrapping_add(big_sigma0(a), majority(a, b, c))
+      t1 = int_add(int_add(h, big_sigma1(e), overflow: Overflow.Wrap), int_add(int_add(choose(e, f, g), cast[UInt32](round_constants()(t)), overflow: Overflow.Wrap), w(t), overflow: Overflow.Wrap), overflow: Overflow.Wrap)
+      t2 = int_add(big_sigma0(a), majority(a, b, c), overflow: Overflow.Wrap)
       h = g
       g = f
       f = e
-      e = wrapping_add(d, t1)
+      e = int_add(d, t1, overflow: Overflow.Wrap)
       d = c
       c = b
       b = a
-      a = wrapping_add(t1, t2)
-    List(wrapping_add(hs(0), a), wrapping_add(hs(1), b), wrapping_add(hs(2), c), wrapping_add(hs(3), d), wrapping_add(hs(4), e), wrapping_add(hs(5), f), wrapping_add(hs(6), g), wrapping_add(hs(7), h))
+      a = int_add(t1, t2, overflow: Overflow.Wrap)
+    List(int_add(hs(0), a, overflow: Overflow.Wrap), int_add(hs(1), b, overflow: Overflow.Wrap), int_add(hs(2), c, overflow: Overflow.Wrap), int_add(hs(3), d, overflow: Overflow.Wrap), int_add(hs(4), e, overflow: Overflow.Wrap), int_add(hs(5), f, overflow: Overflow.Wrap), int_add(hs(6), g, overflow: Overflow.Wrap), int_add(hs(7), h, overflow: Overflow.Wrap))
 
 /// The SHA-256 digest of `bs`: 32 bytes.
 export fn sha256(bs Array[Byte]) Array[Byte]

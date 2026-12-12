@@ -44,11 +44,11 @@ println(p.x)
 ok
 fn f(n Int) Int = n
 f(1)
-### name@N to an unknown binding
+### name@label to an unknown label
 reject: 
 fn f() Int
   x = 1
-  x@3
+  x@q
 ### Bool and Int in arithmetic
 reject: 
 println(true + 1)

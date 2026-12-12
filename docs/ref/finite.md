@@ -7,7 +7,7 @@ title: "finite · moxie function"
 
 # `finite`
 
-<p class="specref"><a href="../reference.html#fn-finite">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges</a></p>
+<p class="specref"><a href="../reference.html#fn-finite">The alphabetical list</a> · <a href="../spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></p>
 
 ## Signature {#signature}
 
@@ -23,7 +23,7 @@ Checks that a floating-point number is an ordinary number: not infinity and not 
 
 - `x`: a `Double`.
 
-**Returns** `Ok(x)`, or `Err` (code `OUT_OF_RANGE`, message "not finite").
+**Returns** `Ok(x)`, or `Err` (code `ErrorCode.OUT_OF_RANGE`, message "not finite").
 
 ## Effects {#effects}
 

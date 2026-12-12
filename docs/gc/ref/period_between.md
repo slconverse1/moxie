@@ -8,7 +8,7 @@ title: "period_between · moxie/gc function"
 
 # `period_between`
 
-<p class="specref"><a href="../reference.html#fn-period_between">The alphabetical list</a> · <a href="../spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a></p>
+<p class="specref"><a href="../reference.html#fn-period_between">The alphabetical list</a> · <a href="../../spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a></p>
 
 ## Signature {#signature}
 

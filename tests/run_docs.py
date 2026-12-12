@@ -6,7 +6,7 @@ import io, os, re, signal, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 verbose = "-v" in sys.argv
-PAGES = [("docs/index.md", False), ("docs/tutorial.md", False), ("docs/gc/index.md", True), ("docs/gc/tutorial.md", True)]
+PAGES = [("docs/index.md", False), ("docs/tutorial.md", False), ("docs/gc/tutorial.md", True)]
 # blocks that are not programs, or are shown only as a fragment or a deliberate error
 def not_code(src):
     s = src.lstrip()

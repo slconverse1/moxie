@@ -196,7 +196,14 @@ Moxie programs are linked statically, from source, and code that can never run i
 
 ## Limits and pools
 
-In GC-free moxie the compiler works out ahead of time how many of each counted resource a program can have: channels, timers, atoms, files and sockets, and fibers. `moxie pools file.mxi` prints the counts, and the manifest can set memory budgets (`[fibers] memory`, `[program] memory`). That is covered in the Spec; it is what lets a moxie program say, before it starts, how much memory it will use.
+**With GC off.**
+
+With GC off, the compiler works out ahead of time how many of each counted resource a program can have: channels, timers, atoms, files and sockets, and fibers. `moxie pools file.mxi` prints the counts, and the manifest can set memory budgets (`[fibers] memory`, `[program] memory`). That is covered in the Spec; it is what lets a moxie program say, before it starts, how much memory it will use.
+
+**With GC on.**
+
+
+With GC on, there is no memory budget to declare: the collector manages memory, so pools and budgets don't apply.
 
 ---
 

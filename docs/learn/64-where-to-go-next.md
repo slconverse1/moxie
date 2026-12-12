@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Where to go next · Moxie Mixer’s Guide"
 ---
-# 85. Where to go next
+# 87. Where to go next
 
 In the Spec: [Still open](../spec.html#s29), [Grammar](../spec.html#s30)
 {: .specref}
@@ -18,9 +18,9 @@ You have now met the whole language, from `println("hello")` to session types an
 - **Try moxie** and **the REPL** run programs in your browser, with nothing to install. Every example in this guide runs there too, except those that need a network or the file system.
 - **The [Site Intro](../index.html)** is the long argument for why the language is shaped the way it is. It's the page to send a friend who asks what moxie is for.
 
-## The two dialects
+## The two modes
 
-If you read the guide for one dialect and want the other, the same pages exist for both. The differences are in the [lesson on the two dialects](60-the-two-dialects.html): collections that grow, persistent updates, one `String` type, [closures](../fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC-free moxie when the worst case must be known before the program runs, and moxie/gc when you want the language without the bookkeeping.
+Both modes share the same pages. The differences are in the [lesson on the two modes](60-the-two-dialects.html): collections that grow, persistent updates, one `String` type, [closures](../fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC off when the worst case must be known before the program runs, and GC on when you want the language without the bookkeeping.
 
 ## The interpreter
 

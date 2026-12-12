@@ -21,7 +21,7 @@ println(total)
 
 ## Early exit
 
-Use `return` for guard clauses, `break(value)` and `else` for loops, and `break #label` from nested loops:
+Use `return` for guard clauses, `break(value)` and `else` for loops, and `break label` from nested loops:
 
 ```moxie
 fn first_negative(xs List[Int]) Int
@@ -106,13 +106,19 @@ Err(Error(code: 4, message: "no such element"))
 
 ## An outer variable from a nested block
 
-`x@1 += 1` reaches the name [one block out]({{L:loops}}):
+A loop can't change a name outside it, so start the loop's copy with `in` and give the result back with `else`. This is the [loop pattern]({{L:loops}}) for an accumulator:
 
 ```moxie
-count = 0
-for i in 1..4
-  count@1 += i
-println(count)
+fn tenFromLoop() Int
+  count = 0
+  result = for i in 1..4
+    in count
+    count += i
+  else
+    count
+  result
+
+println(tenFromLoop())
 ```
 ```output
 10
@@ -163,7 +169,7 @@ for i in 1..3
 println(total)
 ```
 ```error
-error: `total += ...` reads the outer `total` but defines a new `total` that disappears when this block ends, so the outer one never changes: write `total@1 += ...` to change the outer one (or `reduce` to fold a stream)
+error: `total += ...` needs a `total` to start from: write `in total` on the first line of this block to start from the outer `total`, or `total = ...` to declare a new one
 ```
 
 ```moxie
@@ -176,7 +182,7 @@ error: undefined name `null`
 
 ## What to remember
 
-- Accumulate with `reduce`, or use `name@1` / [`mutable`]({{L:mutable-blocks}}) when a loop must write outward.
+- Accumulate with `reduce`, or with `in` and `else` in a loop. Use [`mutable`]({{L:mutable-blocks}}) when several names change in nested blocks.
 - `p.field += 1` and `p.update` rebuild a tuple; `ref` lets a function change its caller's variable.
 - `a, b = b, a` swaps; `list += x` pushes; there is no `null`.
 - Recursive enums, `Dict`s of ids, and owning fibers replace pointers; `Result` and `?` replace exceptions.

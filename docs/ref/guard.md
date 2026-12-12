@@ -23,7 +23,7 @@ A shorter `ensure`, with a built-in error, for when the reason is clear from whe
 
 - `ok`: the condition that must hold.
 
-**Returns** `Ok(())` if it holds, otherwise an `Err` with code `MISSING` and the message "guard".
+**Returns** `Ok(())` if it holds, otherwise an `Err` with code `ErrorCode.MISSING` and the message "guard".
 
 ## Effects {#effects}
 

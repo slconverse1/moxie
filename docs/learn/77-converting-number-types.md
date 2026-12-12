@@ -3,9 +3,9 @@ layout: default
 learn: true
 title: "Converting between number types · Moxie Mixer’s Guide"
 ---
-# 86. Converting between number types
+# 88. Converting between number types
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6)
+In the Spec: [Scalars, numbers, text, ranges, and units of measure](../spec.html#s6)
 {: .specref}
 
 Moxie converts a number for you only when no value can change. Two numbers combine without a `cast` when every value of one type fits in the other, and the result is the wider type. When a value might not fit, moxie stops and asks you to say what you mean. This lesson lists each rule with an example, and it ends with the same rules for lists, arrays, and sets.

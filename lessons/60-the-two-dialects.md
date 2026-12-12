@@ -1,19 +1,13 @@
-# Moxie and moxie/gc side by side
+# Moxie with GC on and off, side by side
 
-@nogc
-You are reading the GC-free guide. moxie has a second dialect, moxie/gc, that keeps the same language and swaps the memory model: one shared heap with a generational collector instead of sizes worked out ahead of time. This lesson lists what changes, with a short example of each, so you can read code written for either dialect. Every example below also runs in moxie/gc, and the guide for that dialect shows the other column.
-@end
+Moxie is one language with two modes. The same language runs with GC off, where sizes are worked out ahead of time, or with GC on, where one shared heap and a generational collector manage memory. This lesson lists what changes between the modes, with a short example of each, so you can read code written for either one. Every example below runs in both modes.
 
-@gc
-You are reading the moxie/gc guide. moxie has a second dialect, GC-free moxie, that keeps the same language but has no collector: every size is worked out ahead of time. This lesson lists what moxie/gc takes away from that dialect's limits, with a short example of each. The GC-free guide shows the other column.
-@end
-
-Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both dialects. Only the memory model changes, and with it a good deal of what the language has to forbid. A program written for GC-free moxie that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools needs edits to run in moxie/gc.
+Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both modes. Only the memory model changes, and with it a good deal of what the language has to forbid. A program written for GC off that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools needs edits to run with GC on.
 
 ## Collections grow
 
 @nogc
-A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it. Adding a new key to a full `Dict` aborts the program, and `put` is the form that hands back `Err(NO_SLOT)` for you to handle instead:
+A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it. Adding a new key to a full `Dict` aborts the program, and `put` is the form that hands back `Err(ErrorCode.NO_SLOT)` for you to handle instead:
 
 ```moxie
 d = Dict[String, Int][1]("a" -> 1)
@@ -42,12 +36,12 @@ List(1, 2, 3, 4)
 ```
 @end
 
-`Array` and `MultiArray` carry their sizes in their types in both dialects, since they are flat blocks.
+`Array` and `MultiArray` carry their sizes in their types in both modes, since they are flat blocks.
 
 ## Updates share structure
 
 @gc
-In moxie/gc, `List`, `Dict`, and `Set` are persistent: an update builds a new version that shares most of its storage with the old one. Holding on to old versions costs very little:
+With GC on, `List`, `Dict`, and `Set` are persistent: an update builds a new version that shares most of its storage with the old one. Holding on to old versions costs very little:
 
 ```moxie
 a = List(1, 2, 3)
@@ -62,7 +56,7 @@ List(1, 2, 3, 4)
 @end
 
 @nogc
-In GC-free moxie an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
+With GC off, an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
 
 ```moxie
 a = List[Int][4](1, 2, 3)
@@ -79,7 +73,7 @@ List(1, 2, 3, 4)
 ## One kind of string
 
 @nogc
-Text in GC-free moxie comes in more than one form. A `String[n]` holds at most `n` bytes and lives wherever the value that holds it lives, and a `readonly` string lasts for the whole program:
+Text with GC off comes in more than one form. A `String[n]` holds at most `n` bytes and lives wherever the value that holds it lives, and a `readonly` string lasts for the whole program:
 
 ```moxie
 name String[8] = "Ada"
@@ -93,7 +87,7 @@ Ada
 @end
 
 @gc
-moxie/gc has a single `String` type. There is no `String[n]`, no `readonly`, and no "lasts until the next reset":
+With GC on, there is a single `String` type. There is no `String[n]`, no `readonly`, and no "lasts until the next reset":
 
 ```moxie
 name = "Ada"
@@ -109,7 +103,7 @@ Ada
 ## Closures can go anywhere
 
 @gc
-A function type in moxie/gc is just its signature, so a [closure]({{FP}}fp.html#closure) can be stored in a `Dict`, a tuple field, or a channel, and a function can return a different closure from each branch:
+A function type with GC on is just its signature, so a [closure]({{FP}}fp.html#closure) can be stored in a `Dict`, a tuple field, or a channel, and a function can return a different closure from each branch:
 
 ```moxie
 fn pick(flag Bool, k Int) (Int) -> Int
@@ -125,7 +119,7 @@ println("${fns(0)(10)} ${fns(1)(10)}")
 @end
 
 @nogc
-A closure in GC-free moxie has a size that depends on what it captures, so the compiler keeps closures where it can measure them. A function can be passed down to another function and called there, but it can't be stored in a `Dict` or returned from different branches. The next best thing is data that names the behavior:
+A closure with GC off has a size that depends on what it captures, so the compiler keeps closures where it can measure them. A function can be passed down to another function and called there, but it can't be stored in a `Dict` or returned from different branches. The next best thing is data that names the behavior:
 
 ```moxie
 enum Op deriving show
@@ -186,4 +180,4 @@ With no collector there are no collector pauses at all. What replaces them is a 
 
 ## Choosing
 
-Reach for GC-free moxie when you need a program whose worst case is known before it runs: firmware, a service with a fixed budget, anything where a pause is a bug. Reach for moxie/gc when you want the language without the bookkeeping. Both read the same, and a program that avoids the features above runs in both.
+Reach for GC off when you need a program whose worst case is known before it runs: firmware, a service with a fixed budget, anything where a pause is a bug. Reach for GC on when you want the language without the bookkeeping. Both read the same, and a program that avoids the features above runs in both.

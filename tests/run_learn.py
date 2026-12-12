@@ -1,4 +1,4 @@
-"""Runs every example of the teaching guide (docs/learn and docs/gc/learn, the published pages) in both dialects and compares the output.  Run: python3 tests/run_learn.py [lesson-prefix ...] [-v]
+"""Runs every example of the teaching guide (docs/learn, the published pages) in both modes, GC off and GC on and compares the output.  Run: python3 tests/run_learn.py [lesson-prefix ...] [-v]
 
 An example is a ```moxie block.  If a ```output block follows it, the program's whole standard output must equal it; if an ```error block
 follows it, the program must fail and its message must contain the text; with neither, the program must run and print nothing.
@@ -10,26 +10,28 @@ ENV = dict(os.environ, PYTHONPATH=ROOT)   # examples run in a scratch directory,
 ROOT_DOCS = {False: os.path.join(ROOT, "docs", "learn"), True: os.path.join(ROOT, "docs", "gc", "learn")}
 
 def pages(args, gc):
-    """(slug, text) for each numbered page of the guide in one dialect; the docs are already per-dialect."""
+    """(slug, text) for each lesson, as one mode sees it: the lessons/ sources with only that mode's @gc / @nogc blocks."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import make_learn
     out = []
-    for f in sorted(os.listdir(ROOT_DOCS[gc])):
-        m = re.match(r"^(\d+[a-z]?-.*)\.md$", f)
-        if not m or (args and not any(m.group(1).startswith(a) for a in args)):
-            continue
-        out.append((m.group(1), open(os.path.join(ROOT_DOCS[gc], f), encoding="utf-8").read()))
+    for _part, ls in make_learn.lessons():
+        for s, _t, txt in ls:
+            if args and not any(s.startswith(a) for a in args):
+                continue
+            out.append((s, make_learn.render_mode(txt, gc)))
     return out
 
 def dialect_blocks(txt, gc):
     lines, out, i, files = txt.split("\n"), [], 0, {}
     while i < len(lines):
-        if lines[i].strip() == "```toml":            # a manifest or config: it only matters as a file of a package
+        if lines[i].strip() in ("```toml", "```sql"):      # a manifest, config or schema: it only matters as a file of a package
             j = i + 1
             while lines[j].strip() != "```":
                 j += 1
             before = i - 1
             while before >= 0 and lines[before].strip() == "":
                 before -= 1
-            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml))`\*\*$", lines[before].strip()) if before >= 0 else None
+            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml|sql))`\*\*$", lines[before].strip()) if before >= 0 else None
             if lab:
                 files[lab.group(1)] = "\n".join(lines[i + 1:j]) + "\n"
             i = j + 1
@@ -57,7 +59,7 @@ def dialect_blocks(txt, gc):
             before = i - 1
             while before >= 0 and lines[before].strip() == "":
                 before -= 1
-            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml))`\*\*$", lines[before].strip()) if before >= 0 else None
+            lab = re.match(r"^\*\*`([^`]+\.(?:mxi|toml|sql))`\*\*$", lines[before].strip()) if before >= 0 else None
             if lab and not m:                         # the docs label a supporting file by its name above the block
                 files[lab.group(1)] = src
             elif m:                                   # a supporting file: it belongs to the next program
@@ -95,7 +97,12 @@ def run(job):
         open(p, "w").write(re.sub(r"^//! .*\n", "", src, flags=re.M))      # what the reader sees is what runs, line numbers included
         extra = re.findall(r"^//! args: (.*)$", src, re.M)            # command-line flags the example is run with
         if not gc:                                                  # a bare file runs in GC mode, so a plain example says so
-            open(os.path.join(d, "Moxie.toml"), "w").write('mode = "gc-off"\n[native]\nlibs = ["c", "m", "z", "store", "sensor"]\n')
+            own = files.get("Moxie.toml", "")                       # keep the example's own manifest (its [database], [native], ...)
+            if not re.search(r"^mode\s*=", own, re.M):
+                own = 'mode = "gc-off"\n' + own
+            if "[native]" not in own:
+                own += '[native]\nlibs = ["c", "m", "z", "store", "sensor"]\n'
+            open(os.path.join(d, "Moxie.toml"), "w").write(own)
         cmd = [sys.executable, "-m", "moxie", verb] + extra + [p]
         try:
             r = subprocess.run(cmd, cwd=d, input=stdin + ("\n" if stdin else ""), capture_output=True, text=True, timeout=60, env=ENV)
