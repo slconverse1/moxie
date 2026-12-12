@@ -4,7 +4,7 @@ toc: true
 terms: true
 title: "Moxie"
 ---
-> This is **moxie**, the GC-free language. Prefer a garbage collector? Visit [moxie/gc](gc/), its own site with its own Tutorial, Mixer’s Guide, and Spec. The two are kept apart on purpose because they make different promises.
+> This is **moxie**, a language with two memory modes: **GC-on**, with a garbage collector, and **GC-off**, with none. The two modes share one language and differ in the memory model; the differences are marked where they matter. [The two modes](#two-modes) are described below.
 
 # Hello, mixers!
 
@@ -14,7 +14,7 @@ First of all, moxie is a language **design**, a complete specification with a wo
 
 in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
-Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, it's GC-free!
+Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, you choose the memory model. With GC-off it's GC-free, and with GC-on you never have to give a thought about memory, because a collector built for short pauses handles it.
 
 <div data-noterms markdown="1">
 
@@ -25,6 +25,22 @@ Moxie has just about all the features you've come to expect from an FP language:
 In short, moxie is perfect for Top-Gun FP programmers who feel the need for speed.
 
 You're welcome!
+
+## Two modes {#two-modes}
+
+Moxie has two memory modes. Patterns, pipes, generics, interfaces, results, fibers and channels are the same in both. Only the memory model changes, and with it a good deal of what moxie can do.
+
+- **Memory.** If GC is on, one shared heap, reclaimed by a generational collector that works in short slices. If GC is off, there is no collector and no heap: S-space, T-space, resets and pools.
+- **Sizes.** If GC is on, `List`, `Dict`, and `Set` grow as needed, and a declared size is only a hint. If GC is off, they have a fixed capacity. `Array` and `MultiArray` always carry their sizes in their types.
+- **Updates.** If GC is on, `List`, `Dict`, and `Set` are persistent, so an update shares structure with the old version. If GC is off, an update is in place when the old value is dead.
+- **Strings.** If GC is on, there is one `String` type. If GC is off, there is `String[n]`, `readonly` strings, and runtime strings that last until a reset.
+- **Closures.** If GC is on, a function type is just its signature, so a closure can go in a Dict, a tuple field, or a channel. If GC is off, a closure's type includes what it captures.
+- **Streams.** If GC is on, a stream can be returned from a function, unless it borrows a resource. If GC is off, a stream can't be returned.
+- **Resources.** If GC is on, Atoms, channels, timers and futures can be created anywhere, loops included. If GC is off, they are counted into pools, so they can't be made in loops. Ownership and moves work the same way.
+- **Fibers.** If GC is on, fibers are created on demand, and a cap is optional. If GC is off, each function has a fixed number of slots.
+- **Pauses.** If GC is on, pauses are short, not zero, and memory can leak through a structure that keeps growing. If GC is off, memory is constant in a loop and there are no pauses.
+
+Programs are not meant to move between the two unchanged. Code that uses `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools will need changes to run with GC-on.
 
 ## Get it running
 
@@ -66,7 +82,7 @@ with `hello.mxi` saved next to the `moxie` folder. To run moxie from any folder,
 
 **Editors.** Moxie files end in `.mxi`. The repository (way 3 above) has a `tools/editor` folder with two ready-made setups. **vim and neovim:** syntax colors, `.mxi` detection and 2-space indent; copy the `syntax`, `ftdetect` and `ftplugin` folders into `~/.vim/` (or `~/.config/nvim/`). **VS Code:** an extension with syntax highlighting, plus errors and warnings as you type, Format Document (the `moxie fmt` layout) and an outline, from the moxie language server. That server is `python3 -m moxie lsp`, which speaks the Language Server Protocol, so any editor with an LSP client (Neovim, Emacs, Helix, Sublime Text with a plugin) can use it, and the VS Code grammar file also works in Sublime Text and TextMate. Not yet: hover types, completion and go to definition. Both setups are tested only against the language server itself, not in a live editor, so treat them as a starting point.
 
-Everything above runs moxie, the GC-free dialect. To run [moxie/gc](gc/) instead, add `--gc` on the command line: `python3 -m moxie --gc run hello.mxi`.
+Everything above runs with the garbage collector on (GC-on), because a file with no manifest runs GC-on. To run GC-off, give the project a `Moxie.toml` with `mode = "gc-off"`.
 
 The [Tutorial](tutorial.html) builds one program step by step and assumes you have it running.
 
@@ -76,13 +92,13 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 Moxie is a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
-Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-free, 1-pass compiler constraint on moxie’s design is especially informative), and its promises should be kept in a real programming language.
+Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint, and with GC-off the no-collector constraint, shape moxie’s design and are especially informative), and its promises should be kept in a real programming language.
 
 In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. In the repo you’ll also find the Moxie Spec, the reference interpreter, and a set of sample programs.
 
 ## Caveat
 
-The interpreter runs moxie programs, including the examples in [the Mixer’s Guide](learn/), and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the GC-free memory model and the speed in FCFX, are still promises, not demonstrations.
+The interpreter runs moxie programs, including the examples in [the Mixer’s Guide](learn/), and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the memory model in either mode and the speed in FCFX, are still promises, not demonstrations.
 
 ## Our debts
 
@@ -92,11 +108,11 @@ Moxie owes an enormous debt to the pioneering languages that came before it, who
 <summary>Details</summary>
 
 - **C#:** multi-cast delegation, and the query pipeline: every collection is a pipeline source as it stands, so the stages chain directly and a single terminal such as `collect()` ends the pipeline, with no conversion step in between.
-- **Clojure:** `cond` and lock-free state through Atoms and `swap`.
+- **Clojure:** `cond` and lock-free state through Atoms and `swap`. If GC is on, persistent collections that share structure too.
 - **Eiffel:** contracts, with `requires` and `ensures` on functions and interface members and `invariant` on tuples, checked in debug builds.
 - **Elixir:** the pin (`^`) operator for [pattern matching](fp.html#pattern-matching).
 - **F#:** the `|>` pipeline, its startup execution model, its computation expressions, type providers (a moxie `sql` block takes its column types from the schema file at compile time), active patterns (as `pattern fn`), and units of measure, anonymous records, and implicit types, where the field names pick the declared type.
-- **Go:** interfaces, goroutines, channels, and `select`, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
+- **Go:** interfaces, goroutines, channels, and `select`, and, if GC is on, the goal of garbage collection with short pauses, and `moxie fmt`, a formatter with no layout options, in the spirit of `gofmt`.
 - **GoogleSQL:** pipe syntax, `FROM t |> WHERE ... |> SELECT ...`, which moxie rewrites into the SQLite SQL it stands for, with the operators the [SQL lesson](learn/35-sql.html) lists.
 - **Haskell:** multi-clause function definitions with guards, `deriving`, `@` patterns, `Functor`/`Applicative`/`Monad` and their operators, typeclass-style interfaces with associated types, list helpers such as `zip_with`, `span`, `split_at`, `intersperse`, and `reduce_right`, and QuickCheck-style property tests (`forall`).
 - **Kotlin:** scoped receiver blocks, field delegates, Domain-Specific Languages, labeled `break` and `continue`, and the `step` syntax for ranges, as in `1..<9 step 2`.
@@ -249,23 +265,24 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 <details markdown="1">
 <summary>Details</summary>
 
-**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack and its own scratch memory. The entry file is the first fiber, and a program can start more. Fibers are cheap, because each one is a fixed block of memory set aside at startup, and they share nothing except Atoms and channels. Fibers talk to each other by passing values over channels.
+**Fibers.** A fiber is moxie's unit of concurrent work: a function running with its own call stack and its own scratch memory. The entry file is the first fiber, and a program can start more. If GC is off, fibers are cheap because each one is a fixed block of memory set aside at startup. If GC is on, fibers are created on demand, with no slot reserved in advance. Either way they share nothing except Atoms and channels. Fibers talk to each other by passing values over channels.
 
-**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. Since each fiber function has a fixed number of slots, `go` waits for a free slot if all of that function's slots are in use. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(NO_SLOT)`) instead of waiting.
+**`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. If GC is off, each fiber function has a fixed number of slots, and `go` waits for a free slot if all of them are in use. If GC is on, a fiber function has no fixed slots unless you cap it (`fiber[3] fn`), and `go` waits only when that cap is reached. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(ErrorCode.NO_SLOT)`) instead of waiting.
 
 **Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. (Multi-core scheduling is an open question.) [One thread](learn/22-fibers-and-channels.html#one-thread) in the guide explains what that means for shared state and for long computations.
 
 **What other languages call them.** If you know one of these, you already know the idea:
-- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap, which moxie fibers don't need.
-- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
+- **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap. If GC is off, moxie fibers don't need one; if GC is on, they share one program heap.
+- **Go:** a goroutine, and moxie's `go f()` is the same statement under the same name, in Go's honor. It starts `f` as a concurrent fiber, arguments evaluated at the call, and the two talk over channels. Four things differ. Go spreads goroutines across many OS threads and can preempt them, while moxie's fibers take turns and switch only where they park. `go` waits when a fiber function has all its slots in use, because the number of slots is fixed (that is what lets GC-free moxie size memory before the program starts), and Go has no such limit; `try_go` is the version that returns `Err(ErrorCode.NO_SLOT)` at once. A resource argument moves to the new fiber. And a function must be declared `fiber fn` to be started.
 - **Haskell:** a green thread, started with `forkIO`.
 - **Kotlin:** a coroutine, started with `launch`.
 - **Python:** an `asyncio` task, which is also cooperative and single-threaded.
 
 Beyond that, the Runtime is small, and it hates surprises:
 
-- **Memory is one fixed block, allocated at startup.** The compiler tallies everything your program can need (atoms, channels, timers, futures, connections, and one stack per possible fiber) and writes that into the program. At startup the Runtime checks that they all fit in memory and *refuses to start* if they don't. After that, creating those things can't fail, and there's no heap to fragment or run out of.
-- **Strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-free.
+- **If GC is off, memory is one fixed block, allocated at startup.** The compiler tallies everything your program can need (atoms, channels, timers, futures, connections, and one stack per possible fiber) and writes that into the program. At startup the Runtime checks that they all fit in memory and *refuses to start* if they don't. After that, creating those things can't fail, and there's no heap to fragment or run out of.
+- **If GC is off, strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-free.
+- **If GC is on, memory is one shared heap, collected for you.** All fibers allocate from the same heap, and a generational collector reclaims what nothing can reach. New values are collected often and cheaply. A channel end, write handle, or connection is released when its owner lets go of it, never whenever the collector runs. The Manifest sets a limit on the heap, and when a fiber needs memory after a full collection and the limit is reached, the Runtime prints a diagnostic and ends the program. Memory can leak again: a loop that keeps adding to a list, or an Atom that keeps every message, keeps its memory.
 - **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
 - **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
 
@@ -313,8 +330,8 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 
 - **Names can be rebound.** `x += 1` doesn't change a value; it points `x` at a different one. Loops work the same way, carrying their bindings forward from one iteration to the next.
 - **Names are bound before they are used.** A function sees only the names bound above it in its file, and what it saw stays what it saw. Functions follow the same rule: a function can call only functions declared above it, and two that call each other need a `forward fn` signature first. Types too: two types that refer to each other need `forward tuple` or `forward enum` first. The top level of a library file is *module level*: each name there is bound once and never rebound, and every function below can read it. The top level of the entry file is different: it behaves like the body of `main`, so `x = 5` followed by `x += 1` is ordinary rebinding. The one catch is that once a function has read a top-level name, that name is fixed, because the function would not see a later binding (the compiler says so). Inside a function a local may reuse a module-level name, which hides it, and the compiler warns. Unless a snippet says otherwise, the examples on this site run in the entry file.
-- **The compiler may update in place.** When the old value is dead (nothing can see it anymore), the compiler reuses its storage instead of copying. You can't observe the difference, and `moxie build --report` tells you where a copy was needed and why. That is an optimization the compiler may or may not make. When you need the in-place write guaranteed, for a sieve, an in-place sort, or union-find, use a `mutable` block (see [Local mutation](fp.html#local-mutation) in the FP Overview).
-- **`name@N` reaches the outer binding.** Shadowing a name with itself (`total = total + 1` inside a block that already has its own `total`) is an error, because it hides the old binding. To keep the outer value in view, write `total@1` for the nearest enclosing binding, or `total@label` for one named by a loop label. When a block wants its own working copy of an outer variable, begin it with an `in` line (`in total, count@1`): the local starts as the outer value, the outer name is unchanged, and the result leaves through `break(v)`, `else v`, or an assignment like `total@1 = ...`. An `in` line is only allowed first in a block, since it declares and has no value. A whole stretch of in-place work needs none of this bookkeeping: inside a `mutable` block, `x += 1` and `a(i) = v` assign to the block's own variables from any depth of loop or branch, with no `@N`.
+- **Names can share a value, and in-place updates keep the guarantee.** `b = a` gives `b` the same value as `a`, and neither name can change it. An update such as `a(1) = 20` or `a = set(a, 1, 20)` builds a new value, and the compiler may reuse the old value's storage instead of copying, but only when nothing else can observe the old value afterwards: no other name, slice, stream, Atom, channel, or closure that is still read, and no later use of the old value on any path. Nothing you can see changes, so the rule costs you nothing to read. With GC off the reuse is a guarantee, and with GC on the compiler may do it. `mutable` blocks write in place in both modes, as described above.
+- **`name@label` reads a shadowed outer binding.** A plain `x = e` in a nested block declares a new `x` that hides the outer one, and that's allowed. To read the hidden one, label the scope that owns it (`s: fn sum(...)`, `t: for`, `w: if`) and write `x@s`, which reads that scope's own `x`; `x@` on its own reads the module-level `x`. Labels are read-only, so `x@s = e` is an error. To start a block's own working copy from an outer value, begin it with an `in` line (`in total, count`), which copies the value in and leaves the outer name unchanged; the result leaves a loop through `break with value` or `else`. A whole stretch of in-place work needs none of this bookkeeping: inside a `mutable` block, `x += 1` and `a(i) = v` assign to the block's own variables from any depth of loop or branch.
 - **Several fields at once.** `base.update` takes `field: value` lines and builds a changed copy. As in a constructor call, a comma ends each line but the last, and `&` is the field's current value, so `retries: & * 2` doubles it. A nested tuple takes an indented block. Every right-hand side sees the original value, so the order of the lines doesn't matter.
 - **Why a `mutable` block doesn't break the guarantee.** Inside the block, a name is written in place, but the writes can't escape. Names declared in the block are dead when it ends, an outer value is copied in (or moved in, when the old one is dead) and the block hands back an ordinary immutable value, and a closure made inside captures the current values rather than the variables. From outside, the block is a pure expression, so a `pure fn` may contain one.
 - **Atoms are the only mutable state that is shared or outlives a call.** (A `mutable` block's variables are mutable too, but only inside the block, and no one else can reach them.) An Atom is a managed cell that holds an immutable value and swaps in a new one, lock-free, through a [pure function](fp.html#purity) (`swap(counter, _ + 1)`). Readers always get an immutable snapshot.
@@ -457,7 +474,7 @@ These two names look alike but do different jobs, and you'll meet both in nearly
 
 **`Err` is a case of `Result`.** A `Result[T, E]` is either `Ok(value)`, holding the answer, or `Err(error)`, holding the reason it failed. `Err` is the "it didn't work" wrapper, and it can hold *any* error type `E` you choose.
 
-**`Error` is a built-in tuple** that is the standard moxie error type, `Error(code Int, message String)`, where the message is a fixed string known at compile time. The function `fail(code, message)` is shorthand for building an `Err` that holds one:
+**`Error` is a built-in tuple** that is the standard moxie error type, `Error(code Int, message String)`, where the message is a fixed string known at compile time. If GC is on, the message is an ordinary `String`. The function `fail(code, message)` is shorthand for building an `Err` that holds one:
 
 ```
 fn check_age(age Int) Result[Int, Error]
@@ -468,7 +485,7 @@ when check_age(-5)
   Err(e) -> println("error ${e.code}: ${e.message}")
 ```
 
-Output: `error 1: negative age`. So `fail(1, "negative age")` is the same as `Err(Error(code: 1, message: "negative age"))`: `Err` is the `Result` wrapper and `Error` is what's inside it. Moxie also reserves a few `Error` codes for its own failures, such as `CLOSED`, `MISSING`, `OUT_OF_RANGE`, and `NO_SLOT` (what `go` returns when no fiber slot is free).
+Output: `error 1: negative age`. So `fail(1, "negative age")` is the same as `Err(Error(code: 1, message: "negative age"))`: `Err` is the `Result` wrapper and `Error` is what's inside it. Moxie also reserves a few `Error` codes for its own failures, such as `ErrorCode.CLOSED`, `ErrorCode.MISSING`, `ErrorCode.OUT_OF_RANGE`, and `ErrorCode.NO_SLOT` (what `go` returns when no fiber slot is free).
 
 When the caller needs to know *what* went wrong, use your own enum as the error type instead of `Error`. The `Err` wrapper is the same either way.
 
@@ -756,7 +773,7 @@ entry = "main.mxi"
 
 `name` names a package, `files` lists its source files in load order, and `entry` declares which file is the program's entry point. The Moxie Runtime runs the top-level code of every package before the entry file's first statement. [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html) gives the order and explains how `=` binds at the top level of each kind of file. Unlike Haskell, there's no IO monad running the show.
 
-The entry package's Manifest also sets limits that the Runtime checks at startup, such as the default number of fibers each fiber function can have alive at once and how much memory each fiber gets:
+The entry package's Manifest also sets limits that the Runtime checks at startup, such as the default number of fibers each fiber function can have alive at once and how much memory each fiber gets (if GC is on, the size of the heap):
 
 ```
 [fibers]
@@ -888,7 +905,7 @@ So moxie has no null (and, obviously, no nullable types) and no "zero value" sta
 
 ## 6. Numbers that tell the truth
 
-Integer overflow aborts instead of silently wrapping, unless you ask for `wrapping_add`, `saturating_add`, or `checked_add` by name. A range can live in the type (`Int[0..100]`), and a `when` that covers the range needs no `_` arm. Big integers have a fixed size (`BigInt[128]`) and never touch the heap. `Decimal[10, 2]` does exact money math, and rounding is always something you say out loud (`round_to[2](x, #half_even)`). Floats follow IEEE and warn you when you compare them with `==`.
+Integer overflow aborts instead of silently wrapping, unless you ask for `int_add` with `Overflow.Wrap`, `int_add` with `Overflow.Saturate`, or `int_add` with `Overflow.Checked` by name. A range can live in the type (`Int[0..100]`), and a `when` that covers the range needs no `_` arm. Big integers have a fixed size (`BigInt[128]`) and never touch the heap. `Decimal[10, 2]` does exact money math, and rounding is always something you say out loud (`round_to[2](x, #half_even)`). Floats follow IEEE and warn you when you compare them with `==`.
 
 ## 7. Data paths: lenses you get for free
 
@@ -1037,12 +1054,29 @@ first 10, then 2 more
 Here's where each one shows up:
 
 - **Splatting:** `add(...pair)` spreads a tuple across a parameter list, and `total(100, ...values)` spreads an array into a variadic. `(...p, y: 9)` spreads a tuple's fields into a new tuple, with later fields overriding earlier ones. In many cases you don't even need the `...`, because `add(pair)` already works when the shape matches.
-- **Gathering:** `numbers ...Int` gathers any number of trailing arguments into one array, and zero is fine. A pattern gathers too: in `Array(first, ...rest)` the `rest` collects whatever the pattern didn't name.
-- **The limits:** The compiler has to know how many values it is spreading, so a `List` of unknown length can't be splatted into a call. A variadic has a single element type (use a union or a tuple when you need a mix), and a `rest` is a read-only view that can't be returned or stored.
+- **Gathering:** `numbers ...Int` gathers any number of trailing arguments into one array (if GC is on, a `List`), and zero is fine. A pattern gathers too: in `Array(first, ...rest)` the `rest` collects whatever the pattern didn't name.
+- **The limits:** If GC is off, the compiler has to know how many values it is spreading, so a `List` of unknown length can't be splatted into a call. A variadic has a single element type (use a union or a tuple when you need a mix), and a `rest` is a read-only view that can't be returned or stored. If GC is on, a `List` of any length can be splatted into a call, and a `rest` is an ordinary value.
 
 **The tradeoff for unification** is currying. If everything takes its arguments as a bundle, you don't get [partial application](fp.html#partial-application) for free the way Haskell does. Moxie's answer is the placeholder call (for example, `log("ERROR", _)`, covered in the Pipes section), plus `curry(f)` in the prelude, for a function with any number of parameters, when you want classic currying. `uncurry[n](g)` goes the other way, with the count in brackets and no limit; you rarely need it, because moxie's argument bundle already is a tuple and `f(a, b)` and `f(pair)` both work.
 
 </details>
+
+### Open tuples
+
+A parameter written with a bare `...` at the end, `(age Int, ...)`, accepts any tuple that has at least those named fields, a labeled tuple of any width or a declared tuple such as `Employee`. And because `[T (age Int, ...)]` can bound a type parameter, a function can promise "whatever came in comes back out, other fields intact".
+
+```
+fn adult(r (age Int, ...)) Bool = r.age >= 18
+fn label(r (first String, last String, ...)) String = "${r.first} ${r.last}"
+fn birthday[T (age Int, ...)](u T) T = u.update
+  age: u.age + 1
+people = List((first: "Ada", last: "Lovelace", age: 36), (first: "Tim", last: "Kid", age: 9))
+older = people |> filter(adult) |> map(birthday) |> map((r) -> (...r, full: label(r))) |> collect()
+for p in older
+  println(p)
+```
+
+Output: `(first: "Ada", last: "Lovelace", age: 37, full: "Ada Lovelace")`. Each stage asks only for the fields it uses, so stages compose without anyone declaring a type for the intermediate shapes, and the rows of an SQL query (see the Mixer’s Guide) fit the same functions.
 
 ## 9. Properties
 
@@ -1080,7 +1114,7 @@ println(r.width)
 
 </details>
 
-Here `area` is *computed*: it takes no space in the tuple, and reading it multiplies, while writing it changes `width` to fit. A property can also keep a value of its own and watch it (`did_set(old)` runs after a change, and a setter can refuse a bad value by returning a `Result`), be `lazy` (computed once, on first read), be `static` (belongs to the type), or be made read-only outside the tuple with `priv set`. There is no run-time cost, because every access is specialized and inlined, and moxie/gc and moxie treat properties the same way.
+Here `area` is *computed*: it takes no space in the tuple, and reading it multiplies, while writing it changes `width` to fit. A property can also keep a value of its own and watch it (`did_set(old)` runs after a change, and a setter can refuse a bad value by returning a `Result`), be `lazy` (computed once, on first read), be `static` (belongs to the type), or be made read-only outside the tuple with `priv set`. There is no run-time cost, because every access is specialized and inlined, and both modes treat properties the same way.
 
 If you want one rule on many fields, such as "keep this between 0 and 100", write it once as a **field delegate** and attach it with `level Int delegate(Percent)`. Delegates come up with [tuples](#8-tuple-and-parameter-list-unification), and [the Mixer’s Guide](learn/) has the details. The difference is where the rule lives: a property is written in place and can see the tuple's other fields, while a delegate is a rule shared across fields.
 
@@ -1611,7 +1645,7 @@ state = Fib(a: 2, b: 3)   // emit 2, next state Fib(a: 3, b: 5)
 
 An `Err` instead of an `Ok` ends the stream, and this one never returns an `Err`, which is why it's infinite.
 
-**Container comprehensions.** `List`, `Set`, and `Dict` each have one, with one `if` filter allowed and no nested `for`. The container's size comes from its declared type:
+**Container comprehensions.** `List`, `Set`, and `Dict` each have one, with one `if` filter allowed and no nested `for`. If GC is on, the container grows as needed, so the declared type needs no size. If GC is off, the container's size comes from its declared type:
 
 ```
 xs = List
@@ -1688,7 +1722,7 @@ Output: `skipped: 0`, with no "computing" line, because `x` is never read. Be aw
 **The fine print.**
 - Nothing is cached for you, and there's no hidden [memoization](fp.html#memoization). Caching is a recipe you write on purpose (example below).
 - A stream feeding two terminals runs its recipe twice, and the compiler warns you.
-- A stream is a view over its source, so it can't be returned from a function (an `inline fn` is the way to hand back a stream), and a `lazy` parameter can't also be a `ref` parameter.
+- If GC is off, a stream is a view over its source, so it can't be returned from a function (an `inline fn` is the way to hand back a stream), and a `lazy` parameter can't also be a `ref` parameter. If GC is on, a stream can be returned because the collector keeps its source alive, unless it borrows a resource, such as a channel end or a database connection; a helper that returns one then has to be an `inline fn`.
 
 **A caching recipe.** The simplest one threads a `Dict` through the recursion as a `ref` parameter, so every call can see what earlier calls learned, and wraps it in a plain function that starts the table empty.
 
@@ -1723,7 +1757,7 @@ println("${fib(40)}")
 
 </details>
 
-Without the table the same recursion makes over three hundred million calls. The other recipes are a table built bottom-up with `reduce`, and one fiber or Atom that owns a shared table and answers over channels.
+Without the table the same recursion makes over three hundred million calls. (If GC is on, the table needs no declared size, because a Dict grows as needed.) The other recipes are a table built bottom-up with `reduce`, and one fiber or Atom that owns a shared table and answers over channels.
 
 </details>
 
@@ -1841,7 +1875,7 @@ List(3, 5, 7)
 
 One function, written once, works on every container in the `Functor` club (the set of constructors that can be mapped over). Without this you would write `twice` again for `Box`, for `List`, and for every other container. `Functor`, `Applicative`, and `Monad` are ordinary interfaces over type constructors, which is why `for` comprehensions work on any type with a `Monad` impl. A call with no receiver goes through the parameter: write `F.pure(x)`, not a bare `pure(x)`.
 
-There is no cost at run time. The compiler builds one copy of `twice` for `Box` and another for `List`, so nothing is looked up in a table and no type is stored on a value. That is why this works in moxie, which is GC-free, as well as in moxie/gc.
+There is no cost at run time. The compiler builds one copy of `twice` for `Box` and another for `List`, so nothing is looked up in a table and no type is stored on a value. That is why this works in moxie whether GC is on or off.
 
 The limits: a type with two or more arguments can have only one hole (`Result[_, E]` fixes `E`), and type lambdas (`[A] -> Result[String, A]`) fix any argument; [the Mixer’s Guide](learn/) has both. A generic function may not call itself with a different type each time (`nest[Pair[A]](...)` inside `nest[A]`), because the copies would never end, so the compiler reports it. A generic function called with a resource is checked as written for that type, so copying the resource is an error, and a function that passes a resource to a function-typed parameter is assumed to hand it over (see the Spec, section 27).
 
@@ -2005,7 +2039,7 @@ That works for `Box.Full(21)` and `Ok(21)` alike.
 
 - There's no IO monad. Effects are inferred, and `pure fn` lets you ask the compiler to enforce purity.
 - A capturing [closure](fp.html#closure) can live in a Dict, a tuple field, or a channel only with others that capture the same kinds of values, because with no heap its size must be known; the type says so with `with`, as in `(Int) -> Int with (Int)`. Plain functions can be stored (a lambda that uses only constants, names bound once to a value known at compile time, counts as plain), and closures can be passed and returned.
-- A [State monad](fp.html#state-monad) can be defined, but only as a local value, with no loops or recursion over runtime-length data. `ref` threading is the recommended way to carry state.
+- A [State monad](fp.html#state-monad) can be defined. If GC is off, it can be only a local value, with no loops or recursion over runtime-length data; if GC is on, it has none of those limits. `ref` threading is the recommended way to carry state.
 - Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in [type-level programming](#28-type-level-programming).
 - Evaluation is eager, apart from `lazy` parameters and streams, and nothing is memoized for you.
 - The compiler doesn't check the monad laws.
@@ -2035,7 +2069,7 @@ pure fn noisy(w Int) Int
 
 </details>
 
-The first two are the price of having no heap: a closure's size depends on what it captures, so it can't live in a slot of fixed size, and a function returns exactly one closure type. Plain functions can be stored, and closures can still be passed, returned, and composed freely.
+If GC is off, the first two are the price of having no heap: a closure's size depends on what it captures, so it can't live in a slot of fixed size, and a function returns exactly one closure type. Plain functions can be stored, and closures can still be passed, returned, and composed freely. If GC is on, a function type is just its signature, so closures can be stored anywhere and a function can return a different one from each branch.
 
 </details>
 
@@ -2176,10 +2210,10 @@ fail: rejected no luck
 
 - **Three states.** A future starts `Pending` and leaves that state exactly once, becoming `Resolved(value)` through `resolve(w, value)` or `Rejected(error)` through `reject(w, error)`. Both consume the write end, so a future can't be completed twice.
 - **Looking never waits.** `@f` takes a snapshot and returns immediately, and asking again gives the same answer once the future is settled. There is no `await`. The example above sleeps before the second look; a program that needs to wait for a result usually sends it over a channel, or parks in a loop of its own.
-- **A write end that goes away rejects.** If the write end is dropped without ever being completed (say its owner finished without completing it), the future becomes `Rejected` with the reserved error `ABANDONED`, so a reader is never left looking at `Pending` forever.
-- **Futures aren't atoms.** An Atom is a cell you can keep replacing, while a future is filled once and then frozen. Like atoms, channels, and timers, futures are counted by the compiler at startup, so they can't be created in loops or recursion.
+- **A write end that goes away rejects.** If the write end is dropped without ever being completed (say its owner finished without completing it), the future becomes `Rejected` with the reserved error `ErrorCode.ABANDONED`, so a reader is never left looking at `Pending` forever.
+- **Futures aren't atoms.** An Atom is a cell you can keep replacing, while a future is filled once and then frozen. If GC is off, like atoms, channels, and timers, futures are counted by the compiler at startup, so they can't be created in loops or recursion. If GC is on, they can be created anywhere, loops and recursion included.
 
-Servers don't end, so moxie has a place for that—`daemon` is the server program's main cycle. Strings built inside a cycle are freed at the end of it, so a program can run for years without growing.
+Servers don't end, so moxie has a place for that—`daemon` is the server program's main cycle. If GC is off, strings built inside a cycle are freed at the end of it, so a program can run for years without growing. If GC is on, a string built inside a cycle is reclaimed once nothing refers to it, so a program can run for years without growing, provided it doesn't keep what it builds.
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -2202,7 +2236,7 @@ daemon
 
 </details>
 
-Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibers. The compiler checks all of it: a channel end moves to one owner, and `clone(end)` is how you request another handle. The compiler tallies how many of these your program can need, so the Moxie Runtime can allocate them all up front.
+Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibers. The compiler checks all of it: a channel end moves to one owner, and `clone(end)` is how you request another handle. If GC is off, the compiler tallies how many of these your program can need, so the Moxie Runtime can allocate them all up front. If GC is on, they live on the heap, so you can create them wherever you like, loops included.
 
 </details>
 
@@ -2262,9 +2296,9 @@ A literal or any other expression needs the full form.
 Here's what you don't need: no `async`/`await` keywords, no IO monad to thread through your code, no executor or thread pool to configure, no locks, and no promises to chain. To wait for a fiber, just read from a channel it writes to.
 
 **The fine print.**
-- **Fiber slots are fixed up front.** Each fiber function has a limit on how many copies can be alive at once: `fiber[3] fn` declares its own, and an unannotated one takes the Manifest's default. That's why `go` waits for a free slot when its function's copies are all alive, and why `try_go` exists: it returns a `Result` and fails with `NO_SLOT` instead of waiting.
+- **If GC is off, fiber slots are fixed up front.** Each fiber function has a limit on how many copies can be alive at once: `fiber[3] fn` declares its own, and an unannotated one takes the Manifest's default. That's why `go` waits for a free slot when its function's copies are all alive, and why `try_go` exists: it returns a `Result` and fails with `ErrorCode.NO_SLOT` instead of waiting. If GC is on, fibers are created on demand: no slot is reserved in advance, a cap is optional (`fiber[3] fn`, or the Manifest's default), and `go` starts the fiber at once when there is no cap.
 - **A `wait` block keeps fibers from outliving it.** Everything started inside `wait` (and everything those start) is waited for before the block ends, and leaving early, with `?`, `return`, or `break`, cancels first and then waits. Write `wait stop` to name the block's `Cancel` token, which the fibers watch with `is_canceled(stop)` or a `canceled(stop) ->` arm. Cancelling is a request, not a kill, and a fiber that never looks at the token runs on.
-- **Arguments are copied or moved.** Plain values, `readonly` strings, Atoms, channel ends, and non-capturing functions are fine. Capturing closures, `ref` arguments, Timers, and run-time strings aren't.
+- **If GC is off, arguments are copied or moved.** Plain values, `readonly` strings, Atoms, channel ends, and non-capturing functions are fine. Capturing closures, `ref` arguments, Timers, and run-time strings aren't. If GC is on, any value that isn't a resource is fine, closures included, and since values never change, sharing them is safe; channel ends and write handles move, and `ref` arguments and Timers aren't allowed.
 - **Cancelling is a request.** A `Cancel` token is passed to the fiber, which ends itself when it sees the token in a `select` arm or a check. Nothing is killed mid-statement, and a fiber that never looks keeps running.
 - **Everything shares one thread.** A long computation holds up the others. See [One thread](learn/22-fibers-and-channels.html#one-thread).
 
@@ -2291,7 +2325,7 @@ println("hi $name")
 
 **Files and sockets are the same kind of value.** `open_file`, `read_file`, `write_file`, `connect`, `listen`, and `accept` give back an `Io` (or a `Result` holding one), and `read_line`, `lines`, and `println(io, x)` work on any of them. A read waits in its own fiber only, so a server and its clients can be fibers of one program. A file or a socket is a resource, so it is closed once, and it counts in the pool tally like a database connection does; `moxie --pools run` reports how many you really used. UDP is the one exception to "same kind of value": a datagram is not a stream, so `bind_udp`, `send_to`, and `receive` work on a `Udp` and give back whole packets.
 
-**Permissions are granted when you run.** A program can reach `fs.read`, `fs.write`, `net.connect`, `net.listen`, `ffi`, `stdin`, and `env` only if it was given them, in the manifest or on the command line (`moxie --allow-read=data run report.mxi`). A call outside the grant returns `Err` with the code `DENIED`, and the compiler follows the permissions through function calls the way it follows effects, so a missing grant is a compile error, not a surprise at run time:
+**Permissions are granted when you run.** A program can reach `fs.read`, `fs.write`, `net.connect`, `net.listen`, `ffi`, `stdin`, and `env` only if it was given them, in the manifest or on the command line (`moxie --allow-read=data run report.mxi`). A call outside the grant returns `Err` with the code `ErrorCode.DENIED`, and the compiler follows the permissions through function calls the way it follows effects, so a missing grant is a compile error, not a surprise at run time:
 
 ```
 [permissions]
@@ -2425,7 +2459,7 @@ println("${read(rx).get_or(0) + read(rx).get_or(0) + read(rx).get_or(0)}")
 
 Output: `6`. The limit (`fiber[3]`) is what lets the compiler count the handles before the program starts. That is also why atoms, channels, timers, and futures can't be *created* inside a loop or recursion: every one of them takes a slot in a pool sized up front. A resource with an explicit close, bound to a name and released in the same scope, is gone before its loop goes round again.
 
-None of this costs anything at run time. It's all decided by the compiler, so there are no reference counts and no collector to run, which is the same reason moxie/gc keeps these rules exactly as they are.
+None of this costs anything at run time. It's all decided by the compiler, so there are no reference counts and no collector to run, which is the same reason GC-on moxie keeps these rules exactly as they are.
 
 </details>
 
@@ -2656,38 +2690,82 @@ In most languages, that line allocates iterators or intermediate collections and
 
 - **Streams fuse.** A stream is a source plus an index range, with stages nested around it. The terminal (`sum` here) fuses the whole chain into one flat loop, and one element at a time travels through the entire pipeline with no buffer in between.
 - **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table.
-- **Nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
-- **No Garbage Collection (GC).** That means no pauses, and none of the memory overhead of tracing.
+- **If GC is off, nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
+- **If GC is off, there is no garbage collection (GC).** That means no pauses, and none of the memory overhead of tracing.
+- **If GC is on, allocation is cheap and short-lived.** Scalars and small fixed-size values live in stack frames, and a lazy stream is a small record. What does go on the heap (strings, the contents of collections, closures) mostly dies young, which is what a generational collector is built for.
+- **If GC is on, the collector is built for short pauses.** It works in bounded slices at points where a fiber parks or allocates. Only one fiber runs at a time and values never change, so ordinary code needs no write barrier. The pauses are short, not zero, and a collector costs some memory overhead.
 
-The price is code size (each specialization is its own copy) and a few limits, which the next section lays out.
+The price is code size (each specialization is its own copy). If GC is off, there are also a few limits, which the next section lays out. If GC is on, the price is code size, the collector's overhead, and a few limits, which the next section lays out.
 
 </details>
 
 ## What moxie can't do, and why
 
-### Constraints from "GC-free" and "1-pass compiler"
+### Constraints from GC-off mode and the "1-pass compiler"
 
 These come with the territory, and we don't mind them.
 
 <details markdown="1">
 <summary>Read more</summary>
 
-- **Capturing closures can't be stored in uniform slots.** A Dict value, a tuple field, or a channel element must have a known size, and a closure's size depends on what it captures. Plain functions are fine.
-- **A function returns one concrete closure type.** If two branches return closures that capture different things, the types disagree.
-- **Views and streams can't be returned.** They borrow storage that ends with the function. (`inline fn` is the escape hatch for streams.)
-- **No atoms, channels, timers, or futures created in loops or recursion.** The compiler has to count them before the program starts.
-- **Capacities are fixed.** Lists, Dicts, and channels are declared with a size.
-- **A runtime string or temporary lasts until the next reset,** so it can't be carried through a `daemon` cycle.
+- **If GC is off, capturing closures can't be stored in uniform slots.** A Dict value, a tuple field, or a channel element must have a known size, and a closure's size depends on what it captures. Plain functions are fine.
+- **If GC is off, a function returns one concrete closure type.** If two branches return closures that capture different things, the types disagree.
+- **If GC is off, views and streams can't be returned.** They borrow storage that ends with the function. (`inline fn` is the escape hatch for streams.)
+- **If GC is off, no atoms, channels, timers, or futures are created in loops or recursion.** The compiler has to count them before the program starts.
+- **If GC is off, capacities are fixed.** Lists, Dicts, and channels are declared with a size.
+- **If GC is off, a runtime string or temporary lasts until the next reset,** so it can't be carried through a `daemon` cycle.
 - **No import cycles,** and names must be declared before they're used (with `forward fn` for mutual recursion). A single pass needs definitions first.
-- **State monads over runtime-length data aren't possible,** for the same closure-size reason.
+- **If GC is off, state monads over runtime-length data aren't possible,** for the same closure-size reason.
 - **A function passed to `swap` can't park or block.**
 - **`any` values can't be compared,** because `Self` as a parameter can't be dispatched when the type is hidden.
 - **Fibers can't receive `ref` arguments.**
 - **Floats can't be Dict keys.**
 
-Many of these limits come from having no garbage collector: the fixed sizes, the closures that can't be stored, the streams that can't be returned, and the resources that can't be created in a loop. If they get in your way, try the second dialect, [moxie/gc](gc/). It keeps patterns, pipes, generics, interfaces, results, fibers, and channels exactly as they are, and it lifts the limits above that come from having no collector, in exchange for a collector with short pauses. Its page has a list of everything that changes.
+If GC is on, a heap lifts the limits above that come from having no collector, and the closures, streams, resources, and capacities listed above behave as described in the list below. The price is a collector:
+
+- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element. A function can return a different closure from each branch.
+- **Streams can be returned,** unless they borrow a resource.
+- **Atoms, channels, timers, and futures can be created in loops and recursion.**
+- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
+- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
+- **State monads over runtime-length data work.**
+- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
+
+These cost something, and the collector has its own prices:
+
+- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
+- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
+- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
+- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
+- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
+- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
 
 </details>
+
+### If GC is on: what the collector costs
+
+Having a garbage collector isn’t free, and these are the prices:
+
+- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
+- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
+- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
+- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
+- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
+- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
+
+### If GC is on: constraints that went away
+
+With a heap, moxie can do things GC-off moxie can’t:
+
+- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element.
+- **A function can return a different closure from each branch.**
+- **Streams can be returned,** unless they borrow a resource.
+- **Atoms, channels, timers, and futures can be created in loops and recursion.**
+- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
+- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
+- **State monads over runtime-length data work.**
+- **No `String[n]`, no `static` strings, and no S-space or T-space.**
+- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
 
 ### Constraints we chose
 
