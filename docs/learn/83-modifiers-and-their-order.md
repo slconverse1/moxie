@@ -11,7 +11,7 @@ In the Spec: [Source, blocks, bindings](../spec.html#s1)
 A modifier is a word placed before `fn` (or another declaration) that changes what the declaration means. `pure` says a function has no effects, `inline` asks for its body to be copied into each call, and `tailrec` says a recursive call in tail position should reuse the current frame. You write modifiers in front of the declaration, separated by spaces:
 
 ```moxie
-pure inline fn sq(x Int) Int
+inline pure fn sq(x Int) Int
   x * x
 println(sq(4))
 ```
@@ -119,13 +119,11 @@ println(sq(4))
 16
 ```
 
-Writing `pure inline fn sq` instead is out of order, and the recommended order puts `inline` first.
+Writing `pure inline fn sq` is an error, because `inline` must come before `pure`.
 
 ## Enforcing the order
 
-The recommendation is that the parser enforces the order, rather than accepting any sequence. A developer who writes `pure inline fn` gets an error that says which modifier must come first, and an automatic fix can rewrite the line. Enforcing one order means every codebase looks the same, so the code reviews don't turn on layout.
-
-At the moment the parser accepts modifiers in any order, so this is the rule to follow in your own code, and the checker does not yet reject the other orders.
+The parser enforces the order. A developer who writes `pure inline fn` gets an error that says which modifier must come first. Enforcing one order means every codebase looks the same, so the code a reader sees is the code the compiler accepted.
 
 ---
 

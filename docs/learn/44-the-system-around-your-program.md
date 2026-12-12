@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The system around your program · Moxie Mixer’s Guide"
 ---
-# 73. The system around your program
+# 75. The system around your program
 
 In the Spec: [Permissions](../spec.html#s21d), [The system: clock, random numbers, exit, signals, and the host](../spec.html#s21e), [Program arguments and environment](../spec.html#s22)
 {: .specref}
@@ -41,7 +41,7 @@ $ moxie --allow-read=data --allow-write=out run report.mxi
 
 With no `[permissions]` table and no flag, a program is unrestricted, as a script is. Any table or flag restricts it to what is granted, and `--deny-all` grants nothing.
 
-A call outside a grant returns an `Err` with the code `DENIED`, with a message that names the call and the permission. A path that climbs out with `..` is refused too. With `--allow-read=data`, this program reads the first file and is refused the second:
+A call outside a grant returns an `Err` with the code `ErrorCode.DENIED`, with a message that names the call and the permission. A path that climbs out with `..` is refused too. With `--allow-read=data`, this program reads the first file and is refused the second:
 
 ```moxie
 println(read_file("data/a.txt"))
@@ -173,7 +173,7 @@ println("exit ${r.code}: ${r.stdout.trim()}")
 exit 0: hello world
 ```
 
-A program that runs and fails is still `Ok`, with the failure in `code`, so check it: `r.code ~= 0`. An `Err` is for a program that couldn't run at all, such as one that isn't installed (`NOT_FOUND`).
+A program that runs and fails is still `Ok`, with the failure in `code`, so check it: `r.code ~= 0`. An `Err` is for a program that couldn't run at all, such as one that isn't installed (`ErrorCode.NOT_FOUND`).
 
 Options are named arguments: `stdin:` sends text to the program, `cwd:` picks its directory, `env:` replaces its environment, and `timeout:` kills it after a `Duration`.
 
@@ -323,11 +323,11 @@ init
 
 `raw_terminal()` gives you a `Terminal`. Nothing is echoed and there is no line editing, so the program decides what to show. `read_key(t)` waits for one key and returns a `Key`: `Typed(c)` for a character, `Ctrl(c)`, `Alt(c)`, `Fn(n)`, and names such as `Enter`, `Backspace`, `Escape`, the arrows, `Home`, `End`, `PageUp`, and `PageDown`.
 
-In raw mode Ctrl-C is just a key, so a program must choose to quit on it. Call `close(t)` when you're done; the terminal is put back even when the program ends early or aborts. `raw_terminal()` is an `Err` with the code `MISSING` when input isn't a terminal, and it needs the `stdin` permission.
+In raw mode Ctrl-C is just a key, so a program must choose to quit on it. Call `close(t)` when you're done; the terminal is put back even when the program ends early or aborts. `raw_terminal()` is an `Err` with the code `ErrorCode.MISSING` when input isn't a terminal, and it needs the `stdin` permission.
 
 ## What to remember
 
-- A program can use only the permissions it was granted; a refused call is an `Err` with code `DENIED`, and many are caught before running.
+- A program can use only the permissions it was granted; a refused call is an `Err` with code `ErrorCode.DENIED`, and many are caught before running.
 - `monotonic()` measures, `now()` tells the date, `random_bytes` is for secrets, `seeded(n)` is for repeatable tests.
 - Wrap secrets in `Secret`; print and log freely.
 - Run other programs with a list of arguments, never a command string; check `r.code`.

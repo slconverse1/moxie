@@ -23,6 +23,14 @@ entry = "main.mxi"
 
 With no file named, `moxie run` uses this entry, or else `main.mxi` in the current folder. [Top-level files, the entry file, and startup]({{L:top-level-files-and-the-entry-file}}) explains what the entry file does when it starts.
 
+## The mode
+
+A project runs in one mode for all of its files. `mode = "gc-off"` runs GC-off, and `mode = "gc-on"` runs GC-on. A file never picks its own mode, and `--gc` may only agree with the manifest; if they disagree, the run stops with an error. A file with no manifest runs GC-on.
+
+```toml
+mode = "gc-on"
+```
+
 ## Limits
 
 @nogc
@@ -39,13 +47,13 @@ limit = 8
 @end
 
 @gc
-In moxie/gc the runtime manages memory, so the limits in this section don't apply: there are no pools, no memory budget, and no startup check of either. A fiber function can still cap how many copies run at once with `fiber[n]`, as [Limits, pools, and the memory budget]({{L:limits-pools-memory}}) describes.
+With GC on, the runtime manages memory, so the limits in this section don't apply: there are no pools, no memory budget, and no startup check of either. A fiber function can still cap how many copies run at once with `fiber[n]`, as [Limits, pools, and the memory budget]({{L:limits-pools-memory}}) describes.
 @end
 
 ## Permissions and databases
 
-A program can touch files and the network only when the manifest's `[permissions]` section grants it, for example `fs.read` and `net.connect`. [The system around your program]({{L:the-system-around-your-program}}) lists the permissions and what each one allows. A `[database]` section names the schema and driver for SQL, which [Databases with SQL]({{L:sql}}) describes.
+A program can touch files and the network only when the manifest's `[permissions]` section grants it, for example `fs.read` and `net.connect`. [The system around your program](44-the-system-around-your-program.html) lists the permissions and what each one allows. A `[database]` section names the schema and driver for SQLite, which [Databases with SQLite](35-sql.html) describes.
 
 ## Without a manifest
 
-A single file needs no manifest. `moxie run FILE` runs it with every permission and the default limits, and it can import other files that sit beside it.
+A single file needs no manifest. `moxie run FILE` runs it GC-on with every permission, and it can import other files that sit beside it. To run a project GC-off, give its folder a manifest with `mode = "gc-off"`.

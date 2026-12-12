@@ -121,7 +121,7 @@ An `Option` is a source too, of zero or one element: `for x in maybe` runs once 
 @nogc
 ## Streams over data you already have
 
-A stream may not outlive the data it reads, so a function in GC-free moxie can't return a stream over one of its own local arrays. A function that wraps data the caller owns is declared `inline fn`, which makes the stream view the caller's data directly:
+A stream may not outlive the data it reads, so a function with GC off can't return a stream over one of its own local arrays. A function that wraps data the caller owns is declared `inline fn`, which makes the stream view the caller's data directly:
 
 ```moxie
 tuple Packet deriving show
@@ -142,9 +142,9 @@ Packet(id: 1)
 Packet(id: 2)
 ```
 @end
-
 @gc
+
 ## Returning streams
 
-In moxie/gc a function can return a stream freely, unless the stream borrows a resource such as an open file. Nothing like `inline fn` is needed.
+With GC on, a function can return a stream freely, unless the stream borrows a resource such as an open file. Nothing like `inline fn` is needed.
 @end

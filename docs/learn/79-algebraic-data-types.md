@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Algebraic data types · Moxie Mixer’s Guide"
 ---
-# 87. Algebraic data types
+# 89. Algebraic data types
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}
@@ -123,4 +123,4 @@ Abstraction and algebra work together. The fields of a tuple and the cases of an
 
 ---
 
-[← Converting between number types](77-converting-number-types.html) · [Contents](./)
+[← Converting between number types](77-converting-number-types.html) · [Contents](./) · [Combinators and combinatorics →](88-combinatorics-and-combinators.html)

@@ -207,10 +207,10 @@ Ordinary `+`, `-`, and `*` abort on overflow. When you want something else, ask 
 ```moxie
 a UInt8 = 250
 b UInt8 = 10
-println(wrapping_add(a, b))
-println(saturating_add(a, b))
-println(checked_add(a, b))
-println(checked_add(a, 1))
+println(int_add(a, b, overflow: Overflow.Wrap))
+println(int_add(a, b, overflow: Overflow.Saturate))
+println(int_add(a, b, overflow: Overflow.Checked))
+println(int_add(a, 1, overflow: Overflow.Checked))
 ```
 ```output
 4
@@ -219,7 +219,7 @@ Err(Error(code: 6, message: "overflow"))
 Ok(251)
 ```
 
-`wrapping_add` keeps the low bits (useful for hashes), `saturating_add` sticks at the limit, and `checked_add` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have [their own lesson]({{L:missing-and-failed}}).
+`int_add` with `Overflow.Wrap` keeps the low bits (useful for hashes), `int_add` with `Overflow.Saturate` sticks at the limit, and `int_add` with `Overflow.Checked` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have [their own lesson]({{L:missing-and-failed}}).
 
 ## Bounded integers
 

@@ -109,7 +109,14 @@ tick 3
 done
 ```
 
-A daemon has one special property in GC-free moxie: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Anything that must last longer than one cycle is carried in the loop's own bindings.
+**With GC off.**
+
+A daemon has one special property with GC off: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Anything that must last longer than one cycle is carried in the loop's own bindings.
+
+**With GC on.**
+
+With GC on, the collector reclaims what a cycle no longer needs, so a daemon runs for ever in bounded memory without any special rule.
+
 
 Here is a typical shape: wait for a message or a timeout, and leave the loop either way:
 

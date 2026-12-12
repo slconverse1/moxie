@@ -11,10 +11,10 @@ tuple Rect
   w Double
   h Double
 impl Rect
-  fn area() Double
+  fn area(self) Double
     w * h
-  fn scaled(k Double) Rect
-    Self(w: w * k, h: h * k)
+  fn scaled(self, k Double) Rect
+    Self(w: self.w * k, h: self.h * k)
 r = Rect(3.0, 4.0)
 println(r.area())
 println(r.scaled(2.0).area())
@@ -35,8 +35,8 @@ tuple Counter deriving show
   count Int
   label String
 impl Counter
-  fn incremented() Counter
-    Self(..., count: count + 1)
+  fn incremented(self) Counter
+    Self(...self, count: count + 1)
 c = Counter(0, "hits")
 println(c.incremented())
 println(c.incremented().incremented())
@@ -52,17 +52,17 @@ An interface lists methods without bodies. A type satisfies it by writing an `im
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 tuple Dog
   name String
 tuple Robot
   serial Int
 impl Speaker for Dog
-  override fn speak() String
-    "Woof! My name is $name"
+  override fn speak(self) String
+    "Woof! My name is ${self.name}"
 impl Speaker for Robot
-  override fn speak() String
-    "Beep. Serial $serial"
+  override fn speak(self) String
+    "Beep. Serial ${self.serial}"
 fn make_them_speak(item Speaker) Unit
   println(item.speak())
 make_them_speak(Dog("Rover"))
@@ -73,7 +73,7 @@ Woof! My name is Rover
 Beep. Serial 101
 ```
 
-`make_them_speak` takes *anything* that is a `Speaker`. A `Dog` and a `Robot` have nothing else in common, and the function doesn't need them to. A type becomes a `Speaker` by having an `impl` of the interface, which makes "can do X" an explicit promise rather than an accident of naming.
+`make_them_speak` takes *anything* that is a `Speaker`. A `Dog` and a `Robot` have nothing else in common, and the function doesn't need them to. A type becomes a `Speaker` by having an `impl` of the interface, which makes "can do X" an explicit promise rather than an accident of naming. Each method in the `impl` is written `override`. That names it as the interface's method, so the compiler checks that the name really is one of the interface's methods, and a misspelled method is an error rather than a silent extra. The interface itself never writes `override`.
 
 ## Generic functions with a bound
 
@@ -81,12 +81,12 @@ The same idea written as a generic function: `[T Speaker]` says "any type `T` th
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 tuple Dog
   name String
 impl Speaker for Dog
-  override fn speak() String
-    "Woof, $name"
+  override fn speak(self) String
+    "Woof, ${self.name}"
 fn twice[T Speaker](a T, b T) String
   a.speak() + " / " + b.speak()
 println(twice(Dog("Rex"), Dog("Fido")))
@@ -99,7 +99,7 @@ Passing something that isn't a `Speaker` is a compile error:
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 fn say[T Speaker](item T) Unit
   println(item.speak())
 say(42)
@@ -116,17 +116,17 @@ A `List` or `Array` holds one type. To put a `Dog` and a `Robot` in the same one
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 tuple Dog
   name String
 tuple Robot
   serial Int
 impl Speaker for Dog
-  override fn speak() String
-    "Woof, $name"
+  override fn speak(self) String
+    "Woof, ${self.name}"
 impl Speaker for Robot
-  override fn speak() String
-    "Beep, $serial"
+  override fn speak(self) String
+    "Beep, ${self.serial}"
 union type Entity = Dog | Robot
 crowd Array[Entity] = (Dog("Rex"), Robot(7))
 for e in crowd
@@ -145,13 +145,13 @@ An interface can describe a method that returns the implementing type, which `Se
 
 ```moxie
 interface Resettable
-  fn reset() Self
+  fn reset(self) Self
 tuple Score deriving show
   points Int
   name String
 impl Resettable for Score
-  override fn reset() Score
-    Self(..., points: 0)
+  override fn reset(self) Score
+    Self(...self, points: 0)
 fn start_over[T Resettable](x T) T
   x.reset()
 println(start_over(Score(40, "ann")))
@@ -169,7 +169,7 @@ tuple Counter
   count Int
   label String
 impl Counter
-  fn (ref Self) increment() Unit
+  fn increment(ref self) Unit
     count += 1
 tally = Counter(0, "hits")
 ref tally.increment()
@@ -190,9 +190,9 @@ A type can define operators in its `impl`: the receiver is the left side and the
 tuple Money deriving show
   cents Int
 impl Money
-  fn + (other Money) Money
+  fn + (self, other Money) Money
     Money(cents + other.cents)
-  fn < (other Money) Bool
+  fn < (self, other Money) Bool
     cents < other.cents
 a = Money(150)
 b = Money(250)
@@ -234,7 +234,7 @@ You can't edit `Int` or someone else's type, but you can add plain methods to it
 
 ```moxie
 impl Int
-  fn double() Int
+  fn double(self) Int
     self * 2
 println(21.double())
 ```

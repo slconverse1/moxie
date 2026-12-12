@@ -136,9 +136,11 @@ The method runs when the first element is pulled, so making a `Countdown` costs 
 
 An `Option` is a source too, of zero or one element: `for x in maybe` runs once for a `Some` and not at all for a `None`.
 
+**With GC off.**
+
 ## Streams over data you already have
 
-A stream may not outlive the data it reads, so a function in GC-free moxie can't return a stream over one of its own local arrays. A function that wraps data the caller owns is declared `inline fn`, which makes the stream view the caller's data directly:
+A stream may not outlive the data it reads, so a function with GC off can't return a stream over one of its own local arrays. A function that wraps data the caller owns is declared `inline fn`, which makes the stream view the caller's data directly:
 
 ```moxie
 tuple Packet deriving show
@@ -160,6 +162,13 @@ for p in stream_packets(buf)
 Packet(id: 1)
 Packet(id: 2)
 ```
+
+**With GC on.**
+
+
+## Returning streams
+
+With GC on, a function can return a stream freely, unless the stream borrows a resource such as an open file. Nothing like `inline fn` is needed.
 
 ---
 

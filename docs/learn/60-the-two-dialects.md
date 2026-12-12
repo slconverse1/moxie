@@ -1,21 +1,22 @@
 ---
 layout: default
 learn: true
-title: "Moxie and moxie/gc side by side · Moxie Mixer’s Guide"
+title: "Moxie with GC on and off, side by side · Moxie Mixer’s Guide"
 ---
-# 76. Moxie and moxie/gc side by side
+# 78. Moxie with GC on and off, side by side
 
-In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s28)
+In the Spec: [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s28)
 {: .specref}
 
-You are reading the GC-free guide. moxie has a second dialect, moxie/gc, that keeps the same language and swaps the memory model: one shared heap with a generational collector instead of sizes worked out ahead of time. This lesson lists what changes, with a short example of each, so you can read code written for either dialect. Every example below also runs in moxie/gc, and the guide for that dialect shows the other column.
+Moxie is one language with two modes. The same language runs with GC off, where sizes are worked out ahead of time, or with GC on, where one shared heap and a generational collector manage memory. This lesson lists what changes between the modes, with a short example of each, so you can read code written for either one. Every example below runs in both modes.
 
-
-Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both dialects. Only the memory model changes, and with it a good deal of what the language has to forbid. A program written for GC-free moxie that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools needs edits to run in moxie/gc.
+Patterns, pipes, generics, interfaces, results, fibers, and channels are the same in both modes. Only the memory model changes, and with it a good deal of what the language has to forbid. A program written for GC off that leans on `String[n]`, `readonly` strings, `copy`, fixed capacities, or pools needs edits to run with GC on.
 
 ## Collections grow
 
-A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it. Adding a new key to a full `Dict` aborts the program, and `put` is the form that hands back `Err(NO_SLOT)` for you to handle instead:
+**With GC off.**
+
+A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it. Adding a new key to a full `Dict` aborts the program, and `put` is the form that hands back `Err(ErrorCode.NO_SLOT)` for you to handle instead:
 
 ```moxie
 d = Dict[String, Int][1]("a" -> 1)
@@ -30,12 +31,50 @@ full
 ```
 
 
-`Array` and `MultiArray` carry their sizes in their types in both dialects, since they are flat blocks.
+**With GC on.**
+
+A `List`, `Dict`, or `Set` grows as needed. A size in brackets is only a hint for how much room to start with:
+
+```moxie
+xs = List(1, 2)
+xs += 3
+xs += 4
+println(xs)
+println(xs.len())
+```
+**Output:**
+
+```
+List(1, 2, 3, 4)
+4
+```
+
+
+`Array` and `MultiArray` carry their sizes in their types in both modes, since they are flat blocks.
 
 ## Updates share structure
 
+**With GC on.**
 
-In GC-free moxie an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
+With GC on, `List`, `Dict`, and `Set` are persistent: an update builds a new version that shares most of its storage with the old one. Holding on to old versions costs very little:
+
+```moxie
+a = List(1, 2, 3)
+b = a + 4
+println(a)
+println(b)
+```
+**Output:**
+
+```
+List(1, 2, 3)
+List(1, 2, 3, 4)
+```
+
+
+**With GC off.**
+
+With GC off, an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
 
 ```moxie
 a = List[Int][4](1, 2, 3)
@@ -50,9 +89,12 @@ List(1, 2, 3)
 List(1, 2, 3, 4)
 ```
 
+
 ## One kind of string
 
-Text in GC-free moxie comes in more than one form. A `String[n]` holds at most `n` bytes and lives wherever the value that holds it lives, and a `readonly` string lasts for the whole program:
+**With GC off.**
+
+Text with GC off comes in more than one form. A `String[n]` holds at most `n` bytes and lives wherever the value that holds it lives, and a `readonly` string lasts for the whole program:
 
 ```moxie
 name String[8] = "Ada"
@@ -67,10 +109,47 @@ Ada
 ```
 
 
+**With GC on.**
+
+With GC on, there is a single `String` type. There is no `String[n]`, no `readonly`, and no "lasts until the next reset":
+
+```moxie
+name = "Ada"
+println(name)
+println(len(name))
+```
+**Output:**
+
+```
+Ada
+3
+```
+
+
 ## Closures can go anywhere
 
+**With GC on.**
 
-A closure in GC-free moxie has a size that depends on what it captures, so the compiler keeps closures where it can measure them. A function can be passed down to another function and called there, but it can't be stored in a `Dict` or returned from different branches. The next best thing is data that names the behavior:
+A function type with GC on is just its signature, so a [closure](../fp.html#closure) can be stored in a `Dict`, a tuple field, or a channel, and a function can return a different closure from each branch:
+
+```moxie
+fn pick(flag Bool, k Int) (Int) -> Int
+  when flag
+    true -> (n) -> n + k
+    false -> (n) -> n * k
+fns = List(pick(true, 3), pick(false, 3))
+println("${fns(0)(10)} ${fns(1)(10)}")
+```
+**Output:**
+
+```
+13 30
+```
+
+
+**With GC off.**
+
+A closure with GC off has a size that depends on what it captures, so the compiler keeps closures where it can measure them. A function can be passed down to another function and called there, but it can't be stored in a `Dict` or returned from different branches. The next best thing is data that names the behavior:
 
 ```moxie
 enum Op deriving show
@@ -100,24 +179,46 @@ println
 30
 ```
 
+
 ## Streams
 
+**With GC on.**
+
+A stream can be returned from a function, unless it borrows a resource such as an open file.
+
+
+**With GC off.**
 
 A stream works in place over what it reads from, so it can be passed down but not returned, and the pipeline is finished inside the function that built it.
 
+
 ## Resources and fibers
 
+**With GC on.**
+
+Atoms, channels, timers, and futures can be created anywhere, loops included. Ownership and moves work as before. Fibers are created on demand, with no slots reserved in advance, and a cap is optional.
+
+
+**With GC off.**
 
 Atoms, channels, timers, and futures are [counted resources](53-limits-pools-memory.html): the compiler adds them up before the program starts, so they can't be created in a loop whose count it can't bound. Fibers have slots, one pool per fiber function.
 
+
 ## Pauses and failure
 
+**With GC on.**
+
+The collector works in short slices, so pauses are short, not zero. A full heap ends the program, and a structure that keeps growing can use up memory even though the collector is running.
+
+
+**With GC off.**
 
 With no collector there are no collector pauses at all. What replaces them is a startup tally: a program that does not fit its memory budget doesn't start.
 
+
 ## Choosing
 
-Reach for GC-free moxie when you need a program whose worst case is known before it runs: firmware, a service with a fixed budget, anything where a pause is a bug. Reach for moxie/gc when you want the language without the bookkeeping. Both read the same, and a program that avoids the features above runs in both.
+Reach for GC off when you need a program whose worst case is known before it runs: firmware, a service with a fixed budget, anything where a pause is a bug. Reach for GC on when you want the language without the bookkeeping. Both read the same, and a program that avoids the features above runs in both.
 
 ---
 

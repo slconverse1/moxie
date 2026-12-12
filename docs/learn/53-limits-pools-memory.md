@@ -8,12 +8,19 @@ title: "Limits, pools, and the memory budget · Moxie Mixer’s Guide"
 In the Spec: [The Moxie Runtime](../spec.html#s4), [Resources, pools, packages](../spec.html#s21)
 {: .specref}
 
+**With GC off.**
+
 A moxie program has no garbage collector, so the compiler works out ahead of time how much of each counted resource it can have: channels, timers, atoms, files and sockets, listeners, and the fibers themselves. This lesson shows how to read those counts, how to set limits on them, and how to give a program a memory budget.
+
+
+**With GC on.**
+
+With GC on, the runtime manages memory for you, so pools and budgets are not part of the language. A fiber function can still say how many copies may run at once with `fiber[n]`, which this lesson starts with, but the pool header and the memory budget described later apply only with GC off.
 
 
 ## How many fibers at once
 
-A fiber function says how many copies may run at once with `fiber[n]`. The manifest can give a default with `[fibers] limit`. `go` waits for a free slot when all of them are alive, and `try_go` returns `Err(NO_SLOT)` instead:
+A fiber function says how many copies may run at once with `fiber[n]`. The manifest can give a default with `[fibers] limit`. `go` waits for a free slot when all of them are alive, and `try_go` returns `Err(ErrorCode.NO_SLOT)` instead:
 
 ```moxie
 fiber[2] fn w(tx ChanW[Int]) Unit
@@ -28,6 +35,8 @@ println(read(rx)?)
 ```
 2
 ```
+
+**With GC off.**
 
 ## Reading the counts
 
@@ -67,9 +76,12 @@ A fiber's `memory` is two stacks in one: `strings` for the text it builds as it 
 
 Mistakes: keeping an old header after changing the program (it is refused as stale), and setting a budget while a fiber function has no `fiber[n]`.
 
+
 ## What to remember
 
-- `fiber[n]` limits how many copies of a fiber run at once; `go` waits for a slot, `try_go` gives `Err(NO_SLOT)`.
+- `fiber[n]` limits how many copies of a fiber run at once; `go` waits for a slot, `try_go` gives `Err(ErrorCode.NO_SLOT)`.
+**With GC off.**
+
 - `moxie pools` shows the counts; a pool header pins them for a build.
 - A memory budget in `Moxie.toml` needs a limit on every fiber function and a known size for every pool element.
 

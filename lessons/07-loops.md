@@ -90,7 +90,7 @@ for n < 100
 81
 ```
 
-Look at what happened to `n`. Inside the loop, `n = n * 3` is a new binding of `n` for the next pass, and the loop carries it forward the way a function call carries its arguments. So a loop on a condition counts as you'd hope. What it doesn't do is change the `n` that exists *after* the loop: that one is still `1`, and the compiler tells you so if you read it there. The loop's value (below) and `name@1` (also below) are the two ways to get a result out. To loop until something breaks out of it, write `for true`. There is no `while`: writing it is an error that says to write `for`.
+Look at what happened to `n`. Inside the loop, `n = n * 3` is a new binding of `n` for the next pass, and the loop carries it forward the way a function call carries its arguments. So a loop on a condition counts as you'd hope. What it doesn't do is change the `n` that exists *after* the loop: that one is still `1`, and the compiler tells you so if you read it there. The loop's value (below) and the `else` arm are the two ways to get a result out. To loop until something breaks out of it, write `for true`. There is no `while`: writing it is an error that says to write `for`.
 
 A condition that is a test on a pattern ends a loop at the end of a stream of input. `read_line()` gives `Err` at end of file, so this reads every line:
 
@@ -189,21 +189,27 @@ end
 
 ## Updating a name from inside a loop
 
-Because a name bound inside a block is a new, local name, a loop body can't update a name from outside by plain assignment. Say what you mean with `name@1`, which reaches the binding one block out:
+A loop body is a block, so a name bound inside it is a new, local name. To start that name from a value outside the loop, write `in name` on the loop's first line. The loop carries its own copy from pass to pass, and the `else` arm gives the last value back, which is what the loop evaluates to:
 
 ```moxie
-total = 0
-count = 0
-for score in List(70, 85, 90)
-  total@1 += score
-  count@1 += 1
-println("$total $count")
+fn sumOf(scores List[Int]) Int
+  total = 0
+  sum = for score in scores
+    in total
+    total += score
+  else
+    total
+  sum
+
+println(sumOf(List(70, 85, 90)))
 ```
 ```output
-245 3
+245
 ```
 
-That is direct but a little mechanical. When the loop computes *one* value, it is usually better to let the value carry the state, with `reduce`, which [a later lesson on streams]({{L:streams-and-pipelines}}) covers:
+The `total` after the loop is still the function's `total`, which is 0. The loop's copy is the one that gets returned. Moxie doesn't let a loop change a name outside it, so nothing in the loop reaches out to change `total`. Writing `total@1 += score` in a loop is an error now, because labels are for reading. [Reading a shadowed name with a label]({{L:values-and-names}}) explains how a loop reads an enclosing name.
+
+When the loop computes *one* value, it is usually simpler to let the value carry the state, with `reduce`, which [a later lesson on streams]({{L:streams-and-pipelines}}) covers:
 
 ```moxie
 total = List(70, 85, 90) |> reduce(0, (acc, s) -> acc + s)
@@ -215,14 +221,14 @@ println(total)
 
 ## Nested loops and labels
 
-A `break` leaves the innermost loop. To leave an outer one, give it a label, written `#name` before the loop, and use `break #name`. `continue #name` works the same way:
+A `break` leaves the innermost loop. To leave an outer one, give it a label, written `#name` before the loop, and use `break name`. `continue name` works the same way:
 
 ```moxie
 rows = List(List(1, 2), List(3, -1), List(5, 6))
-#outer for row in rows
+outer: for row in rows
   for cell in row
     if cell < 0
-      break #outer
+      break outer
     println(cell)
 ```
 ```output
@@ -233,10 +239,10 @@ rows = List(List(1, 2), List(3, -1), List(5, 6))
 
 ```moxie
 rows = List(List(1, -2), List(3, -1), List(4))
-#outer for row in rows
+outer: for row in rows
   for cell in row
     if cell < 0
-      continue #outer
+      continue outer
     println(cell)
 ```
 ```output
@@ -273,7 +279,7 @@ fn first_square_over(limit Int) Int
 println(first_square_over(50))
 ```
 ```error
-error: `n` is changed inside the loop (line 4) only for the loop's own condition, so here it still has its old value: write `n@1` in the loop to change this one, or give it back with `else n`
+error: `n` is changed inside the loop (line 4) only for the loop's own condition, so here it still has its old value: write `in n` on the loop's first line to start this loop's copy from the outer one, or give it back with `else n`
 ```
 
 Moxie has no `forEach`, `map` loop statement, or `do ... while`. A plain `for` covers the first, streams cover the second, and a `for true` with a `break` covers the third. Streams and their pipelines get [a lesson of their own]({{L:streams-and-pipelines}}).

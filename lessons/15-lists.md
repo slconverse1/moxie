@@ -109,13 +109,19 @@ List(99, 20, 30)
 List(10, 20, 30)
 ```
 
-There is no `push` or `append`. To add to a list in a loop, rebind it with `+`:
+There is no `push` or `append`. To add to a list in a loop, start the loop's copy with `in`, rebind it with `+`, and give it back with `else`:
 
 ```moxie
-squares = List[Int]()
-for n in 1..5
-  squares@1 += n * n
-println(squares)
+fn squaresUpTo(n Int) List[Int]
+  squares = List[Int]()
+  result = for k in 1..n
+    in squares
+    squares += List(k * k)
+  else
+    squares
+  result
+
+println(squaresUpTo(5))
 ```
 ```output
 List(1, 4, 9, 16, 25)
@@ -123,11 +129,13 @@ List(1, 4, 9, 16, 25)
 
 `List[Int]()` is an empty list of integers. (Often a [comprehension]({{FP}}fp.html#comprehension) or `map` is a better way to build a list, below.)
 
+Each `+` copies the list, so a loop that adds one element at a time does work that grows with the square of its length. For a long list, build it in one pass instead: a comprehension, or a `map` followed by `collect()`, makes the list from the source in a single step.
+
 @nogc
-In GC-free moxie a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list declared with a larger capacity keeps it, and aborts if it fills, which is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
+With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list declared with a larger capacity keeps it, and aborts if it fills, which is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
 @end
 @gc
-In moxie/gc a list grows as needed and has no size in its type. A capacity is only an optional hint, as in `List[Int][100]()`, which reserves room and changes nothing else. `+`, `set`, and `remove` build a new version that shares most of its storage with the old one, so each costs O(log n) rather than a copy of the whole list.
+With GC on, a list grows as needed and has no size in its type. A capacity is only an optional hint, as in `List[Int][100]()`, which reserves room and changes nothing else. `+`, `set`, and `remove` build a new version that shares most of its storage with the old one, so each costs O(log n) rather than a copy of the whole list.
 @end
 
 ## Looping and testing membership

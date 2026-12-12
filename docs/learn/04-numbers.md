@@ -5,7 +5,7 @@ title: "Numbers · Moxie Mixer’s Guide"
 ---
 # 6. Numbers
 
-In the Spec: [Scalars, numbers, text, ranges](../spec.html#s6), [Operators](../spec.html#s11), [Prelude reference](../spec.html#s27)
+In the Spec: [Scalars, numbers, text, ranges, and units of measure](../spec.html#s6), [Operators](../spec.html#s11), [Prelude reference](../spec.html#s27)
 {: .specref}
 
 Moxie has several number types. Most programs use two of them, `Int` for whole numbers and `Double` for numbers with a fraction, and meet the others only when they need exact sizes, very large numbers, or exact decimals.
@@ -243,10 +243,10 @@ Ordinary `+`, `-`, and `*` abort on overflow. When you want something else, ask 
 ```moxie
 a UInt8 = 250
 b UInt8 = 10
-println(wrapping_add(a, b))
-println(saturating_add(a, b))
-println(checked_add(a, b))
-println(checked_add(a, 1))
+println(int_add(a, b, overflow: Overflow.Wrap))
+println(int_add(a, b, overflow: Overflow.Saturate))
+println(int_add(a, b, overflow: Overflow.Checked))
+println(int_add(a, 1, overflow: Overflow.Checked))
 ```
 **Output:**
 
@@ -257,7 +257,7 @@ Err(Error(code: 6, message: "overflow"))
 Ok(251)
 ```
 
-`wrapping_add` keeps the low bits (useful for hashes), `saturating_add` sticks at the limit, and `checked_add` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have [their own lesson](14-missing-and-failed.html).
+`int_add` with `Overflow.Wrap` keeps the low bits (useful for hashes), `int_add` with `Overflow.Saturate` sticks at the limit, and `int_add` with `Overflow.Checked` gives a `Result`: `Ok` with the sum, or `Err` when it overflowed. Results have [their own lesson](14-missing-and-failed.html).
 
 ## Bounded integers
 

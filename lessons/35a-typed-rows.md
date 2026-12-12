@@ -29,7 +29,7 @@ files = ["main.mxi"]
 schema = "schema.sql"
 driver = "sqlite"
 ```
-```moxie
+```sql
 //! file: schema.sql
 create table staff (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, dept TEXT NOT NULL, active BOOLEAN NOT NULL);
 ```
@@ -64,7 +64,7 @@ files = ["main.mxi"]
 schema = "schema.sql"
 driver = "sqlite"
 ```
-```moxie
+```sql
 //! file: schema.sql
 create table staff (id INTEGER PRIMARY KEY, name TEXT NOT NULL, age INT, dept TEXT NOT NULL, active BOOLEAN NOT NULL);
 ```

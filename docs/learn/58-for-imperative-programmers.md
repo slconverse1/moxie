@@ -3,9 +3,9 @@ layout: default
 learn: true
 title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
-# 84. Moxie for imperative programmers
+# 86. Moxie for imperative programmers
 
-In the Spec: [Memory model: S-space, T-space, and resets](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
+In the Spec: [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
 
 If you come from C, Java, Python, or JavaScript, most habits carry over, and a few need a new spelling. This lesson is a translation table with a working example for each habit.
@@ -31,7 +31,7 @@ println(total)
 
 ## Early exit
 
-Use `return` for guard clauses, `break(value)` and `else` for loops, and `break #label` from nested loops:
+Use `return` for guard clauses, `break(value)` and `else` for loops, and `break label` from nested loops:
 
 ```moxie
 fn first_negative(xs List[Int]) Int
@@ -124,13 +124,19 @@ Err(Error(code: 4, message: "no such element"))
 
 ## An outer variable from a nested block
 
-`x@1 += 1` reaches the name [one block out](07-loops.html):
+A loop can't change a name outside it, so start the loop's copy with `in` and give the result back with `else`. This is the [loop pattern](07-loops.html) for an accumulator:
 
 ```moxie
-count = 0
-for i in 1..4
-  count@1 += i
-println(count)
+fn tenFromLoop() Int
+  count = 0
+  result = for i in 1..4
+    in count
+    count += i
+  else
+    count
+  result
+
+println(tenFromLoop())
 ```
 **Output:**
 
@@ -189,7 +195,7 @@ println(total)
 **The compiler says:**
 
 ```
-error: `total += ...` reads the outer `total` but defines a new `total` that disappears when this block ends, so the outer one never changes: write `total@1 += ...` to change the outer one (or `reduce` to fold a stream)
+error: `total += ...` needs a `total` to start from: write `in total` on the first line of this block to start from the outer `total`, or `total = ...` to declare a new one
 ```
 
 ```moxie
@@ -204,7 +210,7 @@ error: undefined name `null`
 
 ## What to remember
 
-- Accumulate with `reduce`, or use `name@1` / [`mutable`](56-mutable-blocks.html) when a loop must write outward.
+- Accumulate with `reduce`, or with `in` and `else` in a loop. Use [`mutable`](56-mutable-blocks.html) when several names change in nested blocks.
 - `p.field += 1` and `p.update` rebuild a tuple; `ref` lets a function change its caller's variable.
 - `a, b = b, a` swaps; `list += x` pushes; there is no `null`.
 - Recursive enums, `Dict`s of ids, and owning fibers replace pointers; `Result` and `?` replace exceptions.

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Databases with SQLite · Moxie Mixer’s Guide"
 ---
-# 49. Databases with SQLite
+# 50. Databases with SQLite
 
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}
@@ -234,7 +234,9 @@ for r in rows?
 
 **Output:**
 
-```output
+**Output:**
+
+```
 1 0.9
 ```
 
@@ -278,4 +280,4 @@ With a schema in `Moxie.toml`, many mistakes never reach this point: an unknown 
 
 ---
 
-[← Networking, deadlines, and parallel work](33-networking.html) · [Contents](./) · [Overview →](82-libraries-overview.html)
+[← Networking, deadlines, and parallel work](33-networking.html) · [Contents](./) · [Typed rows and the schema →](35a-typed-rows.html)

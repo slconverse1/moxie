@@ -102,9 +102,9 @@ An interface may embed others by name, and one `impl` supplies all the members:
 
 ```moxie
 interface Speaker
-  fn speak() String
+  fn speak(self) String
 interface Mover
-  fn move_by(dx Int) Self
+  fn move_by(self, dx Int) Self
 interface Actor
   Speaker,
   Mover
@@ -112,10 +112,10 @@ tuple Robot2 deriving show
   name String,
   x Int
 impl Actor for Robot2
-  override fn speak() String
-    "$name at $x"
-  override fn move_by(dx Int) Robot2
-    Self(..., x: x + dx)
+  override fn speak(self) String
+    "${self.name} at ${self.x}"
+  override fn move_by(self, dx Int) Robot2
+    Self(...self, x: self.x + dx)
 fn announce(s Speaker) Unit
   println(s.speak())
 fn step[A Actor](a A) String
@@ -137,9 +137,9 @@ You can't edit a type you don't own, but you can still extend: declare your own 
 
 ```moxie
 interface Describable
-  fn describe() String
+  fn describe(self) String
 impl Describable for Int
-  override fn describe() String
+  override fn describe(self) String
     "the number $self"
 println(7.describe())
 ```
@@ -183,18 +183,18 @@ Interfaces are compile-time only, so a mock is just another `impl`, and the call
 
 ```moxie
 interface Mailer
-  fn (ref Self) notify(user_id Int, amount Int) Unit
+  fn notify(ref self, user_id Int, amount Int) Unit
 tuple FakeMailer
   calls Int,
   last_user Int
 impl Mailer for FakeMailer
-  override fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn notify(ref self, user_id Int, amount Int) Unit
     calls += 1
     last_user = user_id
 tuple SmtpMailer
   outbox ChanW[Int]
 impl Mailer for SmtpMailer
-  override fn (ref Self) notify(user_id Int, amount Int) Unit
+  override fn notify(ref self, user_id Int, amount Int) Unit
     \write(outbox, user_id)
 fn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int
   fee = amount / 100
@@ -214,29 +214,6 @@ println("$fee ${mock.calls} ${mock.last_user}")
 Production code passes an `SmtpMailer` to the same `charge`, and the compiler specializes it for each type, so the choice costs nothing at run time. (`SmtpMailer.notify` never rebinds `self`, but the interface requires the `ref`, so there's no warning.)
 
 The other two styles are a `using` parameter for read-only services such as clocks and configuration (`fn charge(user_id Int, amount Int, using clock Clock) Int`; it can't inject a resource), and a fiber behind a channel that a test replaces with a fake fiber speaking the same protocol.
-
-### A block-scoped stand-in
-
-A `using` parameter can also take an interface. A block declares the stand-in with `using`, and every call inside the block that leaves the parameter out picks it up, so no function between the test and the call has to pass it along:
-
-```moxie
-interface Clock
-  fn (Self) now() Int
-tuple Fixed
-  t Int
-impl Clock for Fixed
-  override fn (Self) now() Int = self.t
-fn expires_in(deadline Int, using clock Clock) Int = deadline - clock.now()
-fn check() Int
-  using clock = Fixed(t: 900)
-  expires_in(1000)
-println(check())
-```
-```output
-100
-```
-
-Outside the block the `using` is gone. A call there that finds no value implementing `Clock` is a compile error, which names the missing interface.
 
 ## What to remember
 

@@ -16,10 +16,10 @@ tuple Account
     did_set(old)
       println("balance ${old} -> ${field}")
 impl Account
-  fn (ref Self) deposit(n Int) Unit
+  fn deposit(ref self, n Int) Unit
     balance = balance + n
 a = Account(owner: "Ann", balance: 5)
-a.deposit(3)
+ref a.deposit(3)
 println(a.balance)
 ```
 ```output
@@ -194,9 +194,9 @@ A delegate adds no indirection of its own: its state replaces the field in the l
 tuple Percent
   value Int
 impl FieldHandler[Int] for Percent
-  fn get_value() Int
+  fn get_value(self) Int
     value
-  fn (ref Self) set_value(new_value Int) Unit
+  fn set_value(ref self, new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Gauge
   level Int delegate(Percent)
@@ -212,7 +212,7 @@ println("${g.level}")
 
 The constructor runs `150` through the delegate, so it clamps at creation, and each write does too.
 
-A setter may also reject a value by returning a `Result`, as in `fn (ref Self) set_value(new_value Int) Result[Unit, Error]`. Then `Gauge(level: -1)` is a `Result[Gauge, Error]`, and the compiler rejects `g.level = x`, because a field write has nowhere to put a failure. Moxie generates `g.set_level(x)` instead, which returns the changed `Gauge` or the `Err`, as for a property with a `Result` setter.
+A setter may also reject a value by returning a `Result`, as in `fn set_value(ref self, new_value Int) Result[Unit, Error]`. Then `Gauge(level: -1)` is a `Result[Gauge, Error]`, and the compiler rejects `g.level = x`, because a field write has nowhere to put a failure. Moxie generates `g.set_level(x)` instead, which returns the changed `Gauge` or the `Err`, as for a property with a `Result` setter.
 
 Mistakes: a delegate on an enum payload or a local (only declared tuple fields), and a delegate field in a tuple used as a `Dict` key.
 
@@ -222,26 +222,26 @@ Sometimes a type should do everything another value does, except for a method or
 
 ```moxie
 interface Printer
-  fn print_message(msg String) Unit,
-  fn print_status() Unit
+  fn print_message(self, msg String) Unit,
+  fn print_status(self) Unit
 
 tuple Console
   prefix String
 
 impl Printer for Console
-  override fn print_message(msg String) Unit
-    println("${prefix}: ${msg}")
-  override fn print_status() Unit
-    println("${prefix} is ready")
+  override fn print_message(self, msg String) Unit
+    println("${self.prefix}: ${msg}")
+  override fn print_status(self) Unit
+    println("${self.prefix} is ready")
 
 tuple Logger
   printer Console
   calls Int
 
 impl Printer for Logger proxy(printer)
-  override fn print_message(msg String) Unit
-    println("log: ${calls} earlier calls")
-    printer.print_message(msg)
+  override fn print_message(self, msg String) Unit
+    println("log: ${self.calls} earlier calls")
+    self.printer.print_message(msg)
 
 l = Logger(printer: Console(prefix: "console"), calls: 2)
 l.print_message("hello")

@@ -114,3 +114,6 @@
 # Reference
 77-converting-number-types
 79-algebraic-data-types
+
+# Combinatorics
+88-combinatorics-and-combinators
