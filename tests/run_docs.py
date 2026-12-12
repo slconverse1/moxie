@@ -6,7 +6,8 @@ import io, os, re, signal, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 verbose = "-v" in sys.argv
-PAGES = [("docs/index.md", False), ("docs/tutorial.md", False), ("docs/gc/tutorial.md", True)]
+PAGES = [("docs/index.md", False), ("docs/tutorial.md", False), ("docs/tutorial.md", True)]
+# a block fenced ```moxie-gc is a GC-on-only example: it runs with GC on and is skipped with GC off
 # blocks that are not programs, or are shown only as a fragment or a deliberate error
 def not_code(src):
     s = src.lstrip()
@@ -32,9 +33,10 @@ bad = []
 for page, gc in PAGES:
     txt = open(os.path.join(ROOT, page)).read()
     blocks = []
-    for m in re.finditer(r"```([a-z]*)\n(.*?)```(.*?)(?=\n\n|\Z)", txt, re.S):
+    for m in re.finditer(r"```([a-z-]*)\n(.*?)```(.*?)(?=\n\n|\Z)", txt, re.S):
         lang, src, after = m.groups()
         if lang == "output": continue
+        if lang == "moxie-gc" and not gc: continue
         om = re.search(r"Output: `([^`]*)`", txt[m.end():m.end() + 400].split("\n\n")[1] if "\n\n" in txt[m.end():m.end() + 400] else "")
         blocks.append((txt[:m.start()].count("\n") + 1, src, om.group(1) if om else None))
     good = []

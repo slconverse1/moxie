@@ -2,6 +2,7 @@
 layout: default
 toc: true
 terms: true
+gcmarks: true
 title: "Moxie Tutorial"
 ---
 # MOXIE TUTORIAL
@@ -13,6 +14,8 @@ This tutorial grows one small program, a gradebook, a step at a time. Each step 
 ```
 python3 -m moxie run gradebook.mxi
 ```
+
+**[gc]** With GC on, run the file with `python3 -m moxie --gc run gradebook.mxi`. (Setting `MOXIE_GC=1` does the same.)
 
 The output shown after each step is what the whole file prints at that point, so you can check your work. The Mixer’s Guide and the Spec are the places to go when you want the full details.
 
@@ -177,7 +180,8 @@ The `|>` pipe feeds the value on its left into the call on its right, so a calcu
 
 Two moxie-specific details:
 
-- **Collections have a size.** `List[Student][4]` means "a list of at most four students." Moxie has no garbage collector and no heap, so every list is a fixed block, and `collect()` needs to be told which one you want. A list built from `List(...)` is sized for what you gave it.
+- **Collections have a size (GC off).** `List[Student][4]` means "a list of at most four students." Moxie has no garbage collector and no heap, so every list is a fixed block, and `collect()` needs to be told which one you want. A list built from `List(...)` is sized for what you gave it.
+- **[gc] Collections grow as needed.** `List[Student]` is a list of students of any length, and `collect()` picks the container from the type you declare. You can add a size as a hint, `List[Student][4]`, but it only reserves room and changes nothing else. (With GC off, that size is a hard limit.) Only `Array` and `MultiArray` keep their sizes in their types. All fibers share one heap, and a garbage collector reclaims whatever nothing can reach, so you never plan your memory.
 - **A loop doesn't accumulate by itself.** `total += s.score` in a loop body with no local `total` is an error, because a loop can't change a name bound outside it. Start the loop's copy with `in total`, and hand the result back with `else`, as in the example below. Usually better still, end a stream in `sum()` or `reduce`, which is shorter.
 
 **Exercise.** Count the students below 60 with a stream, then add up all the scores a second way, with a `for` loop that starts with `in`. Print both.
@@ -463,6 +467,43 @@ Ed: 77 C
 
 If you want to be sure a program only touches what you expect, run it with `--allow-read=data`: any other read comes back as `Err` with the code `DENIED`.
 
+## Keeping memory in check **[gc]**
+
+The collector frees whatever your program no longer holds, but it can't free what you still hold. Suppose the gradebook keeps a log of every grade it records:
+
+```moxie-gc
+history = Atom[Ring[String]](Ring[String](3))
+fn record(note String) Unit
+  \swap(history, _ + note)
+record("Ada 95")
+record("Bob 88")
+record("Cy 71")
+record("Di 58")
+print("history ${len(@history)}: ")
+println("${@history |> reduce("", (acc, n) -> acc + n + ";")}")
+```
+
+```output
+Welcome to Moxie 101
+A B F
+Student(name: "Ada", score: 95)
+Bob 88 false
+average 76
+Ada: 95 A
+Bob: 83 B
+Cy: 71 C
+added Eve with 88
+skipped Fay: cannot read
+skipped Gus: score out of range
+9 pear Ada
+points 249
+history 3: Bob 88;Cy 71;Di 58;
+```
+
+A `Ring[String](3)` is an immutable buffer that holds at most three items, and adding a fourth drops the oldest. The `Atom` holds the current ring, and `swap(history, _ + note)` replaces it with a new one. Had `history` been a plain `List` in an `Atom`, it would have grown with every call and never shrunk, because the Atom keeps it reachable. That is the one way a moxie/gc program leaks memory: by keeping a structure that grows. A `Ring` is the standard way to keep only recent history.
+
+A name you've finished with doesn't hold anything either. The collector counts a local only until its last use, so you don't need to clear a big list after you've summed it.
+
 ## Where to go next
 
 You have now used most of the language. Here is where each idea goes deeper:
@@ -475,6 +516,7 @@ You have now used most of the language. Here is where each idea goes deeper:
 - **Daemons, timers, `select`, and futures** are the rest of the concurrency story (chapters 16 and 17).
 - **SQLite** queries are checked against your schema when you write `sql(conn)` (chapter 22).
 - **Input, files, sockets, permissions, and C libraries** each have a lesson in [the Mixer’s Guide](learn/).
+- **[gc] Memory** with GC on is covered in [Moxie with GC on and off, side by side](learn/60-gc-on-and-off.html): the heap, the collector's short pauses, and the `[memory]` settings.
 
 When you want a bigger challenge, try this one on your gradebook:
 
