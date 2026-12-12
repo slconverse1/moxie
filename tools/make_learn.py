@@ -163,6 +163,12 @@ def build():
     base = os.path.join(ROOT, "docs", "learn")
     shutil.rmtree(base, ignore_errors=True)
     os.makedirs(base)
+    # the old address of a renamed lesson redirects to the new page
+    with open(os.path.join(base, "60-the-two-dialects.html"), "w", encoding="utf-8") as f:
+        f.write('<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><title>Moved</title>\n'
+                '<meta http-equiv="refresh" content="0; url=60-gc-on-and-off.html">\n'
+                '<link rel="canonical" href="60-gc-on-and-off.html"></head>\n'
+                '<body><p>This lesson has moved to <a href="60-gc-on-and-off.html">Moxie with GC on and off, side by side</a>.</p></body></html>\n')
     name = "moxie"
     parts = lessons()
     flat = [(p, s, t, txt) for p, ls in parts for (s, t, txt) in ls]
