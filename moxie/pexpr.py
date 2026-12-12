@@ -287,6 +287,7 @@ class ExprParser(PBase):
                 self.next()
                 if not neg and t.val == "in" and self.peek().kind == "NAME" and self.peek().val in self.units:
                     text = self.unit_text()                       # `d in km`: the number of kilometers in a quantity
+                    self.unit_used.update(name for name, _ in (units_mod.parse_text(text) or []))
                     left = QtyIn(left, text, units_mod.scale_of(units_mod.parse_text(text) or [], self.units), line=line)
                     continue
                 right = self._climb(tier + 1)
@@ -799,6 +800,7 @@ class ExprParser(PBase):
             return lit
         text = self.unit_text()
         pairs = units_mod.parse_text(text) or []
+        self.unit_used.update(name for name, _ in pairs)
         return QtyLit(lit, text, units_mod.scale_of(pairs, self.units), line=line)
 
     def unit_text(self):

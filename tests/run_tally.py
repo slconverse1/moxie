@@ -1,5 +1,6 @@
 """Static pool tally tests.  Run: python3 tests/run_tally.py"""
 import os, subprocess, sys, tempfile
+from modeproj import plain_if_needed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = tempfile.mkdtemp()
 fails = []
@@ -11,6 +12,7 @@ def mx(args, src, manifest=None, after=()):
         open(os.path.join(d, "Moxie.toml"), "w").write(manifest)
     p = os.path.join(d, "t.mxi")
     open(p, "w").write(src)
+    plain_if_needed(d, args)
     r = subprocess.run([sys.executable, "-m", "moxie", *args, p, *after], cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=ROOT))
     return r.returncode, r.stdout + r.stderr

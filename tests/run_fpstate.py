@@ -1,16 +1,16 @@
 """fp.state (moxie/gc only).  Run: python3 tests/run_fpstate.py"""
 import os, subprocess, sys, tempfile
+from modeproj import make, drop, cli_flags
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def run(src, flags=(), cmd="run", t=240):
-    with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
+    f = make(src, "--gc" in flags)
     try:
-        r = subprocess.run([sys.executable, "-m", "moxie", *flags, cmd, f.name], cwd=ROOT, capture_output=True, timeout=t)
+        r = subprocess.run([sys.executable, "-m", "moxie", *cli_flags(flags), cmd, f], cwd=ROOT, capture_output=True, timeout=t)
         rc, out = r.returncode, r.stdout.decode() + r.stderr.decode()
     except subprocess.TimeoutExpired:
         rc, out = -9, "TIMEOUT"
-    os.unlink(f.name)
+    drop(f)
     return rc, out
 
 fails = []

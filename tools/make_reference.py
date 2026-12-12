@@ -416,7 +416,7 @@ dl.ref dt.hit code { text-decoration: underline; text-decoration-thickness: 2px;
 
 
 CASES = ["Ok", "Err"]
-CONSTANTS = ["INF", "MAX", "MIN", "NAN"]
+CONSTANTS = ["Double.INF", "Double.NAN", "Int.MAX", "Int.MIN"]
 ERROR_CODES = ["ABANDONED", "BAD_ENCODING", "BAD_FORMAT", "CLOSED", "DENIED", "IO_ERROR", "MISSING", "NO_SLOT", "NOT_FOUND", "OUT_OF_RANGE", "TIMED_OUT", "TOO_LONG", "TOO_SHORT"]
 TUPLES_ENUMS = ["All", "Any", "Connection", "Date", "FileChange", "FileInfo", "FileMode", "Key", "Locale", "Max", "Min", "Output", "Packet", "Period", "Product", "Sum", "Time"]
 VALUES = ["args", "env", "stderr", "stdin", "stdout"]
@@ -624,6 +624,10 @@ PRELUDE_NOTES = [
     ("Min", "Min(value)", "A tuple wrapping one value, for taking the smallest. `Min(a).combine(Min(b))` keeps the smaller; it is a `Semigroup` when the value is `Ordered`."),
     ("Sum", "Sum(value)", "A tuple wrapping one value, for adding. `Sum(a).combine(Sum(b))` gives `Sum(a + b)`; it is a `Monoid` when the value is `Addable`, with `Sum(0)` as its empty value."),
     ("Output", "Output(code, stdout, stderr)", "The result of `run_command`: the program's exit code (`code`, an `Int`) and what it wrote to its standard output and standard error, as `String`s. It is the `Ok` value of `Ok(Output(...))`."),
+    ("Int.MAX", "Int.MAX", "The largest `Int`, 9223372036854775807 on a 64-bit build. Integer arithmetic past it aborts."),
+    ("Int.MIN", "Int.MIN", "The smallest `Int`, -9223372036854775808 on a 64-bit build."),
+    ("Double.INF", "Double.INF", "Positive infinity, the IEEE 754 result of overflow or of dividing a positive number by zero. Prints as `INF`."),
+    ("Double.NAN", "Double.NAN", "Not a number, the IEEE 754 result of `0.0 / 0.0`. It equals nothing, itself included; test with `is_nan`. Prints as `NAN`."),
     ("copy", "copy(x)", "Turns a slice view into an owned value, so it can be returned or kept. It is for GC-free moxie only: in moxie/gc a slice is already an ordinary value, and `copy` aborts."),
     ("sample", "sample[T](g)", "Draws one value of type `T` from a generator `g`, in the same way `forall` does, for use in tests and examples. The type comes in brackets; it aborts when the type has no generator."),
 ]

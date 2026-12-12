@@ -1,5 +1,6 @@
 """The pool header at start-up and the memory budget (Spec 3a).  Run: python3 tests/run_header.py"""
 import json, os, subprocess, sys, tempfile
+from modeproj import plain_if_needed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
 PROG = '''fiber[2] fn w(tx ChanW[Int]) Unit
@@ -17,6 +18,7 @@ println(read(rx)?)
 
 
 def moxie(d, *args):
+    plain_if_needed(d, args)
     r = subprocess.run([sys.executable, "-m", "moxie", *args], cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=ROOT), timeout=60)
     return r.returncode, r.stdout + r.stderr
@@ -94,7 +96,10 @@ open(os.path.join(d, "main.mxi"), "a").write("println(3)\n")
 chk("and a stale one from the manifest is refused", moxie(d, "run", "main.mxi"), 2, "other source text")
 d = project(PROG)
 moxie(d, "pools", "main.mxi", "--header", "h.json")
-chk("moxie/gc has no pool header", moxie(d, "--gc", "--header=h.json", "run", "main.mxi"), 2, "moxie/gc has neither")
+d2 = project(PROG)                       # a fresh folder: d now says GC-off, and this case runs GC-on
+import shutil
+shutil.copy(os.path.join(d, "h.json"), os.path.join(d2, "h.json"))
+chk("moxie/gc has no pool header", moxie(d2, "--gc", "--header=h.json", "run", "main.mxi"), 2, "moxie/gc has neither")
 # ---- packages
 LIB = '''export fn mk() ChanW[Int]
   rx, tx = Chan[Int][1]()

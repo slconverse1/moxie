@@ -710,6 +710,9 @@ def check_import_use(prog):
     """Every import must be used (Spec section 4): each name it binds must appear somewhere else in the file."""
     from .effects import _children
     used = set()
+    origins = getattr(prog, "unit_origin", {})
+    unit_names = set(getattr(prog, "unit_used", ()))
+    used_pkgs = {origins[u] for u in unit_names if u in origins}
     stack = [s for s in prog.stmts if s.__class__ is not ImportDecl]
     while stack:
         n = stack.pop()
@@ -722,8 +725,10 @@ def check_import_use(prog):
             elif f == "path" and isinstance(v, list) and v and isinstance(v[0], str):
                 used.add(v[0])
         stack.extend(_children(n))
+    # a units-only use: `2.5 km` counts as a use of the package that exports km
     return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
-            for st in prog.stmts if st.__class__ is ImportDecl for b in import_bound(st) if b not in used]
+            for st in prog.stmts if st.__class__ is ImportDecl for b in import_bound(st)
+            if b not in used and not (not st.names and tuple(st.pkg) in used_pkgs)]
 
 
 def check_package_access_diags(prog, search_dir):

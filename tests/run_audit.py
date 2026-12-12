@@ -1,16 +1,16 @@
 """Mistakes the checker must report, and valid programs it must accept.  Run: python3 tests/run_audit.py"""
 import os, subprocess, sys, tempfile
+from modeproj import make, drop, cli_flags
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def check(src, flags=()):
-    with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-        f.write(src)
+    f = make(src, "--gc" in flags)
     try:
-        r = subprocess.run([sys.executable, "-m", "moxie", *flags, "check", f.name], cwd=ROOT, capture_output=True, timeout=60)
+        r = subprocess.run([sys.executable, "-m", "moxie", *cli_flags(flags), "check", f], cwd=ROOT, capture_output=True, timeout=60)
         out = (r.stdout + r.stderr).decode()
     except subprocess.TimeoutExpired:
         out = "TIMEOUT"
-    os.unlink(f.name)
+    drop(f)
     return out
 
 P = '\ntuple User deriving show\n  name String\n  age Int\nenum Shape deriving show\n  Circle(r Int)\n  Sq(s Int)\n'

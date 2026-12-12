@@ -16,8 +16,8 @@ def run(src, flags=()):
 MONEY = """tuple Money deriving show
   cents Int
 impl Money
-  fn + (other Money) Money
-    Money(cents: cents + other.cents)
+  fn + (self, other Money) Money
+    Money(cents: self.cents + other.cents)
   static fn zero() Money
     Money(cents: 0)
   static fn one() Money

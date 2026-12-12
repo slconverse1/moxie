@@ -277,6 +277,8 @@ class CallsMixin:
         return GenV(base, self.close_targs(n.groups, env))      # `Tree[T]` inside a generic impl names the type `T` is bound to
 
     def ev_Field(self, n, env):
+        if n.obj.__class__ is Name and n.name in BUILTIN_CONSTS.get(n.obj.name, {}) and env.lookup(n.obj.name) is MISSING:
+            return BUILTIN_CONSTS[n.obj.name][n.name][1]
         obj = yield from self.ev(n.obj, env)
         return self.field_get(obj, n.name, n.line)
 
@@ -509,7 +511,13 @@ class CallsMixin:
         if (c is Field or (c is GenApp and fnn.base.__class__ is Field)) and k is Closure and callee.node.__class__ is FnDecl \
                 and "ref_self" in callee.node.flags and (has_self or callee.bound is not None):
             newself = self._last_self
-            yield from self.assign_place_value(fnn.obj if c is Field else fnn.base.obj, newself, env)
+            target = fnn.obj if c is Field else fnn.base.obj
+            if target.__class__ is Name:
+                # a `ref` call writes the variable it names, in the scope that holds it (not a new local)
+                holder = env.find_scope(target.name) or env
+                holder.vars[target.name] = newself
+            else:
+                yield from self.assign_place_value(target, newself, env)
         if UTAGS and r.__class__ is Seq:
             tg = UTAGS.get(id(n))                    # a list whose static type is a member of some union carries that member
             if tg is not None and r.tag is None:

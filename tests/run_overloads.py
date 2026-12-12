@@ -94,7 +94,7 @@ CASES = [
      "interface Voice\n  fn say() String\n\ntuple Dog\n  name String\n\ntuple Cat\n  name String\n\nimpl Voice for Dog\n  override fn say() String = \"woof\"\n\nimpl Voice for Cat\n  override fn say() String = \"meow\"\n\ntuple Fish\n  name String\n\nimpl Voice for Fish\n  override fn say() String = \"blub\"\n\nfn m(d Dog) String = d.say()\nfn m(c Cat) String = c.say()\nfn n(v any Voice) String = m(v)\nprintln(n(Dog(\"x\")))\n",
      None, ["can reach (Fish), which has no method"]),
     ("any I with a generic interface picks by its arguments",
-     'interface Get[T]\n  fn get() T\n\ntuple A\n  v Int\n\ntuple B\n  s String\n\nimpl Get[Int] for A\n  override fn get() Int\n    v\n\nimpl Get[String] for B\n  override fn get() String\n    s\n\nfn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\nprintln(show(A(3)))\nprintln(show(B("hi")))\n',
+     'interface Get[T]\n  fn get() T\n\ntuple A\n  v Int\n\ntuple B\n  s String\n\nimpl Get[Int] for A\n  override fn get(self) Int\n    self.v\n\nimpl Get[String] for B\n  override fn get(self) String\n    self.s\n\nfn show(g any Get[Int]) String = "int ${g.get()}"\nfn show(g any Get[String]) String = "text ${g.get()}"\nprintln(show(A(3)))\nprintln(show(B("hi")))\n',
      "int 3\ntext hi\n", None),
     ("a method used before its declaration says to move it up, with its readable name",
      BALL + "println(collide(Ball(1), Wall(1)))\nfn collide(a Ball, b Ball) Bool = a.x == b.x\nfn collide(a Ball, w Wall) Bool = a.x == w.x\n",

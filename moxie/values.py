@@ -187,6 +187,10 @@ def bigint_class(bits):
 
 INT_MIN = -(1 << 63)
 INT_MAX = (1 << 63) - 1
+import math as _math
+# Constants that live in their type's namespace: `Int.MAX`, `Double.INF`. Each maps a name to (type, value).
+BUILTIN_CONSTS = {"Int": {"MAX": ("Int", INT_MAX), "MIN": ("Int", INT_MIN)},
+                  "Double": {"INF": ("Float", _math.inf), "NAN": ("Float", _math.nan)}}
 
 
 def check_int(v):

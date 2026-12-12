@@ -1,5 +1,6 @@
 """The moxie/gc heap limit, [memory] heap (Spec 3).  Run: python3 tests/run_heap.py"""
 import os, subprocess, sys, tempfile
+from modeproj import plain_if_needed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
 GROW = '''fn main() Unit
@@ -25,6 +26,7 @@ println(len(xs))
 
 
 def moxie(d, *args):
+    plain_if_needed(d, args)
     r = subprocess.run([sys.executable, "-m", "moxie", *args], cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=ROOT), timeout=120)
     return r.returncode, r.stdout + r.stderr

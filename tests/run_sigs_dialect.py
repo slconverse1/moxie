@@ -1,5 +1,6 @@
 """Signatures that differ between moxie and moxie/gc (put), and the ones they share (remove, clear).  Run: python3 tests/run_sigs_dialect.py"""
 import os, subprocess, sys, tempfile
+from modeproj import plain_if_needed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRE = 'd Dict[String, Int] = Dict("a" -> 1)\nxs List[Int] = List(1, 2)\n'
 CASES = [
@@ -20,6 +21,7 @@ for flags, body, want in CASES:
     d = tempfile.mkdtemp()
     f = os.path.join(d, "main.mxi")
     open(f, "w").write(PRE + body)
+    plain_if_needed(d, flags)
     r = subprocess.run([sys.executable, "-m", "moxie"] + flags + ["check" if want else "run", f], cwd=ROOT, capture_output=True, timeout=60)
     o = r.stdout.decode() + r.stderr.decode()
     ok = (want in o) if want else (r.returncode == 0 and "error" not in o)

@@ -237,18 +237,18 @@ fn radix_value(t String) Dyn
 /// `.inf`, `-.inf`, `.nan` and their usual spellings; any other text stays text.
 fn special_value(t String) Dyn
   when t
-    ".inf" -> DFloat(INF)
-    ".Inf" -> DFloat(INF)
-    ".INF" -> DFloat(INF)
-    "+.inf" -> DFloat(INF)
-    "+.Inf" -> DFloat(INF)
-    "+.INF" -> DFloat(INF)
-    "-.inf" -> DFloat(-INF)
-    "-.Inf" -> DFloat(-INF)
-    "-.INF" -> DFloat(-INF)
-    ".nan" -> DFloat(NAN)
-    ".NaN" -> DFloat(NAN)
-    ".NAN" -> DFloat(NAN)
+    ".inf" -> DFloat(Double.INF)
+    ".Inf" -> DFloat(Double.INF)
+    ".INF" -> DFloat(Double.INF)
+    "+.inf" -> DFloat(Double.INF)
+    "+.Inf" -> DFloat(Double.INF)
+    "+.INF" -> DFloat(Double.INF)
+    "-.inf" -> DFloat(-Double.INF)
+    "-.Inf" -> DFloat(-Double.INF)
+    "-.INF" -> DFloat(-Double.INF)
+    ".nan" -> DFloat(Double.NAN)
+    ".NaN" -> DFloat(Double.NAN)
+    ".NAN" -> DFloat(Double.NAN)
     _ -> DText(t)
 
 /// The integer in `t` (which may start with `+`).

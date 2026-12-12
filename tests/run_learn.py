@@ -94,7 +94,9 @@ def run(job):
         verb = (re.findall(r"^//! command: (\w+)", src, re.M) or [default_verb(src)])[0]
         open(p, "w").write(re.sub(r"^//! .*\n", "", src, flags=re.M))      # what the reader sees is what runs, line numbers included
         extra = re.findall(r"^//! args: (.*)$", src, re.M)            # command-line flags the example is run with
-        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [verb] + extra + [p]
+        if not gc:                                                  # a bare file runs in GC mode, so a plain example says so
+            open(os.path.join(d, "Moxie.toml"), "w").write('mode = "gc-off"\n[native]\nlibs = ["c", "m", "z", "store", "sensor"]\n')
+        cmd = [sys.executable, "-m", "moxie", verb] + extra + [p]
         try:
             r = subprocess.run(cmd, cwd=d, input=stdin + ("\n" if stdin else ""), capture_output=True, text=True, timeout=60, env=ENV)
             rc, out, err = r.returncode, r.stdout, r.stderr

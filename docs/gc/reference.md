@@ -1139,7 +1139,7 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 ### Constants (4) {#pre-constants}
 
-<p class="topic"><a href="spec.html#s2"><code>INF</code></a>, <a href="spec.html#s2"><code>MAX</code></a>, <a href="spec.html#s6"><code>MIN</code></a>, <a href="spec.html#s2"><code>NAN</code></a></p>
+<p class="topic"><a href="#pn-Double.INF"><code>Double.INF</code></a>, <a href="#pn-Double.NAN"><code>Double.NAN</code></a>, <a href="#pn-Int.MAX"><code>Int.MAX</code></a>, <a href="#pn-Int.MIN"><code>Int.MIN</code></a></p>
 
 ### Error codes (13) {#pre-error-codes}
 
@@ -1164,6 +1164,14 @@ Prelude names the spec does not describe on its own.
 <dl class="ref">
 <dt id="pn-copy"><code>copy(x)</code></dt>
 <dd>Turns a slice view into an owned value, so it can be returned or kept. It is for GC-free moxie only: in moxie/gc a slice is already an ordinary value, and <code>copy</code> aborts.</dd>
+<dt id="pn-Double.INF"><code>Double.INF</code></dt>
+<dd>Positive infinity, the IEEE 754 result of overflow or of dividing a positive number by zero. Prints as <code>INF</code>.</dd>
+<dt id="pn-Double.NAN"><code>Double.NAN</code></dt>
+<dd>Not a number, the IEEE 754 result of <code>0.0 / 0.0</code>. It equals nothing, itself included; test with <code>is_nan</code>. Prints as <code>NAN</code>.</dd>
+<dt id="pn-Int.MAX"><code>Int.MAX</code></dt>
+<dd>The largest <code>Int</code>, 9223372036854775807 on a 64-bit build. Integer arithmetic past it aborts.</dd>
+<dt id="pn-Int.MIN"><code>Int.MIN</code></dt>
+<dd>The smallest <code>Int</code>, -9223372036854775808 on a 64-bit build.</dd>
 <dt id="pn-Max"><code>Max(value)</code></dt>
 <dd>A tuple wrapping one value, for taking the largest. <code>Max(a).combine(Max(b))</code> keeps the larger; it is a <code>Semigroup</code> when the value is <code>Ordered</code>, so <code>fold_all</code> over <code>Max</code> values gives the maximum.</dd>
 <dt id="pn-Min"><code>Min(value)</code></dt>

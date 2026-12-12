@@ -80,8 +80,23 @@ def make_interp(path, args, perms=None, ceilings=None):
     return I
 
 
+def apply_mode(manifest, argv_before):
+    """Set the mode of the whole project: the manifest's `mode`, or GC when the manifest has none (a bare file).
+    Returns an error message for a --gc that disagrees with the manifest, else None."""
+    from .values import GC
+    if manifest.get("mode") is None:
+        GC[0] = True
+        return None
+    want_gc = manifest["mode"] == "gc-on"
+    if "--gc" in argv_before and not want_gc:
+        return f"--gc conflicts with mode = \"gc-off\" in {manifest['path']}"
+    GC[0] = want_gc
+    return None
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    original_argv = list(argv)
     if "--gc" in argv:
         from .values import GC
         GC[0] = True
@@ -198,6 +213,16 @@ def main(argv=None):
         except OSError as e:
             sys.stderr.write(f"moxie: cannot read {argv[1]}: {e.strerror}\n")
             return 2
+        from .manifest import load as load_manifest, ManifestError
+        try:
+            man = load_manifest(argv[1])
+        except ManifestError as e:
+            sys.stderr.write(f"moxie: {e}\n")
+            return 2
+        err = apply_mode(man, original_argv)
+        if err:
+            sys.stderr.write(f"moxie: {err}\n")
+            return 2
         I = make_interp(argv[1], [])
         try:
             prog = I.load_source(src, os.path.basename(argv[1]))
@@ -205,12 +230,6 @@ def main(argv=None):
             sys.stderr.write(str(e) + "\n")
             return 2
         from .tally import Tally, format_tally, format_fibers, format_header
-        from .manifest import load as load_manifest, ManifestError
-        try:
-            man = load_manifest(argv[1])
-        except ManifestError as e:
-            sys.stderr.write(f"moxie: {e}\n")
-            return 2
         t = Tally(prog, man.get("fibers", {}).get("limit"), I.search_dir)
         cnt = t.program()
         sys.stdout.write(format_tally(cnt))
@@ -249,6 +268,10 @@ def main(argv=None):
         manifest = load_manifest(path)
     except (PermError, ManifestError) as e:
         sys.stderr.write(f"moxie: {e}\n")
+        return 2
+    err = apply_mode(manifest, original_argv)
+    if err:
+        sys.stderr.write(f"moxie: {err}\n")
         return 2
     if cmd == "run":
         I = make_interp(path, [a for a in argv[2:] if a != "--no-check"], perms, ceilings)

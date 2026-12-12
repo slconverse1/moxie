@@ -14,12 +14,11 @@ MULTI = {"Moxie.toml": 'files = ["a.mxi", "b.mxi"]\n', "a.mxi": "export unit m\n
          "b.mxi": "export unit km = 1000 m\nexport fn dist(x Double[km]) Double[m] = x\nexport fn sp(d Double[m], t Double[s]) Double[m/s] = d / t\n"}
 def run(main, gc=False):
     with tempfile.TemporaryDirectory() as d:
-        if main.startswith("import multi"):
+        if "import multi" in main:
             os.mkdir(os.path.join(d, "multi"))
             for k, v in MULTI.items():
                 open(os.path.join(d, "multi", k), "w").write(v)
-        else:
-            open(os.path.join(d, "phys.mxi"), "w").write(PHYS)
+        open(os.path.join(d, "phys.mxi"), "w").write(PHYS)
         p = os.path.join(d, "main.mxi")
         open(p, "w").write(main)
         cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["run", p]
@@ -36,10 +35,12 @@ CASES = [
  ("a unit-generic package function", "import phys\nx Double[m] = phys.twice(2.0 m)\nprintln(x)\n", "4.0"),
  ("an import list works too", "import names (speed) from phys\nprintln(speed(9.0 m, 3.0 s))\n", "3.0"),
  ("a unit not exported is not a literal", "import phys\nbad = 2.0 hidden\n", "syntax error"),
+ ("an import with no use of its package is an error", "import phys\nprintln(1)\n", "is imported but never used"),
+ ("a unit exported by two imported packages is an error", "import multi\nimport phys\nprintln(1)\n", "is exported by both"),
  ("units of a many-file package: one file uses another's unit", "import multi\nprintln(multi.dist(2.0 km))\n", "2000.0"),
  ("units of a many-file package: functions across files", "import multi\nprintln(multi.sp(10.0 m, 2.0 s))\n", "5.0"),
  ("units of a many-file package: a scaled unit converts", "import multi\nprintln(2.5 km in m)\n", "2500.0"),
- ("a local unit still works beside imported ones", "import phys\nunit kg\nw = 2.0 kg\nprintln(w * 2.0)\n", "4.0"),
+ ("a local unit still works beside imported ones", "import phys\nunit kg\nw = 2.0 kg\nprintln(w * 2.0)\nprintln(1.0 km in m)\n", "4.0"),
 ]
 fails = []
 for name, src, want in CASES:

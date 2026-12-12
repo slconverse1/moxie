@@ -114,11 +114,15 @@ for name, src, how, word in CASES:
     for gc in (False, True):
         if how == "nogc-fail" and gc:
             continue
-        with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
-            f.write(src)
-        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["run", f.name]
-        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
-        os.unlink(f.name)
+        # A bare file runs in GC mode; a plain case needs a project that says so.
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "main.mxi")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(src)
+            if not gc:
+                with open(os.path.join(d, "Moxie.toml"), "w", encoding="utf-8") as f:
+                    f.write('mode = "gc-off"\n')
+            r = subprocess.run([sys.executable, "-m", "moxie", "run", path], cwd=ROOT, capture_output=True, text=True)
         o = r.stdout + r.stderr
         want_fail = how in ("fail", "nogc-fail")
         ok = ((r.returncode != 0) if want_fail else (r.returncode == 0)) and word in o

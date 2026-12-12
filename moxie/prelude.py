@@ -31,10 +31,6 @@ def install_prelude(I):
         env.vars[name] = b
     for _k, _c in ERR_CODES.items():
         env.vars[_k] = _c          # the reserved Error codes: CLOSED, MISSING, ...
-    env.vars["NAN"] = math.nan
-    env.vars["INF"] = math.inf
-    env.vars["MAX"] = INT_MAX
-    env.vars["MIN"] = INT_MIN
     env.vars["args"] = ArrayV([])
     env.vars["env"] = DictV({}, 0)
     env.vars["Connection"] = TypeV("Connection", None)

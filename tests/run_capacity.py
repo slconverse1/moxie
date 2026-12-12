@@ -1,6 +1,7 @@
 """A size written on a declaration must be the literal's: `a: Set[Int][8] = Set(1, 2)` is an error in GC-free moxie, and room is
 written on the constructor.  In moxie/gc a size is only a hint, so no error.  Run: python3 tests/run_capacity.py"""
 import os, subprocess, sys, tempfile
+from modeproj import make, drop
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BAD = [
  ("Set larger than its literal", 'a Set[Int][8] = Set(1, 2)\n', "the declared size 8 does not match the 2 elements of this Set literal"),
@@ -23,9 +24,9 @@ fails = []
 
 
 def run(cmd, src, gc=False):
-    f = os.path.join(tempfile.mkdtemp(), "main.mxi")
-    open(f, "w").write(src)
-    r = subprocess.run([sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + [cmd, f], cwd=ROOT, capture_output=True, timeout=60)
+    f = make(src, gc)
+    r = subprocess.run([sys.executable, "-m", "moxie", cmd, f], cwd=ROOT, capture_output=True, timeout=60)
+    drop(f)
     return r.returncode, r.stdout.decode() + r.stderr.decode()
 
 
