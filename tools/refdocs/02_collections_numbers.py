@@ -290,7 +290,7 @@ d("int_add", """Addition with an explicit overflow mode: `int_add(a, b, overflow
 **Parameters**
 
 - `a`, `b`: two integers of one type.
-- `overflow`: `Overflow.Wrap` (wraps around, as `wrapping_add` does), `Overflow.Saturate` (sticks at the limit, as `saturating_add` does), or `Overflow.Checked` (reports overflow, as `checked_add` does).
+- `overflow`: `Overflow.Wrap` (wraps around past the limits), `Overflow.Saturate` (sticks at the nearest limit), or `Overflow.Checked` (reports overflow as an `Err`).
 
 **Returns** an `Int` for `Wrap` and `Saturate`, and `Ok(sum)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked`.""",
  ["int_add(9223372036854775807, 1, overflow: Overflow.Wrap)", "int_add(9223372036854775807, 1, overflow: Overflow.Saturate)", "int_add(2, 3, overflow: Overflow.Checked)"])

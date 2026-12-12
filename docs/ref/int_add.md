@@ -22,7 +22,7 @@ Addition with an explicit overflow mode: `int_add(a, b, overflow: m)`. The mode 
 **Parameters**
 
 - `a`, `b`: two integers of one type.
-- `overflow`: `Overflow.Wrap` (wraps around, as `wrapping_add` does), `Overflow.Saturate` (sticks at the limit, as `saturating_add` does), or `Overflow.Checked` (reports overflow, as `checked_add` does).
+- `overflow`: `Overflow.Wrap` (wraps around past the limits), `Overflow.Saturate` (sticks at the nearest limit), or `Overflow.Checked` (reports overflow as an `Err`).
 
 **Returns** an `Int` for `Wrap` and `Saturate`, and `Ok(sum)` or `Err` (code `ErrorCode.OUT_OF_RANGE`) for `Checked`.
 
