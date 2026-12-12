@@ -96,7 +96,7 @@ For every keyword, type and prelude function with its signature, see the [refere
 ## 3. Memory model: S-space, T-space, resets, and the heap {#s3}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html)*
+*In the Mixer’s Guide: [Values and names](learn/03-values-and-names.html), [Lists](learn/15-lists.html), [Arrays and grids](learn/16-arrays.html), [Moxie with GC on and off, side by side](learn/60-gc-on-and-off.html), [Moxie for imperative programmers](learn/58-for-imperative-programmers.html)*
 <!-- /guide -->
 
 **Why this exists.** If GC is off, a daemon is expected to run indefinitely. With no garbage collector, the strings a program builds at runtime and the temporaries of its functional transformations would grow without bound, and the program would eventually crash. S-space and T-space solve that: two stacks per fiber, released in bulk at fixed points, so a loop that runs forever uses a fixed amount of memory. If GC is on, the collector does that work instead: all fibers share one heap, and a program never sizes a collection, counts a resource, or asks where a string lives. The cost is a little speed and short pauses.
@@ -1151,7 +1151,7 @@ Signatures only, grouped.
 ## 28. Departures from compile-time type safety {#s28}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Moxie and moxie/gc side by side](learn/60-the-two-dialects.html)*
+*In the Mixer’s Guide: [Moxie with GC on and off, side by side](learn/60-gc-on-and-off.html)*
 <!-- /guide -->
 
 Moxie's rule is that a type error is a compile error. There are two kinds of exception, and both are written down here.

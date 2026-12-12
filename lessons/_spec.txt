@@ -68,7 +68,7 @@
 44-the-system-around-your-program: s21d, s21e, s22
 54-calling-c: s21a
 65-byte-streams: s21c
-60-the-two-dialects: s3, s28
+60-gc-on-and-off: s3, s28
 66-the-rest-of-moxie: s27, s26f
 64-where-to-go-next: s29, s30
 68-side-effects-and-referential-transparency: s10, s15

@@ -152,7 +152,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="44-the-system-around-your-program.html">The system around your program</a></li>
 <li><a href="54-calling-c.html">Calling C</a></li>
 <li><a href="65-byte-streams.html">Byte streams: Reader and Writer</a></li>
-<li><a href="60-the-two-dialects.html">Moxie with GC on and off, side by side</a></li>
+<li><a href="60-gc-on-and-off.html">Moxie with GC on and off, side by side</a></li>
 <li><a href="66-the-rest-of-moxie.html">…moxie: the rest of the moxie toolbox</a></li>
 <li><a href="87-the-manifest.html">The manifest</a></li>
 </ol>

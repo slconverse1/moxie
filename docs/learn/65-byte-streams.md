@@ -147,4 +147,4 @@ Counting(bytes: 13)
 
 ---
 
-[← Calling C](54-calling-c.html) · [Contents](./) · [Moxie with GC on and off, side by side →](60-the-two-dialects.html)
+[← Calling C](54-calling-c.html) · [Contents](./) · [Moxie with GC on and off, side by side →](60-gc-on-and-off.html)

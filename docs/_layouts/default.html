@@ -148,7 +148,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 </nav>
 {% if page.toc or page.learn %}<div id="tcbar"><details id="toc-small"><summary>Contents</summary></details></div>{% endif %}
 <div class="page">
-{% if page.toc or page.learn %}<aside id="toc" aria-label="Contents">{% if page.learn %}{% if page.dialect == 'gc' %}{% include learn-nav-gc.html %}{% else %}{% include learn-nav.html %}{% endif %}{% endif %}</aside>{% endif %}
+{% if page.toc or page.learn %}<aside id="toc" aria-label="Contents">{% if page.learn %}{% include learn-nav.html %}{% endif %}</aside>{% endif %}
 <main>
 {{ content }}
 </main>

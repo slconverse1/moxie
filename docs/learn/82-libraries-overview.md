@@ -113,7 +113,7 @@ true
 
 The functional programming modules are a library too, but they reach further into the language. They give you types such as monads and state, and they explain how a program can be built from pure functions. The functional programming lessons begin with [Purity and composition](36-purity-and-composition.html), and [Functors and monads](37-functors-and-monads.html) introduces the types that the `fp` modules provide.
 
-Some of these modules exist only in GC-on mode, which you select with `--gc`. [The two modes](60-the-two-dialects.html) explains which features each mode has.
+Some of these modules exist only in GC-on mode, which you select with `--gc`. [The two modes](60-gc-on-and-off.html) explains which features each mode has.
 
 ## Where to go next
 

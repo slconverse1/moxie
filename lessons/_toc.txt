@@ -98,7 +98,7 @@
 44-the-system-around-your-program
 54-calling-c
 65-byte-streams
-60-the-two-dialects
+60-gc-on-and-off
 66-the-rest-of-moxie
 87-the-manifest
 

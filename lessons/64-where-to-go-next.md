@@ -12,7 +12,7 @@ You have now met the whole language, from `println("hello")` to session types an
 
 ## The two modes
 
-Both modes share the same pages. The differences are in the [lesson on the two modes]({{L:the-two-dialects}}): collections that grow, persistent updates, one `String` type, [closures]({{FP}}fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC off when the worst case must be known before the program runs, and GC on when you want the language without the bookkeeping.
+Both modes share the same pages. The differences are in the [lesson on the two modes]({{L:gc-on-and-off}}): collections that grow, persistent updates, one `String` type, [closures]({{FP}}fp.html#closure) that go anywhere, and the end of pools and budgets. Reach for GC off when the worst case must be known before the program runs, and GC on when you want the language without the bookkeeping.
 
 ## The interpreter
 

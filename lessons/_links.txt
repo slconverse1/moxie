@@ -73,7 +73,7 @@ contracts: 55-contracts.html
 the-system-around-your-program: 44-the-system-around-your-program.html
 calling-c: 54-calling-c.html
 byte-streams: 65-byte-streams.html
-the-two-dialects: 60-the-two-dialects.html
+gc-on-and-off: 60-gc-on-and-off.html
 the-rest-of-moxie: 66-the-rest-of-moxie.html
 side-effects-and-referential-transparency: 68-side-effects-and-referential-transparency.html
 eager-and-lazy-evaluation: 69-eager-and-lazy-evaluation.html

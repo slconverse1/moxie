@@ -318,4 +318,4 @@ The Spec has the rest, section by section.
 
 ---
 
-[← Moxie with GC on and off, side by side](60-the-two-dialects.html) · [Contents](./) · [The manifest →](87-the-manifest.html)
+[← Moxie with GC on and off, side by side](60-gc-on-and-off.html) · [Contents](./) · [The manifest →](87-the-manifest.html)
