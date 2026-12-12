@@ -14,7 +14,7 @@ window.mxTo=function(y,smooth){var m=window.mxMain(),o={top:y,behavior:smooth?'s
 <script>try{window.mxWent=!!sessionStorage.getItem('moxie-go');
 if(window.mxWent&&window.self===window.top){
   if('PageRevealEvent' in window){ window.addEventListener('pagereveal',function(e){ if(e.viewTransition&&!window.mxWent) e.viewTransition.skipTransition(); }); }
-  if('PageRevealEvent' in window){ window.addEventListener('pagereveal',function(){ try { var r = JSON.parse(sessionStorage.getItem('moxie-nav-' + ('{{ page.dialect }}' === 'gc' ? 'gc' : 'moxie')) || 'null'), e = r && r.l && r.l[r.i]; if (e && e.y && window.mxTo) window.mxTo(e.y); } catch (x) {} }); }   // the saved place is set before the first paint, so the crossfade never shows the top of the page   // the browser crossfades from the strip to the page, once the page is ready
+  if('PageRevealEvent' in window){ window.addEventListener('pagereveal',function(){ try { var r = JSON.parse(sessionStorage.getItem('moxie-nav-moxie') || 'null'), e = r && r.l && r.l[r.i]; if (e && e.y && window.mxTo) window.mxTo(e.y); } catch (x) {} }); }   // the saved place is set before the first paint, so the crossfade never shows the top of the page   // the browser crossfades from the strip to the page, once the page is ready
   else{var mxd=document.documentElement;mxd.style.visibility='hidden';window.mxReveal=function(){mxd.style.visibility='';};setTimeout(window.mxReveal,1500);}   // no such support: hold the page back until it is placed
 }
 if(!window.mxWent&&'PageRevealEvent' in window){ window.addEventListener('pagereveal',function(e){ if(e.viewTransition) e.viewTransition.skipTransition(); }); }   // other moves between pages stay plain
@@ -131,17 +131,16 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 <body class="{% if page.toc or page.learn %}hastoc{% endif %}{% if page.refpage %} refpage{% endif %}{% if page.specpage %} specpage{% endif %}"{% if page.gcmarks %} data-gcmarks{% endif %}{% if page.learn or page.terms %} data-terms{% endif %}>
 <nav>
   {% assign sect = 'home' %}{% if page.url contains '/learn/' %}{% assign sect = 'guide' %}{% elsif page.url contains 'tutorial' %}{% assign sect = 'tutorial' %}{% elsif page.url contains '/about' %}{% assign sect = 'about' %}{% elsif page.url contains '/ref/' or page.url contains 'reference' or page.url contains '/libraries' %}{% assign sect = 'ref' %}{% elsif page.url contains 'spec' or page.url contains 'design-notes' %}{% assign sect = 'spec' %}{% elsif page.url contains 'style' %}{% assign sect = 'style' %}{% elsif page.url contains 'try' %}{% assign sect = 'try' %}{% elsif page.url contains 'repl' %}{% assign sect = 'repl' %}{% elsif page.url contains '/help' %}{% assign sect = 'help' %}{% elsif page.url contains 'fp.html' %}{% assign sect = 'fp' %}{% elsif page.url contains '/libraries' %}{% assign sect = 'libs' %}{% endif %}
-  {% assign gc = false %}{% assign base = '' %}{% if page.dialect == 'gc' %}{% assign gc = true %}{% assign base = '/gc' %}{% endif %}
-  <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ '/' | relative_url }}">{% if page.dialect == 'gc' %}moxie/gc{% else %}moxie{% endif %}</a>
-  <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ base | append: '/learn/' | relative_url }}">Guide</a>
+  <a class="brand{% if sect == 'home' %} here{% endif %}" href="{{ '/' | relative_url }}">moxie</a>
+  <a{% if sect == 'guide' %} class="here"{% endif %} href="{{ '/learn/' | relative_url }}">Guide</a>
   <a{% if sect == 'spec' %} class="here"{% endif %} href="{{ '/spec.html' | relative_url }}">Spec</a>
   <span class="sep" aria-hidden="true"></span>
-  <a{% if sect == 'ref' %} class="here"{% endif %} href="{{ base | append: '/reference.html' | relative_url }}">Ref</a>
-  <a{% if sect == 'tutorial' %} class="here"{% endif %} href="{{ base | append: '/tutorial.html' | relative_url }}">Tutorial</a>
-  <a{% if sect == 'style' %} class="here"{% endif %} href="{{ base | append: '/style.html' | relative_url }}">Style</a>
+  <a{% if sect == 'ref' %} class="here"{% endif %} href="{{ '/reference.html' | relative_url }}">Ref</a>
+  <a{% if sect == 'tutorial' %} class="here"{% endif %} href="{{ '/tutorial.html' | relative_url }}">Tutorial</a>
+  <a{% if sect == 'style' %} class="here"{% endif %} href="{{ '/style.html' | relative_url }}">Style</a>
   <a{% if sect == 'try' %} class="here"{% endif %} href="{{ '/try.html' | relative_url }}">Try moxie</a>
   <a{% if sect == 'repl' %} class="here"{% endif %} href="{{ '/repl.html' | relative_url }}">REPL</a>
-  <a{% if sect == 'help' %} class="here"{% endif %} href="{{ base | append: '/help.html' | relative_url }}">Help</a>
+  <a{% if sect == 'help' %} class="here"{% endif %} href="{{ '/help.html' | relative_url }}">Help</a>
   <a{% if sect == 'about' %} class="here"{% endif %} href="{{ '/about.html' | relative_url }}">About</a>
   <a{% if sect == 'fp' %} class="here"{% endif %} href="{{ '/fp.html' | relative_url }}">FP</a>
   <a href="https://github.com/slconverse1/moxie">Source</a>
@@ -164,15 +163,15 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   }
 })();
 (function () {                               // One history for the text window: swipe or arrow keys step through it
-  var GC = '{{ page.dialect }}' === 'gc', ROOT = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');
-  var dir = ROOT + (GC ? 'gc/' : ''), path = location.pathname.replace(/index\.html$/, '').replace(/\.html$/, '.html');
+  var ROOT = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');
+  var dir = ROOT, path = location.pathname.replace(/index\.html$/, '').replace(/\.html$/, '.html');
   var side = document.getElementById('toc'), small = document.getElementById('toc-small');
   var sec = path.indexOf(dir + 'learn/') === 0 ? 'Guide' : (path === ROOT + 'spec.html' || path === dir + 'reference.html' || path.indexOf(dir + 'ref/') === 0) ? 'Spec'
           : (path === dir || path === dir.slice(0, -1)) ? 'Intro' : null;
   var el = function (tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
   if (window.self !== window.top) return;   // a frame inside the flow shows a page; it must not touch the history
   if (!sec) return;                          // Tutorial, Style, Try, REPL, Help, FP: not part of the history
-  var KEY = 'moxie-nav-' + (GC ? 'gc' : 'moxie'), MAX = 12, S = { l: [], i: -1 };
+  var KEY = 'moxie-nav-moxie', MAX = 12, S = { l: [], i: -1 };
   try { var raw = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (raw && raw.l) S = raw; } catch (e) {}
   var pathOf = function (u) { return u.split('#')[0]; }, hashOf = function (u) { return u.indexOf('#') < 0 ? '' : u.slice(u.indexOf('#')); };
   var heading = function () {
@@ -180,7 +179,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
     return h ? h.textContent.replace(/\s*#\s*$/, '').replace(/\s+/g, ' ').trim() : '';
   };
   var titleNow = function () {
-    var base = document.title.replace(/ · .*$/, '').replace(/^Moxie(\/gc)?( |$)/i, '').trim(), h = heading();
+    var base = document.title.replace(/ · .*$/, '').replace(/^Moxie( |$)/i, '').trim(), h = heading();
     return sec === 'Guide' ? 'Guide · ' + base : sec + ' · ' + (h || base || 'start');
   };
   var curU = function () { return path + location.hash; };
@@ -449,7 +448,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
   var side = document.getElementById('toc'), small = document.getElementById('toc-small');
   if (!side || !small) return;
   if (document.body.classList.contains('refpage')) {   // the A-Z bar jumps within this page; Contents lists the sections of the Spec this page belongs to
-    var rdir = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');   // the Spec is one page for both dialects, at the root
+    var rdir = '{{ "/" | relative_url }}'.replace(/\/?$/, '/');   // the Spec is one page for both modes, at the root
     try {
       fetch(rdir + 'spec.html').then(function (r) { return r.text(); }).then(function (html) {
         var hs = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('main h2[id]'); if (!hs.length) return;
@@ -609,7 +608,7 @@ body.specpage h2:target,body.specpage h3:target{background:var(--target);scroll-
 (function () {                               // link the keywords, types and functions named in the text to the Spec reference
   if (window.self !== window.top) return;      // a frame in the quick view: skip the linking, it only costs time
   var T = window.MOXIE_TERMS; if (!T || !document.body.hasAttribute('data-terms')) return;
-  var GC = '{{ page.dialect }}' === 'gc', ROOT = '{{ "/" | relative_url }}'.replace(/\/?$/, '/'), dir = ROOT + (GC ? 'gc/' : '');
+  var ROOT = '{{ "/" | relative_url }}'.replace(/\/?$/, '/'), dir = ROOT;
   var ref = dir + 'reference.html', set = function (a) { var o = {}; a.forEach(function (n) { o[n] = 1; }); return o; };
   var kw = set(T.kw), fn = set(T.fn), ty = set(T.ty);
   var bare = set(['count', 'first', 'last', 'index', 'show', 'hash', 'set', 'now', 'remove', 'clear', 'values', 'keys', 'items', 'get', 'read', 'write', 'result', 'value']);

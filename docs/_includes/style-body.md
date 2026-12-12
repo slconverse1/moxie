@@ -1,4 +1,4 @@
-This page is advice on writing code in moxie or moxie/gc that reads well. It covers both dialects, moxie and moxie/gc, because the style rules are the same; where one dialect differs, the text says so. Two kinds of rule appear here. **Enforced** rules are layout, and `moxie fmt` applies them for you. **Advice** is everything else: the compiler accepts the other choice, and this page says which one to prefer and why.
+This page is advice on writing code in moxie that reads well. The style rules are the same in both modes; where a mode changes a rule, the text says so. Two kinds of rule appear here. **Enforced** rules are layout, and `moxie fmt` applies them for you. **Advice** is everything else: the compiler accepts the other choice, and this page says which one to prefer and why.
 
 ## Layout (enforced by `moxie fmt`)
 
@@ -96,7 +96,7 @@ A lambda is a function with no name, written `(params) -> body`, with a space on
 ## Memory
 
 - **moxie** has fixed capacities. Write the size where the program needs one (`List[Int][100]`), and let a declaration's own value give it where it can. Read the pool report that `moxie pools` prints before you raise a limit.
-- **moxie/gc** has no sizes to write. It does have `[memory] heap` in the manifest, and a program that matters should set it, so a runaway program fails with a message and not with a slow machine.
+- **With GC on**, there are no sizes to write. The manifest does have `[memory] heap`, and a program that matters should set it, so a runaway program fails with a message and not with a slow machine.
 
 ## Comments and documentation
 
