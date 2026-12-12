@@ -261,6 +261,28 @@ The [lesson on patterns](19-patterns.html) shows every shape a pattern can take,
 
 A tuple that holds something that must be closed or handed over exactly once, such as a channel end, is itself such a resource. The [lessons on resources and concurrency](22-fibers-and-channels.html) cover that.
 
+## Tuples that hold tuples
+
+A tuple may hold another tuple, and a tuple may hold a list of itself, as long as the recursion can end. A list can be empty, so a tree of tuples can stop there:
+
+```moxie
+tuple Rose
+  n Int
+  kids List[Rose]
+leaf = Rose(3, List[Rose]())
+root = Rose(1, List(leaf, Rose(2, List[Rose]())))
+println(len(root.kids))
+println(root.n)
+```
+**Output:**
+
+```
+2
+1
+```
+
+A tuple can't hold itself directly, or through a field or an `Array` of itself, because it has a fixed size and every value would need another one. `tuple Node(next Node)` and `tuple Node(next Array[Node][2])` are compile errors. An enum ends a recursion with a case that has no payload, such as `Leaf` in `enum Tree`, as the [lesson on enums](13-enums.html) shows.
+
 ---
 
 [← Call by value, reference, name, and need](70-call-by-value-reference-name-and-need.html) · [Contents](./) · [Enums →](13-enums.html)

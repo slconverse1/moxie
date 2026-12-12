@@ -644,58 +644,75 @@ def toplevel_type_order(stmts, who=""):
             if nm in decl and nm not in tps and decl[nm][0] > i and not (nm in fwd and fwd[nm][4] <= i) and (nm, st.line) not in seen:
                 seen.add((nm, st.line))
                 out.append(Diag(getattr(x, "line", None) or st.line, f"{who}the type `{nm}` is used before its declaration (line {decl[nm][1]}): move it up, or write `forward {decl[nm][2]} {nm}` first"))
-    out.extend(tuple_cycle_diags(stmts, who))
+    out.extend(finite_value_diags(stmts, who))
     return out
 
 
-def _inline_refs(n, kinds, tps, inline, out):
-    """Declared tuples and enums that `n` holds by value. A type argument of a library container (`List[Dyn]`, `Dict[...]`)
-    is stored behind a handle, so it does not make the holder bigger and is not counted."""
+def _needs(n, decl, tps):
+    """The declared tuples and enums that a value of the type `n` must contain, so that a value of `n` can exist only if each of
+    them has a finite value. `Array[T][n]` needs `T`. A library container (`List`, `Dict`, `Set`) is empty when it has no
+    elements, and an unknown type name is taken to be finite, so neither adds a requirement."""
     if isinstance(n, (list, tuple)):
-        for x in n:
-            _inline_refs(x, kinds, tps, inline, out)
-        return
+        return set().union(*[_needs(x, decl, tps) for x in n]) if n else set()
     if not hasattr(n, "_fields"):
-        return
+        return set()
     if n.__class__.__name__ == "TName":
         p = n.path
         nm = p[0] if isinstance(p, (list, tuple)) and len(p) == 1 and isinstance(p[0], str) else None
-        if nm is not None and nm in kinds and nm not in tps and inline:
-            out.add(nm)
-        _inline_refs(n.groups, kinds, tps, inline and (nm is None or nm in kinds or nm in tps), out)
-        return
+        if nm is None or nm in tps:
+            return set()
+        if nm in decl:
+            return {nm}
+        if nm == "Array":
+            return _needs(n.groups, decl, tps)
+        return set()
+    if "Fn" in n.__class__.__name__ or "Func" in n.__class__.__name__:
+        return set()                      # a function value holds its captured values behind a handle
+    out = set()
     for f in n._fields:
-        _inline_refs(getattr(n, f, None), kinds, tps, inline, out)
+        out |= _needs(getattr(n, f, None), decl, tps)
+    return out
 
 
-def tuple_cycle_diags(stmts, who=""):
-    """Recursion may not pass through a tuple: a tuple has a fixed size, so no cycle of declared types may contain one, whether
-    the cycle runs through other tuples or through enums. A cycle made only of enums is fine (`enum Tree` whose cases hold `Tree`)."""
-    kinds = {}
+def finite_value_diags(stmts, who=""):
+    """Every tuple and enum must have a finite value: a value can exist only if the recursion can end. The types that have one are
+    found by repeating: a tuple is finite when each of its fields' types is finite, and an enum when one of its cases is. A type
+    that never gets in is one whose every value contains another value of it, so the program can't build one."""
+    decl = {}
     for st in stmts:
         if st.__class__.__name__ in ("TupleDecl", "EnumDecl"):
-            kinds[st.name] = st
-    edges = {}
-    for name, st in kinds.items():
+            decl[st.name] = st
+    needs = {}
+    for name, st in decl.items():
         nodes = []
         _walk(st, nodes)
         tps = {x.name for x in nodes if x.__class__.__name__ == "TParam"}
-        refs = set()
-        _inline_refs(st, kinds, tps, True, refs)
-        edges[name] = refs
+        if st.__class__.__name__ == "TupleDecl":
+            fieldreqs = [_needs(getattr(f, "type", None), decl, tps) for f in (st.fields or [])]
+            needs[name] = [set().union(*fieldreqs)] if fieldreqs else [set()]
+        else:
+            cases = []
+            for c in (st.cases or []):
+                cf = getattr(c, "fields", None) or []
+                cases.append(set().union(*[_needs(getattr(f, "type", None), decl, tps) for f in cf]) if cf else set())
+            needs[name] = cases or [set()]
+    finite = set()
+    changed = True
+    while changed:
+        changed = False
+        for name, st in decl.items():
+            if name in finite:
+                continue
+            ok = needs[name][0] <= finite if st.__class__.__name__ == "TupleDecl" else any(r <= finite for r in needs[name])
+            if ok:
+                finite.add(name)
+                changed = True
     out = []
-    for name, st in kinds.items():
-        if st.__class__.__name__ != "TupleDecl":
+    for name, st in decl.items():
+        if name in finite:
             continue
-        seen, todo = set(), list(edges[name])
-        while todo:
-            t = todo.pop()
-            if t == name:
-                out.append(Diag(st.line, f"{who}`tuple {name}` refers to itself through a cycle of types: recursion may not pass through a tuple, because a tuple has a fixed size"))
-                break
-            if t not in seen:
-                seen.add(t)
-                todo.extend(edges.get(t, ()))
+        kind = "tuple" if st.__class__.__name__ == "TupleDecl" else "enum"
+        out.append(Diag(st.line, f"{who}`{kind} {name}` has no finite value: every value of it contains another value of a type it needs, so the recursion never ends. Give it a case or a field that can end the recursion, such as an empty `List`, `Dict`, or a case with no payload"))
     return out
 
 
