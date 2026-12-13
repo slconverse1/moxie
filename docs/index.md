@@ -12,7 +12,7 @@ Allow us to introduce you to moxie.
 
 First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. Everything below describes the design.
 
-in 25 words or less, Moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
+in 25 words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, you choose the memory model. With GC-off it's GC-off, and with GC-on you never have to give a thought about memory, because a collector built for short pauses handles it.
 
@@ -90,7 +90,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 ## About us
 
-Moxie is a software project undertaken by me, Steve Converse (feature selection and documentation), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
+Moxie is a software project undertaken by me, Steve Converse (feature selection), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint, and with GC-off the no-collector constraint, shape moxie’s design and are especially informative), and its promises should be kept in a real programming language.
 

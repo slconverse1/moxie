@@ -423,10 +423,6 @@ def build():
     out += ['title: "%s Spec · keywords, types, and functions"' % name.capitalize(), "---", ""]
     out.append(HIT_BLOCK)
     out.append("")
-    out.append("# Spec reference: keywords, types, and functions")
-    out.append("")
-    out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
-    out.append("")
     entries = []   # (sort name, order, id, tag, description, signature or None, section id)
     for n, d, sec in HARD: entries.append((n, 0, "kw-" + n, "hard keyword", d, None, sec))
     for n, d, sec in SOFT: entries.append((n, 0, "kw-" + n, "soft keyword", d, None, sec))
@@ -448,6 +444,20 @@ def build():
     prelude = sorted(prelude_fn | prelude_ty | prelude_other, key=str.lower)
 
     # the index: a traditional list of links to each part of this page
+    letters_bar = '<div class="az" aria-label="Jump to a letter">' + "".join(
+        ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>"
+    out.append("# Spec reference: keywords, types, and functions")
+    out.append("")
+    out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
+    out.append("")
+    # 1. functions by name: the alphabetical listing, with its letters at the top
+    out.append("")
+    out.append("## Functions by name {#by-name}")
+    out.append("")
+    out.append('<div class="byname" markdown="1">')   # the A-Z bar and the index stay pinned at the top of this section
+    out.append("")
+    out.append(letters_bar)
+    out.append("")
     out.append("## Index {#index}")
     out.append("")
     out.append('<ol class="index">')
@@ -472,12 +482,6 @@ def build():
     out.append("</ol>")
     out.append("")
 
-    # 1. functions by name: the alphabetical listing, with its letters at the top
-    out.append("## Functions by name {#by-name}")
-    out.append("")
-    out.append('<div class="az" aria-label="Jump to a letter">' + "".join(
-        ('<a href="#%s">%s</a>' % (c, c) if c in letters else '<span>%s</span>' % c) for c in "abcdefghijklmnopqrstuvwxyz") + "</div>")
-    out.append("")
     cur = None
     for n, _, eid, tag, d, sg, sec in entries:
         c = n[0].lower()
@@ -493,6 +497,7 @@ def build():
         out.append("<dd>%s%s%s%s</dd>" % (('<code class="sig">%s</code><br><br>' % esc(sg)) if sg else "", md_inline(d), link,
                                             ('<br><span class="eff">%s</span>' % esc(eff)) if eff else ""))
     out.append("</dl>"); out.append("")
+    out.append("</div>"); out.append("")   # the A-Z bar is sticky only inside this section
 
     # 2. functions by category
     out.append("## Functions by category {#by-category}")

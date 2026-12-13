@@ -27,6 +27,13 @@ dl.ref dt.hit code { text-decoration: underline; text-decoration-thickness: 2px;
 
 This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
 
+
+## Functions by name {#by-name}
+
+<div class="byname" markdown="1">
+
+<div class="az" aria-label="Jump to a letter"><a href="#a">a</a><a href="#b">b</a><a href="#c">c</a><a href="#d">d</a><a href="#e">e</a><a href="#f">f</a><a href="#g">g</a><a href="#h">h</a><a href="#i">i</a><a href="#j">j</a><a href="#k">k</a><a href="#l">l</a><a href="#m">m</a><a href="#n">n</a><a href="#o">o</a><a href="#p">p</a><span>q</span><a href="#r">r</a><a href="#s">s</a><a href="#t">t</a><a href="#u">u</a><a href="#v">v</a><a href="#w">w</a><span>x</span><a href="#y">y</a><a href="#z">z</a></div>
+
 ## Index {#index}
 
 <ol class="index">
@@ -65,10 +72,6 @@ This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude fun
 <li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>
 <li><a href="#keywords">Keywords</a></li>
 </ol>
-
-## Functions by name {#by-name}
-
-<div class="az" aria-label="Jump to a letter"><a href="#a">a</a><a href="#b">b</a><a href="#c">c</a><a href="#d">d</a><a href="#e">e</a><a href="#f">f</a><a href="#g">g</a><a href="#h">h</a><a href="#i">i</a><a href="#j">j</a><a href="#k">k</a><a href="#l">l</a><a href="#m">m</a><a href="#n">n</a><a href="#o">o</a><a href="#p">p</a><span>q</span><a href="#r">r</a><a href="#s">s</a><a href="#t">t</a><a href="#u">u</a><a href="#v">v</a><a href="#w">w</a><span>x</span><a href="#y">y</a><a href="#z">z</a></div>
 
 ## A {#a}
 
@@ -1006,6 +1009,8 @@ fn upper(c Char) Char</code><br><br>Upper case. <a href="spec.html#s6">Scalars, 
 <dt id="fn-zip_with"><a href="ref/zip_with.html"><code>zip_with</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn zip_with[A, B, C](f (A, B) -&gt; C, xs Collection[A], ys Collection[B]) Stream[C]</code><br><br>Combines the items of two sources with a function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip_with.html">Full description</a></dd>
 </dl>
+
+</div>
 
 ## Functions by category {#by-category}
 
