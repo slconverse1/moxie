@@ -568,7 +568,7 @@ A resource, such as a channel end, a timer, a file or a database connection, is 
 
 ### Local mutation {#local-mutation}
 
-Inside a `mutable` block you can write to your own variables in place, and nothing outside can tell. The function around the block stays pure. Inside the block, `=` declares a variable the first time and assigns to it after that, and `x += e`, `out(i) = v` and `p.f = e` write in place with no rebinding. Values enter the block by copy, or by move when the old one is dead, and leave as ordinary immutable values. The block is an expression, and its last line is the value. Haskell needs the `ST` monad and a rank-2 type for the same guarantee. See *[In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html)*.
+Inside a `mutable` block you can write to your own variables in place, and nothing outside can tell, so the function around the block stays [pure](#purity). The full explanation, with an example and the rules for values entering and leaving the block, is in [Encapsulating state without objects](#encapsulation). See *[In-place algorithms: `mutable` blocks](learn/56-mutable-blocks.html)*.
 
 ## 5. Monads and abstractions
 
