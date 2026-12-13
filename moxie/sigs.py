@@ -328,7 +328,7 @@ fn modify[T, P, A](x T, path P, f (A) -> A) T = 0
 '''
 
 
-# The two dialects differ here: in moxie a full collection refuses (`put` gives a Result), in moxie/gc `put` gives the collection.
+# The modes differ here: with GC off a full collection refuses (`put` gives a Result); with GC on `put` gives the collection.
 SRC_MOXIE = '''
 fn copy[T](x T) T = 0
 fn union[T, E](a Set[T], b Set[T]) Result[Set[T], E] = 0

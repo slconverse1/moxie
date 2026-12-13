@@ -9,7 +9,7 @@ title: "fp.writer: the writer monad"
 
 Part of the [Libraries](index.html) page: each function here is written in moxie, in the `moxie/std` source, and is imported by name.
 
-*Available in GC on only (the GC-free dialect does not ship this package).*
+*Available with gc on only. With GC off, this package is not shipped.*
 
 *Learn it in the Mixer’s Guide: [Reader, writer, and continuations](../learn/62-reader-writer-continuations.html)*
 

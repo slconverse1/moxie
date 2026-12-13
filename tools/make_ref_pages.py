@@ -37,11 +37,9 @@ def run_examples(name, exprs, gc):
 
 def page_text(name, gc, entry, results, S):
     text, examples, shown = entry
-    dialect = "moxie/gc" if gc else "moxie"
     sec = next((s for _, s, items in mr.FUNCS for n, _ in items if n == name), None)
     out = ["---", "layout: default", "toc: true", "terms: true"]
-    if gc: out.append("dialect: gc")
-    out += ['title: "%s · %s function"' % (name, dialect), "---", ""]
+    out += ['title: "%s · moxie function"' % name, "---", ""]
     out.append("# `%s`" % name); out.append("")
     back = '<a href="../reference.html#fn-%s">The alphabetical list</a>' % name
     link = ' · <a href="%sspec.html#%s">%s</a>' % ("../../" if gc else "../", sec, mr.SPEC_TITLES.get(sec, sec)) if sec else ""

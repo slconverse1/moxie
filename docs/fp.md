@@ -4,7 +4,7 @@ title: "FP Overview · Moxie"
 ---
 # FP Overview
 
-This page explains the functional terms that moxie uses, in general terms, and then says how moxie does each one. Each term has its own section, so the [Intros](index.html) and Guides can link to it. Every section links to the [Mixer's Guide](learn/) lessons that show it in code. Terms marked *(moxie/gc)* work only in the garbage-collected dialect.
+This page explains the functional terms that moxie uses, in general terms, and then says how moxie does each one. Each term has its own section, so the [Intros](index.html) and Guides can link to it. Every section links to the [Mixer's Guide](learn/) lessons that show it in code. Terms marked (GC on) work only in GC on.
 
 ## 1. Values and functions
 
@@ -18,7 +18,7 @@ Most things produce a value: an `if`, a `when`, a block. You combine values into
 
 ### Names and binding order {#binding-order}
 
-Read `x = 5` as a statement of equality, not as a box that changes. A function sees only the names bound above it in its file, and `x@` reads a module-level name even where a local shadows it, and what it saw stays what it saw. A function can call only functions declared above it, and two that call each other need a `forward fn` signature first; the same goes for types, with `forward tuple` or `forward enum`. The top level of a library file is module level: each name is bound once and every function below can read it. The top level of the entry file behaves like the body of `main`, so `x = 5` followed by `x += 1` is ordinary rebinding. Two tools reach outer bindings: An `in` line at the start of a block starts a local copy of an outer variable without changing the outer one, and `name@label` reads a local of a labelled enclosing scope. See *[Values and names](learn/03-values-and-names.html)* and *[Functions](learn/08-functions.html)*.
+Read `x = 5` as a statement of equality, not as a box that changes. A function sees only the names bound above it in its file, and `x@` reads a module-level name even where a local shadows it. A function keeps the values it saw when it was written. A function can call only functions declared above it, and two that call each other need a `forward fn` signature first; the same goes for types, with `forward tuple` or `forward enum`. The top level of a library file is module level: each name is bound once and every function below can read it. The top level of the entry file behaves like the body of `main`, so `x = 5` followed by `x += 1` is ordinary rebinding. Two tools reach outer bindings: an `in` line at the start of a block starts a local copy of an outer variable without changing the outer one, and `name@label` reads a local of a labelled enclosing scope. See *[Values and names](learn/03-values-and-names.html)* and *[Functions](learn/08-functions.html)*.
 
 ### Higher-order functions {#higher-order}
 
@@ -26,7 +26,7 @@ A function can be stored, passed and returned like any other value. A function t
 
 ### Closures {#closure}
 
-A function can remember the names around it where it was written. The captured values are copied, and that captured data travels with the function. A closure can capture plain data, but not a resource with one owner such as a channel end or a file. A closure can keep private state that no other code can name, which is how moxie hides state without objects (see [Encapsulation](#encapsulation)). Where closures can be stored depends on the dialect (see [Limits](#limits)). See *[Anonymous functions and closures](learn/09-lambdas-and-closures.html)*.
+A function can remember the names around it where it was written. The captured values are copied, and that captured data travels with the function. A closure can capture plain data, but not a resource with one owner such as a channel end or a file. A closure can keep private state that no other code can name, which is how moxie hides state without objects (see [Encapsulation](#encapsulation)). Where closures can be stored depends on the mode (see [Limits](#limits)). See *[Anonymous functions and closures](learn/09-lambdas-and-closures.html)*.
 
 ### Pattern matching {#pattern-matching}
 
@@ -46,7 +46,7 @@ These three replace most explicit loops over a collection. `map` transforms each
 
 ### Composition {#composition}
 
-Composition joins two functions into one. `~>` is forward composition: `f ~> g` means "apply `f`, then `g`." Because `~>` applies stages in the order written, backward composition is written by reversing the stages. For mathematical order, `compose` takes any number of functions and applies the last one first: `compose(f, g, h)(x)` is `f(g(h(x)))`. A chain of functions passed to `compose` must all take and return the same type. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
+Composition joins two functions into one. `~>` is forward composition: `f ~> g` means "apply `f`, then `g`." `~>` applies stages in the order you write them, so for backward composition you write the stages in reverse. For mathematical order, `compose` takes any number of functions and applies the last one first: `compose(f, g, h)(x)` is `f(g(h(x)))`. A chain of functions passed to `compose` must all take and return the same type. See *[Values, purity, and composing functions](learn/36-purity-and-composition.html)*.
 
 ### Combinators {#combinator}
 
@@ -82,7 +82,7 @@ You can replace a call with its result without changing the program's behavior. 
 
 ### Laziness {#laziness}
 
-Moxie is eager by default, so laziness is something you ask for, in two places. The first is streams: a stream is a recipe, and nothing happens until a terminal (`collect`, `sum`, `reduce`, `count`, or a `for` loop) pulls on it. Horizontal stages such as `map`, `filter`, `take`, `scan` and `enumerate` are lazy, so an element that `take` or `filter` rejects is never mapped over further, and an infinite source costs nothing. Vertical stages such as `sort` and `reverse` see every element first, so they collect them in a buffer. The second place is a `lazy` parameter (see [By name](#by-name)). See *[Pipelines and streams](learn/21-streams-and-pipelines.html)* and *[More stream tools](learn/61-more-stream-tools.html)*. The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
+Moxie is eager by default, so laziness is something you ask for, in two places. The first is streams: a stream is a recipe, and nothing happens until a terminal (`collect`, `sum`, `reduce`, `count`, or a `for` loop) pulls on it. Per-element stages (horizontal processing) such as `map`, `filter`, `take`, `scan` and `enumerate` are lazy, so an element that `take` or `filter` rejects is never mapped over further, and an infinite source costs nothing. Stages that need every element first (vertical processing), such as `sort` and `reverse`, collect the whole stream in a buffer. The second place is a `lazy` parameter (see [By name](#by-name)). See *[Pipelines and streams](learn/21-streams-and-pipelines.html)* and *[More stream tools](learn/61-more-stream-tools.html)*. The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
 
 ### Eager evaluation {#eager}
 
@@ -114,7 +114,7 @@ By name with a cache, so the argument is evaluated at most once. Moxie doesn't b
 
 Most FP languages share a core set of types, and moxie has them too:
 
-- Numbers: `Int`, `Double`, `Decimal`, and sized integers such as `UInt8`. Each type's arithmetic is checked for mixing, so an `Int` and a `Double` don't combine without a conversion. See *[Numbers](learn/04-numbers.html)*.
+- Numbers: `Int`, `Double`, `Decimal`, and sized integers such as `UInt8`. Arithmetic checks the types, so an `Int` and a `Double` don't combine without a conversion. See *[Numbers](learn/04-numbers.html)*.
 - Strings: `String`, with interpolation such as `"hi ${name}"`. See *[Text](learn/05-text.html)*.
 - Collections: `List` for ordered values, `Array` for fixed-size ones, `Dict` for key-value pairs, and `Set` for unique values. All are immutable. See *[Lists](learn/15-lists.html)*, *[Arrays](learn/16-arrays.html)* and *[Dicts and sets](learn/17-dicts-and-sets.html)*.
 - Tuples and enums. See [Tuple](#tuple) and [Enum](#enum).
@@ -125,7 +125,7 @@ A tuple groups named fields into one value, the structs of moxie. A declared tup
 
 ### Unification of tuples and parameter lists {#unification}
 
-Moxie treats a tuple and a parameter list as the same shape: a function's parameters have the same type as a tuple of those parameter types. A call with a single tuple argument unpacks into the parameters when the shapes match. Parameter modifiers such as `ref`, `lazy` and `using` have no tuple counterpart, so the unification stops there. See *[Tuples](learn/12-tuples.html)* and *[Functions](learn/08-functions.html)*. The lesson [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html) covers this in full.
+Moxie treats a tuple and a parameter list as the same shape: a function's parameters have the same type as a tuple of those parameter types. A call with a single tuple argument unpacks into the parameters when the shapes match. Parameter modifiers such as `ref`, `lazy` and `using` have no tuple counterpart, so the match ends at them. See *[Tuples](learn/12-tuples.html)* and *[Functions](learn/08-functions.html)*. The lesson [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html) covers this in full.
 
 ### Product types {#product-type}
 
@@ -273,7 +273,7 @@ This prints `Ok(1)`, `true`, and `Account(owner: "ann", balance: 10.0)`.
 
 ### Modularity without classes {#modularity}
 
-Martin Odersky, who designed Scala, has argued that the main thing object-oriented programming gives you is not inheritance but **modularity**: a program is built from parts that keep their insides private and show the rest of the program a small [interface](#interface), so that one part can be replaced by another without touching the code that uses it. You can have all of that without a class hierarchy, and moxie has it from four pieces that you have already met or will meet below. The lesson [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html) covers this in full.
+Martin Odersky, who designed Scala, has written on component abstractions (with Matthias Zenger, 2005), and the idea that runs through that work is **modularity**: a program is built from parts that keep their insides private and show the rest of the program a small [interface](#interface), so that one part can be replaced by another without touching the code that uses it. You can have all of that without a class hierarchy, and moxie has it from four pieces that you have already met or will meet below. The lesson [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html) covers this in full.
 
 **An [interface](#interface) is the boundary.** The code that needs a logger asks for the interface, not for a particular logger. Any type that has an `impl` of the interface can be passed in, and nothing else about it is visible. Unlike a structural system (Go, TypeScript), a type joins an interface only by an explicit `impl`, so you can always find the place where it agreed to the contract, and you can add an `impl` for a type that you didn't write.
 
@@ -379,9 +379,9 @@ s.error("disk full")
 
 `error` was forwarded to the `ConsoleLogger` inside, and `info` was replaced.
 
-One thing the GC-free dialect does not do is store a [closure](#closure) that captures values inside a [tuple](#tuple) field, because the captured values would have no owner. An object that is "a record of functions over private state" is written with an [interface](#interface) and a tuple that holds its state, as above (the `moxie/gc` dialect does allow the record-of-closures style).
+One thing GC off does not do is store a [closure](#closure) that captures values inside a [tuple](#tuple) field, because the captured values would have no owner. An object that is "a record of functions over private state" is written with an [interface](#interface) and a tuple that holds its state, as above With GC on, the language allows this style, as the next example shows.
 
-**In moxie/gc, an object can be a record of [closures](#closure).** With a garbage collector, a closure that captures values can be stored in a [tuple](#tuple) field, so Odersky's "an object is a bundle of functions over private state" can be written directly, and the stamped version is an ordinary tuple update with `...`:
+With GC on, an object can be a record of [closures](#closure). With a garbage collector, a closure that captures values can be stored in a [tuple](#tuple) field, so Odersky's "an object is a bundle of functions over private state" can be written directly, and the stamped version is an ordinary tuple update with `...`:
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -410,8 +410,6 @@ lg.error("failed")
 
 </details>
 
-The GC-free dialect refuses to store a [closure](#closure) that captures values inside a [tuple](#tuple), because the closure's captured values would have no owner, so the GC-free dialect uses the [interface](#interface)-and-`impl` style in its place.
-
 Packages and imports are the outer layer of the same idea. See *[Packages and imports](learn/27-packages.html)*.
 
 ### Interfaces {#interface}
@@ -420,7 +418,7 @@ The boundary a part of a program asks for. Code that needs a logger asks for the
 
 ### Typeclasses {#typeclass}
 
-Moxie has no separate typeclass feature. A class is an [interface](#interface), an instance is an `impl`, and a constraint is a bound. A type joins one interface or a hundred, and joining adds nothing to the type: no fields, no hidden pointer, no parent. There is no data-type hierarchy and no inheritance. A bound names the interfaces a type must belong to, as in `[T Ordered + Equatable]`. Interfaces can have default method bodies, associated types and properties, and an `impl` can be conditional. Everything is specialized per use at compile time, so there are no tables at run time. If you're a Haskell programmer, a superclass is an embedded interface. See *[Typeclasses](learn/46-typeclasses.html)*.
+Moxie has no separate typeclass feature. A class is an [interface](#interface), an instance is an `impl`, and a constraint is a bound. A type joins one interface or a hundred, and joining adds nothing to the type: no fields, no hidden pointer, no parent. There is no data-type hierarchy and no inheritance. A bound names the interfaces a type must belong to, as in `[T Ordered + Equatable]`. Interfaces can have default method bodies, associated types and properties, and an `impl` can be conditional. Generic code is specialized per use at compile time. The one exception is `any Interface` (see [Existential types](#existential-type)), which stores each value with a way to call its methods. For Haskell programmers: a superclass corresponds to an interface that another interface embeds. See *[Typeclasses](learn/46-typeclasses.html)*.
 
 ### Existential types {#existential-type}
 
@@ -436,7 +434,7 @@ A type constructor, such as `List` or `Result[_, E]`, takes a type and makes a t
 
 ### Encapsulating state without objects {#encapsulation}
 
-An object bundles state with the methods that may touch it. Functional languages get the same protection, hidden representation and controlled change, from five other tools, and moxie has all five. [Modularity](#modularity) covered two of them, the [interface](#interface) and the [closure](#closure); this section covers the rest. The lesson [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html) covers this in full.
+An object bundles state with the methods that may touch it. Functional languages get the same protection, hidden representation and controlled change, from a handful of tools, and moxie has them. [Modularity](#modularity) covered two, the [interface](#interface) and the [closure](#closure); this section covers the other four. The lesson [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html) covers this in full.
 
 **An [opaque type](#opaque-type) protects an invariant.** An opaque type is the module-level answer to a class with private fields. Other packages can name the type and hold it, but they can't construct or inspect it, so the only way to get an `Account` is through the functions that check the rules. The lesson [Opaque types: genuinely new](learn/18-types-of-types.html#opaque-types-genuinely-new) shows how to write one, with the constructor and the rules that go with it.
 
@@ -527,11 +525,11 @@ A `Counter` holds an `Int` and a `Blinker` holds a `Bool`, and `step` returns a 
 | --- | --- | --- |
 | Enforce a rule about a value | opaque type with `export`ed functions | Immutable |
 | Hide a private counter or handle | A closure over an `Atom`, or a tuple field | Only the `Atom` |
-| Thread state through a pipeline | `ref` parameters, returned tuples (State in moxie/gc) | Immutable |
+| Thread state through a pipeline | `ref` parameters, returned tuples (the State monad with GC on) | Immutable |
 | An in-place algorithm | A `mutable` block | Local only, never visible |
 | Parts with different hidden state | `any Interface` | Immutable |
 
-**In moxie/gc,** the [State monad](#state-monad) is ready-made as `fp.state`, which threads a state through a computation as a value:
+With GC on, the [State monad](#state-monad) is ready-made as `fp.state`, which threads a state through a computation as a value:
 
 <details markdown="1">
 <summary>moxie</summary>
@@ -638,7 +636,7 @@ An interface for combining several containers. `<*>` applies a function held in 
 
 ### Monads {#monad}
 
-An interface with `pure` and `flat_map`, for chaining steps where each produces a new container. `pure` puts a value into the container, and `flat_map` runs the next step on the value inside. The prelude gives instances for `Result`, `Stream`, `List` and `Array`. Types such as `Maybe`, `Option`, `Either`, `State` and parser types are not built into the language or its library: you define the type and write its `impl Monad[...]`, and then `|>>`, `<$>`, `<*>` and `for` work on it. See *[Functors and monads](learn/37-functors-and-monads.html)*.
+An interface with `pure` and `flat_map`, for chaining steps where each produces a new container. `pure` puts a value into the container, and `flat_map` runs the next step on the value inside. The prelude gives instances for `Result`, `Stream`, `List` and `Array`. Types such as `Maybe`, `Either`, `State` and parser types are not built into the language or its library: you define the type and write its `impl Monad[...]`, and then `|>>`, `<$>`, `<*>` and `for` work on it. See *[Functors and monads](learn/37-functors-and-monads.html)*.
 
 ### Bind {#bind}
 
@@ -662,19 +660,19 @@ A semigroup that also has an identity value, `empty`, such as `""` for text or `
 
 ### Monad transformers {#monad-transformer}
 
-Stacks two effects into one monad, such as state over failure. Transformers need closures of one type per signature, so they ship only with moxie/gc, as the library `fp.trans`. In GC-free moxie, handle several effects with `Result` and `?` for failure, a tuple threaded through a `reduce` for state, and a `mutable` block for in-place updates. See *[Transformers and the mtl classes](learn/63-transformers.html)*.
+Stacks two effects into one monad, such as state over failure. Transformers need closures of one type per signature, so they ship only with moxie with GC on, as the library `fp.trans`. With GC off, handle several effects with `Result` and `?` for failure, a tuple threaded through a `reduce` for state, and a `mutable` block for in-place updates. See *[Transformers and the mtl classes](learn/63-transformers.html)*.
 
 ### State monads {#state-monad}
 
-A monad that threads state through a computation. *(moxie/gc)* The standard package `fp.state` provides it. In GC-free moxie, the state monad is written as a `ref` parameter or a returned tuple (see [State](#state)). See *[State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html)*.
+A monad that threads state through a computation. (GC on) The standard package `fp.state` provides it. With GC off, the state monad is written as a `ref` parameter or a returned tuple (see [State](#state)). See *[State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html)*.
 
 ### Reader and writer {#reader-writer}
 
-A reader passes a read-only setting to every step, and a writer collects a log alongside a result. *(moxie/gc)* These are monads in the garbage-collected dialect. In GC-free moxie, pass the setting as a parameter, or return a tuple `(value, log)`. See *[Reader, writer, and continuations](learn/62-reader-writer-continuations.html)*.
+A reader passes a read-only setting to every step, and a writer collects a log alongside a result. (GC on) These are monads in GC on. With GC off, pass the setting as a parameter, or return a tuple `(value, log)`. See *[Reader, writer, and continuations](learn/62-reader-writer-continuations.html)*.
 
 ### Continuations {#continuation}
 
-A continuation lets a computation jump out early. *(moxie/gc)* Continuation monads ship only with the garbage-collected dialect. In GC-free moxie, use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early. See *[Reader, writer, and continuations](learn/62-reader-writer-continuations.html)*.
+A continuation lets a computation jump out early. (GC on) Continuation monads ship only with GC on. With GC off, use `break(value)` in a loop, a `?` that returns an `Err`, or a `when` that returns early. See *[Reader, writer, and continuations](learn/62-reader-writer-continuations.html)*.
 
 ### Free monads {#free-monad}
 
@@ -697,9 +695,9 @@ The difficulty that a new operation is easy to add to a data type, while a new v
 Some functional patterns don't fit in moxie, or fit only with conditions. These are the ones to know.
 
 - **There is no IO monad.** Effects are inferred from what a function does, and `pure fn` lets you ask the compiler to enforce purity.
-- **Closures and storage.** A closure's size depends on what it captures, so a capturing closure can live in a `Dict`, a tuple field or a channel only with others that capture the same kinds of values. The type says so with `with`, as in `(Int) -> Int with (Int)`. A function returns exactly one closure type. Plain functions can be stored: a lambda that uses only constants, or names bound once to values known at compile time, counts as plain. Closures can always be passed, returned and composed.
-- **In the GC-free dialect, a closure can't live in a tuple field.** A closure that captures values in a tuple field would leave the captured values with no owner. The record-of-functions style is written with an interface and a tuple that holds its state, as in [Modularity](#modularity). The `moxie/gc` dialect does allow the record-of-closures style. See *[The two dialects](learn/60-the-two-dialects.html)*.
-- **A State monad can be defined only as a local value** in GC-free moxie, with no loops or recursion over runtime-length data. `ref` threading is the recommended way to carry state.
+- **Closures and storage.** A closure's size depends on what it captures, so a capturing closure can live in a `Dict`, a tuple field or a channel only with others that capture the same kinds of values. The type says so with `with`, as in `(Int) -> Int with (Int)`. A function returns a single closure type. Plain functions can be stored: a lambda that uses only constants, or names bound once to values known at compile time, counts as plain. Closures can always be passed, returned and composed.
+- **In GC off, a closure can't live in a tuple field.** A closure that captures values in a tuple field would leave the captured values with no owner. The record-of-functions style is written with an interface and a tuple that holds its state, as in [Modularity](#modularity). With GC on the language does allow the record-of-closures style. See *[Moxie with GC on and off, side by side](learn/60-gc-on-and-off.html)*.
+- **A State monad can be defined with GC off only as a local value,** with one closure type, no branches that return different closures, and no loops or recursion over runtime-length data. `ref` threading is the recommended way to carry state.
 - **Type constructors take at most one hole,** as in `Result[_, E]`. Type lambdas fix any argument.
 - **Evaluation is eager,** apart from `lazy` parameters and streams, and nothing is memoized for you.
 - **The compiler doesn't check the monad laws.** It checks types and purity, but it doesn't prove that a monad you write obeys them.

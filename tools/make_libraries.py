@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STD = os.path.join(ROOT, "moxie", "std")
 OUT = os.path.join(ROOT, "docs", "libraries")
 
-# page name -> (title, source file, lesson it goes with (a Mixer's Guide page), dialect note)
+# page name -> (title, source file, lesson it goes with (a Mixer's Guide page), mode note)
 LIBS = [
     ("stats", "Statistics and prediction", "stats.mxi", "32-statistics", ""),
     ("ml", "Machine learning, lite", "ml.mxi", "76-machine-learning-lite", ""),
@@ -135,7 +135,7 @@ def page(slug, title, src, lesson, note):
         "",
     ]
     if note:
-        head += [f"*Available in {note.replace('moxie/gc only', 'moxie/gc')} (the GC-free dialect does not ship this package).*", ""]
+        head += [f"*Available with {note.lower()}. With GC off, this package is not shipped.*", ""]
     lesson_path = os.path.join(ROOT, "lessons", lesson + ".md")
     if not os.path.exists(lesson_path):          # lessons/ is frozen; newer lessons live in docs/learn
         lesson_path = os.path.join(ROOT, "docs", "learn", lesson + ".md")

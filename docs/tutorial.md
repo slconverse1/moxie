@@ -500,7 +500,7 @@ points 249
 history 3: Bob 88;Cy 71;Di 58;
 ```
 
-A `Ring[String](3)` is an immutable buffer that holds at most three items, and adding a fourth drops the oldest. The `Atom` holds the current ring, and `swap(history, _ + note)` replaces it with a new one. Had `history` been a plain `List` in an `Atom`, it would have grown with every call and never shrunk, because the Atom keeps it reachable. That is the one way a moxie/gc program leaks memory: by keeping a structure that grows. A `Ring` is the standard way to keep only recent history.
+A `Ring[String](3)` is an immutable buffer that holds at most three items, and adding a fourth drops the oldest. The `Atom` holds the current ring, and `swap(history, _ + note)` replaces it with a new one. Had `history` been a plain `List` in an `Atom`, it would have grown with every call and never shrunk, because the Atom keeps it reachable. That is the one way a program with GC on leaks memory: by keeping a structure that grows. A `Ring` is the standard way to keep only recent history.
 
 A name you've finished with doesn't hold anything either. The collector counts a local only until its last use, so you don't need to clear a big list after you've summed it.
 

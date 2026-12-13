@@ -1,5 +1,5 @@
 import sys
-"""Builds the teaching guide ("Mixer’s Guide") for both dialects from one source, lessons/.
+"""Builds the teaching guide ("Mixer’s Guide") for both modes from one source, lessons/.
 
 lessons/_toc.txt lists the course:  a line `# Part title` starts a part; every other non-blank line is a lesson file name
 (without .md).  A lesson starts with `# Title`.  In a lesson:
@@ -173,7 +173,7 @@ def build():
     parts = lessons()
     flat = [(p, s, t, txt) for p, ls in parts for (s, t, txt) in ls]
     dia = "learn: true\n"
-    # the sidebar: one list per dialect, in docs/_includes, shared by every lesson page
+    # the sidebar: one list, in docs/_includes, shared by every lesson page
     nav = ["<ul>"]
     nav.append('<li class="back"><a href="index.html">MOXIE MIXER’S GUIDE</a></li>')
     _POS.clear()
