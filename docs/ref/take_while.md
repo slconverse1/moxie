@@ -12,7 +12,7 @@ title: "take_while · moxie function"
 ## Signature {#signature}
 
 ```
-fn take_while[T](f (T) -> Bool, xs Seq[T]) Stream[T]
+fn take_while[T](f (T) -> Bool, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

@@ -6,7 +6,7 @@ from .core import *   # noqa
 BASIC_TYPES = {"Int", "UInt", "Double", "Float", "LongDouble", "Bool", "Unit", "Char", "String", "Byte",
                "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Keyword", "Duration",
                "Error", "Decimal", "BigInt", "Range"}
-COLL_TYPES = {"Array", "List", "Set", "Dict", "MultiArray"}
+COLL_TYPES = {"Array", "List", "Set", "Dict"}
 
 
 class TypeInfo:
@@ -239,7 +239,7 @@ class TypesMixin:
         if groups and groups[0]:
             elem_t = groups[0][0]
         if len(groups) > 1 and groups[1]:
-            if name == "MultiArray":
+            if name == "Array" and len(groups[1]) >= 2:
                 caps = [self.const_of(g, env) for g in groups[1]]
             else:
                 caps = self.const_of(groups[1][0], env)
@@ -247,24 +247,22 @@ class TypesMixin:
             x = v[1]
             if elem_t is not None and not isinstance(elem_t, THole):
                 x = self.coerce(x, elem_t, env)
-            if name == "MultiArray":
+            if name == "Array" and isinstance(caps, list):
                 if not caps or not all(isinstance(c, int) for c in caps):
-                    raise Abort("fill(value) needs the shape written on the declaration: `MultiArray[Int][2, 3]`")
+                    raise Abort("fill(value) needs the shape written on the declaration: `Array[Int][2, 3]`")
                 n = 1
                 for c in caps:
                     n *= c
-                return MultiV([x] * n, caps)
+                return ArrayV([x] * n, n, shape=caps)
             if name in ("Array", "List") and isinstance(caps, int):
                 return (ArrayV if name == "Array" else ListV)([x] * caps, caps)
             raise Abort(f"fill(value) needs a size written on the declaration: `{name}[Int][5]`")
-        if name == "MultiArray":
-            if isinstance(v, MultiV):
-                return v
+        if name == "Array" and isinstance(v, ArrayV) and v.shape is not None:
             return v
         items = None
         if isinstance(v, TupleV):
             items = list(v.vals)
-        elif isinstance(v, Seq):
+        elif isinstance(v, Collection):
             items = list(v.items)
         elif isinstance(v, SetV):
             items = list(v.items)
@@ -465,21 +463,21 @@ class TypesMixin:
                 return
             if t.groups:
                 # F[A]  where F is a constructor parameter handled above; sizes: Array[T][N]
-                if len(t.groups) >= 2 and (isinstance(v, (Seq,)) or (isinstance(v, TupleV) and t.path[-1] == "Array")):
-                    ln = len(v.items) if isinstance(v, Seq) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
+                if len(t.groups) >= 2 and (isinstance(v, (Collection,)) or (isinstance(v, TupleV) and t.path[-1] == "Array")):
+                    ln = len(v.items) if isinstance(v, Collection) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
                     for g in t.groups[1:]:
                         for x in g:
                             if isinstance(x, TName) and x.path[-1] in names and len(x.path) == 1:
                                 out.setdefault(x.path[-1], ln)
                             elif isinstance(x, TExpr) and isinstance(x.expr, Name) and x.expr.name in names:
                                 out.setdefault(x.expr.name, ln)
-                if isinstance(v, MultiV) and len(t.groups) >= 2:
+                if isinstance(v, ArrayV) and v.shape is not None and len(t.groups) >= 2:
                     for g_i, x in enumerate(t.groups[1]):
                         nm = x.path[-1] if isinstance(x, TName) else (x.expr.name if isinstance(x, TExpr) and isinstance(x.expr, Name) else None)
                         if nm in names and g_i < len(v.shape):
                             out.setdefault(nm, v.shape[g_i])
                 elem = t.groups[0][0] if t.groups[0] else None
-                if elem is not None and isinstance(v, Seq) and v.items:
+                if elem is not None and isinstance(v, Collection) and v.items:
                     self.match_tparam(elem, v.items[0], names, out)
                 if isinstance(v, EnumV) and v.vals and t.groups[0]:
                     pass

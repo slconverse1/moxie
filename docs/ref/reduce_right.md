@@ -12,7 +12,7 @@ title: "reduce_right · moxie function"
 ## Signature {#signature}
 
 ```
-fn reduce_right[T, A](init A, f (T, A) -> A, xs Seq[T]) A
+fn reduce_right[T, A](init A, f (T, A) -> A, xs Collection[T]) A
 ```
 
 ## Description {#description}

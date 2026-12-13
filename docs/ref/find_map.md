@@ -12,7 +12,7 @@ title: "find_map · moxie function"
 ## Signature {#signature}
 
 ```
-fn find_map[T, U](f (T) -> Option[U], xs Seq[T]) Result[U, Error]
+fn find_map[T, U](f (T) -> Option[U], xs Collection[T]) Result[U, Error]
 ```
 
 ## Description {#description}

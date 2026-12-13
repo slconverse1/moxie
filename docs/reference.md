@@ -25,7 +25,7 @@ dl.ref dt.hit code { text-decoration: underline; text-decoration-thickness: 2px;
 
 # Spec reference: keywords, types, and functions
 
-This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
+This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value.
 
 ## Index {#index}
 
@@ -52,7 +52,7 @@ This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude fun
 <li><a href="#prelude">Prelude</a>: every name the prelude provides
 <ol type="a">
 <li><a href="#pre-functions">Functions</a> (256)</li>
-<li><a href="#pre-types">Types</a> (45)</li>
+<li><a href="#pre-types">Types</a> (44)</li>
 <li><a href="#pre-cases">Cases</a> (2)</li>
 <li><a href="#pre-constants">Constants</a> (4)</li>
 <li><a href="#pre-error-codes">Error codes</a> (13)</li>
@@ -93,13 +93,13 @@ fn abs(x Double) Double</code><br><br>Absolute value. <a href="spec.html#s6">Sca
 <dt id="kw-alias"><code>alias</code> <span class="tag">soft keyword</span></dt>
 <dd>Follows <code>type</code> to make a second name for a type. <a href="spec.html#s7">Tuples, enums, aliases, unions</a></dd>
 <dt id="fn-all"><a href="ref/all.html"><code>all</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn all[T](f (T) -&gt; Bool, xs Seq[T]) Bool</code><br><br>True if the test holds for every item. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/all.html">Full description</a></dd>
+<dd><code class="sig">fn all[T](f (T) -&gt; Bool, xs Collection[T]) Bool</code><br><br>True if the test holds for every item. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/all.html">Full description</a></dd>
 <dt id="kw-and"><code>and</code> <span class="tag">hard keyword</span></dt>
 <dd>True when both sides are true; the right side is evaluated only if needed. <a href="spec.html#s11">Operators</a></dd>
 <dt id="kw-any"><code>any</code> <span class="tag">soft keyword</span></dt>
 <dd>In a type, before an interface name, means a value of any type that has that interface. <a href="spec.html#s13">Interfaces and `impl` blocks</a></dd>
 <dt id="fn-any"><a href="ref/any.html"><code>any</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn any[T](f (T) -&gt; Bool, xs Seq[T]) Bool</code><br><br>True if the test holds for at least one item. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/any.html">Full description</a></dd>
+<dd><code class="sig">fn any[T](f (T) -&gt; Bool, xs Collection[T]) Bool</code><br><br>True if the test holds for at least one item. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/any.html">Full description</a></dd>
 <dt id="fn-arm"><a href="ref/arm.html"><code>arm</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn arm(t Timer, d Duration) Unit</code><br><br>Starts a timer. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/arm.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-arm_every"><a href="ref/arm_every.html"><code>arm_every</code></a> <span class="tag">function</span></dt>
@@ -118,9 +118,9 @@ fn assert(ok Bool, message String) Unit</code><br><br>Aborts if a condition is f
 <dt id="ty-Atom"><code>Atom</code> <span class="tag">type</span></dt>
 <dd>A shared cell whose value is replaced by <code>swap</code> and <code>reset</code>.</dd>
 <dt id="fn-avg"><a href="ref/avg.html"><code>avg</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn avg(xs Seq[Int]) Result[Float, Error]
-fn avg(xs Seq[Float]) Result[Float, Error]
-fn avg(xs Seq[Decimal]) Result[Float, Error]</code><br><br>The mean of the items, as a Float; an Err for an empty source. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/avg.html">Full description</a></dd>
+<dd><code class="sig">fn avg(xs Collection[Int]) Result[Float, Error]
+fn avg(xs Collection[Float]) Result[Float, Error]
+fn avg(xs Collection[Decimal]) Result[Float, Error]</code><br><br>The mean of the items, as a Float; an Err for an empty source. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/avg.html">Full description</a></dd>
 </dl>
 
 ## B {#b}
@@ -168,7 +168,7 @@ fn avg(xs Seq[Decimal]) Result[Float, Error]</code><br><br>The mean of the items
 <dt id="fn-chars"><a href="ref/chars.html"><code>chars</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn chars(s String) Stream[Char]</code><br><br>The characters of a String. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/chars.html">Full description</a></dd>
 <dt id="fn-chunks"><a href="ref/chunks.html"><code>chunks</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn chunks[T](n Int, xs Seq[T]) Stream[List[T]]</code><br><br>Groups the items in Lists of n. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/chunks.html">Full description</a></dd>
+<dd><code class="sig">fn chunks[T](n Int, xs Collection[T]) Stream[List[T]]</code><br><br>Groups the items in Lists of n. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/chunks.html">Full description</a></dd>
 <dt id="fn-clamp"><a href="ref/clamp.html"><code>clamp</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn clamp[T](x T, lo T, hi T) T
 fn clamp[T](x T, r Range) T</code><br><br>Limits a value to a low and high bound, or to a range. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/clamp.html">Full description</a></dd>
@@ -181,9 +181,11 @@ fn clear[T](xs List[T]) List[T]</code><br><br>An empty collection of the same ki
 <dt id="kw-closed"><code>closed</code> <span class="tag">soft keyword</span></dt>
 <dd>A <code>select</code> arm that runs when a channel has been closed. <a href="spec.html#s18">Atoms, futures, channels, timers</a></dd>
 <dt id="fn-collect"><a href="ref/collect.html"><code>collect</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn collect[T](xs Seq[T]) List[T]</code><br><br>Gathers a stream into a List. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/collect.html">Full description</a></dd>
+<dd><code class="sig">fn collect[T](xs Collection[T]) List[T]</code><br><br>Gathers a stream into a List. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/collect.html">Full description</a></dd>
 <dt id="fn-collect_errors"><a href="ref/collect_errors.html"><code>collect_errors</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn collect_errors[T, E](rs Seq[Result[T, E]]) Result[List[T], List[E]]</code><br><br>Ok of all values, or Err of all errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/collect_errors.html">Full description</a></dd>
+<dd><code class="sig">fn collect_errors[T, E](rs Collection[Result[T, E]]) Result[List[T], List[E]]</code><br><br>Ok of all values, or Err of all errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/collect_errors.html">Full description</a></dd>
+<dt id="ty-Collection"><code>Collection</code> <span class="tag">type</span></dt>
+<dd>In a signature, any source of values: a List, Array, Set, Ring or Stream.</dd>
 <dt id="fn-compose"><a href="ref/compose.html"><code>compose</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn compose[A](fs ...(A) -&gt; A) (A) -&gt; A</code><br><br>Joins functions into one; the last one runs first. <a href="spec.html#s25">Functional programming support</a> <a href="ref/compose.html">Full description</a></dd>
 <dt id="fn-connect"><a href="ref/connect.html"><code>connect</code></a> <span class="tag">function</span></dt>
@@ -194,18 +196,18 @@ fn clear[T](xs List[T]) List[T]</code><br><br>An empty collection of the same ki
 <dd><code class="sig">fn const[A, B](x A) (B) -&gt; A</code><br><br>A function that always gives one value. <a href="spec.html#s25">Functional programming support</a> <a href="ref/const.html">Full description</a></dd>
 <dt id="fn-contains"><a href="ref/contains.html"><code>contains</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn contains(s String, t String) Bool
-fn contains[T Equatable](xs Seq[T], x T) Bool
+fn contains[T Equatable](xs Collection[T], x T) Bool
 fn contains[K, V](d Dict[K, V], k K) Bool</code><br><br>True if a String contains a piece of text, or a collection an item. <a href="spec.html#s8">Collections</a> <a href="ref/contains.html">Full description</a></dd>
 <dt id="kw-continue"><code>continue</code> <span class="tag">hard keyword</span></dt>
 <dd>Skips to the next pass of a loop, or of the loop named by a label. <a href="spec.html#s20">Labels and exits</a></dd>
 <dt id="fn-count"><a href="ref/count.html"><code>count</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn count[T](xs Seq[T]) Int</code><br><br>How many items there are. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/count.html">Full description</a></dd>
+<dd><code class="sig">fn count[T](xs Collection[T]) Int</code><br><br>How many items there are. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/count.html">Full description</a></dd>
 <dt id="fn-count_by"><a href="ref/count_by.html"><code>count_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn count_by[T, K](f (T) -&gt; K, xs Seq[T]) Dict[K, Int]</code><br><br>A Dict of how many items have each key. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/count_by.html">Full description</a></dd>
+<dd><code class="sig">fn count_by[T, K](f (T) -&gt; K, xs Collection[T]) Dict[K, Int]</code><br><br>A Dict of how many items have each key. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/count_by.html">Full description</a></dd>
 <dt id="fn-cwd"><a href="ref/cwd.html"><code>cwd</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn cwd() String</code><br><br>The current directory. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/cwd.html">Full description</a><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="fn-cycle"><a href="ref/cycle.html"><code>cycle</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn cycle[T](xs Seq[T]) Stream[T]</code><br><br>Repeats a source forever. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/cycle.html">Full description</a></dd>
+<dd><code class="sig">fn cycle[T](xs Collection[T]) Stream[T]</code><br><br>Repeats a source forever. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/cycle.html">Full description</a></dd>
 </dl>
 
 ## D {#d}
@@ -238,9 +240,9 @@ fn contains[K, V](d Dict[K, V], k K) Bool</code><br><br>True if a String contain
 <dt id="fn-disarm"><a href="ref/disarm.html"><code>disarm</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn disarm(t Timer) Unit</code><br><br>Stops a timer. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/disarm.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-distinct"><a href="ref/distinct.html"><code>distinct</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn distinct[T Equatable](xs Seq[T]) Stream[T]</code><br><br>Drops repeated items, keeping the first of each. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/distinct.html">Full description</a></dd>
+<dd><code class="sig">fn distinct[T Equatable](xs Collection[T]) Stream[T]</code><br><br>Drops repeated items, keeping the first of each. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/distinct.html">Full description</a></dd>
 <dt id="fn-distinct_by"><a href="ref/distinct_by.html"><code>distinct_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn distinct_by[T, K](f (T) -&gt; K, xs Seq[T]) Stream[T]</code><br><br>Drops items whose key has been seen. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/distinct_by.html">Full description</a></dd>
+<dd><code class="sig">fn distinct_by[T, K](f (T) -&gt; K, xs Collection[T]) Stream[T]</code><br><br>Drops items whose key has been seen. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/distinct_by.html">Full description</a></dd>
 <dt id="fn-div"><a href="ref/div.html"><code>div</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn div(a Decimal, b Decimal, scale Int, mode Mode) Result[Decimal, Error]</code><br><br>Divides Decimals to a scale and <code>Mode</code>; an Err for division by zero. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/div.html">Full description</a></dd>
 <dt id="kw-do"><code>do</code> <span class="tag">hard keyword</span></dt>
@@ -248,11 +250,11 @@ fn contains[K, V](d Dict[K, V], k K) Bool</code><br><br>True if a String contain
 <dt id="ty-Double"><code>Double</code> <span class="tag">type</span></dt>
 <dd>A 64-bit floating-point number.</dd>
 <dt id="fn-drop"><a href="ref/drop.html"><code>drop</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn drop[T](n Int, xs Seq[T]) Stream[T]</code><br><br>All but the first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop.html">Full description</a></dd>
+<dd><code class="sig">fn drop[T](n Int, xs Collection[T]) Stream[T]</code><br><br>All but the first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop.html">Full description</a></dd>
 <dt id="fn-drop_last"><a href="ref/drop_last.html"><code>drop_last</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn drop_last[T](n Int, xs Seq[T]) Stream[T]</code><br><br>All but the last n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop_last.html">Full description</a></dd>
+<dd><code class="sig">fn drop_last[T](n Int, xs Collection[T]) Stream[T]</code><br><br>All but the last n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop_last.html">Full description</a></dd>
 <dt id="fn-drop_while"><a href="ref/drop_while.html"><code>drop_while</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn drop_while[T](f (T) -&gt; Bool, xs Seq[T]) Stream[T]</code><br><br>Skips items from the start while a test holds. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop_while.html">Full description</a></dd>
+<dd><code class="sig">fn drop_while[T](f (T) -&gt; Bool, xs Collection[T]) Stream[T]</code><br><br>Skips items from the start while a test holds. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/drop_while.html">Full description</a></dd>
 <dt id="ty-Duration"><code>Duration</code> <span class="tag">type</span></dt>
 <dd>A length of time, written <code>5s</code>, <code>250ms</code>, <code>1h</code>.</dd>
 </dl>
@@ -274,7 +276,7 @@ fn ends_with(s String, c Char) Bool</code><br><br>True if the text ends with a s
 <dt id="kw-enum"><code>enum</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares an enum: a closed set of cases, each optionally carrying values. <a href="spec.html#s7">Tuples, enums, aliases, unions</a></dd>
 <dt id="fn-enumerate"><a href="ref/enumerate.html"><code>enumerate</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn enumerate[T](xs Seq[T]) Stream[(Int, T)]</code><br><br>Pairs each item with its position, from 0. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/enumerate.html">Full description</a></dd>
+<dd><code class="sig">fn enumerate[T](xs Collection[T]) Stream[(Int, T)]</code><br><br>Pairs each item with its position, from 0. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/enumerate.html">Full description</a></dd>
 <dt id="fn-eprint"><a href="ref/eprint.html"><code>eprint</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn eprint[T](x T) Unit
 fn eprint[T](out Io, x T) Unit</code><br><br>Prints a value on standard error. <a href="spec.html#s21b">Standard input and output</a> <a href="ref/eprint.html">Full description</a><br><span class="eff">Effect: prints</span></dd>
@@ -303,19 +305,19 @@ fn fail[T](code Int, message String) Result[T, Error]</code><br><br>An Err with 
 <dt id="fn-file_info"><a href="ref/file_info.html"><code>file_info</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn file_info(p String) Result[FileInfo, Error]</code><br><br>A FileInfo: kind ("file", "dir" or "other"), size in bytes, and is_file() and is_dir(). <a href="spec.html#s21c">Files and sockets</a> <a href="ref/file_info.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
 <dt id="fn-filter"><a href="ref/filter.html"><code>filter</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn filter[T](f (T) -&gt; Bool, xs Seq[T]) Stream[T]</code><br><br>Keeps the items for which a test is true. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/filter.html">Full description</a></dd>
+<dd><code class="sig">fn filter[T](f (T) -&gt; Bool, xs Collection[T]) Stream[T]</code><br><br>Keeps the items for which a test is true. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/filter.html">Full description</a></dd>
 <dt id="fn-filter_map"><a href="ref/filter_map.html"><code>filter_map</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn filter_map[T, U](f (T) -&gt; Option[U], xs Seq[T]) Stream[U]</code><br><br>Applies a function that gives an Option and keeps the values that are present. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/filter_map.html">Full description</a></dd>
+<dd><code class="sig">fn filter_map[T, U](f (T) -&gt; Option[U], xs Collection[T]) Stream[U]</code><br><br>Applies a function that gives an Option and keeps the values that are present. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/filter_map.html">Full description</a></dd>
 <dt id="fn-find"><a href="ref/find.html"><code>find</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn find[T](f (T) -&gt; Bool, xs Seq[T]) Result[T, Error]</code><br><br>The first item for which a test is true; an Err if there is none. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/find.html">Full description</a></dd>
+<dd><code class="sig">fn find[T](f (T) -&gt; Bool, xs Collection[T]) Result[T, Error]</code><br><br>The first item for which a test is true; an Err if there is none. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/find.html">Full description</a></dd>
 <dt id="fn-find_map"><a href="ref/find_map.html"><code>find_map</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn find_map[T, U](f (T) -&gt; Option[U], xs Seq[T]) Result[U, Error]</code><br><br>The first present value a function gives; an Err if there is none. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/find_map.html">Full description</a></dd>
+<dd><code class="sig">fn find_map[T, U](f (T) -&gt; Option[U], xs Collection[T]) Result[U, Error]</code><br><br>The first present value a function gives; an Err if there is none. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/find_map.html">Full description</a></dd>
 <dt id="fn-finite"><a href="ref/finite.html"><code>finite</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn finite(x Double) Result[Double, Error]</code><br><br>Ok(x) when x is a finite number, an Err otherwise. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/finite.html">Full description</a></dd>
 <dt id="fn-first"><a href="ref/first.html"><code>first</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn first[T](xs Seq[T]) Result[T, Error]</code><br><br>The first item; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/first.html">Full description</a></dd>
+<dd><code class="sig">fn first[T](xs Collection[T]) Result[T, Error]</code><br><br>The first item; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/first.html">Full description</a></dd>
 <dt id="fn-flatten"><a href="ref/flatten.html"><code>flatten</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn flatten[T](xs Seq[Seq[T]]) Stream[T]</code><br><br>Turns a source of sources into one source. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/flatten.html">Full description</a></dd>
+<dd><code class="sig">fn flatten[T](xs Collection[Collection[T]]) Stream[T]</code><br><br>Turns a source of sources into one source. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/flatten.html">Full description</a></dd>
 <dt id="fn-flip"><a href="ref/flip.html"><code>flip</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn flip[A, B, R](f (A, B) -&gt; R) (B, A) -&gt; R</code><br><br>Swaps the order of a two-parameter function's arguments. <a href="spec.html#s25">Functional programming support</a> <a href="ref/flip.html">Full description</a></dd>
 <dt id="ty-Float"><code>Float</code> <span class="tag">type</span></dt>
@@ -335,9 +337,9 @@ fn fmap[T, U](f (T) -&gt; U, r Result[T, Error]) Result[U, Error]</code><br><br>
 <dt id="kw-fn"><code>fn</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares a function, <code>fn name(params) Result = body</code>, or a function value. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-fold_all"><a href="ref/fold_all.html"><code>fold_all</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn fold_all[T Monoid](xs Seq[T]) T</code><br><br>Combines the items of a collection with their Monoid. <a href="spec.html#s8">Collections</a> <a href="ref/fold_all.html">Full description</a></dd>
+<dd><code class="sig">fn fold_all[T Monoid](xs Collection[T]) T</code><br><br>Combines the items of a collection with their Monoid. <a href="spec.html#s8">Collections</a> <a href="ref/fold_all.html">Full description</a></dd>
 <dt id="fn-fold_map"><a href="ref/fold_map.html"><code>fold_map</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn fold_map[T, M Monoid](f (T) -&gt; M, xs Seq[T]) M</code><br><br>Maps each item to a Monoid value, then combines them. <a href="spec.html#s8">Collections</a> <a href="ref/fold_map.html">Full description</a></dd>
+<dd><code class="sig">fn fold_map[T, M Monoid](f (T) -&gt; M, xs Collection[T]) M</code><br><br>Maps each item to a Monoid value, then combines them. <a href="spec.html#s8">Collections</a> <a href="ref/fold_map.html">Full description</a></dd>
 <dt id="kw-for"><code>for</code> <span class="tag">hard keyword</span></dt>
 <dd>Moxie's only loop: over a collection or range, or on a condition, and it can produce a value. <a href="spec.html#s19">Fibers, loops, streams</a></dd>
 <dt id="kw-foreign"><code>foreign</code> <span class="tag">soft keyword</span></dt>
@@ -348,7 +350,7 @@ fn format_time(t DateTime, fmt String, loc Locale) String</code><br><br>A DateTi
 <dt id="kw-forward"><code>forward</code> <span class="tag">hard keyword</span></dt>
 <dd><code>forward fn</code> declares a function's signature ahead of its body, so earlier code can call it in a one-pass compile. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-frequencies"><a href="ref/frequencies.html"><code>frequencies</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn frequencies[T](xs Seq[T]) Dict[T, Int]</code><br><br>A Dict of how many times each item occurs. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/frequencies.html">Full description</a></dd>
+<dd><code class="sig">fn frequencies[T](xs Collection[T]) Dict[T, Int]</code><br><br>A Dict of how many times each item occurs. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/frequencies.html">Full description</a></dd>
 <dt id="ty-Future"><code>Future</code> <span class="tag">type</span></dt>
 <dd>A value that will be supplied once, by <code>resolve</code> or <code>reject</code>.</dd>
 </dl>
@@ -380,7 +382,7 @@ fn get_or[T](xs List[T], i Int, d T) T</code><br><br>The value, or a default whe
 <dt id="fn-graphemes"><a href="ref/graphemes.html"><code>graphemes</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn graphemes(s String) Stream[String]</code><br><br>The user-perceived characters of a String. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/graphemes.html">Full description</a></dd>
 <dt id="fn-group_by"><a href="ref/group_by.html"><code>group_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn group_by[T, K](f (T) -&gt; K, xs Seq[T]) Dict[K, List[T]]</code><br><br>A Dict from key to the Lists of items with that key. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/group_by.html">Full description</a></dd>
+<dd><code class="sig">fn group_by[T, K](f (T) -&gt; K, xs Collection[T]) Dict[K, List[T]]</code><br><br>A Dict from key to the Lists of items with that key. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/group_by.html">Full description</a></dd>
 <dt id="fn-guard"><a href="ref/guard.html"><code>guard</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn guard(ok Bool) Result[Unit, Error]</code><br><br>Ok(()) when a condition holds, else an Err with the code MISSING. <a href="spec.html#s16">Errors and Results</a> <a href="ref/guard.html">Full description</a></dd>
 </dl>
@@ -414,7 +416,7 @@ fn get_or[T](xs List[T], i Int, d T) T</code><br><br>The value, or a default whe
 <dt id="fn-index"><a href="ref/index.html"><code>index</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn index[E](x E) Int</code><br><br>The position of an enum case in its declaration. <a href="spec.html#s7">Tuples, enums, aliases, unions</a> <a href="ref/index.html">Full description</a></dd>
 <dt id="fn-indices"><a href="ref/indices.html"><code>indices</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn indices[T](xs Seq[T]) Range
+<dd><code class="sig">fn indices[T](xs Collection[T]) Range
 fn indices(s String) Range</code><br><br>The range of valid positions. <a href="spec.html#s8">Collections</a> <a href="ref/indices.html">Full description</a></dd>
 <dt id="kw-init"><code>init</code> <span class="tag">soft keyword</span></dt>
 <dd>Opens an initializer block that runs when its package loads. <a href="spec.html#s5">Packages, modules, imports, exports, linking</a></dd>
@@ -445,7 +447,7 @@ fn indices(s String) Range</code><br><br>The range of valid positions. <a href="
 <dt id="kw-internal"><code>internal</code> <span class="tag">hard keyword</span></dt>
 <dd>Keeps a name visible inside its package but hidden from importers. <a href="spec.html#s5">Packages, modules, imports, exports, linking</a></dd>
 <dt id="fn-intersperse"><a href="ref/intersperse.html"><code>intersperse</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn intersperse[T](sep T, xs Seq[T]) Stream[T]</code><br><br>Puts a separator between items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/intersperse.html">Full description</a></dd>
+<dd><code class="sig">fn intersperse[T](sep T, xs Collection[T]) Stream[T]</code><br><br>Puts a separator between items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/intersperse.html">Full description</a></dd>
 <dt id="kw-invariant"><code>invariant</code> <span class="tag">soft keyword</span></dt>
 <dd>A line among a tuple's fields that states a condition every value of the tuple must satisfy. <a href="spec.html#s10c">Contracts</a></dd>
 <dt id="ty-Io"><code>Io</code> <span class="tag">type</span></dt>
@@ -454,7 +456,7 @@ fn indices(s String) Range</code><br><br>The range of valid positions. <a href="
 <dd>Tests a value against a pattern and binds its names: <code>r is Ok(v)</code>. <a href="spec.html#s9">Patterns and `when`</a></dd>
 <dt id="fn-is_empty"><a href="ref/is_empty.html"><code>is_empty</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn is_empty(s String) Bool
-fn is_empty[T](xs Seq[T]) Bool
+fn is_empty[T](xs Collection[T]) Bool
 fn is_empty[K, V](d Dict[K, V]) Bool
 fn is_empty[T](s Set[T]) Bool</code><br><br>True when there are no items. <a href="spec.html#s8">Collections</a> <a href="ref/is_empty.html">Full description</a></dd>
 <dt id="fn-is_err"><a href="ref/is_err.html"><code>is_err</code></a> <span class="tag">function</span></dt>
@@ -479,8 +481,8 @@ fn is_empty[T](s Set[T]) Bool</code><br><br>True when there are no items. <a hre
 
 <dl class="ref">
 <dt id="fn-join"><a href="ref/join.html"><code>join</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn join[T](xs Seq[T], sep String) String
-fn join[T](xs Seq[T]) String</code><br><br>Makes one String of the items, with an optional separator. <a href="spec.html#s8">Collections</a> <a href="ref/join.html">Full description</a></dd>
+<dd><code class="sig">fn join[T](xs Collection[T], sep String) String
+fn join[T](xs Collection[T]) String</code><br><br>Makes one String of the items, with an optional separator. <a href="spec.html#s8">Collections</a> <a href="ref/join.html">Full description</a></dd>
 </dl>
 
 ## K {#k}
@@ -498,12 +500,12 @@ fn join[T](xs Seq[T]) String</code><br><br>Makes one String of the items, with a
 
 <dl class="ref">
 <dt id="fn-last"><a href="ref/last.html"><code>last</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn last[T](xs Seq[T]) Result[T, Error]</code><br><br>The last item; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/last.html">Full description</a></dd>
+<dd><code class="sig">fn last[T](xs Collection[T]) Result[T, Error]</code><br><br>The last item; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/last.html">Full description</a></dd>
 <dt id="kw-lazy"><code>lazy</code> <span class="tag">soft keyword</span></dt>
 <dd>Marks a parameter that is evaluated each time the function reads it, and not at all if it never does. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-len"><a href="ref/len.html"><code>len</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn len(s String) Int
-fn len[T](xs Seq[T]) Int
+fn len[T](xs Collection[T]) Int
 fn len[K, V](d Dict[K, V]) Int</code><br><br>The number of items in a collection, or of bytes in a String. <a href="spec.html#s8">Collections</a> <a href="ref/len.html">Full description</a></dd>
 <dt id="fn-lines"><a href="ref/lines.html"><code>lines</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn lines(src Io) Stream[String]</code><br><br>The lines of a socket or file, as a stream. <a href="spec.html#s21b">Standard input and output</a> <a href="ref/lines.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
@@ -530,7 +532,7 @@ fn lower(c Char) Char</code><br><br>Lower case. <a href="spec.html#s6">Scalars, 
 <dt id="fn-make_dir"><a href="ref/make_dir.html"><code>make_dir</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn make_dir(p String) Result[Unit, Error]</code><br><br>Creates a directory and any missing parents; succeeds if it already exists. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/make_dir.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
 <dt id="fn-map"><a href="ref/map.html"><code>map</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn map[T, U](f (T) -&gt; U, xs Seq[T]) Stream[U]
+<dd><code class="sig">fn map[T, U](f (T) -&gt; U, xs Collection[T]) Stream[U]
 fn map[T, U](f (T) -&gt; U, r Result[T, Error]) Result[U, Error]
 fn map[T, U](f (T) -&gt; U, o Option[T]) Option[U]</code><br><br>Applies a function to each item (<code>Result</code> and <code>Option</code> too: it changes the value inside). <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/map.html">Full description</a></dd>
 <dt id="fn-map_all"><a href="ref/map_all.html"><code>map_all</code></a> <span class="tag">function</span></dt>
@@ -550,24 +552,22 @@ fn map_all[A, B, C, D, E, F, R, X](rs (Result[A, X], Result[B, X], Result[C, X],
 <dd><code class="sig">fn map_ok[T, U, E](r Result[T, E], f (T) -&gt; U) Result[U, E]</code><br><br>Changes the value inside an Ok. <a href="spec.html#s16">Errors and Results</a> <a href="ref/map_ok.html">Full description</a></dd>
 <dt id="fn-max"><a href="ref/max.html"><code>max</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn max[T Ordered](a T, b T) T
-fn max[T Ordered](xs Seq[T]) Result[T, Error]</code><br><br>The larger of two values. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/max.html">Full description</a></dd>
+fn max[T Ordered](xs Collection[T]) Result[T, Error]</code><br><br>The larger of two values. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/max.html">Full description</a></dd>
 <dt id="fn-max_by"><a href="ref/max_by.html"><code>max_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn max_by[T, K](f (T) -&gt; K, xs Seq[T]) Result[T, Error]</code><br><br>The item with the largest key; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/max_by.html">Full description</a></dd>
+<dd><code class="sig">fn max_by[T, K](f (T) -&gt; K, xs Collection[T]) Result[T, Error]</code><br><br>The item with the largest key; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/max_by.html">Full description</a></dd>
 <dt id="fn-millis"><a href="ref/millis.html"><code>millis</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn millis(d Duration) Int</code><br><br>A Duration in milliseconds. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/millis.html">Full description</a></dd>
 <dt id="fn-min"><a href="ref/min.html"><code>min</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn min[T Ordered](a T, b T) T
-fn min[T Ordered](xs Seq[T]) Result[T, Error]</code><br><br>The smaller of two values. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/min.html">Full description</a></dd>
+fn min[T Ordered](xs Collection[T]) Result[T, Error]</code><br><br>The smaller of two values. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/min.html">Full description</a></dd>
 <dt id="fn-min_by"><a href="ref/min_by.html"><code>min_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn min_by[T, K](f (T) -&gt; K, xs Seq[T]) Result[T, Error]</code><br><br>The item with the smallest key; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/min_by.html">Full description</a></dd>
+<dd><code class="sig">fn min_by[T, K](f (T) -&gt; K, xs Collection[T]) Result[T, Error]</code><br><br>The item with the smallest key; an Err if empty. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/min_by.html">Full description</a></dd>
 <dt id="fn-modify"><a href="ref/modify.html"><code>modify</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn modify[T, P, A](x T, path P, f (A) -&gt; A) T</code><br><br>A copy with the value at a data path changed by a function. <a href="spec.html#s8">Collections</a> <a href="ref/modify.html">Full description</a></dd>
 <dt id="fn-monotonic"><a href="ref/monotonic.html"><code>monotonic</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn monotonic() Duration</code><br><br>A steadily increasing clock, for measuring. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/monotonic.html">Full description</a><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="kw-move"><code>move</code> <span class="tag">hard keyword</span></dt>
 <dd>Passes a resource to a new owner, so the old name can no longer use it. <a href="spec.html#s21">Resources, pools, packages</a></dd>
-<dt id="ty-MultiArray"><code>MultiArray</code> <span class="tag">type</span></dt>
-<dd>An array with more than one dimension.</dd>
 <dt id="kw-mutable"><code>mutable</code> <span class="tag">soft keyword</span></dt>
 <dd>Opens a block in which names may be updated in place and cannot leak out. <a href="spec.html#s3">Memory model: S-space, T-space, resets, and the heap</a></dd>
 </dl>
@@ -618,7 +618,7 @@ fn pad_left(s String, n Int, c Char) String</code><br><br>Pads on the left to a 
 fn pad_right(s String, n Int, c String) String
 fn pad_right(s String, n Int, c Char) String</code><br><br>Pads on the right to a width. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/pad_right.html">Full description</a></dd>
 <dt id="fn-par_map"><a href="ref/par_map.html"><code>par_map</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn par_map[T, U](f (T) -&gt; U, xs Seq[T], limit: Int) List[U]</code><br><br>Maps in parallel, at most <code>limit</code> at once, keeping order. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/par_map.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
+<dd><code class="sig">fn par_map[T, U](f (T) -&gt; U, xs Collection[T], limit: Int) List[U]</code><br><br>Maps in parallel, at most <code>limit</code> at once, keeping order. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/par_map.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
 <dt id="fn-par_map_all"><a href="ref/par_map_all.html"><code>par_map_all</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn par_map_all[A, B, R, X](f (A, B) -&gt; R, c1 () -&gt; Result[A, X], c2 () -&gt; Result[B, X]) Result[R, List[X]]
 fn par_map_all[A, B, C, R, X](f (A, B, C) -&gt; R, c1 () -&gt; Result[A, X], c2 () -&gt; Result[B, X], c3 () -&gt; Result[C, X]) Result[R, List[X]]
@@ -626,7 +626,7 @@ fn par_map_all[A, B, C, D, R, X](f (A, B, C, D) -&gt; R, c1 () -&gt; Result[A, X
 fn par_map_all[A, B, C, D, E, R, X](f (A, B, C, D, E) -&gt; R, c1 () -&gt; Result[A, X], c2 () -&gt; Result[B, X], c3 () -&gt; Result[C, X], c4 () -&gt; Result[D, X], c5 () -&gt; Result[E, X]) Result[R, List[X]]
 fn par_map_all[A, B, C, D, E, F, R, X](f (A, B, C, D, E, F) -&gt; R, c1 () -&gt; Result[A, X], c2 () -&gt; Result[B, X], c3 () -&gt; Result[C, X], c4 () -&gt; Result[D, X], c5 () -&gt; Result[E, X], c6 () -&gt; Result[F, X]) Result[R, List[X]]</code><br><br>Like <code>map_all</code>, with slow checks run in parallel. <a href="spec.html#s16">Errors and Results</a> <a href="ref/par_map_all.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
 <dt id="fn-par_traverse"><a href="ref/par_traverse.html"><code>par_traverse</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn par_traverse[T, U, E](f (T) -&gt; Result[U, E], xs Seq[T], limit: Int) Result[List[U], E]</code><br><br>Like <code>par_map</code> for Result-returning functions. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/par_traverse.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
+<dd><code class="sig">fn par_traverse[T, U, E](f (T) -&gt; Result[U, E], xs Collection[T], limit: Int) Result[List[U], E]</code><br><br>Like <code>par_map</code> for Result-returning functions. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/par_traverse.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
 <dt id="kw-parks"><code>parks</code> <span class="tag">soft keyword</span></dt>
 <dd>Function modifier: the function may wait, for example on a channel or the network. <a href="spec.html#s15">Caching, memoization, and effects</a></dd>
 <dt id="fn-parse_iso"><a href="ref/parse_iso.html"><code>parse_iso</code></a> <span class="tag">function</span></dt>
@@ -638,9 +638,9 @@ fn parse_number[N](s String, locale Locale) Result[N, Error]</code><br><br>Reads
 <dd><code class="sig">fn parse_time(s String, fmt String) Result[DateTime, Error]
 fn parse_time(s String, fmt String, loc Locale) Result[DateTime, Error]</code><br><br>Reads text with a pattern. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/parse_time.html">Full description</a></dd>
 <dt id="fn-partition"><a href="ref/partition.html"><code>partition</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn partition[T](f (T) -&gt; Bool, xs Seq[T]) (List[T], List[T])</code><br><br>Splits the items into those that pass a test and those that don't. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/partition.html">Full description</a></dd>
+<dd><code class="sig">fn partition[T](f (T) -&gt; Bool, xs Collection[T]) (List[T], List[T])</code><br><br>Splits the items into those that pass a test and those that don't. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/partition.html">Full description</a></dd>
 <dt id="fn-partition_results"><a href="ref/partition_results.html"><code>partition_results</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn partition_results[T, E](rs Seq[Result[T, E]]) (List[T], List[E])</code><br><br>Splits Results into the values and the errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/partition_results.html">Full description</a></dd>
+<dd><code class="sig">fn partition_results[T, E](rs Collection[Result[T, E]]) (List[T], List[E])</code><br><br>Splits Results into the values and the errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/partition_results.html">Full description</a></dd>
 <dt id="fn-path_exists"><a href="ref/path_exists.html"><code>path_exists</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn path_exists(p String) Result[Bool, Error]</code><br><br>Ok(true) or Ok(false) for a path that does not exist; only a refusal is an Err. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/path_exists.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
 <dt id="fn-path_ext"><a href="ref/path_ext.html"><code>path_ext</code></a> <span class="tag">function</span></dt>
@@ -659,7 +659,7 @@ fn parse_time(s String, fmt String, loc Locale) Result[DateTime, Error]</code><b
 <dd><code class="sig">fn port_of(l Listener) Int
 fn port_of(u Udp) Int</code><br><br>The port a listener or socket uses. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/port_of.html">Full description</a></dd>
 <dt id="fn-position"><a href="ref/position.html"><code>position</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn position[T](f (T) -&gt; Bool, xs Seq[T]) Result[Int, Error]</code><br><br>The position of the first item that passes a test; an Err if none does. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/position.html">Full description</a></dd>
+<dd><code class="sig">fn position[T](f (T) -&gt; Bool, xs Collection[T]) Result[Int, Error]</code><br><br>The position of the first item that passes a test; an Err if none does. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/position.html">Full description</a></dd>
 <dt id="fn-pow"><a href="ref/pow.html"><code>pow</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn pow(a Int, b Int) Int
 fn pow(a Double, b Double) Double</code><br><br>A number raised to a power. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/pow.html">Full description</a></dd>
@@ -673,7 +673,7 @@ fn println[T](out Io, x T) Unit</code><br><br>Prints a value and a newline. <a h
 <dt id="kw-prints"><code>prints</code> <span class="tag">soft keyword</span></dt>
 <dd>Function modifier: the function may print, and nothing else. <a href="spec.html#s15">Caching, memoization, and effects</a></dd>
 <dt id="fn-product"><a href="ref/product.html"><code>product</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn product[T](xs Seq[T]) T</code><br><br>Multiplies the items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/product.html">Full description</a></dd>
+<dd><code class="sig">fn product[T](xs Collection[T]) T</code><br><br>Multiplies the items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/product.html">Full description</a></dd>
 <dt id="kw-proxy"><code>proxy</code> <span class="tag">soft keyword</span></dt>
 <dd>After the target of an <code>impl ... for</code>, forwards the impl to a field: <code>proxy(field)</code>. <a href="spec.html#s13">Interfaces and `impl` blocks</a></dd>
 <dt id="kw-pure"><code>pure</code> <span class="tag">soft keyword</span></dt>
@@ -715,9 +715,9 @@ fn read_line(src Io) Result[String, Error]</code><br><br>The next line of input,
 <dt id="fn-recover"><a href="ref/recover.html"><code>recover</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn recover[T, E](r Result[T, E], f (E) -&gt; T) Result[T, E]</code><br><br>Turns an Err into a value with a function. <a href="spec.html#s16">Errors and Results</a> <a href="ref/recover.html">Full description</a></dd>
 <dt id="fn-reduce"><a href="ref/reduce.html"><code>reduce</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn reduce[T, A](init A, f (A, T) -&gt; A, xs Seq[T]) A</code><br><br>Folds the items into one value, from a start value and a combining function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reduce.html">Full description</a></dd>
+<dd><code class="sig">fn reduce[T, A](init A, f (A, T) -&gt; A, xs Collection[T]) A</code><br><br>Folds the items into one value, from a start value and a combining function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reduce.html">Full description</a></dd>
 <dt id="fn-reduce_right"><a href="ref/reduce_right.html"><code>reduce_right</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn reduce_right[T, A](init A, f (T, A) -&gt; A, xs Seq[T]) A</code><br><br>Like <code>reduce</code>, folding from the end. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reduce_right.html">Full description</a></dd>
+<dd><code class="sig">fn reduce_right[T, A](init A, f (T, A) -&gt; A, xs Collection[T]) A</code><br><br>Like <code>reduce</code>, folding from the end. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reduce_right.html">Full description</a></dd>
 <dt id="kw-ref"><code>ref</code> <span class="tag">hard keyword</span></dt>
 <dd>Marks a parameter that the function may rebind; the final value is copied back to the caller's variable. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-reject"><a href="ref/reject.html"><code>reject</code></a> <span class="tag">function</span></dt>
@@ -755,7 +755,7 @@ fn remove_at[T](xs Array[T], i Int) Array[T]</code><br><br>A copy without the it
 <dt id="kw-return"><code>return</code> <span class="tag">hard keyword</span></dt>
 <dd>Leaves the function early with a value. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-reverse"><a href="ref/reverse.html"><code>reverse</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn reverse[T](xs Seq[T]) Stream[T]</code><br><br>The items in the opposite order. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reverse.html">Full description</a></dd>
+<dd><code class="sig">fn reverse[T](xs Collection[T]) Stream[T]</code><br><br>The items in the opposite order. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/reverse.html">Full description</a></dd>
 <dt id="ty-Ring"><code>Ring</code> <span class="tag">type</span></dt>
 <dd>A fixed-capacity buffer that overwrites its oldest item when full.</dd>
 <dt id="fn-round"><a href="ref/round.html"><code>round</code></a> <span class="tag">function</span></dt>
@@ -771,7 +771,7 @@ fn run_command(program String, args List[String]) Result[Output, Error]</code><b
 
 <dl class="ref">
 <dt id="fn-scan"><a href="ref/scan.html"><code>scan</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn scan[T, A](init A, f (A, T) -&gt; A, xs Seq[T]) Stream[A]</code><br><br>Like <code>reduce</code>, but gives every running value. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/scan.html">Full description</a></dd>
+<dd><code class="sig">fn scan[T, A](init A, f (A, T) -&gt; A, xs Collection[T]) Stream[A]</code><br><br>Like <code>reduce</code>, but gives every running value. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/scan.html">Full description</a></dd>
 <dt id="fn-seconds"><a href="ref/seconds.html"><code>seconds</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn seconds(d Duration) Double</code><br><br>A Duration in seconds. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/seconds.html">Full description</a></dd>
 <dt id="ty-Secret"><code>Secret</code> <span class="tag">type</span></dt>
@@ -789,16 +789,13 @@ fn run_command(program String, args List[String]) Result[Output, Error]</code><b
 fn send_to(u Udp, host String, port Int, data Array[Byte]) Result[Unit, Error]</code><br><br>Sends one UDP datagram. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/send_to.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: net</span></dd>
 <dt id="kw-seq"><code>seq</code> <span class="tag">soft keyword</span></dt>
 <dd>After <code>|&gt;</code>, begins a stream pipeline written one stage per line. <a href="spec.html#s14">Pipelines and streams</a></dd>
-<dt id="ty-Seq"><code>Seq</code> <span class="tag">type</span></dt>
-<dd>In a signature, any source of values: a List, Array, Set, Ring or Stream.</dd>
 <dt id="fn-sequence"><a href="ref/sequence.html"><code>sequence</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn sequence[T, E](rs Seq[Result[T, E]]) Result[List[T], E]</code><br><br>Turns Results into one Result of a List; stops at the first Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/sequence.html">Full description</a></dd>
+<dd><code class="sig">fn sequence[T, E](rs Collection[Result[T, E]]) Result[List[T], E]</code><br><br>Turns Results into one Result of a List; stops at the first Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/sequence.html">Full description</a></dd>
 <dt id="ty-Set"><code>Set</code> <span class="tag">type</span></dt>
 <dd>A collection of distinct values.</dd>
 <dt id="fn-set"><a href="ref/set.html"><code>set</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn set[T](xs List[T], i Int, x T) List[T]
 fn set[T](xs Array[T], i Int, x T) Array[T]
-fn set[T](xs MultiArray[T], i Int, x T) MultiArray[T]
 fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]</code><br><br>A copy with the item at a position or key replaced. <a href="spec.html#s8">Collections</a> <a href="ref/set.html">Full description</a></dd>
 <dt id="fn-shl"><a href="ref/shl.html"><code>shl</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn shl[T](a T, n Int) T</code><br><br>Shifts bits left. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/shl.html">Full description</a></dd>
@@ -809,18 +806,18 @@ fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]</code><br><br>A copy with the it
 <dt id="fn-sleep"><a href="ref/sleep.html"><code>sleep</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn sleep(d Duration) Unit</code><br><br>Waits for a duration. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/sleep.html">Full description</a><br><span class="eff">Effect: parks</span></dd>
 <dt id="fn-sort"><a href="ref/sort.html"><code>sort</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn sort[T Ordered](xs Seq[T]) Stream[T]</code><br><br>Orders the items by <code>&lt;</code>, keeping equal items in their order. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sort.html">Full description</a></dd>
+<dd><code class="sig">fn sort[T Ordered](xs Collection[T]) Stream[T]</code><br><br>Orders the items by <code>&lt;</code>, keeping equal items in their order. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sort.html">Full description</a></dd>
 <dt id="fn-sort_by"><a href="ref/sort_by.html"><code>sort_by</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn sort_by[T, K](f (T) -&gt; K, xs Seq[T]) Stream[T]</code><br><br>Orders the items by a key function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sort_by.html">Full description</a></dd>
+<dd><code class="sig">fn sort_by[T, K](f (T) -&gt; K, xs Collection[T]) Stream[T]</code><br><br>Orders the items by a key function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sort_by.html">Full description</a></dd>
 <dt id="fn-span"><a href="ref/span.html"><code>span</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn span[T](f (T) -&gt; Bool, xs Seq[T]) (List[T], List[T])</code><br><br>Splits at the first item that fails a test. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/span.html">Full description</a></dd>
+<dd><code class="sig">fn span[T](f (T) -&gt; Bool, xs Collection[T]) (List[T], List[T])</code><br><br>Splits at the first item that fails a test. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/span.html">Full description</a></dd>
 <dt id="fn-spawn"><a href="ref/spawn.html"><code>spawn</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn spawn(program String) Result[Child, Error]
 fn spawn(program String, args List[String]) Result[Child, Error]</code><br><br>Starts another program. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/spawn.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: process</span></dd>
 <dt id="fn-split"><a href="ref/split.html"><code>split</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn split(s String, sep String) List[String]</code><br><br>Cuts a String at every separator. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/split.html">Full description</a></dd>
 <dt id="fn-split_at"><a href="ref/split_at.html"><code>split_at</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn split_at[T](n Int, xs Seq[T]) (List[T], List[T])</code><br><br>Splits after the first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/split_at.html">Full description</a></dd>
+<dd><code class="sig">fn split_at[T](n Int, xs Collection[T]) (List[T], List[T])</code><br><br>Splits after the first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/split_at.html">Full description</a></dd>
 <dt id="fn-split_once"><a href="ref/split_once.html"><code>split_once</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn split_once(s String, sep String) Option[(String, String)]</code><br><br>Cuts at the first separator; None if there is none. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/split_once.html">Full description</a></dd>
 <dt id="fn-sqrt"><a href="ref/sqrt.html"><code>sqrt</code></a> <span class="tag">function</span></dt>
@@ -843,7 +840,7 @@ fn starts_with(s String, c Char) Bool</code><br><br>True if the text begins with
 <dt id="fn-strip_suffix"><a href="ref/strip_suffix.html"><code>strip_suffix</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn strip_suffix(s String, suffix String) Option[String]</code><br><br>The text without a suffix, or None if it doesn't end with it. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/strip_suffix.html">Full description</a></dd>
 <dt id="fn-sum"><a href="ref/sum.html"><code>sum</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn sum[T](xs Seq[T]) T</code><br><br>Adds the items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sum.html">Full description</a></dd>
+<dd><code class="sig">fn sum[T](xs Collection[T]) T</code><br><br>Adds the items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sum.html">Full description</a></dd>
 <dt id="fn-swap"><a href="ref/swap.html"><code>swap</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn swap[T](a Atom[T], f (T) -&gt; T) T</code><br><br>Changes an Atom's value with a function and gives the new value. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/swap.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-swap_vals"><a href="ref/swap_vals.html"><code>swap_vals</code></a> <span class="tag">function</span></dt>
@@ -856,11 +853,11 @@ fn starts_with(s String, c Char) Bool</code><br><br>True if the text begins with
 <dt id="kw-tailrec"><code>tailrec</code> <span class="tag">soft keyword</span></dt>
 <dd>Function modifier: the function must call itself only in tail position, so it runs in constant stack. <a href="spec.html#s10">Functions</a></dd>
 <dt id="fn-take"><a href="ref/take.html"><code>take</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn take[T](n Int, xs Seq[T]) Stream[T]</code><br><br>The first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take.html">Full description</a></dd>
+<dd><code class="sig">fn take[T](n Int, xs Collection[T]) Stream[T]</code><br><br>The first n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take.html">Full description</a></dd>
 <dt id="fn-take_last"><a href="ref/take_last.html"><code>take_last</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn take_last[T](n Int, xs Seq[T]) Stream[T]</code><br><br>The last n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take_last.html">Full description</a></dd>
+<dd><code class="sig">fn take_last[T](n Int, xs Collection[T]) Stream[T]</code><br><br>The last n items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take_last.html">Full description</a></dd>
 <dt id="fn-take_while"><a href="ref/take_while.html"><code>take_while</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn take_while[T](f (T) -&gt; Bool, xs Seq[T]) Stream[T]</code><br><br>Items from the start while a test holds. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take_while.html">Full description</a></dd>
+<dd><code class="sig">fn take_while[T](f (T) -&gt; Bool, xs Collection[T]) Stream[T]</code><br><br>Items from the start while a test holds. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/take_while.html">Full description</a></dd>
 <dt id="fn-tap"><a href="ref/tap.html"><code>tap</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn tap[T, U](x T, f (T) -&gt; U) T</code><br><br>Calls a function on a value for its effect and gives the value back. <a href="spec.html#s25">Functional programming support</a> <a href="ref/tap.html">Full description</a></dd>
 <dt id="fn-temp_dir"><a href="ref/temp_dir.html"><code>temp_dir</code></a> <span class="tag">function</span></dt>
@@ -879,7 +876,7 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code><br><br>A D
 <dt id="fn-to_local"><a href="ref/to_local.html"><code>to_local</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn to_local(d Duration) DateTime</code><br><br>A Duration as a DateTime in the system's zone. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/to_local.html">Full description</a><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="fn-to_stream"><a href="ref/to_stream.html"><code>to_stream</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn to_stream[T](xs Seq[T]) Stream[T]</code><br><br>Treats any collection as a stream. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/to_stream.html">Full description</a></dd>
+<dd><code class="sig">fn to_stream[T](xs Collection[T]) Stream[T]</code><br><br>Treats any collection as a stream. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/to_stream.html">Full description</a></dd>
 <dt id="fn-to_utc"><a href="ref/to_utc.html"><code>to_utc</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn to_utc(d Duration) DateTime</code><br><br>A Duration as a UTC DateTime. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/to_utc.html">Full description</a></dd>
 <dt id="fn-to_zone"><a href="ref/to_zone.html"><code>to_zone</code></a> <span class="tag">function</span></dt>
@@ -889,9 +886,9 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code><br><br>A D
 <dt id="fn-trace"><a href="ref/trace.html"><code>trace</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn trace[T](x T) Unit</code><br><br>Prints a message with its place. <a href="spec.html#s24">Tooling, tests, and checks</a> <a href="ref/trace.html">Full description</a><br><span class="eff">Effect: prints, but is allowed in any code</span></dd>
 <dt id="fn-transpose"><a href="ref/transpose.html"><code>transpose</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn transpose[T](rows Seq[Seq[T]]) List[List[T]]</code><br><br>Turns rows into columns. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/transpose.html">Full description</a></dd>
+<dd><code class="sig">fn transpose[T](rows Collection[Collection[T]]) List[List[T]]</code><br><br>Turns rows into columns. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/transpose.html">Full description</a></dd>
 <dt id="fn-traverse"><a href="ref/traverse.html"><code>traverse</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn traverse[T, U](f (T) -&gt; Result[U, Error], xs Seq[T]) Result[List[U], Error]</code><br><br>Applies a Result-returning function to each item; stops at the first Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/traverse.html">Full description</a></dd>
+<dd><code class="sig">fn traverse[T, U](f (T) -&gt; Result[U, Error], xs Collection[T]) Result[List[U], Error]</code><br><br>Applies a Result-returning function to each item; stops at the first Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/traverse.html">Full description</a></dd>
 <dt id="fn-trim"><a href="ref/trim.html"><code>trim</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn trim(s String) String</code><br><br>Removes spaces from both ends. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/trim.html">Full description</a></dd>
 <dt id="kw-true"><code>true</code> <span class="tag">hard keyword</span></dt>
@@ -934,21 +931,21 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code><br><br>A D
 <dt id="fn-unwrap"><a href="ref/unwrap.html"><code>unwrap</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn unwrap[T, E](r Result[T, E]) T</code><br><br>The value of an Ok; aborts on an Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/unwrap.html">Full description</a></dd>
 <dt id="fn-unzip"><a href="ref/unzip.html"><code>unzip</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn unzip[A, B](xs Seq[(A, B)]) (List[A], List[B])</code><br><br>Splits a source of pairs into two Lists. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/unzip.html">Full description</a></dd>
+<dd><code class="sig">fn unzip[A, B](xs Collection[(A, B)]) (List[A], List[B])</code><br><br>Splits a source of pairs into two Lists. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/unzip.html">Full description</a></dd>
 <dt id="kw-update"><code>update</code> <span class="tag">soft keyword</span></dt>
 <dd>After <code>x.</code> and before <code>:</code>, builds a copy of <code>x</code> with some fields changed. <a href="spec.html#s7">Tuples, enums, aliases, unions</a></dd>
 <dt id="fn-upper"><a href="ref/upper.html"><code>upper</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn upper(s String) String
 fn upper(c Char) Char</code><br><br>Upper case. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/upper.html">Full description</a></dd>
 <dt id="kw-using"><code>using</code> <span class="tag">hard keyword</span></dt>
-<dd>Puts a named value in scope for the code that follows, as in <code>using locale = Locale.de_de</code>. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></dd>
+<dd>Puts a named value in scope for the code that follows, as in <code>using locale = Locale.DE_DE</code>. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></dd>
 </dl>
 
 ## V {#v}
 
 <dl class="ref">
 <dt id="fn-validate"><a href="ref/validate.html"><code>validate</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn validate[T, U](f (T) -&gt; Result[U, Error], xs Seq[T]) Result[List[U], List[Error]]</code><br><br>Like <code>traverse</code>, but collects every error. <a href="spec.html#s16">Errors and Results</a> <a href="ref/validate.html">Full description</a></dd>
+<dd><code class="sig">fn validate[T, U](f (T) -&gt; Result[U, Error], xs Collection[T]) Result[List[U], List[Error]]</code><br><br>Like <code>traverse</code>, but collects every error. <a href="spec.html#s16">Errors and Results</a> <a href="ref/validate.html">Full description</a></dd>
 <dt id="fn-values"><a href="ref/values.html"><code>values</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn values[K, V](d Dict[K, V]) Stream[V]</code><br><br>The values of a Dict. <a href="spec.html#s8">Collections</a> <a href="ref/values.html">Full description</a></dd>
 </dl>
@@ -969,7 +966,7 @@ fn upper(c Char) Char</code><br><br>Upper case. <a href="spec.html#s6">Scalars, 
 <dt id="kw-while"><code>while</code> <span class="tag">hard keyword</span></dt>
 <dd>Reserved: writing it is an error that tells you to write <code>for</code>. <a href="spec.html#s19">Fibers, loops, streams</a></dd>
 <dt id="fn-windows"><a href="ref/windows.html"><code>windows</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn windows[T](n Int, xs Seq[T]) Stream[List[T]]</code><br><br>Every run of n neighbouring items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/windows.html">Full description</a></dd>
+<dd><code class="sig">fn windows[T](n Int, xs Collection[T]) Stream[List[T]]</code><br><br>Every run of n neighbouring items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/windows.html">Full description</a></dd>
 <dt id="fn-wire_close"><a href="ref/wire_close.html"><code>wire_close</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn wire_close(w Wire) Unit</code><br><br>Closes a session endpoint. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/wire_close.html">Full description</a></dd>
 <dt id="fn-wire_pair"><a href="ref/wire_pair.html"><code>wire_pair</code></a> <span class="tag">function</span></dt>
@@ -1003,11 +1000,11 @@ fn upper(c Char) Char</code><br><br>Upper case. <a href="spec.html#s6">Scalars, 
 
 <dl class="ref">
 <dt id="fn-zip"><a href="ref/zip.html"><code>zip</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn zip[A, B](a Seq[A], b Seq[B]) Stream[(A, B)]</code><br><br>Pairs the items of two sources, stopping at the shorter. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip.html">Full description</a></dd>
+<dd><code class="sig">fn zip[A, B](a Collection[A], b Collection[B]) Stream[(A, B)]</code><br><br>Pairs the items of two sources, stopping at the shorter. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip.html">Full description</a></dd>
 <dt id="fn-zip3"><a href="ref/zip3.html"><code>zip3</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn zip3[A, B, C](a Seq[A], b Seq[B], c Seq[C]) Stream[(A, B, C)]</code><br><br>Triples the items of three sources. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip3.html">Full description</a></dd>
+<dd><code class="sig">fn zip3[A, B, C](a Collection[A], b Collection[B], c Collection[C]) Stream[(A, B, C)]</code><br><br>Triples the items of three sources. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip3.html">Full description</a></dd>
 <dt id="fn-zip_with"><a href="ref/zip_with.html"><code>zip_with</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn zip_with[A, B, C](f (A, B) -&gt; C, xs Seq[A], ys Seq[B]) Stream[C]</code><br><br>Combines the items of two sources with a function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip_with.html">Full description</a></dd>
+<dd><code class="sig">fn zip_with[A, B, C](f (A, B) -&gt; C, xs Collection[A], ys Collection[B]) Stream[C]</code><br><br>Combines the items of two sources with a function. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/zip_with.html">Full description</a></dd>
 </dl>
 
 ## Functions by category {#by-category}
@@ -1100,7 +1097,7 @@ Every type and keyword literal, grouped by what it is for. Each name links to it
 
 ### Collections
 
-<p class="topic"><a href="#ty-List"><code>List</code></a>, <a href="#ty-Array"><code>Array</code></a>, <a href="#ty-MultiArray"><code>MultiArray</code></a>, <a href="#ty-Set"><code>Set</code></a>, <a href="#ty-Dict"><code>Dict</code></a>, <a href="#ty-Ring"><code>Ring</code></a>, <a href="#ty-Seq"><code>Seq</code></a></p>
+<p class="topic"><a href="#ty-List"><code>List</code></a>, <a href="#ty-Array"><code>Array</code></a>, <a href="#ty-Set"><code>Set</code></a>, <a href="#ty-Dict"><code>Dict</code></a>, <a href="#ty-Ring"><code>Ring</code></a>, <a href="#ty-Collection"><code>Collection</code></a></p>
 
 ### Missing values and failures
 
@@ -1118,9 +1115,9 @@ Every name the prelude provides, in small groups, each A to Z. Functions and typ
 
 The prelude functions are listed by category: <a href="#cat-calendar">Calendar</a>, <a href="#cat-collections">Collections</a>, <a href="#cat-concurrency">Concurrency</a>, <a href="#cat-files-and-paths">Files and paths</a>, <a href="#cat-functions-and-combinators">Functions and combinators</a>, <a href="#cat-input-and-output">Input and output</a>, <a href="#cat-numbers">Numbers</a>, <a href="#cat-results-and-options">Results and options</a>, <a href="#cat-sockets-and-programs">Sockets and programs</a>, <a href="#cat-streams-and-sequences">Streams and sequences</a>, <a href="#cat-testing-and-debugging">Testing and debugging</a>, <a href="#cat-text">Text</a>, <a href="#cat-time">Time</a>, <a href="#cat-values-and-types">Values and types</a>.
 
-### Types (45) {#pre-types}
+### Types (44) {#pre-types}
 
-<p class="topic"><a href="#ty-Array"><code>Array</code></a>, <a href="#ty-Atom"><code>Atom</code></a>, <a href="#ty-BigInt"><code>BigInt</code></a>, <a href="#ty-Bool"><code>Bool</code></a>, <a href="#ty-Byte"><code>Byte</code></a>, <a href="#ty-Cancel"><code>Cancel</code></a>, <a href="#ty-Chan"><code>Chan</code></a>, <a href="#ty-Char"><code>Char</code></a>, <a href="#ty-DateTime"><code>DateTime</code></a>, <a href="#ty-Decimal"><code>Decimal</code></a>, <a href="#ty-Dict"><code>Dict</code></a>, <a href="#ty-Double"><code>Double</code></a>, <a href="#ty-Duration"><code>Duration</code></a>, <a href="#ty-Error"><code>Error</code></a>, <a href="#ty-Float"><code>Float</code></a>, <a href="#ty-Future"><code>Future</code></a>, <a href="#ty-Gen"><code>Gen</code></a>, <a href="#ty-Int"><code>Int</code></a>, <a href="#ty-Int16"><code>Int16</code></a>, <a href="#ty-Int32"><code>Int32</code></a>, <a href="#ty-Int64"><code>Int64</code></a>, <a href="#ty-Int8"><code>Int8</code></a>, <a href="#ty-Io"><code>Io</code></a>, <a href="#ty-Keyword"><code>Keyword</code></a>, <a href="#ty-List"><code>List</code></a>, <a href="#ty-Listener"><code>Listener</code></a>, <a href="#ty-LongDouble"><code>LongDouble</code></a>, <a href="#ty-MultiArray"><code>MultiArray</code></a>, <a href="#ty-NonEmpty"><code>NonEmpty</code></a>, <a href="#ty-Option"><code>Option</code></a>, <a href="#ty-Range"><code>Range</code></a>, <a href="#ty-Result"><code>Result</code></a>, <a href="#ty-Ring"><code>Ring</code></a>, <a href="#ty-Secret"><code>Secret</code></a>, <a href="#ty-Seq"><code>Seq</code></a>, <a href="#ty-Set"><code>Set</code></a>, <a href="#ty-Stream"><code>Stream</code></a>, <a href="#ty-String"><code>String</code></a>, <a href="#ty-Timer"><code>Timer</code></a>, <a href="#ty-UInt"><code>UInt</code></a>, <a href="#ty-UInt16"><code>UInt16</code></a>, <a href="#ty-UInt32"><code>UInt32</code></a>, <a href="#ty-UInt64"><code>UInt64</code></a>, <a href="#ty-UInt8"><code>UInt8</code></a>, <a href="#ty-Unit"><code>Unit</code></a></p>
+<p class="topic"><a href="#ty-Array"><code>Array</code></a>, <a href="#ty-Atom"><code>Atom</code></a>, <a href="#ty-BigInt"><code>BigInt</code></a>, <a href="#ty-Bool"><code>Bool</code></a>, <a href="#ty-Byte"><code>Byte</code></a>, <a href="#ty-Cancel"><code>Cancel</code></a>, <a href="#ty-Chan"><code>Chan</code></a>, <a href="#ty-Char"><code>Char</code></a>, <a href="#ty-Collection"><code>Collection</code></a>, <a href="#ty-DateTime"><code>DateTime</code></a>, <a href="#ty-Decimal"><code>Decimal</code></a>, <a href="#ty-Dict"><code>Dict</code></a>, <a href="#ty-Double"><code>Double</code></a>, <a href="#ty-Duration"><code>Duration</code></a>, <a href="#ty-Error"><code>Error</code></a>, <a href="#ty-Float"><code>Float</code></a>, <a href="#ty-Future"><code>Future</code></a>, <a href="#ty-Gen"><code>Gen</code></a>, <a href="#ty-Int"><code>Int</code></a>, <a href="#ty-Int16"><code>Int16</code></a>, <a href="#ty-Int32"><code>Int32</code></a>, <a href="#ty-Int64"><code>Int64</code></a>, <a href="#ty-Int8"><code>Int8</code></a>, <a href="#ty-Io"><code>Io</code></a>, <a href="#ty-Keyword"><code>Keyword</code></a>, <a href="#ty-List"><code>List</code></a>, <a href="#ty-Listener"><code>Listener</code></a>, <a href="#ty-LongDouble"><code>LongDouble</code></a>, <a href="#ty-NonEmpty"><code>NonEmpty</code></a>, <a href="#ty-Option"><code>Option</code></a>, <a href="#ty-Range"><code>Range</code></a>, <a href="#ty-Result"><code>Result</code></a>, <a href="#ty-Ring"><code>Ring</code></a>, <a href="#ty-Secret"><code>Secret</code></a>, <a href="#ty-Set"><code>Set</code></a>, <a href="#ty-Stream"><code>Stream</code></a>, <a href="#ty-String"><code>String</code></a>, <a href="#ty-Timer"><code>Timer</code></a>, <a href="#ty-UInt"><code>UInt</code></a>, <a href="#ty-UInt16"><code>UInt16</code></a>, <a href="#ty-UInt32"><code>UInt32</code></a>, <a href="#ty-UInt64"><code>UInt64</code></a>, <a href="#ty-UInt8"><code>UInt8</code></a>, <a href="#ty-Unit"><code>Unit</code></a></p>
 
 ### Cases (2) {#pre-cases}
 

@@ -12,7 +12,7 @@ title: "distinct · moxie function"
 ## Signature {#signature}
 
 ```
-fn distinct[T Equatable](xs Seq[T]) Stream[T]
+fn distinct[T Equatable](xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

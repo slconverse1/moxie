@@ -12,7 +12,7 @@ title: "any · moxie function"
 ## Signature {#signature}
 
 ```
-fn any[T](f (T) -> Bool, xs Seq[T]) Bool
+fn any[T](f (T) -> Bool, xs Collection[T]) Bool
 ```
 
 ## Description {#description}

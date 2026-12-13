@@ -12,7 +12,7 @@ title: "chunks · moxie function"
 ## Signature {#signature}
 
 ```
-fn chunks[T](n Int, xs Seq[T]) Stream[List[T]]
+fn chunks[T](n Int, xs Collection[T]) Stream[List[T]]
 ```
 
 ## Description {#description}

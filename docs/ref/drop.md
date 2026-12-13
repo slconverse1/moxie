@@ -12,7 +12,7 @@ title: "drop · moxie function"
 ## Signature {#signature}
 
 ```
-fn drop[T](n Int, xs Seq[T]) Stream[T]
+fn drop[T](n Int, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

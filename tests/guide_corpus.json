@@ -311,7 +311,7 @@ null
 ],
 [
 559,
-"using locale = Locale.de_de\nprintln(\"${1234567.891:.2n}\")\n",
+"using locale = Locale.DE_DE\nprintln(\"${1234567.891:.2n}\")\n",
 [
 "1.234.567,89"
 ]
@@ -600,7 +600,7 @@ null
 ],
 [
 1053,
-"grid MultiArray[Int][2, 3] = (\n  10, 20, 30 ;\n  40, 50, 60\n)\nrow = grid(1, ..)\nkept = grid(1..1, ..)\ncol = grid(.., 1)\nblock = grid(0..1, 1..2)\nprintln(\"${grid(1, 2)} ${row(2)} ${kept(0, 2)} ${col(0)} ${block(1, 1)}\")\npatched = set(row, 2, 99)\nprintln(\"${patched(2)} ${grid(1, 2)}\")\n",
+"grid Array[Int][2, 3] = (\n  10, 20, 30 ;\n  40, 50, 60\n)\nrow = grid(1, ..)\nkept = grid(1..1, ..)\ncol = grid(.., 1)\nblock = grid(0..1, 1..2)\nprintln(\"${grid(1, 2)} ${row(2)} ${kept(0, 2)} ${col(0)} ${block(1, 1)}\")\npatched = set(row, 2, 99)\nprintln(\"${patched(2)} ${grid(1, 2)}\")\n",
 [
 "60 60 60 20 60",
 "99 60"
@@ -608,14 +608,14 @@ null
 ],
 [
 1069,
-"voxels MultiArray[Int][2, 2, 3] = (\n  1, 2, 3 ; 4, 5, 6 ;;\n  7, 8, 9 ; 10, 11, 12\n)\nlayer = voxels(1, .., ..)\nline = voxels(1, 0, ..)\nprintln(\"${voxels(1, 0, 1)} ${layer(1, 2)} ${line(2)}\")\n",
+"voxels Array[Int][2, 2, 3] = (\n  1, 2, 3 ; 4, 5, 6 ;;\n  7, 8, 9 ; 10, 11, 12\n)\nlayer = voxels(1, .., ..)\nline = voxels(1, 0, ..)\nprintln(\"${voxels(1, 0, 1)} ${layer(1, 2)} ${line(2)}\")\n",
 [
 "8 12 9"
 ]
 ],
 [
 1081,
-"fn row_sum[R, C](grid MultiArray[Int][R, C], r Int) Int\n  grid(r, ..) |> reduce(0, _1 + _2)\nprintln(\"${row_sum(grid, 1)}\")\n",
+"fn row_sum[R, C](grid Array[Int][R, C], r Int) Int\n  grid(r, ..) |> reduce(0, _1 + _2)\nprintln(\"${row_sum(grid, 1)}\")\n",
 [
 "150"
 ]

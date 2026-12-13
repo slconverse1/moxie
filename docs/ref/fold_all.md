@@ -12,7 +12,7 @@ title: "fold_all · moxie function"
 ## Signature {#signature}
 
 ```
-fn fold_all[T Monoid](xs Seq[T]) T
+fn fold_all[T Monoid](xs Collection[T]) T
 ```
 
 ## Description {#description}

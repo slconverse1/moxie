@@ -12,7 +12,7 @@ title: "partition_results · moxie function"
 ## Signature {#signature}
 
 ```
-fn partition_results[T, E](rs Seq[Result[T, E]]) (List[T], List[E])
+fn partition_results[T, E](rs Collection[Result[T, E]]) (List[T], List[E])
 ```
 
 ## Description {#description}

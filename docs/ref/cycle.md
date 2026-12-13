@@ -12,7 +12,7 @@ title: "cycle · moxie function"
 ## Signature {#signature}
 
 ```
-fn cycle[T](xs Seq[T]) Stream[T]
+fn cycle[T](xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

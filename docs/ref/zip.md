@@ -12,7 +12,7 @@ title: "zip · moxie function"
 ## Signature {#signature}
 
 ```
-fn zip[A, B](a Seq[A], b Seq[B]) Stream[(A, B)]
+fn zip[A, B](a Collection[A], b Collection[B]) Stream[(A, B)]
 ```
 
 ## Description {#description}

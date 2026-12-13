@@ -12,7 +12,7 @@ title: "windows · moxie function"
 ## Signature {#signature}
 
 ```
-fn windows[T](n Int, xs Seq[T]) Stream[List[T]]
+fn windows[T](n Int, xs Collection[T]) Stream[List[T]]
 ```
 
 ## Description {#description}

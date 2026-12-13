@@ -12,7 +12,7 @@ title: "zip3 · moxie function"
 ## Signature {#signature}
 
 ```
-fn zip3[A, B, C](a Seq[A], b Seq[B], c Seq[C]) Stream[(A, B, C)]
+fn zip3[A, B, C](a Collection[A], b Collection[B], c Collection[C]) Stream[(A, B, C)]
 ```
 
 ## Description {#description}

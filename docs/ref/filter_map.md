@@ -12,7 +12,7 @@ title: "filter_map · moxie function"
 ## Signature {#signature}
 
 ```
-fn filter_map[T, U](f (T) -> Option[U], xs Seq[T]) Stream[U]
+fn filter_map[T, U](f (T) -> Option[U], xs Collection[T]) Stream[U]
 ```
 
 ## Description {#description}

@@ -12,7 +12,7 @@ title: "sort · moxie function"
 ## Signature {#signature}
 
 ```
-fn sort[T Ordered](xs Seq[T]) Stream[T]
+fn sort[T Ordered](xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

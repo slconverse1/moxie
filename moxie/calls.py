@@ -390,7 +390,7 @@ class CallsMixin:
                     v = yield from self.evh(a.expr, env, ptype)
                 else:
                     v = yield from self.ev(a.expr, env)
-                if UTAGS and isinstance(v, Seq):
+                if UTAGS and isinstance(v, Collection):
                     tg = UTAGS.get(id(a.expr))
                     if tg is not None:
                         v.tag = tg[1]               # a list going into a union: remember which member it is
@@ -464,7 +464,7 @@ class CallsMixin:
             callee = callee.base
         k = callee.__class__
         # indexing
-        if k in (ListV, ArrayV, RingV, DictV, MultiV, str, SetV) or (k is TupleV and piped is NOPIPE):
+        if k in (ListV, ArrayV, RingV, DictV, str, SetV) or (k is TupleV and piped is NOPIPE):
             return (yield from self.index_call(callee, n, env))
         params = None
         if k is Closure and isinstance(callee.node, (FnDecl, Lambda)):
@@ -518,7 +518,7 @@ class CallsMixin:
                 holder.vars[target.name] = newself
             else:
                 yield from self.assign_place_value(target, newself, env)
-        if UTAGS and r.__class__ is Seq:
+        if UTAGS and r.__class__ is Collection:
             tg = UTAGS.get(id(n))                    # a list whose static type is a member of some union carries that member
             if tg is not None and r.tag is None:
                 r.tag = tg[1]
@@ -561,7 +561,7 @@ class CallsMixin:
                         named.setdefault(nm, x)
                 else:
                     ins = list(sv.vals)
-            elif isinstance(sv, Seq):
+            elif isinstance(sv, Collection):
                 ins = list(sv.items)
             elif isinstance(sv, DictV):
                 ins = [TupleV([k, v], None) for k, v in sv.d.items()]       # `Dict(...old, k -> v)`: the entries come first, later ones override
@@ -781,7 +781,7 @@ class CallsMixin:
             if name not in ("limit", "step"):
                 raise Abort(f"a Range has the fields limit and step, not '{name}'; use first(r) and last(r) for the values it reaches", line)
             return {"limit": obj.limit, "step": obj.step}[name]
-        if isinstance(name, int) and isinstance(obj, Seq):
+        if isinstance(name, int) and isinstance(obj, Collection):
             return obj.items[name]
         # zero-argument method / function used as a value
         ms = self.methods_of(obj, name)
@@ -837,6 +837,8 @@ class CallsMixin:
                     raise Abort("tuple index out of range", line)
                 return coll.vals[key]
             return self.field_get(coll, key, line)
+        if k is ArrayV and coll.shape is not None:
+            return self.multi_index(coll, args, line)
         if k is ListV or k is ArrayV or k is RingV:
             i = args[0]
             if isinstance(i, RangeV):
@@ -865,8 +867,6 @@ class CallsMixin:
             if i < 0 or i >= len(b):
                 raise Abort(f"index {i} out of range", line)
             return INT_CLASSES["Byte"](b[i])
-        if k is MultiV:
-            return self.multi_index(coll, args, line)
         if k is SetV:
             return norm_key(args[0]) in coll.items
         raise Abort(f"cannot index {type_name(coll)}", line)
@@ -889,7 +889,7 @@ class CallsMixin:
     def multi_index(self, m, args, line=0):
         shape = m.shape
         if len(args) != len(shape):
-            raise Abort("wrong number of indices for MultiArray", line)
+            raise Abort("wrong number of indices for this Array", line)
         ranges = []
         keep = []
         for a, dim in zip(args, shape):
@@ -925,7 +925,7 @@ class CallsMixin:
             return items[0]
         if len(newshape) == 1:
             return ArrayV(items, len(items))
-        return MultiV(items, newshape)
+        return ArrayV(items, len(items), shape=newshape)
 
     # ------------------------------------------------------------ apply
     def apply(self, f, pos, named=None, refspec=None, env=None, targs=None, spreads=None, line=0, hint=None):
@@ -957,7 +957,7 @@ class CallsMixin:
             return self.apply(f.base, pos, named, refspec, env, f.targs, spreads, line, hint)
         if k is PathV:
             return Done(self.path_get(f, pos[0]))
-        if k in (ListV, ArrayV, RingV, DictV, MultiV, str, TupleV):
+        if k in (ListV, ArrayV, RingV, DictV, str, TupleV):
             return Done(self.index_get(f, pos, line))
         raise Abort(f"{type_name(f)} is not callable", line)
 
@@ -1110,7 +1110,7 @@ class CallsMixin:
                 i = npos
                 if pname in named:
                     nv = named[pname]
-                    rest = list(nv.items) if isinstance(nv, Seq) else [nv]
+                    rest = list(nv.items) if isinstance(nv, Collection) else [nv]
                     used_named.add(pname)
                 arr = (ListV if GC[0] else ArrayV)([self.coerce(x, p.type, c.env) for x in rest])
                 if pname:
@@ -1301,7 +1301,7 @@ class CallsMixin:
                     v = yield from self.exec_body(body.stmts, env, hint)
                 else:
                     v = yield from self.exec_stmt(body, env, hint)
-                    if UTAGS and isinstance(v, Seq):
+                    if UTAGS and isinstance(v, Collection):
                         tg = UTAGS.get(id(body.e if body.__class__ is ExprStmt else body))
                         if tg is not None:
                             v.tag = tg[1]
@@ -1357,7 +1357,7 @@ class CallsMixin:
         for i, s in enumerate(stmts):
             if i == k:
                 last = yield from self.exec_stmt(s, env, hint)
-                if UTAGS and isinstance(last, Seq):
+                if UTAGS and isinstance(last, Collection):
                     tg = UTAGS.get(id(s.e if s.__class__ is ExprStmt else s))
                     if tg is not None:
                         last.tag = tg[1]

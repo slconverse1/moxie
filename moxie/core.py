@@ -113,8 +113,6 @@ def type_name(v):
         return "Set"
     if t is DictV:
         return "Dict"
-    if t is MultiV:
-        return "MultiArray"
     if t is UnitT:
         return "Unit"
     if t is Kw:
@@ -176,7 +174,7 @@ def lt(a, b):
             if lt(y, x):
                 return False
         return False
-    if isinstance(a, Seq):
+    if isinstance(a, Collection):
         for x, y in zip(a.items, b.items):
             if lt(x, y):
                 return True
@@ -481,8 +479,6 @@ def show(v, interp=None):
         return "Set(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is DictV:
         return "Dict(" + ", ".join(f"{show(k, interp)} -> {show(x, interp)}" for k, x in v.d.items()) + ")"
-    if t is MultiV:
-        return "MultiArray(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is RangeV:
         s = "" if v.start is None else show_plain(v.start)
         e = "" if v.limit is None else show_plain(v.limit)

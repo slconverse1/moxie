@@ -45,7 +45,7 @@ None: this function is pure.
 ```
 
 ```
-> format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y", Locale.de_de)
+> format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y", Locale.DE_DE)
 "Montag 23 November 2026"
 ```
 

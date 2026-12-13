@@ -12,7 +12,7 @@ title: "collect · moxie function"
 ## Signature {#signature}
 
 ```
-fn collect[T](xs Seq[T]) List[T]
+fn collect[T](xs Collection[T]) List[T]
 ```
 
 ## Description {#description}

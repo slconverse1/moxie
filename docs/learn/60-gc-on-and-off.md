@@ -50,7 +50,7 @@ List(1, 2, 3, 4)
 ```
 
 
-`Array` and `MultiArray` carry their sizes in their types in both modes, since they are flat blocks.
+`Array` carries its sizes in their types in both modes, since they are flat blocks.
 
 ## Updates share structure
 

@@ -383,8 +383,8 @@ def err_reserved(name, msg=None):
 
 
 # collections
-class Seq:
-    """Base for Array, List, MultiArray element sequences."""
+class Collection:
+    """Base for Array, List and Ring element sequences."""
     __slots__ = ("items", "cap", "kind", "tag")
 
     def __init__(self, items, cap=None):
@@ -404,17 +404,24 @@ class Seq:
         return len(self.items)
 
 
-class ArrayV(Seq):
-    __slots__ = ()
+class ArrayV(Collection):
+    """Array: a list with a capacity. `shape` is None for a one-dimensional array built with the
+    array constructor; an array with a shape (a tuple of sizes, one per dimension) has the multiarray
+    print form and is indexed by position in each dimension."""
+    __slots__ = ("shape",)
     kind = "Array"
 
+    def __init__(self, items, cap=None, shape=None):
+        Collection.__init__(self, items, cap)
+        self.shape = None if shape is None else tuple(shape)
 
-class ListV(Seq):
+
+class ListV(Collection):
     __slots__ = ()
     kind = "List"
 
 
-class RingV(Seq):
+class RingV(Collection):
     """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item."""
     __slots__ = ()
     kind = "Ring"
@@ -468,25 +475,6 @@ class DictV:
 
     def __len__(self):
         return len(self.d)
-
-
-class MultiV:
-    """MultiArray: flat items with a shape."""
-    __slots__ = ("items", "shape")
-    kind = "MultiArray"
-
-    def __init__(self, items, shape):
-        self.items = items
-        self.shape = tuple(shape)
-
-    def __eq__(self, o):
-        return isinstance(o, MultiV) and o.shape == self.shape and o.items == self.items
-
-    def __hash__(self):
-        return hash((self.shape, tuple(self.items)))
-
-    def __len__(self):
-        return len(self.items)
 
 
 class RangeV:

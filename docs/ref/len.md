@@ -13,7 +13,7 @@ title: "len · moxie function"
 
 ```
 fn len(s String) Int
-fn len[T](xs Seq[T]) Int
+fn len[T](xs Collection[T]) Int
 fn len[K, V](d Dict[K, V]) Int
 ```
 

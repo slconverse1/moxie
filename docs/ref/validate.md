@@ -12,7 +12,7 @@ title: "validate · moxie function"
 ## Signature {#signature}
 
 ```
-fn validate[T, U](f (T) -> Result[U, Error], xs Seq[T]) Result[List[U], List[Error]]
+fn validate[T, U](f (T) -> Result[U, Error], xs Collection[T]) Result[List[U], List[Error]]
 ```
 
 ## Description {#description}

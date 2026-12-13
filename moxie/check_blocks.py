@@ -287,9 +287,9 @@ class BlocksMixin:
                          f"or write {k}, or leave the size out")
 
     def check_marr(self, n):
-        """`g: MultiArray[Int][2, 3] = (1, 2 ; 3, 4)`: the literal's shape must be the declared one, and its rows equally long."""
+        """`g: Array[Int][2, 3] = (1, 2 ; 3, 4)`: the literal's shape must be the declared one, and its rows equally long."""
         a, v = n.ann, n.value
-        if v.__class__ is not MArr or a.__class__ is not TName or a.path != ["MultiArray"] or len(a.groups or []) != 2:
+        if v.__class__ is not MArr or a.__class__ is not TName or a.path != ["Array"] or len(a.groups or []) != 2:
             return
         dims = []
         for g in a.groups[1]:
@@ -299,7 +299,7 @@ class BlocksMixin:
             dims.append(d)
         cols = {len(cells) for cells, _lv in v.rows}
         if len(cols) != 1:
-            self.err(n.line, "the rows of this MultiArray literal have different lengths (" + ", ".join(str(c) for c in sorted(cols)) + " cells)")
+            self.err(n.line, "the rows of this Array literal have different lengths (" + ", ".join(str(c) for c in sorted(cols)) + " cells)")
             return
         per_layer, cnt = [], 0
         for _cells, level in v.rows:

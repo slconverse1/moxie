@@ -34,7 +34,7 @@ class GenericsMixin:
                 if pt is None:
                     continue
                 found = []
-                self.tparam_types(pt, self.base(t), tp.name, found)     # `T` itself, or the T inside `List[T]`, `Seq[T]`, `Dict[K, T]`
+                self.tparam_types(pt, self.base(t), tp.name, found)     # `T` itself, or the T inside `List[T]`, `Collection[T]`, `Dict[K, T]`
                 for t in found:
                     for b in tp.bounds:
                         if b.__class__ is TTuple:
@@ -67,7 +67,7 @@ class GenericsMixin:
             out.append(t)
             return
         if pt.groups and pt.groups[0] and t.__class__ is tuple and t[0] == "app" and len(pt.groups[0]) == len(t[2]) \
-                and (pt.path[-1] == t[1] or (pt.path[-1] == "Seq" and t[1] in tys.SEQ_HEADS)):
+                and (pt.path[-1] == t[1] or (pt.path[-1] == "Collection" and t[1] in tys.SEQ_HEADS)):
             for sub, st in zip(pt.groups[0], t[2]):
                 self.tparam_types(sub, self.base(st) if st is not None else None, name, out)
 
@@ -325,16 +325,16 @@ class GenericsMixin:
                 self.err(line, f"`any {' + '.join(self.any_names(k))}` is used as {'a Dict key' if t.path == ['Dict'] else 'a Set element'}, so the interface must embed `Hashable`")
             if k.__class__ is TName and len(k.path) == 1 and (k.path[0] in self.tuples or k.path[0] in self.enums) and not k.groups:
                 self.need_hash(k.path[0], line, "a Dict key" if t.path == ["Dict"] else "a Set element")
-        if t.path == ["Seq"] and "Seq" not in self.tuples and "Seq" not in self.enums and "Seq" not in self.aliases \
-                and "Seq" not in self.iface_decls:
-            self.err(line, "`Seq` is not a type you can write: name the collection (`List[T]`, `Array[T]`, `Set[T]`, `Stream[T]`)")
+        if t.path == ["Collection"] and "Collection" not in self.tuples and "Collection" not in self.enums and "Collection" not in self.aliases \
+                and "Collection" not in self.iface_decls:
+            self.err(line, "`Collection` is not a type you can write: name the collection (`List[T]`, `Array[T]`, `Set[T]`, `Stream[T]`)")
             return
         if len(t.path) == 1 and not self.sig_mode:
             nm = t.path[0]
             if self.unknown_type_name(nm):
                 self.err(line, f"unknown type `{nm}`")
                 return
-        if len(t.path) == 1 and t.path[0] in self.BUILTIN_GENERICS and t.path[0] != "Seq" and t.groups and t.groups[0] \
+        if len(t.path) == 1 and t.path[0] in self.BUILTIN_GENERICS and t.path[0] != "Collection" and t.groups and t.groups[0] \
                 and not any(t.path[0] in d for d in (self.tuples, self.enums, self.aliases, self.iface_decls)):
             want, got = self.BUILTIN_GENERICS[t.path[0]], len(t.groups[0])
             if want != got:

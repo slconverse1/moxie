@@ -12,7 +12,7 @@ title: "find · moxie function"
 ## Signature {#signature}
 
 ```
-fn find[T](f (T) -> Bool, xs Seq[T]) Result[T, Error]
+fn find[T](f (T) -> Bool, xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

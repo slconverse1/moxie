@@ -12,7 +12,7 @@ title: "span · moxie function"
 ## Signature {#signature}
 
 ```
-fn span[T](f (T) -> Bool, xs Seq[T]) (List[T], List[T])
+fn span[T](f (T) -> Bool, xs Collection[T]) (List[T], List[T])
 ```
 
 ## Description {#description}

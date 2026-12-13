@@ -12,7 +12,7 @@ title: "map · moxie function"
 ## Signature {#signature}
 
 ```
-fn map[T, U](f (T) -> U, xs Seq[T]) Stream[U]
+fn map[T, U](f (T) -> U, xs Collection[T]) Stream[U]
 fn map[T, U](f (T) -> U, r Result[T, Error]) Result[U, Error]
 fn map[T, U](f (T) -> U, o Option[T]) Option[U]
 ```
@@ -24,7 +24,7 @@ Applies `f` to every item and gives the results as a stream. A stream is lazy: n
 **Parameters**
 
 - `f`: the function to apply to each item (or to the value inside a `Result` or `Option`).
-- `xs`: the items. `Seq[T]` is any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`.
+- `xs`: the items. `Collection[T]` is any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`.
 
 **Returns** a `Stream[U]` of the results, in the same order; for a `Result` or `Option`, a value of the same kind.
 

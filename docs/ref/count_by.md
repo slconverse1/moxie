@@ -12,7 +12,7 @@ title: "count_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn count_by[T, K](f (T) -> K, xs Seq[T]) Dict[K, Int]
+fn count_by[T, K](f (T) -> K, xs Collection[T]) Dict[K, Int]
 ```
 
 ## Description {#description}

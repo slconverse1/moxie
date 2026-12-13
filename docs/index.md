@@ -18,7 +18,7 @@ Moxie compiles straight to machine code, so there's no bytecode standing between
 
 <div data-noterms markdown="1">
 
-Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), [lambdas](spec.html#s12), [monads](fp.html#monad), [pipes](spec.html#s14), [laziness](spec.html#s15), [generics](spec.html#s10a), you name it. For data, it has the usual suspects: primitive types ([numbers](spec.html#s6) and [String](reference.html#ty-String)), structure types ([tuple](reference.html#kw-tuple) and [enum](reference.html#kw-enum)), collection types (Array, MultiArray, List, Set, and Dict), [slices](spec.html#s8), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
+Moxie has just about all the features you've come to expect from an FP language: [iterators](fp.html#iterator), [generators](fp.html#generator), [comprehensions](fp.html#comprehension), [lambdas](spec.html#s12), [monads](fp.html#monad), [pipes](spec.html#s14), [laziness](spec.html#s15), [generics](spec.html#s10a), you name it. For data, it has the usual suspects: primitive types ([numbers](spec.html#s6) and [String](reference.html#ty-String)), structure types ([tuple](reference.html#kw-tuple) and [enum](reference.html#kw-enum)), collection types (Array, List, Set, and Dict), [slices](spec.html#s8), resource types, and a fistful of others for good luck. Last but not least, as in any respectable FP language, functions are first-class citizens.
 
 </div>
 
@@ -31,7 +31,7 @@ You're welcome!
 Moxie has two memory modes. Patterns, pipes, generics, interfaces, results, fibers and channels are the same in both. Only the memory model changes, and with it a good deal of what moxie can do.
 
 - **Memory.** If GC is on, one shared heap, reclaimed by a generational collector that works in short slices. If GC is off, there is no collector and no heap: S-space, T-space, resets and pools.
-- **Sizes.** If GC is on, `List`, `Dict`, and `Set` grow as needed, and a declared size is only a hint. If GC is off, they have a fixed capacity. `Array` and `MultiArray` always carry their sizes in their types.
+- **Sizes.** If GC is on, `List`, `Dict`, and `Set` grow as needed, and a declared size is only a hint. If GC is off, they have a fixed capacity. `Array` always carries its size in its type.
 - **Updates.** If GC is on, `List`, `Dict`, and `Set` are persistent, so an update shares structure with the old version. If GC is off, an update is in place when the old value is dead.
 - **Strings.** If GC is on, there is one `String` type. If GC is off, there is `String[n]`, `readonly` strings, and runtime strings that last until a reset.
 - **Closures.** If GC is on, a function type is just its signature, so a closure can go in a Dict, a tuple field, or a channel. If GC is off, a closure's type includes what it captures.
@@ -710,7 +710,7 @@ Shape.Circle(2.0)
 
 ### Collections
 
-`List`, `Array`, `MultiArray`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
+`List`, `Array`, `Set`, `Dict` and `Ring` hold many values. A `Dict` maps keys to values, and a `Ring` is a fixed-capacity buffer that overwrites its oldest item when it is full.
 
 <details markdown="1">
 <summary>Details</summary>

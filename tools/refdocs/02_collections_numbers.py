@@ -81,11 +81,11 @@ d("items", """The key and value pairs of a `Dict`, in the order the keys were ad
 **Returns** a `Stream[(K, V)]`.""",
  ['Dict("a" -> 1, "b" -> 2) |> items() |> collect()'])
 
-d("set", """A copy with one position or key replaced; the original is unchanged. For a `List`, `Array` or `MultiArray`, the position must already exist, or the call aborts; it never makes the collection longer. For a `Dict`, an existing key gets the new value and a new key is added. """ + CAP + """
+d("set", """A copy with one position or key replaced; the original is unchanged. For a `List` or `Array`, the position must already exist, or the call aborts; it never makes the collection longer. For a `Dict`, an existing key gets the new value and a new key is added. """ + CAP + """
 
 **Parameters**
 
-- `xs`: a `List`, `Array`, `MultiArray` or `Dict`.
+- `xs`: a `List`, `Array` or `Dict`.
 - the position or key.
 - the new value.
 
@@ -371,7 +371,7 @@ d("parse_number", """Reads a number from text. Text with a decimal point gives a
 **Parameters**
 
 - `s`: the text.
-- `locale` (optional): a `Locale` such as `Locale.de_de`.
+- `locale` (optional): a `Locale` such as `Locale.DE_DE`.
 
 **Returns** `Ok(number)`, or `Err` (code `ErrorCode.MISSING`, message "not a number").""",
  ['parse_number("42")', 'parse_number("-7")', 'parse_number("3.5")', 'parse_number("x")', 'parse_number("1e3")'])

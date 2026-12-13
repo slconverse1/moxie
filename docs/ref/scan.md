@@ -12,7 +12,7 @@ title: "scan · moxie function"
 ## Signature {#signature}
 
 ```
-fn scan[T, A](init A, f (A, T) -> A, xs Seq[T]) Stream[A]
+fn scan[T, A](init A, f (A, T) -> A, xs Collection[T]) Stream[A]
 ```
 
 ## Description {#description}

@@ -318,7 +318,7 @@ class PatternsMixin:
         """`List[Int]` as a pattern: the head must match and every item must match the item type (an empty list has no
         items, so it matches any `List[...]`)."""
         if t.__class__ is TName and t.groups and t.groups[0] and t.path[-1] in ("List", "Array"):
-            if not (isinstance(v, Seq) and type_name(v) == t.path[-1]):
+            if not (isinstance(v, Collection) and type_name(v) == t.path[-1]):
                 return False
             if v.tag is not None:                                   # the member it was converted to, known from its static type
                 return v.tag.replace(" ", "") == _tnode_text(t).replace(" ", "")
@@ -412,9 +412,9 @@ class PatternsMixin:
             if args is None and name in self.aliases:
                 return self.type_matches(v, TName([name], []), env)
             return False
-        if name in ("List", "Array") and isinstance(v, Seq) and args is None and not qual:
+        if name in ("List", "Array") and isinstance(v, Collection) and args is None and not qual:
             return type_name(v) == name                 # a bare `List ->` is a type pattern: any list
-        if name in ("List", "Array") and isinstance(v, Seq):
+        if name in ("List", "Array") and isinstance(v, Collection):
             if name == "Array" and v.kind == "List" and False:
                 return False
             return self.match_seq(args, v, b, env)

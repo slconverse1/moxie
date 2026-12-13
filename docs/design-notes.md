@@ -12,7 +12,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 ## Decisions recorded on 2026-10-31 and 2026-11-01 (GC on)
 
 - **GC on:** One shared heap, collected by a generational collector that works in bounded slices at safe points.
-- **GC on:** `List`, `Dict`, and `Set` are persistent (O(log n) lookups and updates), and `Array` and `MultiArray` updates copy.
+- **GC on:** `List`, `Dict`, and `Set` are persistent (O(log n) lookups and updates), and `Array` updates copy.
 - **GC on:** Running out of heap ends the program.
 - **GC on:** Dead names hold nothing: the collector counts a local only until its last use.
 - **GC on:** A channel's capacity is declared and may be any `Int` expression, and `#unbounded` is the explicit unbounded form.
@@ -122,9 +122,9 @@ The decisions behind the language, kept by date. They are a record of what was d
 
 The helpers are ordinary typed prelude functions. The existing `${expr:spec}` and `fmt` forms stay valid, so spec style and pipe style work side by side. Whether the old forms are marked deprecated is open.
 
-**Proposed: grouping.** `Locale` gets a group-size field: `(3)` for thousands, and `(3, 2)` for Indian grouping, where the last size repeats. `1234567` formats as `1,234,567` under `Locale.en_us` and `12,34,567` under `Locale.en_in`.
+**Proposed: grouping.** `Locale` gets a group-size field: `(3)` for thousands, and `(3, 2)` for Indian grouping, where the last size repeats. `1234567` formats as `1,234,567` under `Locale.EN_US` and `12,34,567` under `Locale.en_in`.
 
-**Proposed: currency.** A currency is named in source by its ISO 4217 code, as in `|> money("USD")` and `|> money("INR")`. The code is the only identifier. `Locale` holds a table from code to display symbol: `$` for `USD` under `Locale.en_us`, and `₹` for `INR` under `Locale.en_in`. Where a symbol would be ambiguous, the locale shows a prefixed form such as `CA$`, or the code itself. Symbols are display only and never identify a currency.
+**Proposed: currency.** A currency is named in source by its ISO 4217 code, as in `|> money("USD")` and `|> money("INR")`. The code is the only identifier. `Locale` holds a table from code to display symbol: `$` for `USD` under `Locale.EN_US`, and `₹` for `INR` under `Locale.en_in`. Where a symbol would be ambiguous, the locale shows a prefixed form such as `CA$`, or the code itself. Symbols are display only and never identify a currency.
 
 **Decided (2026-11-26).**
 
@@ -132,7 +132,7 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 - **Rounding.** Display rounds to the currency's minor units (2 for `USD`, `INR`, and `EUR`; 0 for `JPY`). A stored value is rounded only when the program asks.
 - **Helper names.** `fixed(x, places)`, `pad_left(s, width)`, `pad_right(s, width)`, `percent(x, places)`, `money(code)`. They use the spec's existing verbs and take no spec strings.
 - **`fmt` templates and `${expr:spec}`.** Not deprecated, and both stay valid. Pipe style is an addition; it is not the preferred form for simple values, which stay in spec style.
-- **Placement.** Each `Locale` records whether the symbol goes before the amount and whether a space separates them. `Locale.en_us` puts `$` before with no space, `Locale.de_de` puts `€` after with a space (`1.234,50 €`), and so on.
+- **Placement.** Each `Locale` records whether the symbol goes before the amount and whether a space separates them. `Locale.EN_US` puts `$` before with no space, `Locale.DE_DE` puts `€` after with a space (`1.234,50 €`), and so on.
 
 
 **Decided (2026-11-26, later).** The multi-line strict style is removed: a call or parameter list that runs over several lines takes one item per line, with no commas (the lexer reports it). One-line lists keep their commas. The spec's function descriptions use strict style for one or two parameters and free style for three or more. Pipelines stay strict style. Multi-line `[ ]` lists still use commas, which is open.
@@ -143,9 +143,9 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 
 **Today.** A `shape` is a structural interface. A tuple or enum satisfies it when it has every method and property the shape names, with the same parameter and result types, and no `impl` is written (`tests/run_shapes.py`). Built-in types don't satisfy a shape at all, even when they have the method: `String` and `Int` fail `shape Showy` with `fn show(self) String`, and `List` fails `shape Sized` with `fn size(self) Int`, because `len` is a function, not a method.
 
-**Bug found while writing this note.** A shape with a type parameter is accepted by a built-in generic type whose method has a different result type. `shape Firsty[T]` with `fn first(self) T` accepts `List(4, 5)` as `Firsty[Int]`, but the prelude declares `first[T, E](xs Seq[T]) Result[T, E]`. A function declared to return `Int` then returns `Ok(4)` at run time. The checker has to compare the result type after the type arguments are substituted, exactly as it does for a user type. This is to be fixed before any of the proposals below.
+**Bug found while writing this note.** A shape with a type parameter is accepted by a built-in generic type whose method has a different result type. `shape Firsty[T]` with `fn first(self) T` accepts `List(4, 5)` as `Firsty[Int]`, but the prelude declares `first[T, E](xs Collection[T]) Result[T, E]`. A function declared to return `Int` then returns `Ok(4)` at run time. The checker has to compare the result type after the type arguments are substituted, exactly as it does for a user type. This is to be fixed before any of the proposals below.
 
-**Decided (2026-12-01, item 6): built-in types match shapes through the prelude.** The prelude's functions are the built-in methods. A built-in type has the method `m` when a prelude function named `m` takes the type as its receiver (the first or last parameter, as `sigs.py` records it), and its other parameters and result are exactly `m`'s after substitution. A receiver is `Seq` for a list, array or stream, and the type itself otherwise. So `len` (prelude `len(String) Int` and `len(Seq[T]) Int`) satisfies `shape Sized` with `fn len(self) Int`, and a prelude change can change which programs satisfy a shape. A prelude function whose type parameters appear outside the receiver does not match (`first` gives `Result[T, E]`, so `shape Firsty[T]` is rejected). `tests/run_prelude_shapes.py` is the golden record of which built-in values satisfy which probe shapes; a change to it is a decision.
+**Decided (2026-12-01, item 6): built-in types match shapes through the prelude.** The prelude's functions are the built-in methods. A built-in type has the method `m` when a prelude function named `m` takes the type as its receiver (the first or last parameter, as `sigs.py` records it), and its other parameters and result are exactly `m`'s after substitution. A receiver is `Collection` for a list, array or stream, and the type itself otherwise. So `len` (prelude `len(String) Int` and `len(Collection[T]) Int`) satisfies `shape Sized` with `fn len(self) Int`, and a prelude change can change which programs satisfy a shape. A prelude function whose type parameters appear outside the receiver does not match (`first` gives `Result[T, E]`, so `shape Firsty[T]` is rejected). `tests/run_prelude_shapes.py` is the golden record of which built-in values satisfy which probe shapes; a change to it is a decision.
 
 **Proposed: shape type parameters in compound types.** A shape's type parameters are solved from the type being checked. `shape Firsty[T]` against `List[Int]` binds `T` to the element type and then compares the method's result with `T`, with no unification leniency. The same rule applies to `Array[Int]` and to `Dict[K, V]`, where the shape's type arguments follow the type's own parameter order. A shape whose parameter is itself a shape (a shape of shapes) is out of scope for now.
 

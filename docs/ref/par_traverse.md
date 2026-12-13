@@ -12,7 +12,7 @@ title: "par_traverse · moxie function"
 ## Signature {#signature}
 
 ```
-fn par_traverse[T, U, E](f (T) -> Result[U, E], xs Seq[T], limit: Int) Result[List[U], E]
+fn par_traverse[T, U, E](f (T) -> Result[U, E], xs Collection[T], limit: Int) Result[List[U], E]
 ```
 
 ## Description {#description}

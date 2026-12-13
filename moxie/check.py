@@ -41,7 +41,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
     SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer"}
     SCALAR_PARAMS = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Float", "Double",
                      "Decimal", "String", "Bool", "Char"}
-    BUILTIN_GENERICS = {"Seq": 1, "MultiArray": 1, "List": 1, "Array": 1, "Dict": 2, "Set": 1, "Result": 2, "Stream": 1, "Ring": 1, "Atom": 1, "Future": 1, "ChanR": 1, "ChanW": 1, "FutureR": 1, "FutureW": 1}
+    BUILTIN_GENERICS = {"Collection": 1, "List": 1, "Array": 1, "Dict": 2, "Set": 1, "Result": 2, "Stream": 1, "Ring": 1, "Atom": 1, "Future": 1, "ChanR": 1, "ChanW": 1, "FutureR": 1, "FutureW": 1}
     SESSION_DUAL = {"Send": "Recv", "Recv": "Send", "Pick": "Offer", "Offer": "Pick"}
     BUILTIN_IFACE_SRC = (
         "interface Show\n  fn show(self) String\n"
@@ -61,7 +61,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
         pass
     DYN_READS = ("field", "at", "as_bool", "as_int", "as_float", "as_text", "as_list", "from_dyn")
     UNIT_FNS = ("abs", "sqrt", "pow", "floor", "ceil", "round", "product", "magnitude")
-    sig_mode = False                # True only in the checker that reads sigs.py, where `Seq` is a real type
+    sig_mode = False                # True only in the checker that reads sigs.py, where `Collection` is a real type
     _sigs = {}                      # by dialect: GC[0] False (moxie) or True (moxie/gc)
     RES_NAMED = {"Io", "Listener", "Udp", "Child", "Terminal", "Duration", "Error", "Wire"}        # built-in types that are exactly themselves
     OPTIONS = {"retry": {"when": None}, "par_map": {"limit": "Int"}, "par_traverse": {"limit": "Int"}, "par_map_all": {"limit": "Int"}, "connect": {"timeout": None}, "accept": {"timeout": None}, "wait_child": {"timeout": None},
@@ -81,7 +81,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
                 "%": ({"Numeric"}, "Numeric")}
     SCALAR_TYPES = {"Int", "Float", "Double", "LongDouble", "Decimal", "String", "Bool", "Char", "Unit", "Self", "Secret", "Never", "Any", "BigInt",
                     "Duration", "Instant", "Time", "Date", "Error", "Range", "Timer", "Cancel", "Io", "Listener", "Udp", "Child", "Terminal",
-                    "Connection", "Packet", "Stream", "Ring", "MultiArray", "Atom", "Future", "Chan", "Byte", "UInt", "Locale", "Gen", "Wire"}
+                    "Connection", "Packet", "Stream", "Ring", "Atom", "Future", "Chan", "Byte", "UInt", "Locale", "Gen", "Wire"}
     OP_NAMES = {"+", "-", "*", "/", "%"}           # the operators an `impl` can give a type with a right-hand type of its own
     BOUND_FNS = {"sort": ("Ordered", "ord"), "max": ("Ordered", "ord"), "min": ("Ordered", "ord"),
                  "contains": ("Equatable", "eq"), "distinct": ("Equatable", "eq")}

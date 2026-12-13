@@ -13,7 +13,7 @@ title: "is_empty · moxie function"
 
 ```
 fn is_empty(s String) Bool
-fn is_empty[T](xs Seq[T]) Bool
+fn is_empty[T](xs Collection[T]) Bool
 fn is_empty[K, V](d Dict[K, V]) Bool
 fn is_empty[T](s Set[T]) Bool
 ```

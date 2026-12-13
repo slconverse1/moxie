@@ -13,7 +13,7 @@ title: "min · moxie function"
 
 ```
 fn min[T Ordered](a T, b T) T
-fn min[T Ordered](xs Seq[T]) Result[T, Error]
+fn min[T Ordered](xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

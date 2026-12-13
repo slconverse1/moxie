@@ -12,7 +12,7 @@ title: "take · moxie function"
 ## Signature {#signature}
 
 ```
-fn take[T](n Int, xs Seq[T]) Stream[T]
+fn take[T](n Int, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

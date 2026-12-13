@@ -739,8 +739,8 @@ def b_hash(I, a, kw, ta):
     def walk(v):
         if isinstance(v, float):
             raise Abort("a Float or Double is not Hashable (NaN breaks equality)")
-        if isinstance(v, (Seq, TupleV)):
-            for e in (v.items if isinstance(v, Seq) else v.vals):
+        if isinstance(v, (Collection, TupleV)):
+            for e in (v.items if isinstance(v, Collection) else v.vals):
                 walk(e)
         return None
     walk(x)
@@ -756,7 +756,7 @@ def b_len(I, a, kw, ta):
     c = a[0]
     if isinstance(c, str):
         return len(c.encode("utf-8"))
-    if isinstance(c, (Seq, SetV, DictV, MultiV)):
+    if isinstance(c, (Collection, SetV, DictV)):
         return len(c)
     if isinstance(c, TupleV):
         return len(c.vals)
@@ -774,7 +774,7 @@ def b_is_empty(I, a, kw, ta):
         return c.count() == 0
     if isinstance(c, str):
         return len(c) == 0
-    if isinstance(c, (Seq, SetV, DictV, MultiV)):
+    if isinstance(c, (Collection, SetV, DictV)):
         return len(c) == 0
     raise Abort(f"is_empty of {type_name(c)}")
 
@@ -1654,7 +1654,7 @@ def b_get_or(I, a, kw, ta):
 def index_get_safe(self, coll, key):
     if isinstance(coll, DictV):
         return coll.d.get(key, MISSING)
-    if isinstance(coll, Seq):
+    if isinstance(coll, Collection):
         return coll.items[key] if isinstance(key, int) and 0 <= key < len(coll.items) else MISSING
     if isinstance(coll, str):
         return MISSING
@@ -1820,7 +1820,7 @@ def b_remove(I, a, kw, ta):
         d = dict(c.items)
         d.pop(k, None)
         return SetV(d, c.cap)
-    if isinstance(c, Seq):
+    if isinstance(c, Collection):
         items = list(c.items)
         for i, x in enumerate(items):
             if x == k:
@@ -1898,16 +1898,6 @@ def _coll_ctor(kind):
 
 for _k in ("List", "Array", "Set", "Dict"):
     REG[_k] = (_coll_ctor(_k), "first", False)
-
-
-@bi("MultiArray")
-def b_multi(I, a, kw, ta):
-    shape = [I.const_of(g, I.module_env) for g in ta[1]]
-    fillv = a[0][1] if a and isinstance(a[0], tuple) else None
-    n = 1
-    for s in shape:
-        n *= s
-    return MultiV([fillv] * n, shape)
 
 
 @bi("Range")
@@ -2304,7 +2294,7 @@ def b_iterate(I, a, kw, ta):
 @bi("Stream")
 def b_Stream(I, a, kw, ta):
     src = a[0]
-    if len(a) > 1 and isinstance(a[1], RangeV) and isinstance(src, (Seq,)):
+    if len(a) > 1 and isinstance(a[1], RangeV) and isinstance(src, (Collection,)):
         r = a[1]
         items = src.items
         s = r.start or 0
@@ -3302,7 +3292,7 @@ def b_bin_build(I, a, kw, ta):
                 out.append((acc >> nbits) & 0xFF)
                 acc &= (1 << nbits) - 1
         elif kind == "bytes":
-            if not isinstance(v, Seq):
+            if not isinstance(v, Collection):
                 raise Abort(f"Bin: bytes needs an Array[Byte], not {type_name(v)}")
             items = [int(x) for x in v.items]
             if arg and len(items) != int(arg):

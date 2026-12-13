@@ -12,7 +12,7 @@ title: "first · moxie function"
 ## Signature {#signature}
 
 ```
-fn first[T](xs Seq[T]) Result[T, Error]
+fn first[T](xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

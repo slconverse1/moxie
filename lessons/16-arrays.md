@@ -144,10 +144,10 @@ first 10, then 2 more
 
 ## Grids: arrays of more than one dimension
 
-A `MultiArray` is a rectangular grid whose shape is in its type. A literal separates rows with `;`:
+An `Array` with two or more dimensions is a rectangular grid whose shape is in its type. A literal separates rows with `;`:
 
 ```moxie
-grid MultiArray[Int][2, 3] = (
+grid Array[Int][2, 3] = (
   10, 20, 30 ;
   40, 50, 60
 )
@@ -159,12 +159,12 @@ println(grid(0, 0))
 10
 ```
 
-`MultiArray[Int][2, 3]` is two rows of three columns. A literal with the wrong number of cells is a compile error, and an index outside the shape is too.
+`Array[Int][2, 3]` is two rows of three columns. A literal with the wrong number of cells is a compile error, and an index outside the shape is too.
 
 Slicing a grid: a bare number picks one row or column and drops that dimension, a range keeps the dimension, and `..` means the whole axis:
 
 ```moxie
-grid MultiArray[Int][2, 3] = (
+grid Array[Int][2, 3] = (
   10, 20, 30 ;
   40, 50, 60
 )
@@ -178,7 +178,7 @@ println(block)
 ```output
 Array(40, 50, 60)
 Array(20, 50)
-MultiArray(20, 30, 50, 60)
+Array(20, 30, 50, 60)
 ```
 
 A grid of three dimensions separates the layers with `;;`, and slices the same way.

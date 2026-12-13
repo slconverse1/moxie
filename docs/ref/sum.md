@@ -12,7 +12,7 @@ title: "sum · moxie function"
 ## Signature {#signature}
 
 ```
-fn sum[T](xs Seq[T]) T
+fn sum[T](xs Collection[T]) T
 ```
 
 ## Description {#description}

@@ -12,7 +12,7 @@ title: "distinct_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn distinct_by[T, K](f (T) -> K, xs Seq[T]) Stream[T]
+fn distinct_by[T, K](f (T) -> K, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

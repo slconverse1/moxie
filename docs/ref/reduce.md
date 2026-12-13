@@ -12,7 +12,7 @@ title: "reduce · moxie function"
 ## Signature {#signature}
 
 ```
-fn reduce[T, A](init A, f (A, T) -> A, xs Seq[T]) A
+fn reduce[T, A](init A, f (A, T) -> A, xs Collection[T]) A
 ```
 
 ## Description {#description}

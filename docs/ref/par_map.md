@@ -12,7 +12,7 @@ title: "par_map · moxie function"
 ## Signature {#signature}
 
 ```
-fn par_map[T, U](f (T) -> U, xs Seq[T], limit: Int) List[U]
+fn par_map[T, U](f (T) -> U, xs Collection[T], limit: Int) List[U]
 ```
 
 ## Description {#description}

@@ -30,7 +30,7 @@ HARD = [
  ("import", "Brings in a package or some of its names.", "s5"),
  ("export", "Makes a name visible to the packages that import this one.", "s5"),
  ("internal", "Keeps a name visible inside its package but hidden from importers.", "s5"),
- ("using", "Puts a named value in scope for the code that follows, as in `using locale = Locale.de_de`.", "s6"),
+ ("using", "Puts a named value in scope for the code that follows, as in `using locale = Locale.DE_DE`.", "s6"),
  ("if", "Chooses between two expressions, `if c then a else b`, or between blocks.", "s1"),
  ("elif", "A further condition in an `if` chain.", "s1"),
  ("else", "The branch taken when no `if` or `elif` condition holds; also what a `for` loop yields when it ends without `break`.", "s1"),
@@ -121,12 +121,11 @@ TYPES = [
  ("Range", "A run of integers or characters, `1..5` or `0..<n`."),
  ("List", "An immutable sequence that shares structure when updated."),
  ("Array", "A fixed-size sequence of one type."),
- ("MultiArray", "An array with more than one dimension."),
  ("Set", "A collection of distinct values."),
  ("Dict", "A collection of key-value pairs."),
  ("Ring", "A fixed-capacity buffer that overwrites its oldest item when full."),
  ("Stream", "A lazy pipeline of values that runs when something consumes it."),
- ("Seq", "In a signature, any source of values: a List, Array, Set, Ring or Stream."),
+ ("Collection", "In a signature, any source of values: a List, Array, Set, Ring or Stream."),
  ("Option", "Some(value) or None: a value that may be absent."),
  ("Result", "Ok(value) or Err(error): the outcome of something that can fail."),
  ("Error", "The standard error value: a code and a message."),
@@ -324,10 +323,10 @@ SIGS = {
  "strip_prefix": "strip_prefix(s String, prefix String) Option[String]", "strip_suffix": "strip_suffix(s String, suffix String) Option[String]",
  "fmt": "fmt(template String, args...) String", "try_fmt": "try_fmt(template String, args...) Result[String, Error]",
  "non_empty": "non_empty[T](xs List[T]) Result[NonEmpty[T], Error]",
- "fold_all": "fold_all[T Monoid](xs Seq[T]) T", "fold_map": "fold_map[T, M Monoid](f (T) -> M, xs Seq[T]) M",
+ "fold_all": "fold_all[T Monoid](xs Collection[T]) T", "fold_map": "fold_map[T, M Monoid](f (T) -> M, xs Collection[T]) M",
  "secret_eq": "secret_eq[T](a Secret[T], b Secret[T]) Bool", "show": "show[T](x T) String",
- "par_map": "par_map[T, U](f (T) -> U, xs Seq[T], limit: Int) List[U]",
- "par_traverse": "par_traverse[T, U, E](f (T) -> Result[U, E], xs Seq[T], limit: Int) Result[List[U], E]",
+ "par_map": "par_map[T, U](f (T) -> U, xs Collection[T], limit: Int) List[U]",
+ "par_traverse": "par_traverse[T, U, E](f (T) -> Result[U, E], xs Collection[T], limit: Int) Result[List[U], E]",
  "race": "race[T](f (Cancel) -> T, g (Cancel) -> T) T", "tap": "tap[T, U](x T, f (T) -> U) T",
 }
 # ---- the data types, grouped for the top of the reference page (every type and keyword literal appears in exactly one group)
@@ -338,7 +337,7 @@ DATA_GROUPS = [
  ("Booleans, characters and text", ["Bool", "Char", "String"]),
  ("Durations and ranges", ["Duration", "Range"]),
  ("Tuples and enums", ["tuple", "enum"]),
- ("Collections", ["List", "Array", "MultiArray", "Set", "Dict", "Ring", "Seq"]),
+ ("Collections", ["List", "Array", "Set", "Dict", "Ring", "Collection"]),
  ("Missing values and failures", ["Option", "Result", "Error"]),
  ("Other types", ["Unit", "DateTime", "NonEmpty", "Secret", "Stream", "Atom", "Future", "Chan", "Timer", "Cancel", "Io", "Listener", "Gen"]),
 ]
@@ -426,7 +425,7 @@ def build():
     out.append("")
     out.append("# Spec reference: keywords, types, and functions")
     out.append("")
-    out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Seq[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
+    out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
     out.append("")
     entries = []   # (sort name, order, id, tag, description, signature or None, section id)
     for n, d, sec in HARD: entries.append((n, 0, "kw-" + n, "hard keyword", d, None, sec))

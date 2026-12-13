@@ -12,7 +12,7 @@ title: "transpose · moxie function"
 ## Signature {#signature}
 
 ```
-fn transpose[T](rows Seq[Seq[T]]) List[List[T]]
+fn transpose[T](rows Collection[Collection[T]]) List[List[T]]
 ```
 
 ## Description {#description}

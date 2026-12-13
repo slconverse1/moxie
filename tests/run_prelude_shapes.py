@@ -7,8 +7,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHAPES = {
     "Upper": "shape Upper\n  fn upper(self) String\n",       # prelude: upper(String) String
     "Trimmed": "shape Trimmed\n  fn trim(self) String\n",    # prelude: trim(String) String
-    "Sized": "shape Sized\n  fn len(self) Int\n",             # prelude: len(String) Int and len(Seq[T]) Int
-    "Counted": "shape Counted\n  fn count(self) Int\n",       # prelude: count(Seq[T]) Int
+    "Sized": "shape Sized\n  fn len(self) Int\n",             # prelude: len(String) Int and len(Collection[T]) Int
+    "Counted": "shape Counted\n  fn count(self) Int\n",       # prelude: count(Collection[T]) Int
     "Sized2": "shape Sized2\n  fn size(self) Int\n",          # no prelude `size`: never matches
     "Showy": "shape Showy\n  fn show(self) String\n",         # built-in Show interface, for scalars
 }

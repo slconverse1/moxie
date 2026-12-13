@@ -12,7 +12,7 @@ title: "frequencies · moxie function"
 ## Signature {#signature}
 
 ```
-fn frequencies[T](xs Seq[T]) Dict[T, Int]
+fn frequencies[T](xs Collection[T]) Dict[T, Int]
 ```
 
 ## Description {#description}

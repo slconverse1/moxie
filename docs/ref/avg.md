@@ -12,9 +12,9 @@ title: "avg · moxie function"
 ## Signature {#signature}
 
 ```
-fn avg(xs Seq[Int]) Result[Float, Error]
-fn avg(xs Seq[Float]) Result[Float, Error]
-fn avg(xs Seq[Decimal]) Result[Float, Error]
+fn avg(xs Collection[Int]) Result[Float, Error]
+fn avg(xs Collection[Float]) Result[Float, Error]
+fn avg(xs Collection[Decimal]) Result[Float, Error]
 ```
 
 ## Description {#description}

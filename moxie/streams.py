@@ -16,7 +16,7 @@ class StreamV:
 
 
 def is_streamable(v):
-    return isinstance(v, (Seq, SetV, DictV, RangeV, StreamV, MultiV, str)) or hasattr(v, "chan_read")
+    return isinstance(v, (Collection, SetV, DictV, RangeV, StreamV, str)) or hasattr(v, "chan_read")
 
 
 def stream_of(I, v):
@@ -28,8 +28,6 @@ def stream_of(I, v):
 
 def make_iter(I, v):
     if isinstance(v, (ListV, ArrayV, RingV)):
-        return ListIter(v.items)
-    if isinstance(v, MultiV):
         return ListIter(v.items)
     if isinstance(v, SetV):
         return ListIter(list(v.items))

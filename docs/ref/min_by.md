@@ -12,7 +12,7 @@ title: "min_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn min_by[T, K](f (T) -> K, xs Seq[T]) Result[T, Error]
+fn min_by[T, K](f (T) -> K, xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

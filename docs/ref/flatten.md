@@ -12,7 +12,7 @@ title: "flatten · moxie function"
 ## Signature {#signature}
 
 ```
-fn flatten[T](xs Seq[Seq[T]]) Stream[T]
+fn flatten[T](xs Collection[Collection[T]]) Stream[T]
 ```
 
 ## Description {#description}

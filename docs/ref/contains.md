@@ -13,7 +13,7 @@ title: "contains · moxie function"
 
 ```
 fn contains(s String, t String) Bool
-fn contains[T Equatable](xs Seq[T], x T) Bool
+fn contains[T Equatable](xs Collection[T], x T) Bool
 fn contains[K, V](d Dict[K, V], k K) Bool
 ```
 

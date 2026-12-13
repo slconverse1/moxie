@@ -12,7 +12,7 @@ title: "partition · moxie function"
 ## Signature {#signature}
 
 ```
-fn partition[T](f (T) -> Bool, xs Seq[T]) (List[T], List[T])
+fn partition[T](f (T) -> Bool, xs Collection[T]) (List[T], List[T])
 ```
 
 ## Description {#description}

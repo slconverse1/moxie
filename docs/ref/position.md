@@ -12,7 +12,7 @@ title: "position · moxie function"
 ## Signature {#signature}
 
 ```
-fn position[T](f (T) -> Bool, xs Seq[T]) Result[Int, Error]
+fn position[T](f (T) -> Bool, xs Collection[T]) Result[Int, Error]
 ```
 
 ## Description {#description}

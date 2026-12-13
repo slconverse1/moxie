@@ -12,7 +12,7 @@ title: "fold_map · moxie function"
 ## Signature {#signature}
 
 ```
-fn fold_map[T, M Monoid](f (T) -> M, xs Seq[T]) M
+fn fold_map[T, M Monoid](f (T) -> M, xs Collection[T]) M
 ```
 
 ## Description {#description}

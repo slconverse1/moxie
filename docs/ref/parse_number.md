@@ -23,7 +23,7 @@ Reads a number from text. Text with a decimal point gives a `Double`, and text w
 **Parameters**
 
 - `s`: the text.
-- `locale` (optional): a `Locale` such as `Locale.de_de`.
+- `locale` (optional): a `Locale` such as `Locale.DE_DE`.
 
 **Returns** `Ok(number)`, or `Err` (code `ErrorCode.MISSING`, message "not a number").
 

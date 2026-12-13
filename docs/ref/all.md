@@ -12,7 +12,7 @@ title: "all · moxie function"
 ## Signature {#signature}
 
 ```
-fn all[T](f (T) -> Bool, xs Seq[T]) Bool
+fn all[T](f (T) -> Bool, xs Collection[T]) Bool
 ```
 
 ## Description {#description}

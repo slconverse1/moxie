@@ -14,17 +14,16 @@ title: "set · moxie function"
 ```
 fn set[T](xs List[T], i Int, x T) List[T]
 fn set[T](xs Array[T], i Int, x T) Array[T]
-fn set[T](xs MultiArray[T], i Int, x T) MultiArray[T]
 fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]
 ```
 
 ## Description {#description}
 
-A copy with one position or key replaced; the original is unchanged. For a `List`, `Array` or `MultiArray`, the position must already exist, or the call aborts; it never makes the collection longer. For a `Dict`, an existing key gets the new value and a new key is added. With GC off, a `List`, `Set` or `Dict` has a fixed capacity, so adding to a full one aborts; with GC on they grow as needed.
+A copy with one position or key replaced; the original is unchanged. For a `List` or `Array`, the position must already exist, or the call aborts; it never makes the collection longer. For a `Dict`, an existing key gets the new value and a new key is added. With GC off, a `List`, `Set` or `Dict` has a fixed capacity, so adding to a full one aborts; with GC on they grow as needed.
 
 **Parameters**
 
-- `xs`: a `List`, `Array`, `MultiArray` or `Dict`.
+- `xs`: a `List`, `Array` or `Dict`.
 - the position or key.
 - the new value.
 

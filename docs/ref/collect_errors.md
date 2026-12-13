@@ -12,7 +12,7 @@ title: "collect_errors · moxie function"
 ## Signature {#signature}
 
 ```
-fn collect_errors[T, E](rs Seq[Result[T, E]]) Result[List[T], List[E]]
+fn collect_errors[T, E](rs Collection[Result[T, E]]) Result[List[T], List[E]]
 ```
 
 ## Description {#description}

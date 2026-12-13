@@ -12,7 +12,7 @@ title: "intersperse · moxie function"
 ## Signature {#signature}
 
 ```
-fn intersperse[T](sep T, xs Seq[T]) Stream[T]
+fn intersperse[T](sep T, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

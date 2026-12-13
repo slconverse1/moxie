@@ -225,7 +225,7 @@ class SigsMixin:
                                                            for t in ft if t.__class__ is tuple):
                 return ats, "Int"                 # `len` of a tuple counts its fields
             if getattr(n.fn, "name", None) == "map" and any(
-                    t[0] in ("named", "app") and t[1] not in ("List", "Array", "Set", "Dict", "Ring", "Stream", "MultiArray", "Result", "Option", "Range", "Atom")
+                    t[0] in ("named", "app") and t[1] not in ("List", "Array", "Set", "Dict", "Ring", "Stream", "Result", "Option", "Range", "Atom")
                     and (((t[1], "fmap") in self.methods or (t[1], "map") in self.methods) if (t[1] in self.tuples or t[1] in self.enums) and "." not in t[1] else True)
                     for t in ft if t.__class__ is tuple):
                 return ats, None                  # `map` on a type with its own `Functor` impl goes through its `fmap`

@@ -60,7 +60,7 @@ It follows one rule: it reports only what it can *prove*, so a value whose type 
 - **What a type can do.** `==` and `~=` on a declared tuple or enum need `deriving eq` (or an `impl Equatable`), and `<`, `>`, `<=`, `>=` need `deriving ord`. `sort`, `max`, and `min` need `ord`; `contains` and `distinct` need `eq`; a declared tuple or enum used as a `Dict` key or `Set` element needs `deriving eq, hash`. Printing or interpolating one needs `deriving show`. Nothing is compared or printed by accident.
 - **Errors as values.** `?` needs a `Result` operand in a function that returns a `Result` with the same error (or a `From` impl that converts it), so it's an error in a function that returns `Unit` and inside a `daemon` body.
 - **Ownership.** Use after move, `ref` and `move` mismatches, and a resource that outlives what it may.
-- **Sizes and numbers.** Array and MultiArray shapes, a constant index past the end of an array or of a list whose length the text gives, a negative constant index, a literal that doesn't fit a bounded integer, and division by a constant zero.
+- **Sizes and numbers.** Array shapes, a constant index past the end of an array or of a list whose length the text gives, a negative constant index, a literal that doesn't fit a bounded integer, and division by a constant zero.
 - **Shadowing.** A name bound with `=` in a deeper block is a new name that hides the outer one, and that's allowed. `in total` starts the block's copy from the outer value. A compound assignment such as `total += i` to a name with no local in the block is an error that points to `in total`.
 - **Effects and permissions.** What a function prints, parks on, or reaches, checked against its declaration and the manifest's grants, through calls and imported packages.
 

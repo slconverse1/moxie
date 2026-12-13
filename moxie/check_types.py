@@ -140,7 +140,7 @@ class TypesMixin:
             return ("appv", n, tuple(self.ty_of_type(x, depth + 1, keep, False) for x in g0))
         if n in self.fn_tparams:
             return None if t.groups else ("rigid", n)
-        if n == "Seq" and not self.sig_mode and n not in self.tuples and n not in self.enums and n not in self.aliases \
+        if n == "Collection" and not self.sig_mode and n not in self.tuples and n not in self.enums and n not in self.aliases \
                 and n not in self.iface_decls:
             return None                                 # written in a program it is already an error, so leave it unknown
         app = self.app_type(t, n, depth, keep)

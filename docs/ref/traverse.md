@@ -12,7 +12,7 @@ title: "traverse · moxie function"
 ## Signature {#signature}
 
 ```
-fn traverse[T, U](f (T) -> Result[U, Error], xs Seq[T]) Result[List[U], Error]
+fn traverse[T, U](f (T) -> Result[U, Error], xs Collection[T]) Result[List[U], Error]
 ```
 
 ## Description {#description}

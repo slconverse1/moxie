@@ -12,7 +12,7 @@ title: "indices · moxie function"
 ## Signature {#signature}
 
 ```
-fn indices[T](xs Seq[T]) Range
+fn indices[T](xs Collection[T]) Range
 fn indices(s String) Range
 ```
 

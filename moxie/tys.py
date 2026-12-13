@@ -58,7 +58,7 @@ def show(t):
         return "Secret"
     if tag == "unionv":
         return t[1]
-    if tag == "app" and t[1] == "Seq" and len(t[2]) == 1:      # the library's name for any collection; not a type a program writes
+    if tag == "app" and t[1] == "Collection" and len(t[2]) == 1:      # the library's name for any collection; not a type a program writes
         return "{List, Array, Set, Dict, Ring, Stream, String, a range} of " + show(t[2][0])
     if tag == "app":
         return f"{t[1]}[{', '.join(show(a) for a in t[2])}]" + (f"[{show_size(t[3])}]" if len(t) > 3 and t[3] is not None else "")
@@ -455,17 +455,17 @@ def unify(pat, act, binds):
                 if r:
                     return r
         return None
-    if pat[0] == "app" and pat[1] == "Seq" and act == "String":                 # a String is a source of its Chars
+    if pat[0] == "app" and pat[1] == "Collection" and act == "String":                 # a String is a source of its Chars
         return unify(pat[2][0], "Char", binds)
-    if pat[0] == "app" and pat[1] == "Seq" and act[0] == "app" and act[1] == "Dict" and len(act[2]) == 2:
+    if pat[0] == "app" and pat[1] == "Collection" and act[0] == "app" and act[1] == "Dict" and len(act[2]) == 2:
         return unify(pat[2][0], ("tup", (act[2][0], act[2][1])), binds)
-    if pat[0] == "app" and pat[1] == "Seq" and act.__class__ is tuple and act[0] == "app" and act[1] == "Option" and len(act[2]) == 1:
+    if pat[0] == "app" and pat[1] == "Collection" and act.__class__ is tuple and act[0] == "app" and act[1] == "Option" and len(act[2]) == 1:
         return unify(pat[2][0], act[2][0], binds)
-    if pat[0] == "app" and pat[1] == "Seq" and act.__class__ is tuple and act[0] in ("named", "app") and act[1] not in SEQ_HEADS and SOURCE_ELEM is not None:
+    if pat[0] == "app" and pat[1] == "Collection" and act.__class__ is tuple and act[0] in ("named", "app") and act[1] not in SEQ_HEADS and SOURCE_ELEM is not None:
         el = SOURCE_ELEM(act)
         if el is not None:
             return unify(pat[2][0], el, binds)
-    if pat[0] == act[0] == "app" and (pat[1] == act[1] or (pat[1] == "Seq" and act[1] in SEQ_HEADS)) and len(pat[2]) == len(act[2]):
+    if pat[0] == act[0] == "app" and (pat[1] == act[1] or (pat[1] == "Collection" and act[1] in SEQ_HEADS)) and len(pat[2]) == len(act[2]):
         for x, y in zip(pat[2], act[2]):
             r = unify(x, y, binds)
             if r:
@@ -492,12 +492,12 @@ def unify(pat, act, binds):
     return None
 
 
-SEQ_HEADS = {"List", "Array", "Set", "Ring", "Stream", "MultiArray"}
+SEQ_HEADS = {"List", "Array", "Set", "Ring", "Stream"}
 
 
 def match(pat, act, binds, strict=False):
     """Strict version of `unify` for choosing an overload: False when `act` cannot be what `pat` describes.  Unknown matches.
-    `Seq[T]` in a pattern is any source of T."""
+    `Collection[T]` in a pattern is any source of T."""
     if pat is None or act is None:
         return True
     pt = pat[0] if pat.__class__ is tuple else None
@@ -512,17 +512,17 @@ def match(pat, act, binds, strict=False):
         return True
     if at in ("param", "appv", "ctor", "tapp", "overloads") or pt in ("appv", "ctor", "tapp"):
         return True
-    if pt == "app" and pat[1] == "Seq" and act == "String":
+    if pt == "app" and pat[1] == "Collection" and act == "String":
         return match(pat[2][0], "Char", binds, strict)
     if pt == "app":
-        if at == "app" and pat[1] == "Seq" and act[1] == "Option" and len(act[2]) == 1:
+        if at == "app" and pat[1] == "Collection" and act[1] == "Option" and len(act[2]) == 1:
             return match(pat[2][0], act[2][0], binds, strict)
-        if at == "named" and pat[1] == "Seq" and SOURCE_ELEM is not None and act[1] not in SEQ_HEADS:
+        if at == "named" and pat[1] == "Collection" and SOURCE_ELEM is not None and act[1] not in SEQ_HEADS:
             el = SOURCE_ELEM(act)
             return el is not None and match(pat[2][0], el, binds, strict)
         if at != "app":
             return False
-        if pat[1] == "Seq":
+        if pat[1] == "Collection":
             if act[1] not in SEQ_HEADS and act[1] != "Dict" and SOURCE_ELEM is not None:
                 el = SOURCE_ELEM(act)
                 if el is not None:

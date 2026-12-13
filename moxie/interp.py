@@ -725,7 +725,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             shape = (len(nrows_per_layer), r, cols)
         else:
             shape = (r, cols)
-        return MultiV(flat, shape)
+        return ArrayV(flat, len(flat), shape=shape)
 
     def ev_PathE(self, n, env):
         return Done(PathV(n.segs[0], n.segs[1:]))
@@ -850,8 +850,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if op == "+":
             if isinstance(l, str) and isinstance(r, str):
                 return l + r
-            if isinstance(l, Seq):
-                if isinstance(r, Seq) and l.kind == r.kind:
+            if isinstance(l, Collection):
+                if isinstance(r, Collection) and l.kind == r.kind:
                     return self.new_seq(l, l.items + r.items)
                 return self.new_seq(l, l.items + [r])
             if isinstance(l, DictV) and isinstance(r, TupleV):
@@ -875,7 +875,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             d.update({k: True for k in rs if k not in l.items})
             return SetV(d, l.cap)
         if op == "*":
-            if isinstance(l, Seq) and isinstance(r, int):
+            if isinstance(l, Collection) and isinstance(r, int):
                 return self.new_seq(l, l.items * r)
             if isinstance(l, str) and isinstance(r, int):
                 return l * r
@@ -910,7 +910,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 out = []
                 for x in l.items:
                     y = yield from self.apply(r, [x])
-                    out.extend(y.items if isinstance(y, Seq) else [y])
+                    out.extend(y.items if isinstance(y, Collection) else [y])
                 return ListV(out, len(out)) if isinstance(l, ListV) else ArrayV(out, len(out))
             raise Abort("'|>>' needs a Monad on the left")
         if op == "<$>":
@@ -962,7 +962,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if hi is not None and not (x <= hi if coll.incl else x < hi):
                 return False
             return st == 1 or lo is None or (x - lo) % st == 0
-        if isinstance(coll, Seq):
+        if isinstance(coll, Collection):
             return x in coll.items
         if isinstance(coll, SetV):
             return x in coll.items
@@ -1041,7 +1041,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     def _tagged_body(self, body, env, hint):
         v = yield from self.exec_stmt(body, env, hint)
-        if isinstance(v, Seq):
+        if isinstance(v, Collection):
             v.tag = UTAGS[id(body.e if body.__class__ is ExprStmt else body)][1]
         return v
 
@@ -1087,7 +1087,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         for i, s in enumerate(stmts):
             if i == k:
                 last = yield from self.exec_stmt(s, e, hint)
-                if UTAGS and isinstance(last, Seq):
+                if UTAGS and isinstance(last, Collection):
                     tg = UTAGS.get(id(s.e if s.__class__ is ExprStmt else s))
                     if tg is not None:
                         last.tag = tg[1]
@@ -1125,7 +1125,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if n.e is not None:
             hint = env.func.ret if env.func is not None else None
             v = yield from self.evh(n.e, env, hint)
-            if UTAGS and isinstance(v, Seq):
+            if UTAGS and isinstance(v, Collection):
                 tg = UTAGS.get(id(n.e))
                 if tg is not None:
                     v.tag = tg[1]

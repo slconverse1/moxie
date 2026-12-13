@@ -12,7 +12,7 @@ title: "count · moxie function"
 ## Signature {#signature}
 
 ```
-fn count[T](xs Seq[T]) Int
+fn count[T](xs Collection[T]) Int
 ```
 
 ## Description {#description}

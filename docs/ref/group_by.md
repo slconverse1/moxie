@@ -12,7 +12,7 @@ title: "group_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn group_by[T, K](f (T) -> K, xs Seq[T]) Dict[K, List[T]]
+fn group_by[T, K](f (T) -> K, xs Collection[T]) Dict[K, List[T]]
 ```
 
 ## Description {#description}

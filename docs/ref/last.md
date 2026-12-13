@@ -12,7 +12,7 @@ title: "last · moxie function"
 ## Signature {#signature}
 
 ```
-fn last[T](xs Seq[T]) Result[T, Error]
+fn last[T](xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

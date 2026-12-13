@@ -12,7 +12,7 @@ title: "enumerate · moxie function"
 ## Signature {#signature}
 
 ```
-fn enumerate[T](xs Seq[T]) Stream[(Int, T)]
+fn enumerate[T](xs Collection[T]) Stream[(Int, T)]
 ```
 
 ## Description {#description}

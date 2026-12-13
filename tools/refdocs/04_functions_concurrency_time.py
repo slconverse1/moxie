@@ -324,7 +324,7 @@ d("format_time", """Writes a date and time using a pattern. `%Y` year, `%m` mont
 - `fmt`: the pattern.
 - `loc` (optional): a `Locale`.
 
-**Returns** a `String`.""", ['format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%d/%m/%Y %H:%M")', 'format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y")', 'format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y", Locale.de_de)'])
+**Returns** a `String`.""", ['format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%d/%m/%Y %H:%M")', 'format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y")', 'format_time(parse_iso("2026-11-23T10:00:00") |> unwrap(), "%A %d %B %Y", Locale.DE_DE)'])
 d("parse_iso", """Reads a date and time written in the ISO 8601 form.
 
 **Parameters**

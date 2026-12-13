@@ -12,7 +12,7 @@ title: "max_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn max_by[T, K](f (T) -> K, xs Seq[T]) Result[T, Error]
+fn max_by[T, K](f (T) -> K, xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

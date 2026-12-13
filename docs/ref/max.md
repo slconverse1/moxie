@@ -13,7 +13,7 @@ title: "max · moxie function"
 
 ```
 fn max[T Ordered](a T, b T) T
-fn max[T Ordered](xs Seq[T]) Result[T, Error]
+fn max[T Ordered](xs Collection[T]) Result[T, Error]
 ```
 
 ## Description {#description}

@@ -12,7 +12,7 @@ title: "product · moxie function"
 ## Signature {#signature}
 
 ```
-fn product[T](xs Seq[T]) T
+fn product[T](xs Collection[T]) T
 ```
 
 ## Description {#description}

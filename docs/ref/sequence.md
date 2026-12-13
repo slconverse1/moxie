@@ -12,7 +12,7 @@ title: "sequence · moxie function"
 ## Signature {#signature}
 
 ```
-fn sequence[T, E](rs Seq[Result[T, E]]) Result[List[T], E]
+fn sequence[T, E](rs Collection[Result[T, E]]) Result[List[T], E]
 ```
 
 ## Description {#description}

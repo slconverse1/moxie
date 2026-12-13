@@ -3,7 +3,7 @@ DOCS = {}
 def d(name, text, ex=(), shown=()):
     DOCS[name] = (text, list(ex), list(shown))
 
-SEQ = "`Seq[T]` is any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`."
+SEQ = "`Collection[T]` is any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`."
 
 d("map", """Applies `f` to every item and gives the results as a stream. A stream is lazy: nothing is computed until something consumes it, such as `collect`, `sum` or a `for` loop. On a `Result`, `map` changes the value inside an `Ok` and passes an `Err` along; on an `Option`, it changes the value inside a `Some` and passes `None` along.
 

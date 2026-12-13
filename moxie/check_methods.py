@@ -292,7 +292,7 @@ class MethodsMixin:
     def prelude_builtin_match(self, ty, tname, m):
         """Item 6 (decided 2026-12-01): the prelude's functions are the built-in methods. A built-in type has the method `m` when a
         prelude function of that name takes the type as its receiver (the first or last parameter, as the prelude says) and its other
-        parameters and result are exactly `m`'s. A receiver type is `Seq` for a list, array or stream, and the type itself otherwise.
+        parameters and result are exactly `m`'s. A receiver type is `Collection` for a list, array or stream, and the type itself otherwise.
         A prelude function whose type parameters appear outside the receiver (`first` gives `Result[T, E]`) doesn't match."""
         if m.ret is None:
             return False
@@ -302,7 +302,7 @@ class MethodsMixin:
                 continue
             i = 0 if pos == "first" else len(params) - 1
             recv = params[i]
-            if not (recv == tname or (recv.__class__ is tuple and recv[:2] == ("app", "Seq") and tname in self.SEQ_HEADS)
+            if not (recv == tname or (recv.__class__ is tuple and recv[:2] == ("app", "Collection") and tname in self.SEQ_HEADS)
                     or (recv.__class__ is tuple and recv[:2] == ("app", tname))):      # `len(d Dict[K, V])` receives a Dict
                 continue
             rest = params[:i] + params[i + 1:] + [ret]

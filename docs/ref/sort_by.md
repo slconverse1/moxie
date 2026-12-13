@@ -12,7 +12,7 @@ title: "sort_by · moxie function"
 ## Signature {#signature}
 
 ```
-fn sort_by[T, K](f (T) -> K, xs Seq[T]) Stream[T]
+fn sort_by[T, K](f (T) -> K, xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

@@ -12,8 +12,8 @@ title: "join · moxie function"
 ## Signature {#signature}
 
 ```
-fn join[T](xs Seq[T], sep String) String
-fn join[T](xs Seq[T]) String
+fn join[T](xs Collection[T], sep String) String
+fn join[T](xs Collection[T]) String
 ```
 
 ## Description {#description}

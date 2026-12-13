@@ -69,7 +69,7 @@ Err(Error(code: 13, message: "the template has more fields than arguments"))
 The format type `n` writes a number the way a place writes it, using the `Locale` that `using` finds in scope ([Functions](08-functions.html)'s `using` parameters, here as a top-level declaration):
 
 ```moxie
-using locale = Locale.de_de
+using locale = Locale.DE_DE
 println("${1234567.891:.2n}")
 ```
 **Output:**
@@ -81,7 +81,7 @@ println("${1234567.891:.2n}")
 Without a `Locale` in scope, `n` is a compile error. `parse_number(text, locale)` reads numbers back and returns a `Result`:
 
 ```moxie
-using locale = Locale.de_de
+using locale = Locale.DE_DE
 println(parse_number("1.234,5", locale))
 println(parse_number("oops", locale))
 ```
@@ -94,10 +94,10 @@ Err(Error(code: 4, message: "not a number"))
 
 ### Dates
 
-The same `Locale` names the days and months when you format a date. With `de_de`, `format_time(t, "%A, %d. %B %Y")` gives the German names, and `%x` writes the date in the locale's order. Pass a `Locale` as a third argument to override the one in scope. `parse_time` reads the same names:
+The same `Locale` names the days and months when you format a date. With `DE_DE`, `format_time(t, "%A, %d. %B %Y")` gives the German names, and `%x` writes the date in the locale's order. Pass a `Locale` as a third argument to override the one in scope. `parse_time` reads the same names:
 
 ```moxie
-using locale = Locale.de_de
+using locale = Locale.DE_DE
 t = 1793836800s
 d = to_utc(t)
 println(format_time(d, "%A, %d. %B %Y"))
@@ -106,7 +106,7 @@ println
   format_time
     d
     "%x"
-    Locale.fr_fr
+    Locale.FR_FR
 ```
 **Output:**
 

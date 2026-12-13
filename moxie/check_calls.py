@@ -1039,20 +1039,22 @@ class CallsMixin:
         ex = arg.expr
         if ct is None:
             return None
-        if ct.__class__ is tuple and ct[0] == "app" and ct[1] == "MultiArray" and len(ct[2]) == 1:
+        decl_rank = None                                      # the type carries no rank, so read it from the variable's written `Array[T][r, c]`
+        if f.__class__ is Name:
+            vd_ = sc.find(f.name)
+            an_ = self.var_node.get(vd_) if vd_ is not None else None
+            if an_.__class__ is TName and an_.path == ["Array"] and len(an_.groups or []) == 2 and an_.groups[1]:
+                decl_rank = len(an_.groups[1])
+        shaped = decl_rank is not None and decl_rank >= 2 or (decl_rank is None and len(args) >= 2)
+        if ct.__class__ is tuple and ct[0] == "app" and ct[1] == "Array" and len(ct[2]) == 1 and shaped:
             el = ct[2][0]
             if el is None or self.has_unsettled(el):
                 return None
             whole = lambda e: e.__class__ is RangeE or (e.__class__ is Name and e.name == "..")
-            if f.__class__ is Name:                           # the type carries no rank, so read it from the variable's written `MultiArray[T][r, c]`
-                vd_ = sc.find(f.name)
-                an_ = self.var_node.get(vd_) if vd_ is not None else None
-                if an_.__class__ is TName and an_.path == ["MultiArray"] and len(an_.groups or []) == 2 and len(an_.groups[1]) != len(args) \
-                        and not any(a.name for a in args if getattr(a, "name", None)):
-                    self.err(getattr(f, "line", 0) or self.cur_line, f"`{f.name}` has {len(an_.groups[1])} dimension{'s' if len(an_.groups[1]) != 1 else ''}, "
-                             f"so it is indexed with {len(an_.groups[1])} value{'s' if len(an_.groups[1]) != 1 else ''}, but {len(args)} given")
-                    return None
-            whole = lambda e: e.__class__ is RangeE or (e.__class__ is Name and e.name == "..")
+            if decl_rank is not None and decl_rank != len(args) and not any(a.name for a in args if getattr(a, "name", None)):
+                self.err(getattr(f, "line", 0) or self.cur_line, f"`{f.name}` has {decl_rank} dimension{'s' if decl_rank != 1 else ''}, "
+                         f"so it is indexed with {decl_rank} value{'s' if decl_rank != 1 else ''}, but {len(args)} given")
+                return None
             for a in args:
                 if not whole(a.expr):
                     ixt = self.quiet(a.expr, sc)[0]
@@ -1060,7 +1062,7 @@ class CallsMixin:
                         self.err(getattr(a.expr, "line", 0) or self.cur_line, f"an index must be an `Int`, found `{tshow(ixt)}`")
                         return None
             if all(whole(a.expr) or self.quiet(a.expr, sc)[0] == "Int" for a in args):
-                return el if not any(whole(a.expr) for a in args) else ("app", "MultiArray", (el,))   # a number drops a dimension, a range keeps it
+                return el if not any(whole(a.expr) for a in args) else ("app", "Array", (el,))   # a number drops a dimension, a range keeps it
             return None
         if len(args) != 1 and (ct == "String" or (ct.__class__ is tuple and ct[0] == "app" and ct[1] in ("List", "Array", "Ring", "Dict", "Set"))):
             self.err(getattr(f, "line", 0) or self.cur_line, f"`{f.name if f.__class__ is Name else 'this value'}` is a `{tshow(ct)}`, which is indexed with exactly one value, but {len(args)} given")

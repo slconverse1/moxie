@@ -20,7 +20,7 @@ class PlacesMixin:
         else:
             if n.ann is not None:
                 value = yield from self.evh(n.value, env, n.ann)
-                if UTAGS and isinstance(value, Seq):
+                if UTAGS and isinstance(value, Collection):
                     tg = UTAGS.get(id(n.value))
                     if tg is not None:
                         value.tag = tg[1]
@@ -236,6 +236,11 @@ class PlacesMixin:
     def set_index(self, coll, keys, value):
         k = coll.__class__
         key = keys[0]
+        if k is ArrayV and coll.shape is not None:
+            idx = self.multi_flat(coll, keys)
+            items = list(coll.items)
+            items[idx] = value
+            return ArrayV(items, coll.cap, shape=coll.shape)
         if k is ListV or k is ArrayV:
             if not isinstance(key, int) or key < 0 or key >= len(coll.items):
                 raise Abort(f"index {key} out of range (length {len(coll.items)})")
@@ -250,11 +255,6 @@ class PlacesMixin:
             return DictV(d, coll.cap)
         if k is TupleV:
             return coll.replace(key, value)
-        if k is MultiV:
-            idx = self.multi_flat(coll, keys)
-            items = list(coll.items)
-            items[idx] = value
-            return MultiV(items, coll.shape)
         raise Abort(f"cannot assign into {type_name(coll)}")
 
     def multi_flat(self, m, keys):

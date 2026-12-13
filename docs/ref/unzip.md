@@ -12,7 +12,7 @@ title: "unzip · moxie function"
 ## Signature {#signature}
 
 ```
-fn unzip[A, B](xs Seq[(A, B)]) (List[A], List[B])
+fn unzip[A, B](xs Collection[(A, B)]) (List[A], List[B])
 ```
 
 ## Description {#description}

@@ -12,7 +12,7 @@ title: "split_at · moxie function"
 ## Signature {#signature}
 
 ```
-fn split_at[T](n Int, xs Seq[T]) (List[T], List[T])
+fn split_at[T](n Int, xs Collection[T]) (List[T], List[T])
 ```
 
 ## Description {#description}

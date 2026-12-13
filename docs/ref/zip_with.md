@@ -12,7 +12,7 @@ title: "zip_with · moxie function"
 ## Signature {#signature}
 
 ```
-fn zip_with[A, B, C](f (A, B) -> C, xs Seq[A], ys Seq[B]) Stream[C]
+fn zip_with[A, B, C](f (A, B) -> C, xs Collection[A], ys Collection[B]) Stream[C]
 ```
 
 ## Description {#description}

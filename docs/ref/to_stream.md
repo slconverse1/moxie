@@ -12,7 +12,7 @@ title: "to_stream · moxie function"
 ## Signature {#signature}
 
 ```
-fn to_stream[T](xs Seq[T]) Stream[T]
+fn to_stream[T](xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

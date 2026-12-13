@@ -12,7 +12,7 @@ title: "reverse · moxie function"
 ## Signature {#signature}
 
 ```
-fn reverse[T](xs Seq[T]) Stream[T]
+fn reverse[T](xs Collection[T]) Stream[T]
 ```
 
 ## Description {#description}

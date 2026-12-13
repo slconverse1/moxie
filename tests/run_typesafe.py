@@ -29,10 +29,10 @@ CASES = [
     ('shift-ok', 'A', 'n = 5\nprintln(n >> 1)\n'),
     ('setter-field-wrong-type', 'R', 'tuple A\n  property b Int = 0\n    set(v Int) Result[Unit, Error]\n      field = "a"\n      Ok(())\nprintln(1)\n'),
     ('setter-field-ok', 'A', 'tuple A\n  property b Int = 0\n    set(v Int) Result[Unit, Error]\n      field = v\n      Ok(())\nprintln(1)\n'),
-    ('multiarray-rank-extra', 'R', 'g MultiArray[Int][2, 2] = fill(0)\nprintln(g(1, 1, 1))\n'),
-    ('multiarray-rank-short', 'R', 'g MultiArray[Int][2, 2] = fill(0)\nprintln(g(1))\n'),
-    ('multiarray-rank-ok', 'A', 'g MultiArray[Int][2, 2] = fill(0)\nprintln(g(1, 1))\nrow = g(1, ..)\nprintln(row)\n'),
-    ('multiarray-rank-3-ok', 'A', 'g MultiArray[Int][2, 2, 2] = fill(0)\nprintln(g(1, 1, 1))\nprintln(g(0, .., 1))\n'),
+    ('multiarray-rank-extra', 'R', 'g Array[Int][2, 2] = fill(0)\nprintln(g(1, 1, 1))\n'),
+    ('multiarray-rank-short', 'R', 'g Array[Int][2, 2] = fill(0)\nprintln(g(1))\n'),
+    ('multiarray-rank-ok', 'A', 'g Array[Int][2, 2] = fill(0)\nprintln(g(1, 1))\nrow = g(1, ..)\nprintln(row)\n'),
+    ('multiarray-rank-3-ok', 'A', 'g Array[Int][2, 2, 2] = fill(0)\nprintln(g(1, 1, 1))\nprintln(g(0, .., 1))\n'),
     ('tuple-call-string-key', 'R', 'p = (a: 1, b: 2)\nprintln(p("x"))\n'),
     ('tuple-call-ok', 'A', 'p = (a: 1, b: 2)\nprintln(p(1))\n'),
     ('stage-extra-arg-trailing', 'R', 'xs = List(1, 2)\nys = xs |> map(1)(x) -> x\nprintln(ys)\n'),
@@ -201,7 +201,7 @@ CASES = [
     ('list-index-two-args', 'R', 'xs = List(1, 2)\nprintln(xs(0, 1))\n'),
     ('array-index-no-arg', 'R', 'xs Array[Int][2] = Array(1, 2)\nprintln(xs())\n'),
     ('dict-index-no-arg', 'R', 'd = Dict("a" -> 1)\nprintln(d())\n'),
-    ('multiarray-string-index', 'R', 'g MultiArray[Int][2, 2] = fill(0)\nprintln(g(1, "x"))\n'),
+    ('multiarray-string-index', 'R', 'g Array[Int][2, 2] = fill(0)\nprintln(g(1, "x"))\n'),
     ('list-index-ok', 'A', 'xs = List(1, 2)\nd = Dict("a" -> 1)\nprintln(xs(0))\nprintln(d("a"))\n'),
 ]
 
