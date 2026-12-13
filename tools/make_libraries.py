@@ -30,12 +30,12 @@ LIBS = [
     ("compress", "Compression: DEFLATE, zlib, gzip (unreviewed)", "compress.mxi", "44-the-system-around-your-program", ""),
     ("yaml", "YAML: a subset for configuration files", "yaml.mxi", "30-json", ""),
     ("xml", "XML: a subset for documents", "xml.mxi", "30-json", ""),
-    ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "moxie/gc only"),
-    ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "moxie/gc only"),
-    ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "moxie/gc only"),
-    ("fp-cont", "fp.cont: continuations", "fp/cont.mxi", "62-reader-writer-continuations", "moxie/gc only"),
-    ("fp-freer", "fp.freer: the freer monad", "fp/freer.mxi", "42-freer-monad", "moxie/gc only"),
-    ("fp-trans", "fp.trans: monad transformers", "fp/trans.mxi", "63-transformers", "moxie/gc only"),
+    ("fp-state", "fp.state: the state monad", "fp/state.mxi", "39-state-lenses-monoids", "GC on only"),
+    ("fp-reader", "fp.reader: the reader monad", "fp/reader.mxi", "62-reader-writer-continuations", "GC on only"),
+    ("fp-writer", "fp.writer: the writer monad", "fp/writer.mxi", "62-reader-writer-continuations", "GC on only"),
+    ("fp-cont", "fp.cont: continuations", "fp/cont.mxi", "62-reader-writer-continuations", "GC on only"),
+    ("fp-freer", "fp.freer: the freer monad", "fp/freer.mxi", "42-freer-monad", "GC on only"),
+    ("fp-trans", "fp.trans: monad transformers", "fp/trans.mxi", "63-transformers", "GC on only"),
 ]
 
 DECL = re.compile(r"^export\s+(fn|tuple|enum|interface|unit|opaque|type|const)\b")

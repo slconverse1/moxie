@@ -9,7 +9,7 @@ title: "Combinatorics"
 
 Part of the [Libraries](index.html) page: each function here is written in moxie, in the `moxie/std` source, and is imported by name.
 
-*Learn it in the Mixer’s Guide: [88. Combinators and combinatorics](../learn/88-combinatorics-and-combinators.html)*
+*Learn it in the Mixer’s Guide: [Combinators and combinatorics](../learn/88-combinatorics-and-combinators.html)*
 
 <p>combin: choosing and arranging the items of a list, as `import combin`. Every function gives a new list and leaves its argument alone.</p>
 

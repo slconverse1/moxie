@@ -9,7 +9,7 @@ title: "fp.freer: the freer monad"
 
 Part of the [Libraries](index.html) page: each function here is written in moxie, in the `moxie/std` source, and is imported by name.
 
-*Available in moxie/gc (the GC-free dialect does not ship this package).*
+*Available in GC on only (the GC-free dialect does not ship this package).*
 
 *Learn it in the Mixer’s Guide: [Programs with effects as data: the freer monad](../learn/42-freer-monad.html)*
 

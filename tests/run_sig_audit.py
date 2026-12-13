@@ -29,7 +29,7 @@ def top_args(s):
 
 
 bad = []
-for f in sorted(glob.glob("docs/*.md") + glob.glob("docs/gc/*.md")):
+for f in sorted(glob.glob("docs/*.md")):
     t = open(f).read()
     for m in re.finditer(r'(?<![\w.])([a-z_][a-z0-9_]*)\(((?:[^()\n]|\([^()\n]*\))*)\)', t):
         name, args = m.group(1), m.group(2)

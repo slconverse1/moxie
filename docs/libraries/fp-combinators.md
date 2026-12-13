@@ -9,7 +9,7 @@ title: "fp.combinators: combinators"
 
 Part of the [Libraries](index.html) page: each function here is written in moxie, in the `moxie/std` source, and is imported by name.
 
-*Learn it in the Mixer’s Guide: [88. Combinators and combinatorics](../learn/88-combinatorics-and-combinators.html)*
+*Learn it in the Mixer’s Guide: [Combinators and combinatorics](../learn/88-combinatorics-and-combinators.html)*
 
 <p>Combinators: functions built out of other functions, with no free names of their own. They are the classic set from combinatory logic, named after the letter that Haskell and the logic literature use, plus `on` and the fixpoint `fix` that makes recursion without a name.</p>
 

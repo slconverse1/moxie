@@ -28,7 +28,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 <h3 id="header_value"><code>header_value</code></h3>
 <pre><code>fn header_value(headers List[Header], name String) Result[String, Error]</code></pre>
-<p>The value of the first header called `name` (names compare without regard to case), or an `Err` (MISSING).</p>
+<p>The value of the first header called `name` (names compare without regard to case), or an `Err` (ErrorCode.MISSING).</p>
 
 <h3 id="reason"><code>reason</code></h3>
 <pre><code>fn reason(status Int) String</code></pre>

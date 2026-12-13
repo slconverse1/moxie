@@ -1152,7 +1152,7 @@ Prelude names the spec does not describe on its own.
 
 <dl class="ref">
 <dt id="pn-copy"><code>copy(x)</code></dt>
-<dd>Turns a slice view into an owned value, so it can be returned or kept. It is for GC-free moxie only: in moxie/gc a slice is already an ordinary value, and <code>copy</code> aborts.</dd>
+<dd>Turns a slice view into an owned value, so it can be returned or kept. It is for GC off only: with GC on a slice is already an ordinary value, and <code>copy</code> aborts.</dd>
 <dt id="pn-Double.INF"><code>Double.INF</code></dt>
 <dd>Positive infinity, the IEEE 754 result of overflow or of dividing a positive number by zero. Prints as <code>INF</code>.</dd>
 <dt id="pn-Double.NAN"><code>Double.NAN</code></dt>
@@ -1178,13 +1178,13 @@ Prelude names the spec does not describe on its own.
 Functional programming is the one library: a folder of packages, each imported by name, such as `import (state, reader) from fp`. Each page lists its functions with signatures and descriptions.
 
 - [fp.combinators: combinators](libraries/fp-combinators.html): 7 declared names.
-- [fp.cont: continuations](libraries/fp-cont.html): 5 declared names (moxie/gc only).
-- [fp.freer: the freer monad](libraries/fp-freer.html): 4 declared names (moxie/gc only).
-- [fp.reader: the reader monad](libraries/fp-reader.html): 6 declared names (moxie/gc only).
-- [fp.state: the state monad](libraries/fp-state.html): 9 declared names (moxie/gc only).
-- [fp.trans: monad transformers](libraries/fp-trans.html): 26 declared names (moxie/gc only).
+- [fp.cont: continuations](libraries/fp-cont.html): 5 declared names (GC on only).
+- [fp.freer: the freer monad](libraries/fp-freer.html): 4 declared names (GC on only).
+- [fp.reader: the reader monad](libraries/fp-reader.html): 6 declared names (GC on only).
+- [fp.state: the state monad](libraries/fp-state.html): 9 declared names (GC on only).
+- [fp.trans: monad transformers](libraries/fp-trans.html): 26 declared names (GC on only).
 - [fp.validated: errors that add up](libraries/fp-validated.html): 1 declared names.
-- [fp.writer: the writer monad](libraries/fp-writer.html): 8 declared names (moxie/gc only).
+- [fp.writer: the writer monad](libraries/fp-writer.html): 8 declared names (GC on only).
 
 ## Standalone packages {#standalone-packages}
 

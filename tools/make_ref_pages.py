@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One documentation page per prelude function: docs/ref/NAME.md and docs/gc/ref/NAME.md, linked from the alphabetical list in the
+"""One documentation page per prelude function: docs/ref/NAME.md (both modes; the examples run in both and must agree), linked from the alphabetical list in the
 Spec reference.  The text is written in tools/refdocs/*.py; each example is run through the interpreter here and the page shows
 what it really printed, so an example can't claim a result the interpreter doesn't give.  Run: python3 tools/make_ref_pages.py"""
 import glob, importlib.util, os, re, subprocess, sys, tempfile
@@ -80,9 +80,8 @@ def main():
         for e, a, b in zip(D[n][1], r1, r2):
             if a.startswith("ERROR") or b.startswith("ERROR") or a != b:
                 bad += 1; print("EXAMPLE PROBLEM", n, "|", e, "|", a, "|", b)
-        for gc, r in ((False, r1), (True, r2)):
-            d = os.path.join(ROOT, "docs", "gc" if gc else "", "ref"); os.makedirs(d, exist_ok=True)
-            open(os.path.join(d, n + ".md"), "w").write(page_text(n, gc, D[n], r, S) + "\n")
+        d = os.path.join(ROOT, "docs", "ref"); os.makedirs(d, exist_ok=True)
+        open(os.path.join(d, n + ".md"), "w").write(page_text(n, False, D[n], r1, S) + "\n")
     print("pages for %d functions; %d without a page yet; %d example problems" % (len(todo), len(missing), bad))
     if missing and "--list" in sys.argv: print(" ".join(missing))
     open(os.path.join(HERE, "refdocs", ".done"), "w").write("\n".join(todo))

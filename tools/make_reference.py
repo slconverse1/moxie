@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Spec reference page (docs/reference.md, docs/gc/reference.md) and the term index the layout uses to link words in the
+"""Build the Spec reference page (docs/reference.md) and the term index the layout uses to link words in the
 text to it (docs/_includes/terms.html).  Function signatures come from moxie/sigs.py, the checker's own table, so they cannot drift;
 the one-line descriptions are written here.  Run: python3 tools/make_reference.py"""
 import os, re, sys
@@ -416,12 +416,11 @@ ERROR_CODES = ["ErrorCode.ABANDONED", "ErrorCode.BAD_ENCODING", "ErrorCode.BAD_F
 TUPLES_ENUMS = ["All", "Any", "Connection", "Date", "FileChange", "FileInfo", "FileMode", "Key", "Locale", "Max", "Min", "Output", "Packet", "Period", "Product", "Sum", "Time"]
 VALUES = ["args", "env", "stderr", "stdin", "stdout"]
 
-def build(gc):
-    sp = "../" if gc else ""   # the GC reference lives in docs/gc, one level down from the Spec
+def build():
+    sp = ""
     S = load_sigs()
-    name = "moxie/gc" if gc else "moxie"
+    name = "moxie"
     out = ["---", "layout: default", "toc: true", "terms: false", "refpage: true"]
-    if gc: out.append("dialect: gc")
     out += ['title: "%s Spec · keywords, types, and functions"' % name.capitalize(), "---", ""]
     out.append(HIT_BLOCK)
     out.append("")
@@ -570,8 +569,8 @@ def build(gc):
     out.append("")
     for slug_, title, src, _lesson, note in sorted(libs, key=lambda r: r[1].lower()):
         count = len(ML.entries(os.path.join(ML.STD, src))[1])
-        tag = " (%s)" % note if note and not gc else ""
-        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug_, count, tag))
+        tag = " (%s)" % note if note else ""
+        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "libraries/", slug_, count, tag))
     out.append("")
 
     # 6. standalone packages: packages outside any library, in alphabetical order
@@ -581,8 +580,8 @@ def build(gc):
     out.append("")
     for slug_, title, src, _lesson, note in sorted(standalone, key=lambda r: r[1].lower()):
         count = len(ML.entries(os.path.join(ML.STD, src))[1])
-        tag = " (%s)" % note if note and not gc else ""
-        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "../libraries/" if gc else "libraries/", slug_, count, tag))
+        tag = " (%s)" % note if note else ""
+        out.append("- [%s](%s%s.html): %d declared names%s." % (title, "libraries/", slug_, count, tag))
     out.append("")
 
     # 7. keywords
@@ -625,7 +624,7 @@ PRELUDE_NOTES = [
     ("Int.MIN", "Int.MIN", "The smallest `Int`, -9223372036854775808 on a 64-bit build."),
     ("Double.INF", "Double.INF", "Positive infinity, the IEEE 754 result of overflow or of dividing a positive number by zero. Prints as `INF`."),
     ("Double.NAN", "Double.NAN", "Not a number, the IEEE 754 result of `0.0 / 0.0`. It equals nothing, itself included; test with `is_nan`. Prints as `NAN`."),
-    ("copy", "copy(x)", "Turns a slice view into an owned value, so it can be returned or kept. It is for GC-free moxie only: in moxie/gc a slice is already an ordinary value, and `copy` aborts."),
+    ("copy", "copy(x)", "Turns a slice view into an owned value, so it can be returned or kept. It is for GC off only: with GC on a slice is already an ordinary value, and `copy` aborts."),
     ("sample", "sample[T](g)", "Draws one value of type `T` from a generator `g`, in the same way `forall` does, for use in tests and examples. The type comes in brackets; it aborts when the type has no generator."),
 ]
 PRELUDE_NOTE_IDS = {n for n, _, _ in PRELUDE_NOTES}
@@ -634,9 +633,9 @@ def slug(title):
     return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
 
 def main():
-    for gc in (False, True):
-        text, missing = build(gc)
-        p = os.path.join(ROOT, "docs", "gc" if gc else "", "reference.md")
+    for _ in (False,):
+        text, missing = build()
+        p = os.path.join(ROOT, "docs", "reference.md")
         open(p, "w").write(text)
         if missing: print("no description for:", " ".join(missing))
     kws = sorted({n for n, _, _ in HARD} | {n for n, _, _ in SOFT})
