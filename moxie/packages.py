@@ -13,8 +13,45 @@ class PackageError(Exception):
     pass
 
 
-def package_files(search_dir, parts):
-    """([paths in compile order], folder or None) for the package, or None when there is none."""
+DEP_ROOTS = {}          # name -> folder of each dependency of the entry project (set by set_dep_roots, see deps.py)
+
+
+def set_dep_roots(roots):
+    DEP_ROOTS.clear()
+    DEP_ROOTS.update(roots)
+
+
+def dep_files(name, root, rest):
+    """The files of a dependency: `import name` is the files listed in its Moxie.toml (or name.mxi); `import name.x`
+    is a package inside its folder."""
+    if rest:
+        return package_files(root, rest, nested=True)
+    man = os.path.join(root, "Moxie.toml")
+    files = None
+    if os.path.isfile(man):
+        import tomllib
+        try:
+            with open(man, "rb") as f:
+                data = tomllib.load(f)
+        except (OSError, tomllib.TOMLDecodeError) as e:
+            raise PackageError(f"{man}: {e}")
+        files = data.get("files")
+        if files is not None and (not isinstance(files, list) or not files or not all(isinstance(x, str) for x in files)):
+            raise PackageError(f"{man}: files must be a list of file names")
+    if files is not None:
+        paths = [os.path.join(root, x) for x in files]
+    else:
+        paths = [os.path.join(root, name + ".mxi")]
+    for p in paths:
+        if not os.path.isfile(p):
+            raise PackageError(f"dependency {name!r} has no file {os.path.basename(p)!r}: list its files in its Moxie.toml, or give it a {name}.mxi")
+    return paths, root
+
+
+def package_files(search_dir, parts, nested=False):
+    """([paths in compile order], folder or None) for the package, or None when there is none.
+    A program's own files come first, then the dependencies, then the packages that ship with Moxie.
+    nested: a package inside a dependency, which sees neither the other dependencies nor the shipped packages."""
     base = search_dir or "."
     d = os.path.join(base, *parts)
     one = d + ".mxi"
@@ -40,6 +77,10 @@ def package_files(search_dir, parts):
     folder_one = os.path.join(d, parts[-1] + ".mxi")
     if os.path.isfile(folder_one):
         return [folder_one], d
+    if nested:
+        return None
+    if parts and parts[0] in DEP_ROOTS:
+        return dep_files(parts[0], DEP_ROOTS[parts[0]], parts[1:])
     from .stdpkg import find_std
     s = find_std(parts)
     return ([s], None) if s else None

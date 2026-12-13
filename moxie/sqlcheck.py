@@ -5,7 +5,6 @@ The accepted SQL subset, that every table and column named exists, and (through 
 import difflib
 import os
 import re
-import sqlite3
 
 KEYWORDS = {
     "select", "from", "where", "join", "inner", "on", "group", "by", "order", "limit", "offset", "and", "or", "not", "as",
@@ -397,6 +396,7 @@ def _placeholders_as_null(sql):
 def _sqlite_error(sql, schema):
     """SQLite's error for a statement, as SQLite words it, or None. A scratch in-memory database holds the schema's
     tables, and EXPLAIN compiles the statement without running it."""
+    import sqlite3          # not imported at load: the browser build (Pyodide) has no sqlite3
     db = sqlite3.connect(":memory:")
     try:
         for table, cols in schema.items():
@@ -593,6 +593,7 @@ def _syntax_line(n, text, msg):
     if not first:
         return None
     mask, _ = _mask_and_clean(text)
+    import sqlite3
     db = sqlite3.connect(":memory:")
     try:
         for m in re.finditer(r"\S+", mask):
@@ -628,14 +629,24 @@ def sql_diags(prog, manifest):
     schema = load_schema(manifest)
     if isinstance(schema, tuple):
         return [(1, schema[1])]
-    from .sqlpipe import resolve_node
     from .ast import N, SqlE
     from .effects import _children
     out = []
     todo = [prog]
+    try:
+        import sqlite3  # noqa: F401
+        has_sqlite = True
+    except ImportError:                  # the browser build (Pyodide) has no sqlite3
+        has_sqlite = False
+    resolve_node = None                  # sqlpipe imports sqlite3, so it is loaded only for a program that has a sql block
     while todo:
         n = todo.pop()
+        if n.__class__ is SqlE and not has_sqlite:
+            out.append((getattr(n, "line", 0), "a sql block needs SQLite, which is not available in this build of Moxie"))
+            continue
         if n.__class__ is SqlE:
+            if resolve_node is None:
+                from .sqlpipe import resolve_node
             err = resolve_node(n, schema)
             if err:
                 msg, ln = err

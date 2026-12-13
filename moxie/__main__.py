@@ -10,6 +10,7 @@ USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FI
        moxie test [--seed N] [--cases N] FILE [name]
                                     run the test blocks (the entry body does not run); forall runs N cases (default 100)
        moxie check FILE             parse and check without running
+       moxie fetch                  fetch the dependencies in Moxie.toml into .moxie/deps and write Moxie.lock (the only step that uses the network)
        moxie repl                   an interactive session: expressions print their value and type (the newest result is $res1, then $res2, ...)
        moxie pools [FILE] [--header OUT]  the static pool tally: how many of each counted resource the program creates
        moxie --header=FILE run FILE     start with a pool header: refuse a stale one, hold the program to its counts
@@ -152,7 +153,7 @@ def main(argv=None):
                                                   "--allow-ffi", "--allow-run", "--allow-stdin", "--allow-env", "--allow-all", "--deny-all")):
             pflags.append(a)
             continue
-        if not seen_file and not a.startswith("-") and a not in ("run", "test", "check", "bindgen", "doc", "schema"):
+        if not seen_file and not a.startswith("-") and a not in ("run", "test", "check", "bindgen", "doc", "schema", "fetch"):
             seen_file = True
         rest.append(a)
     argv = rest
@@ -195,9 +196,19 @@ def main(argv=None):
         if why:
             sys.stderr.write(f"moxie: {why}\n")
             return 2
+    if cmd == "fetch":
+        from .deps import fetch_main
+        return fetch_main(argv[1:], sys.stdout, sys.stderr)
     if cmd == "doc":
         from .doc import doc_main
         first = next((a for a in argv[1:] if not a.startswith("-")), None)
+        from .deps import apply as apply_deps, DepError
+        from .manifest import find as find_manifest
+        try:
+            apply_deps(find_manifest(os.path.abspath(first) if first else os.path.join(os.getcwd(), "x")))
+        except DepError as e:
+            sys.stderr.write(f"moxie: {e}\n")
+            return 2
         return doc_main(argv[1:], lambda: make_interp(first, []),
                         sys.stdout, sys.stderr)
     if cmd == "fmt":
@@ -207,6 +218,7 @@ def main(argv=None):
         if len(argv) < 2:
             sys.stderr.write(USAGE)
             return 2
+        from .deps import DepError
         from .lexer import MoxieSyntaxError
         try:
             src = open(argv[1], encoding="utf-8").read()
@@ -216,7 +228,9 @@ def main(argv=None):
         from .manifest import load as load_manifest, ManifestError
         try:
             man = load_manifest(argv[1])
-        except ManifestError as e:
+            from .deps import apply as apply_deps
+            apply_deps(man.get("path"))
+        except (ManifestError, DepError) as e:
             sys.stderr.write(f"moxie: {e}\n")
             return 2
         err = apply_mode(man, original_argv)
@@ -262,11 +276,13 @@ def main(argv=None):
         return 2
     from .perms import load_for, load_ceilings, PermError
     from .manifest import load as load_manifest, ManifestError
+    from .deps import apply as apply_deps, DepError
     try:
         perms = load_for(path, pflags)
         ceilings = load_ceilings(path)
         manifest = load_manifest(path)
-    except (PermError, ManifestError) as e:
+        apply_deps(manifest.get("path"))
+    except (PermError, ManifestError, DepError) as e:
         sys.stderr.write(f"moxie: {e}\n")
         return 2
     err = apply_mode(manifest, original_argv)

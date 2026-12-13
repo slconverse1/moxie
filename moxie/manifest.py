@@ -52,7 +52,7 @@ def load(path):
     except tomllib.TOMLDecodeError as e:
         raise ManifestError(f"{m}: {e}")
     import difflib
-    known_tables = ("name", "entry", "files", "version", "mode", "fibers", "pools", "program", "memory", "native", "permissions", "database", "contracts")
+    known_tables = ("name", "entry", "files", "version", "mode", "fibers", "pools", "program", "memory", "native", "permissions", "database", "contracts", "dependencies")
     for k in data:
         if k not in known_tables:
             near = difflib.get_close_matches(k, known_tables, n=1)

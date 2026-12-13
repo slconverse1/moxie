@@ -19,7 +19,6 @@ Rules of the rewrite:
   value.
 """
 import re
-import sqlite3
 
 
 class PipeError(Exception):
@@ -817,6 +816,10 @@ def _statement_syntax(text):
     """SQLite's syntax error in a statement compiled alone (parameters as NULL), or None. Only a syntax error is
     reported: a name the statement cannot see is left to the check of the whole query."""
     global _scratch_db
+    try:
+        import sqlite3          # not at load: the browser build (Pyodide) has no sqlite3, and sql_diags reports its blocks
+    except ImportError:
+        return None
     if _scratch_db is None:
         _scratch_db = sqlite3.connect(":memory:")
     try:
