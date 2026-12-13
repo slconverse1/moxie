@@ -90,7 +90,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 ## About us
 
-Moxie is a software project undertaken by me, Steve Converse (feature selection), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
+Moxie is a software project undertaken by me, Steve Converse (language design), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (feature selection, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
 Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint, and with GC-off the no-collector constraint, shape moxie’s design and are especially informative), and its promises should be kept in a real programming language.
 
