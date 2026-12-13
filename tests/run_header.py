@@ -99,7 +99,7 @@ moxie(d, "pools", "main.mxi", "--header", "h.json")
 d2 = project(PROG)                       # a fresh folder: d now says GC-off, and this case runs GC-on
 import shutil
 shutil.copy(os.path.join(d, "h.json"), os.path.join(d2, "h.json"))
-chk("moxie/gc has no pool header", moxie(d2, "--gc", "--header=h.json", "run", "main.mxi"), 2, "moxie/gc has neither")
+chk("moxie/gc has no pool header", moxie(d2, "--gc", "--header=h.json", "run", "main.mxi"), 2, "GC on has neither")
 # ---- packages
 LIB = '''export fn mk() ChanW[Int]
   rx, tx = Chan[Int][1]()

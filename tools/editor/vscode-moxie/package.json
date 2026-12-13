@@ -48,7 +48,7 @@
         "moxie.gc": {
           "type": "boolean",
           "default": false,
-          "description": "Check with the moxie/gc rules."
+          "description": "Check with the GC on rules."
         }
       }
     }

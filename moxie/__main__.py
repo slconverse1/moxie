@@ -2,7 +2,7 @@
 import os
 import sys
 
-USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FILE] [args...]   run a program (--gc: moxie/gc rules; --release: contracts off; --prove: a condition the checker cannot prove is an error; --quiet: no warnings)
+USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FILE] [args...]   run a program (--gc: GC on rules; --release: contracts off; --prove: a condition the checker cannot prove is an error; --quiet: no warnings)
                                     with no FILE: the entry in Moxie.toml, else main.mxi (check, test, pools, and doc work the same way)
        moxie [--allow-read[=PATHS]] [--allow-write[=PATHS]] [--allow-connect[=HOST:PORT]] [--allow-listen[=PORTS]]
              [--allow-ffi[=LIBS]] [--allow-run[=PROGRAMS]] [--allow-stdin] [--allow-env] [--allow-all] [--deny-all] run FILE
@@ -23,7 +23,7 @@ USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FI
                                     rewrite files with canonical layout (2-space indentation, blank lines, no trailing spaces)
        moxie --platform=browser check|run FILE
                                     check or run as Try moxie would: no network or ffi, and calls the browser lacks (signals) are errors
-       moxie lsp                    a language server for editors (LSP over stdio): diagnostics, formatting, outline (--gc before lsp for moxie/gc)
+       moxie lsp                    a language server for editors (LSP over stdio): diagnostics, formatting, outline (--gc before lsp for GC on)
        moxie -e 'code'              run a snippet
 """
 

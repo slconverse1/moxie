@@ -1692,7 +1692,7 @@ def b_set(I, a, kw, ta):
 def b_put(I, a, kw, ta):
     c = a[0]
     if GC[0]:
-        # moxie/gc: put returns the updated collection and cannot fail for lack of room
+        # GC on: put returns the updated collection and cannot fail for lack of room
         if isinstance(c, DictV):
             d = dict(c.d)
             d[a[1]] = a[2]
@@ -1773,7 +1773,7 @@ def b_merge_with(I, a, kw, ta):
 @bi("copy")
 def b_copy(I, a, kw, ta):
     if GC[0]:
-        raise Abort("`copy` does not exist in moxie/gc: a slice is already an ordinary value")
+        raise Abort("`copy` does not exist with GC on: a slice is already an ordinary value")
     return a[0]
 
 
@@ -2524,7 +2524,7 @@ def b_sequence(I, a, kw, ta):
 @bi("Ring")
 def b_ring(I, a, kw, ta):
     if not GC[0]:
-        raise Abort("`Ring` exists only in moxie/gc")
+        raise Abort("`Ring` exists only with GC on")
     n = a[0] if a else None
     if not isinstance(n, int) or n < 1:
         raise Abort("Ring needs a capacity of at least 1")
@@ -2699,7 +2699,7 @@ def b_chan(I, a, kw, ta):
             if GC[0] and cap == "unbounded":
                 cap = INF_CAP
             else:
-                raise Abort(f"unknown channel capacity #{cap}" if GC[0] else "`#unbounded` exists only in moxie/gc")
+                raise Abort(f"unknown channel capacity #{cap}" if GC[0] else "`#unbounded` exists only with GC on")
         elif cap is None:
             cap = 0
         elif not isinstance(cap, int) or cap < 0:

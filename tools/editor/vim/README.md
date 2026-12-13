@@ -20,4 +20,4 @@ vim.api.nvim_create_autocmd("FileType", { pattern = "moxie", callback = function
 end })
 ```
 
-Use `["python3", "-m", "moxie", "--gc", "lsp"]` for moxie/gc. Run it from the repository folder, or put the moxie package on `PYTHONPATH`. This setup has not been run in a live editor; the server itself is tested by `tests/run_lsp.py`.
+Use `["python3", "-m", "moxie", "--gc", "lsp"]` for GC on. Run it from the repository folder, or put the moxie package on `PYTHONPATH`. This setup has not been run in a live editor; the server itself is tested by `tests/run_lsp.py`.

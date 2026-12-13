@@ -111,7 +111,7 @@ m = cont.Cont.pure(2).flat_map((a) -> cont.Cont.pure(a + 3)).map((a) -> a * 2)
 println(cont.run_cont(m, (a Int) -> "got ${a}"))
 """, 0, "got 10")
 
-chk("these packages are moxie/gc only", "import fp.reader\nprintln(1)\n", 2, "only in moxie/gc", flags=())
+chk("these packages are moxie/gc only", "import fp.reader\nprintln(1)\n", 2, "only with GC on", flags=())
 
 print(f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

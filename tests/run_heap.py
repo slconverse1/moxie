@@ -58,7 +58,7 @@ chk("a fiber's data counts against the shared heap", moxie(project(FIBER, M), "-
 chk("a small program under a small limit", moxie(project(SMALL, '[memory]\nheap = "64KiB"\n'), "--gc", "run", "main.mxi"), 0, "100")
 chk("a bad size is a manifest error", moxie(project(SMALL, '[memory]\nheap = "lots"\n'), "--gc", "run", "main.mxi"), 2, "[memory] heap must be a size")
 chk("an unknown key is a manifest error", moxie(project(SMALL, '[memory]\nstack = 1\n'), "--gc", "run", "main.mxi"), 2, "unknown key 'stack' in [memory]")
-chk("[memory] belongs to moxie/gc", moxie(project(SMALL, M), "run", "main.mxi"), 2, "belongs to moxie/gc")
+chk("[memory] belongs to moxie/gc", moxie(project(SMALL, M), "run", "main.mxi"), 2, "belongs to GC on")
 chk("slice is accepted", moxie(project(SMALL, '[memory]\nslice = "2ms"\n'), "--gc", "run", "main.mxi"), 0, "100")
 print("all passed" if not fails else f"{len(fails)} failed: {fails}")
 sys.exit(1 if fails else 0)

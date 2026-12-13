@@ -129,7 +129,7 @@ fn begin() (Int, Int)
 println(begin())
 """, 0, "(5, 5)")
 
-chk("these packages are moxie/gc only", "import fp.trans\nprintln(1)\n", 2, "only in moxie/gc", flags=())
+chk("these packages are moxie/gc only", "import fp.trans\nprintln(1)\n", 2, "only with GC on", flags=())
 
 print(f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

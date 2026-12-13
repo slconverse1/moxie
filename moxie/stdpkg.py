@@ -1,6 +1,6 @@
 """Packages that ship with the interpreter, written in moxie (moxie/std/).  A program's own files win over these.
 
-`fp.state` is moxie/gc only: it needs closures that have one type per signature, which GC-free moxie does not give.
+`fp.state` is GC on only: it needs closures that have one type per signature, which GC off does not give.
 """
 import os
 
@@ -14,9 +14,9 @@ def find_std(parts):
 
 
 def gc_only(path, parts):
-    """True when `path` is a built-in package that only moxie/gc has."""
+    """True when `path` is a built-in package that only GC on has."""
     return path is not None and path.startswith(STD_DIR) and ".".join(parts) in GC_ONLY
 
 
 def refusal(parts):
-    return f"the package '{'.'.join(parts)}' is only in moxie/gc (run with --gc): it needs closures that have one type per signature"
+    return f"the package '{'.'.join(parts)}' is only with GC on (run with --gc): it needs closures that have one type per signature"
