@@ -215,6 +215,47 @@ Array(20, 30, 50, 60)
 
 A grid of three dimensions separates the layers with `;;`, and slices the same way.
 
+## Shape, literals, and `fill`
+
+An array's shape can come from its literal. In a literal, `;` ends a row, so a declaration with a row literal doesn't need the shape written out:
+
+```moxie
+g Array[Int] = (1, 2, 3 ; 4, 5, 6)
+println(g(1, 2))
+```
+**Output:**
+
+```
+6
+```
+
+A `fill` needs the shape on the declaration, since there is no literal to take it from. `fill(value)` gives every cell the same value:
+
+```moxie
+zeros Array[Int][2, 3] = fill(0)
+println(zeros(1, 2))
+```
+**Output:**
+
+```
+0
+```
+
+A parenthesized list with no declared type is a tuple, not an array. Write `Array[...]` on the binding to make an array from a list:
+
+```moxie
+pair = (1, 2, 3)
+println(pair)
+numbers Array[Int] = (1, 2, 3)
+println(len(numbers))
+```
+**Output:**
+
+```
+(1, 2, 3)
+3
+```
+
 ## Functions over any size
 
 A function can take an array of any length, and read the length as a number, with a size parameter in brackets:

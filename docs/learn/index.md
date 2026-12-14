@@ -155,11 +155,12 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="60-gc-on-and-off.html">Moxie with GC on and off, side by side</a></li>
 <li><a href="66-the-rest-of-moxie.html">…moxie: the rest of the moxie toolbox</a></li>
 <li><a href="87-the-manifest.html">The manifest</a></li>
+<li><a href="89-dependencies.html">Dependencies</a></li>
 </ol>
 
 ## Bringing it home
 
-<ol class="lessons" start="81">
+<ol class="lessons" start="82">
 <li><a href="68-side-effects-and-referential-transparency.html">Side effects and referential transparency</a></li>
 <li><a href="71-the-pyramid-of-doom.html">The pyramid of doom</a></li>
 <li><a href="74-modularity-and-encapsulation.html">Modularity and encapsulation without classes</a></li>
@@ -171,13 +172,13 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Reference
 
-<ol class="lessons" start="88">
+<ol class="lessons" start="89">
 <li><a href="77-converting-number-types.html">Converting between number types</a></li>
 <li><a href="79-algebraic-data-types.html">Algebraic data types</a></li>
 </ol>
 
 ## Combinatorics
 
-<ol class="lessons" start="90">
+<ol class="lessons" start="91">
 <li><a href="88-combinatorics-and-combinators.html">Combinators and combinatorics</a></li>
 </ol>

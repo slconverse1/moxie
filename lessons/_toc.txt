@@ -101,6 +101,7 @@
 60-gc-on-and-off
 66-the-rest-of-moxie
 87-the-manifest
+89-dependencies
 
 # Bringing it home
 68-side-effects-and-referential-transparency

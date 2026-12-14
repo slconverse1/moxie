@@ -64,10 +64,14 @@ With GC on, the runtime manages memory, so the limits in this section don't appl
 
 A program can touch files and the network only when the manifest's `[permissions]` section grants it, for example `fs.read` and `net.connect`. [The system around your program](44-the-system-around-your-program.html) lists the permissions and what each one allows. A `[database]` section names the schema and driver for SQLite, which [Databases with SQLite](35-sql.html) describes.
 
+## Dependencies
+
+The manifest can also name other projects that this one uses, in a `[dependencies]` table. [Dependencies](89-dependencies.html) explains how to declare them, fetch them, and keep them up to date.
+
 ## Without a manifest
 
 A single file needs no manifest. `moxie run FILE` runs it GC-on with every permission, and it can import other files that sit beside it. To run a project GC-off, give its folder a manifest with `mode = "gc-off"`.
 
 ---
 
-[← …moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html) · [Contents](./) · [Side effects and referential transparency →](68-side-effects-and-referential-transparency.html)
+[← …moxie: the rest of the moxie toolbox](66-the-rest-of-moxie.html) · [Contents](./) · [Dependencies →](89-dependencies.html)

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The pyramid of doom · Moxie Mixer’s Guide"
 ---
-# 82. The pyramid of doom
+# 83. The pyramid of doom
 
 In the Spec: [Errors and Results](../spec.html#s16)
 {: .specref}

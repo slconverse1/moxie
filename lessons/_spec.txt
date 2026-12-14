@@ -89,4 +89,5 @@
 84-comprehensions: s14
 85-top-level-files-and-the-entry-file: s1, s4, s5
 87-the-manifest: s5, s24
+89-dependencies: s5
 88-combinatorics-and-combinators: s8, s5, s13
