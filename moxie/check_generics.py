@@ -19,6 +19,29 @@ from .check_base import (
 )
 
 
+
+def open_size(s):
+    """True when a size is, or contains, a size parameter that is not yet known (`("param", "N")` or `("pvar", "N")`)."""
+    if s.__class__ is not tuple:
+        return False
+    if s[0] in ("param", "pvar"):
+        return True
+    return any(open_size(x) for x in s[1:] if x.__class__ is tuple)
+
+
+def param_sized_by_tparams(fn, name):
+    """True when `name` is a parameter of fn whose array type takes its sizes from fn's own size parameters (`g Array[Int][R, C]`)."""
+    if fn is None or name is None or not getattr(fn, "tparams", None):
+        return False
+    tps = {tp.name for tp in fn.tparams}
+    for p in fn.params or []:
+        if p.name == name.name and p.type is not None and isinstance(getattr(p.type, "groups", None), list) \
+                and len(p.type.groups) >= 2 and isinstance(p.type.groups[1], list):
+            used = {x.path[-1] for x in p.type.groups[1] if x.__class__.__name__ == "TName"}
+            used |= {x.expr.name for x in p.type.groups[1] if x.__class__.__name__ == "TExpr" and x.expr.__class__.__name__ == "Name"}
+            return bool(used & tps)
+    return False
+
 class GenericsMixin:
 
     def check_bounds(self, fd, n, args, ats):
@@ -460,15 +483,34 @@ class GenericsMixin:
         for tp in fd.tparams or []:                 # `where N > 0` on a size parameter whose size this call fixes
             sz = binds.get("#" + tp.name)
             if tp.where is not None and not sz.__class__ is int:
-                sized = next((a.expr for p, a in zip(params, args) if p.type is not None and self.mentions_type(p.type, {"Array"})
-                              and a.expr.__class__ is Name), None)
+                sized_i = next((i for i, (p, a) in enumerate(zip(params, args)) if p.type is not None and self.mentions_type(p.type, {"Array"})
+                                and a.expr.__class__ is Name), None)
+                sized = args[sized_i].expr if sized_i is not None else None
                 who = f"the size of `{sized.name}`" if sized is not None else "the size"
-                hint = f"give `{sized.name}` a sized type such as `{sized.name}: Array[Int][3]`" if sized is not None else "give the argument a sized type such as `Array[Int][3]`"
+                at_ = ats[sized_i][0] if sized_i is not None else None
+                if (at_.__class__ is tuple and at_[0] == "app" and len(at_) > 3 and open_size(at_[3])) or param_sized_by_tparams(getattr(self, "cur_fn", None), sized):
+                    # the argument's size is a size parameter of the enclosing function, known only when the program runs
+                    self.warn_unverified(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} comes from a size "
+                                                 f"parameter of the enclosing function, so this is checked when the program runs.")
+                    continue
+                axes = 1
+                for p_, a_ in zip(params, args):
+                    if sized is not None and a_.expr is sized and p_.type is not None and isinstance(getattr(p_.type, "groups", None), list) \
+                            and len(p_.type.groups) >= 2 and isinstance(p_.type.groups[1], list) and p_.type.groups[1]:
+                        axes = len(p_.type.groups[1])
+                dims = "3" if axes == 1 else ", ".join(str(i + 2) for i in range(axes))
+                hint = (f"give `{sized.name}` a declared shape, such as `{sized.name} Array[Int][{dims}] = ...`" if sized is not None
+                        else f"give the argument a declared shape, such as `Array[Int][{dims}]`")
                 self.warn_unverified(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} is not known here; "
                                              f"{hint} to check this at compile time instead of runtime.")
             if tp.where is not None and sz.__class__ is int:
-                if const_eval(tp.where, {tp.name: sz}) is False:
-                    self.err(n.line, f"this call to `{fd.name}` gives `{tp.name}` the size {sz}, which fails its `where` constraint")
+                sizes = {q.name: binds["#" + q.name] for q in fd.tparams or [] if binds.get("#" + q.name).__class__ is int}
+                if const_eval(tp.where, sizes) is False:
+                    if set(sizes) == {tp.name}:
+                        self.err(n.line, f"this call to `{fd.name}` gives `{tp.name}` the size {sz}, which fails its `where` constraint")
+                    else:
+                        known = ", ".join(f"{k2} is {v2}" for k2, v2 in sizes.items())
+                        self.err(n.line, f"this call to `{fd.name}` fails the `where` constraint on `{tp.name}` ({known})")
         ret = self.ty_of_type(fd.ret, 0, keep) if fd.ret is not None else None
         if ret is None:
             return None

@@ -693,6 +693,10 @@ class TypesMixin:
         elif t[0] == "sz":
             self.collect_pvars(t[2], out, False)
             self.collect_pvars(t[3], out, False)
+        elif t[0] == "shape":
+            for x in t[1:]:
+                if x.__class__ is tuple:
+                    self.collect_pvars(x, out, False)
 
     def self_calls(self, t, name, out=None):
         out = [] if out is None else out
@@ -744,10 +748,15 @@ class TypesMixin:
             return None
         args = tuple(self.ty_of_type(x, depth + 1, keep, False) for x in first)
         if n == "Array" and len(g) > 1 and g[1]:
-            x = g[1][0] if isinstance(g[1], list) else g[1]
-            k = self.size_term(x, keep)
-            if k is not None:
-                return ("app", n, args, k)
+            axes = g[1] if isinstance(g[1], list) else [g[1]]
+            if len(axes) >= 2:                     # every axis keeps its size, so each can bind its own parameter
+                terms = [self.size_term(x, keep) for x in axes]
+                if all(t is not None for t in terms):
+                    return ("app", n, args, ("shape",) + tuple(terms))
+            else:
+                k = self.size_term(axes[0], keep)
+                if k is not None:
+                    return ("app", n, args, k)
         return ("app", n, args)
 
     def type_num(self, e, depth, keep):

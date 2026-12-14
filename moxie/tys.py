@@ -103,6 +103,8 @@ def show_label(l):
 
 
 def show_size(s):
+    if s.__class__ is tuple and s[0] == "shape":
+        return ", ".join(show_size(x) for x in s[1:])
     if s.__class__ is tuple and s[0] == "sz":
         return f"{show_size(s[2])} {s[1]} {show_size(s[3])}"
     if s.__class__ is tuple:
@@ -110,9 +112,20 @@ def show_size(s):
     return str(s)
 
 
+def size_conflict(a, b):
+    """True when two sizes are both known and differ: two ints, or two shapes whose known axes differ."""
+    if a.__class__ is int and b.__class__ is int:
+        return a != b
+    if a.__class__ is tuple and b.__class__ is tuple and a[0] == b[0] == "shape" and len(a) == len(b):
+        return any(size_conflict(x, y) for x, y in zip(a[1:], b[1:]))
+    return False
+
+
 def size_subst(s, binds):
     if s.__class__ is not tuple:
         return s
+    if s[0] == "shape":                     # one size per axis of an array with two or more dimensions
+        return ("shape",) + tuple((size_subst(x, binds) if size_subst(x, binds) is not None else x) for x in s[1:])
     if s[0] == "lit":
         return s[1]
     if s[0] in ("param", "pvar"):
@@ -181,7 +194,7 @@ def compatible(exp, act):
     if at == "bounded":
         return exp == "Int" or exp in NUMERIC
     if et == "app" and at == "app":
-        if len(exp) > 3 and len(act) > 3 and exp[3].__class__ is int and act[3].__class__ is int and exp[3] != act[3]:
+        if len(exp) > 3 and len(act) > 3 and size_conflict(exp[3], act[3]):
             return False
         return exp[1] == act[1] and len(exp[2]) == len(act[2]) and all(_arg_compat(x, y) for x, y in zip(exp[2], act[2]))
     if et == "rowtup" and ROW_FIT is not None and at in ("tup", "named", "app"):
@@ -471,7 +484,16 @@ def unify(pat, act, binds):
             if r:
                 return r
         ps = pat[3] if len(pat) > 3 else None
-        if ps.__class__ is tuple and ps[0] in ("param", "pvar") and len(act) > 3 and act[3].__class__ is int:
+        if ps.__class__ is tuple and ps[0] == "shape" and len(act) > 3 and act[3].__class__ is tuple and act[3][0] == "shape" and len(act[3]) == len(ps):
+            for px, ax in zip(ps[1:], act[3][1:]):          # each axis binds its own size parameter
+                if px.__class__ is tuple and px[0] in ("param", "pvar") and ax.__class__ is int:
+                    key = "#" + str(px[1])
+                    cur = binds.get(key)
+                    if cur is None:
+                        binds[key] = ax
+                    elif cur != ax:
+                        return (act[:3] + (cur,), act)
+        elif ps.__class__ is tuple and ps[0] in ("param", "pvar") and len(act) > 3 and act[3].__class__ is int:
             key = "#" + str(ps[1])         # a size parameter used twice (`Array[T][N]` and `Array[U][N]`) stands for one size
             cur = binds.get(key)
             if cur is None:
@@ -614,6 +636,12 @@ def tmatch(pat, act, binds):
             ps, as_ = pat[3], (act[3] if len(act) > 3 else None)
             if ps.__class__ is tuple and ps[0] == "pvar":
                 binds[ps[1]] = as_
+            elif ps.__class__ is tuple and ps[0] == "shape" and as_.__class__ is tuple and as_[0] == "shape" and len(ps) == len(as_):
+                for px, ax in zip(ps[1:], as_[1:]):
+                    if px.__class__ is tuple and px[0] == "pvar":
+                        binds[px[1]] = ax
+                    elif ax.__class__ is int and px != ax:
+                        rs.append("no")
             elif as_.__class__ is int and ps != as_:
                 rs.append("no")
         return _combine(rs)
