@@ -261,18 +261,28 @@ class PatternsMixin:
                 if not v.names or l not in v.names:
                     return False
                 used.add(v.names.index(l))
-                if not self.pmatch(q, v.vals[v.names.index(l)], b, env):
+                if not self.pmatch(q, self.take_field(v._vals, v.names.index(l), q), b, env):
                     return False
             if rest is not None and rest.name:
-                b[rest.name] = self.rest_fields(v.vals, v.names, used)
+                b[rest.name] = self.rest_fields(v._vals, v.names, used)
             return True
-        if len(items) != len(v.vals):
+        if len(items) != len(v._vals):
             return False
-        for (_, q), x in zip(items, v.vals):
-            if not self.pmatch(q, x, b, env):
+        for k, (_, q) in enumerate(items):
+            if not self.pmatch(q, self.take_field(v._vals, k, q), b, env):
                 return False
         return True
 
+    def take_field(self, vals, i, q):
+        """The value a pattern `q` gets for field `i`. A variable or `_` takes a `lazy` field's thunk unforced, so the field is read
+        only if the name is; any other pattern inspects the value, so it forces the thunk, and keeps the value in its place."""
+        x = vals[i]
+        if x.__class__ is NeedV and q.__class__ not in (PBind, PWild):
+            x = FORCE_NEED[0](x)
+            vals[i] = x
+        return x
+
+    @staticmethod
     @staticmethod
     def rest_fields(vals, names, used):
         """The fields a pattern left out, as a labeled tuple of what remains (`Item(id: i, ...rest)` binds `rest` to the other fields)."""
@@ -296,12 +306,12 @@ class PatternsMixin:
                 if not names or label not in names:
                     return False
                 used.add(names.index(label))
-                x = vals[names.index(label)]
+                x = self.take_field(vals, names.index(label), q)
             else:
                 if i >= n:
                     return False
                 used.add(i)
-                x = vals[i]
+                x = self.take_field(vals, i, q)
                 i += 1
             if not self.pmatch(q, x, b, env):
                 return False
@@ -309,7 +319,7 @@ class PatternsMixin:
             if names:
                 b[rest[0].name] = self.rest_fields(vals, names, used | set(range(rest[1])))
             else:
-                b[rest[0].name] = ListV(list(vals[rest[1]:]))
+                b[rest[0].name] = ListV([FORCE_NEED[0](x) if x.__class__ is NeedV else x for x in vals[rest[1]:]])
         if args and not any(l is not None or q.__class__ is PRest for l, q in args) and len(args) != n:
             return False
         return True
@@ -399,8 +409,8 @@ class PatternsMixin:
                     return True
                 hn = getattr(v.et.cases.get(v.case), "hdrnames", None)
                 if hn and not all(l is not None for l, _ in args):
-                    return self.match_args(args, v.vals[len(hn):], v.names[len(hn):], b, env)       # positional patterns see the payload, not the header
-                return self.match_args(args, v.vals, v.names, b, env)
+                    return self.match_args(args, v._vals[len(hn):], v.names[len(hn):], b, env)       # positional patterns see the payload, not the header
+                return self.match_args(args, v._vals, v.names, b, env)
             if args is None and not qual and name == v.et.name:
                 return True
             if args is None and name in self.aliases:
@@ -408,7 +418,7 @@ class PatternsMixin:
             return False
         if k is TupleV:
             if name == v.tname:
-                return self.match_args(args, v.vals, v.names, b, env)
+                return self.match_args(args, v._vals, v.names, b, env)
             if args is None and name in self.aliases:
                 return self.type_matches(v, TName([name], []), env)
             return False

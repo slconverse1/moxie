@@ -26,10 +26,15 @@ def _const(t):
     return None
 
 
+LAZY_SLOT = object()        # the stored thunk of a `lazy` field: one word, whatever the field's type
+
+
 def layout(t, decls, depth=0):
     """(size, align) of the type `t`, or None when it has no fixed size.  `decls` maps names to tuple and enum declarations."""
     if depth > 20:
         return None
+    if t is LAZY_SLOT:
+        return WORD, WORD
     c = t.__class__
     if c is TUnion:
         # a one-byte tag plus the largest member, aligned to the most aligned member (Spec section 3)
@@ -67,12 +72,12 @@ def layout(t, decls, depth=0):
     if d.__class__ is TupleDecl:
         if d.tparams:
             return None
-        return _fields([f.type for f in d.fields], decls, depth)
+        return _fields([LAZY_SLOT if getattr(f, "lazy", False) else f.type for f in d.fields], decls, depth)
     if d.__class__ is EnumDecl and not d.tparams:
         best, al = 0, 1
         for cs in d.cases:
             if cs.fields:
-                r = _fields([getattr(f, "type", None) or f for f in cs.fields], decls, depth)
+                r = _fields([LAZY_SLOT if getattr(f, "lazy", False) else (getattr(f, "type", None) or f) for f in cs.fields], decls, depth)
                 if r is None:
                     return None
                 best, al = max(best, r[0]), max(al, r[1])

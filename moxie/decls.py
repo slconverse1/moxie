@@ -119,6 +119,22 @@ class DeclsMixin:
                 tv.targs = args
         return tv
 
+    def lazy_delegate_post(self, f):
+        """A lazy field with a delegate: the thunk's value goes through the delegate's `set_value` when it is read, as an eager
+        field's value does at construction. A delegate that rejects the value can't be reported at that read, so it aborts."""
+        def post(v):
+            dname = self.rtype_name(f.delegate)
+            dinfo = self.tuples.get(dname)
+            dv = TupleV([v], dinfo.names if dinfo else ["value"], dname)
+            ms = self.methods_of(dv, "set_value")
+            if ms:
+                r = yield from self.apply_method(ms[0], dv, [v])
+                if isinstance(r, EnumV) and r.et is RESULT_T and r.case == "Err":
+                    raise Abort(f"the delegate of the lazy field `{f.name}` rejected its value (a lazy field's delegate can't fail)")
+                dv = self._last_self
+            return dv
+        return post
+
     def delegate_can_fail(self, f):
         dinfo = self.tuples.get(self.rtype_name(f.delegate))
         ms = self.methods_of(TupleV([None], dinfo.names if dinfo else ["value"], dinfo.name if dinfo else None), "set_value") if dinfo else []
@@ -134,7 +150,7 @@ class DeclsMixin:
         raw = [False] * nf          # True when the value is already a wrapped delegate
         for at, sv in spreads:
             if isinstance(sv, TupleV):
-                for i, x in enumerate(sv.vals):
+                for i, x in enumerate(sv._vals):             # a spread copies stored values as they are, a lazy field's thunk included
                     nm = sv.names[i] if sv.names else None
                     j = i
                     if nm is not None and info.names and nm in info.names:
@@ -160,13 +176,32 @@ class DeclsMixin:
             have[j] = True
             raw[j] = False
         setters = []
+        # A default may name the fields before it (an eager default sees those; a lazy default sees every field, when it is read).
+        denv = info.env.child()
+
+        def bind(j):
+            if names and names[j] is not None and vals[j] is not None:
+                denv.vars[names[j]] = vals[j]
+        for j in range(nf):
+            if have[j]:
+                bind(j)
         for j, f in enumerate(fields):
+            post = self.lazy_delegate_post(f) if f.lazy and f.delegate is not None else None
             if not have[j]:
-                if f.default is not None:
-                    vals[j] = yield from self.evh(f.default, info.env, f.type)
+                if f.default is not None and f.lazy:
+                    vals[j] = NeedV(f.default, denv, f.type, post, label=f'{info.name}.{f.name}', line=line)       # a lazy field's default is a thunk too
+                    have[j] = True
+                elif f.default is not None:
+                    vals[j] = yield from self.evh(f.default, denv, f.type)
                     have[j] = True
                 else:
                     raise Abort(f"missing field '{f.name}' for {info.name}", line)
+            if f.lazy:
+                if vals[j].__class__ is LazyV:
+                    vals[j] = NeedV(vals[j].expr, vals[j].env, f.type, post, label=f'{info.name}.{f.name}', line=line)   # the argument stays unevaluated until the field is read
+                if vals[j].__class__ is NeedV:
+                    bind(j)
+                    continue
             if not raw[j]:
                 v = vals[j]
                 if f.type is not None:
@@ -186,6 +221,9 @@ class DeclsMixin:
                 elif f.prop is not None and isinstance(f.prop.set, tuple):
                     setters.append((f.name, v))       # a custom setter runs on a value passed at construction
                 vals[j] = v
+            bind(j)
+        for j in range(nf):                           # a lazy default that names a later field sees its final value
+            bind(j)
         tv = TupleV(vals, list(names) if names and names[0] is not None else None, info.name)
         for sname, sv in setters:
             ms = self.methods_of(tv, "__set_" + sname)
@@ -196,7 +234,7 @@ class DeclsMixin:
         invs = getattr(info, "invariants", None)
         if invs and CONTRACTS[0]:
             ienv = info.env.child()
-            for nm, x in zip(names or [], vals):
+            for nm, x in zip(names or [], tv.vals):          # an invariant reads every field, so each lazy field is forced here
                 if nm is not None:
                     ienv.vars[nm] = x
             for kw, expr, ln, text in invs:
@@ -228,6 +266,8 @@ class DeclsMixin:
                 ci = CaseInfo(cd.name, i, [f.name for f in cd.fields], [f.type for f in cd.fields])
             else:
                 ci = CaseInfo(cd.name, i, [])
+            if ci.fields and cd.fields and len(cd.fields) == len(ci.fields):
+                ci.lazy = [bool(getattr(f, "lazy", False)) for f in cd.fields]
             et.cases[cd.name] = ci
             et.order.append(cd.name)
             self.cases.setdefault(cd.name, []).append(et)
@@ -282,6 +322,12 @@ class DeclsMixin:
         for j in range(nf):
             if vals[j] is None:
                 raise Abort(f"missing field '{fields[j]}' for {et.name}.{ci.name}", line)
+            if j < len(ci.lazy) and ci.lazy[j]:
+                if vals[j].__class__ is LazyV:
+                    vals[j] = NeedV(vals[j].expr, vals[j].env, ci.ftypes[j] if j < len(ci.ftypes) else None, label=f'{et.name}.{ci.name}')   # a lazy payload: a thunk
+                    continue
+                if vals[j].__class__ is NeedV:
+                    continue
             if j < len(ci.ftypes) and ci.ftypes[j] is not None:
                 vals[j] = self.coerce(vals[j], ci.ftypes[j], self.module_env)
         if getattr(ci, "hdrvals", None) is not None:

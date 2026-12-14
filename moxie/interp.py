@@ -576,14 +576,26 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     def _force_need(self, nv):
         if not nv.done:
-            if nv.ann is not None:
-                r = yield from self.evh(nv.expr, nv.env, nv.ann)
-                r = self.coerce(r, nv.ann, nv.env)
-            else:
-                r = yield from self.ev(nv.expr, nv.env)
+            if nv.busy:
+                raise Abort(f"circular dependency: `{nv.label or 'a lazy value'}` reads itself while it is being computed, so it has no value yet", nv.line)
+            nv.busy = True
+            try:
+                if nv.ann is not None:
+                    r = yield from self.evh(nv.expr, nv.env, nv.ann)
+                    r = self.coerce(r, nv.ann, nv.env)
+                else:
+                    r = yield from self.ev(nv.expr, nv.env)
+                if nv.post is not None:
+                    r = yield from nv.post(r)
+            finally:
+                nv.busy = False
             nv.value = r
             nv.done = True
         return nv.value
+
+    def force_need_sync(self, nv):
+        """Forces a thunk (a `lazy` field read from outside a generator), on the interpreter that is running."""
+        return self.run_sync(self._force_need(nv))
 
     def _force_lazy(self, lz):
         r = yield from self.ev(lz.expr, lz.env)
@@ -611,6 +623,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     def ev_Dollar(self, n, env):
         return self.ev(n.expr, env)
+
+    def ev_ForwardBind(self, n, env):
+        if False:
+            yield                              # a forward declaration does nothing when it runs: its definition does
+        return UNIT
 
     def ev_Refine(self, n, env):
         ok = yield from self.ev(n.cond, env)

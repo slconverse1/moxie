@@ -294,6 +294,14 @@ class Parser(ExprParser):
                 self.err("`\\` discards a value, so an expression must follow it on the same line")
             value = self.parse_expr()
             return self.trail_if(Assign(PWild(line=line), value, None, "=", None, line=line))
+        if t.kind == "NAME" and t.val == "forward" and self.peek(1).kind == "NAME" and self.peek(1).val[:1].islower() \
+                and self.peek(1).val not in MODS and self.peek(1).val not in ("type", "property", "interface", "impl", "fn", "tuple", "enum") \
+                and self.type_follows(2):
+            if not allow_decl:
+                self.err("`forward` for a binding goes at the top level of the file", t)
+            self.next()
+            nm = self.next()
+            return ForwardBind(nm.val, self.parse_type(), line=line)
         if t.kind == "NAME" and t.val == "lazy" and self.peek(1).kind == "NAME" and (self.at_op("=", 2) or self.at_op(":", 2) or self.type_follows(2)):
             self.next()
             s = self.parse_stmt_core(allow_decl)
@@ -1087,6 +1095,9 @@ class Parser(ExprParser):
             if self.peek().kind == "NAME" and self.type_follows(1):
                 head_fields = []              # `tuple Point(x Int, y Int)`: the fields written on the header line
                 while not self.at_op(")"):
+                    flazy = self.at_name("lazy") and self.peek(1).kind == "NAME" and self.type_follows(2)
+                    if flazy:
+                        self.next()                   # `lazy rest Stream`: a lazy field, set at construction, read on first use
                     ft = self.next()
                     if ft.kind != "NAME":
                         self.err("expected a field name", ft)
@@ -1096,7 +1107,7 @@ class Parser(ExprParser):
                         fcond, ftext = self.parse_where_clause()
                         head_invariants.append(("invariant", fcond, ft.line, ftext))
                     fdef = self.parse_expr() if self.eat_op("=") else None
-                    head_fields.append(FieldDecl(ft.val, fty, fdef, None, line=ft.line))
+                    head_fields.append(FieldDecl(ft.val, fty, fdef, None, lazy=flazy, line=ft.line))
                     if not self.eat_op(","):
                         break
                 self.expect_op(")")
@@ -1304,6 +1315,9 @@ class Parser(ExprParser):
                 got = self.parse_contract_lines(("invariant",))
                 self._invariants.extend(got)
                 continue
+            flazy = self.at_name("lazy") and self.peek(1).kind == "NAME" and self.type_follows(2)
+            if flazy:
+                self.next()                               # `lazy rest Stream`: a lazy field
             t0 = self.peek()
             if (t0.kind == "NAME" and not self.type_follows(1) and not self.at_op(":", 1)) or (t0.kind == "OP" and t0.val == "("):
                 typ = self.parse_type()                    # `Int,` on a line of its own: a positional field
@@ -1331,7 +1345,7 @@ class Parser(ExprParser):
                 self.expect_op("(")
                 delegate = self.parse_type()
                 self.expect_op(")")
-            fields.append(FieldDecl(t.val, typ, default, delegate, line=t.line))
+            fields.append(FieldDecl(t.val, typ, default, delegate, lazy=flazy, line=t.line))
             self.eat_op(",")
             if inline and self.peek().kind in ("NL", "EOF"):
                 break
@@ -1343,14 +1357,19 @@ class Parser(ExprParser):
         fields = []
         self.next()
         while not self.at_op(")"):
+            flazy = self.at_name("lazy") and self.peek(1).kind == "NAME" and self.type_follows(2)
+            if flazy:
+                self.next()                                  # `Node(lazy rest Stream)`: a lazy payload field, as in a tuple
             ft = self.peek()
             colon = self.colon_label_at(0, "a case field has no colon: write `Circle(radius Float)`")
             if ft.kind == "NAME" and (colon or (ft.val not in ("any", "static", "readonly") and self.type_follows(1))):
                 self.next()
                 if colon:
                     self.next()
-                fields.append(FieldDecl(ft.val, self.parse_type(), None, None, line=ft.line))
+                fields.append(FieldDecl(ft.val, self.parse_type(), None, None, lazy=flazy, line=ft.line))
             else:
+                if flazy:
+                    self.err("a lazy case field needs a name: write `lazy rest Stream`")
                 fields.append(FieldDecl(None, self.parse_type(), None, None, line=ft.line))
             if not self.eat_op(","):
                 break

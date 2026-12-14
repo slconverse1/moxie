@@ -11,7 +11,7 @@ class PlacesMixin:
         pat = n.targets
         op = n.op
         if n.lazy:
-            env.vars[pat.name] = NeedV(n.value, env, n.ann)          # `lazy x = expr`: computed on first read
+            env.vars[pat.name] = NeedV(n.value, env, n.ann, label=pat.name, line=getattr(n, 'line', 0))          # `lazy x = expr`: computed on first read
             return Done(UNIT) if False else UNIT
         if op != "=":
             cur = yield from self.read_place(pat, env)

@@ -20,24 +20,22 @@ NOPIPE = _Sentinel("nopipe")
 END = _Sentinel("END")
 
 
+class LazyParam:
+    """A tuple or case field seen as a parameter by `eval_args`: a lazy field takes its argument unevaluated."""
+    __slots__ = ("name", "type", "mod")
+
+    def __init__(self, name, lazy):
+        self.name = name
+        self.type = None             # the type is applied when the thunk is forced, so no argument is coerced early
+        self.mod = "lazy" if lazy else None
+
+
 class LazyV:
     __slots__ = ("expr", "env")
 
     def __init__(self, expr, env):
         self.expr = expr
         self.env = env
-
-
-class NeedV:
-    """A `lazy` local binding: evaluated on first read, then kept (the initializer must be pure, so this can't be seen)."""
-    __slots__ = ("expr", "env", "done", "value", "ann")
-
-    def __init__(self, expr, env, ann=None):
-        self.expr = expr
-        self.env = env
-        self.ann = ann
-        self.done = False
-        self.value = None
 
 
 class RecvCell:
@@ -469,6 +467,10 @@ class CallsMixin:
         params = None
         if k is Closure and isinstance(callee.node, (FnDecl, Lambda)):
             params = callee.node.params
+        if k is TypeV and isinstance(callee.info, TypeInfo) and any(f.lazy for f in callee.info.fields):
+            params = [LazyParam(f.name, f.lazy) for f in callee.info.fields]     # a lazy field's argument is taken unevaluated, as `lazy` parameters are
+        elif k is CaseV and any(callee.ci.lazy):
+            params = [LazyParam(nm, lz) for nm, lz in zip(callee.ci.fields, callee.ci.lazy)]
         pos, named, refspec, spreads = yield from self.eval_args(n, env, params)
         if has_self and k is Builtin and getattr(callee, "pre", None) == "last":
             pos.append(selfv)
@@ -748,7 +750,11 @@ class CallsMixin:
             if pd is not None and not pd.static and (not pd.stored or (pd.get is not None and not isinstance(pd.get, str))):
                 return self.prop_read(obj, pd)
             if obj.names and name in obj.names:
-                x = obj.vals[obj.names.index(name)]
+                i = obj.names.index(name)
+                x = obj._vals[i]
+                if x.__class__ is NeedV:                 # a lazy field: forced on this read only, and kept in its place
+                    x = self.run_sync(self._force_need(x))
+                    obj._vals[i] = x
                 if obj.tname and obj.tname in self.tuples and name in self.tuples[obj.tname].delegates:
                     return self.delegate_get_sync(x)
                 return x
@@ -763,7 +769,12 @@ class CallsMixin:
                 inner = obj.vals[0]
                 return Ok(self.field_get(inner, name, line))
             if obj.names and name in obj.names:
-                return obj.vals[obj.names.index(name)]
+                i = obj.names.index(name)
+                x = obj._vals[i]
+                if x.__class__ is NeedV:                     # a lazy payload: forced on this read only
+                    x = self.run_sync(self._force_need(x))
+                    obj._vals[i] = x
+                return x
             if isinstance(name, int):
                 return obj.vals[name]
             raise Abort(f"{obj.et.name}.{obj.case} has no field '{name}'", line)
@@ -1074,13 +1085,15 @@ class CallsMixin:
                     tp[nm] = self.targ_value(ta, c.env)
             for k2, v2 in tp.items():
                 env.vars[k2] = v2
-            if strict:
-                for tpd in node.tparams:
-                    sz = tp.get(tpd.name)
-                    if tpd.where is not None and sz.__class__ is int:
-                        from .check import const_eval, NOCONST
-                        if const_eval(tpd.where, {tpd.name: sz}) is False:
-                            raise Abort(f"`{tpd.name}` is {sz} in this call to `{node.name}`, which fails the `where` constraint on `{tpd.name}`")
+            sizes = {k2: v2 for k2, v2 in tp.items() if v2.__class__ is int}     # every size this call fixed, so a `where` can name another
+            for tpd in node.tparams:
+                if tpd.where is not None and tpd.name in sizes:
+                    from .check import const_eval
+                    if const_eval(tpd.where, sizes) is False:
+                        if set(sizes) == {tpd.name}:
+                            raise Abort(f"`{tpd.name}` is {sizes[tpd.name]} in this call to `{node.name}`, which fails the `where` constraint on `{tpd.name}`")
+                        known = ", ".join(f"{k2} is {v2}" for k2, v2 in sizes.items())
+                        raise Abort(f"this call to `{node.name}` fails the `where` constraint on `{tpd.name}` ({known})")
         i = 0
         npos = len(pos)
         remaining_nonusing = len([p for p in params if p.mod != "using"])

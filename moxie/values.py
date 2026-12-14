@@ -265,15 +265,49 @@ def fmt_dec(d):
 
 
 # ---------------------------------------------------------------- composite values
+class NeedV:
+    """A thunk: a `lazy` binding or a `lazy` field, evaluated on its first read and then kept. Its expression must be pure,
+    so running it once or more than once gives the same value."""
+    __slots__ = ("expr", "env", "done", "value", "ann", "post", "label", "busy", "line")
+
+    def __init__(self, expr, env, ann=None, post=None, label=None, line=0):
+        self.line = line             # where it is defined, for a circular-dependency message
+        self.expr = expr
+        self.env = env
+        self.ann = ann
+        self.post = post             # a lazy field's delegate: a generator taking the value and giving the stored one
+        self.label = label           # the name, for a circular-dependency message
+        self.busy = False            # true while the expression runs: a read of it then is a cycle
+        self.done = False
+        self.value = None
+
+
+FORCE_NEED = [None]         # the interpreter's synchronous forcing of a NeedV, set when an interpreter is built
+
+
 class TupleV:
-    __slots__ = ("tname", "vals", "names", "targs", "lazy")
+    __slots__ = ("tname", "_vals", "names", "targs", "lazy")
 
     def __init__(self, vals, names=None, tname=None):
-        self.vals = vals
+        self._vals = vals
         self.names = names
         self.tname = tname
         self.targs = None       # type arguments known when the value was built (a generic tuple built under a type hint)
         self.lazy = None        # values of `lazy property` members already computed for this value (a rebuilt tuple starts empty)
+
+    @property
+    def vals(self):
+        """The field values. A `lazy` field still holding its thunk is forced here, and the value is kept in its place, so
+        anything that reads every field (show, ==, a pattern) sees values. A read of one field forces only that field."""
+        vs = self._vals
+        for i, x in enumerate(vs):
+            if x.__class__ is NeedV:
+                vs[i] = FORCE_NEED[0](x)
+        return vs
+
+    @vals.setter
+    def vals(self, v):
+        self._vals = v
 
     def get(self, key):
         if isinstance(key, int):
@@ -317,16 +351,30 @@ class CaseInfo:
         self.index = index
         self.fields = fields     # list of names (or None entries) ; [] for no payload
         self.ftypes = ftypes or []
+        self.lazy = []           # per field: True for a `lazy` payload field (its argument is a thunk, as in a tuple)
 
 
 class EnumV:
-    __slots__ = ("et", "case", "vals", "names")
+    __slots__ = ("et", "case", "_vals", "names")
 
     def __init__(self, et, case, vals=(), names=None):
         self.et = et
         self.case = case
-        self.vals = list(vals)
+        self._vals = list(vals)
         self.names = names
+
+    @property
+    def vals(self):
+        """The payload values. A `lazy` payload still holding its thunk is forced here and kept in its place (see TupleV.vals)."""
+        vs = self._vals
+        for i, x in enumerate(vs):
+            if x.__class__ is NeedV:
+                vs[i] = FORCE_NEED[0](x)
+        return vs
+
+    @vals.setter
+    def vals(self, v):
+        self._vals = list(v)
 
     def __eq__(self, o):
         return isinstance(o, EnumV) and o.et is self.et and o.case == self.case and o.vals == self.vals

@@ -513,6 +513,45 @@ def _fn_free_names(fd):
                        {p.name for p in fd.params or [] if getattr(p, "name", None)} | set(fd.locals or []))
 
 
+_LAZY_ARGS = set()          # ids of the nodes inside an argument for a `lazy` field: a thunk, so reading them is not an eager read
+
+
+def _lazy_arg_ids(stmts):
+    """The ids of every node in an argument at a `lazy` field's position, in a call of a tuple declared in this file."""
+    spec = {}
+    for st in stmts:
+        if st.__class__.__name__ == "TupleDecl" and any(getattr(f, "lazy", False) for f in st.fields or []):
+            spec[st.name] = [(i, f.name) for i, f in enumerate(st.fields) if getattr(f, "lazy", False)]
+        if st.__class__.__name__ == "EnumDecl":
+            for c in st.cases or []:
+                if any(getattr(f, "lazy", False) for f in c.fields or []):
+                    spec[c.name] = [(i, f.name) for i, f in enumerate(c.fields) if getattr(f, "lazy", False)]
+    ids = set()
+    if not spec:
+        return ids
+    nodes = []
+    for st in stmts:
+        _walk(st, nodes)
+    for c in nodes:
+        if c.__class__ is not Call or c.fn.__class__ is not Name or c.fn.name not in spec:
+            continue
+        pos = 0
+        for a in c.args:
+            if a.mod in ("spread", "comp", "using"):
+                continue
+            lab = a.label[1] if isinstance(a.label, tuple) else a.label
+            if lab is None:
+                lazy = any(i == pos for i, _n in spec[c.fn.name])
+                pos += 1
+            else:
+                lazy = any(n == lab for _i, n in spec[c.fn.name])
+            if lazy:
+                sub = []
+                _walk(a.expr, sub)
+                ids.update(id(x) for x in sub)
+    return ids
+
+
 def _free_names(root, bound):
     nodes = []
     _walk(root, nodes)
@@ -528,21 +567,59 @@ def _free_names(root, bound):
             for t in x.targets if isinstance(x.targets, (list, tuple)) else [x.targets]:
                 if t.__class__ in (Name, PBind):
                     bound.add(t.name)
-    return {x.name: x.line for x in nodes if x.__class__ is Name and x.name not in bound}
+    return {x.name: x.line for x in nodes if x.__class__ is Name and x.name not in bound and id(x) not in _LAZY_ARGS}
 
 
 def toplevel_order_diags(prog):
     """The entry file's top level, read in order. A function sees only the names bound above it, and the name it saw stays
     what it saw: a top-level name that is bound below a function that reads it, or rebound after one that reads it, is an error."""
     stmts = getattr(prog, "stmts", None) or []
+    _LAZY_ARGS.clear()
+    _LAZY_ARGS.update(_lazy_arg_ids(stmts))
     def targets(st):
         return [t for t in (st.targets if isinstance(st.targets, (list, tuple)) else [st.targets]) if t.__class__ in (Name, PBind) and t.name != "_"]
     top = {}
+    fwd = {}                                            # `forward b Int`: b is read by functions and lazy bindings before its definition
     for st in stmts:
+        if st.__class__.__name__ == "ForwardBind":
+            fwd[st.name] = st.line
+            top.setdefault(st.name, st.line)
         if st.__class__ is Assign:
             for t in targets(st):
                 top.setdefault(t.name, st.line)
     out, bound, reads = toplevel_fn_order(stmts) + toplevel_type_order(stmts), {}, {}
+    for st in stmts:                                   # a `forward` binding is module-level only
+        for fd in (st.clauses if st.__class__.__name__ == "FnGroup" else [st] if st.__class__.__name__ == "FnDecl" else []):
+            nodes = []
+            _walk(fd.body, nodes)
+            for x in nodes:
+                if x.__class__.__name__ == "ForwardBind":
+                    out.append(Diag(x.line, f"`forward {x.name}` belongs at the top level of the file, not inside `{fd.name}`"))
+    for st in stmts:
+        if st.__class__.__name__ == "ForwardBind" and not any(
+                st2.__class__ is Assign and st.name in [t.name for t in targets(st2)] for st2 in stmts):
+            out.append(Diag(st.line, f"`forward {st.name}` is never defined: write `{st.name} = ...` later in the file"))
+    # the forward names each function reads, directly or through the functions it calls
+    # A lazy top-level binding reads its names when it is first read, so a binding that reads a forward name counts like a function
+    # that does: an eager statement that reads the binding reads the forward name too.
+    defs = []
+    for st in stmts:
+        for fd in (st.clauses if st.__class__.__name__ == "FnGroup" else [st] if st.__class__.__name__ == "FnDecl" else []):
+            defs.append((fd.name, _fn_free_names(fd)))
+        if st.__class__ is Assign and getattr(st, "lazy", False):
+            for t in targets(st):
+                defs.append((t.name, _free_names(st.value, set())))
+    fn_reads = {}
+    for name, free in defs:
+        fn_reads.setdefault(name, set()).update(nm for nm in free if nm in fwd)
+    changed = True
+    while changed:
+        changed = False
+        for name, free in defs:
+            for nm in free:
+                if nm in fn_reads and not fn_reads[nm] <= fn_reads.get(name, set()):
+                    fn_reads.setdefault(name, set()).update(fn_reads[nm])
+                    changed = True
     for st in stmts:                                   # a `forward fn` inside an impl is defined later in that impl
         if st.__class__.__name__ == "ImplDecl":
             ms = list(getattr(st, "members", None) or [])
@@ -554,15 +631,28 @@ def toplevel_order_diags(prog):
         fds = st.clauses if st.__class__.__name__ == "FnGroup" else [st] if st.__class__.__name__ == "FnDecl" else []
         for fd in fds:
             for nm, ln in _fn_free_names(fd).items():
+                if nm in fwd:
+                    continue                             # a function may read a forward name before its definition
                 if nm in top:
                     if nm not in bound:
                         out.append(Diag(fd.line, f"`{fd.name}` reads `{nm}`, which is bound below it (line {top[nm]}): a function sees only the names bound above it"))
                     else:
                         reads.setdefault(nm, fd)
-        if not fds and not st.__class__.__name__.endswith("Decl"):    # a top-level statement reads only names bound above it (a declaration's methods see fields, so it is left alone)
+        if not fds and not st.__class__.__name__.endswith("Decl") and st.__class__.__name__ != "ForwardBind":    # a top-level statement reads only names bound above it (a declaration's methods see fields, so it is left alone)
+            lazy_bind = st.__class__ is Assign and getattr(st, "lazy", False)
             for nm, ln in _free_names(st, set()).items():
                 if nm in top and nm not in bound and not (st.__class__ is Assign and nm in [t.name for t in targets(st)]):
+                    if nm in fwd and lazy_bind:
+                        continue                         # a lazy binding runs on its first read, after the definition
+                    if nm in fwd:
+                        out.append(Diag(ln or getattr(st, "line", 0), f"`{nm}` is read before its definition (line {fwd[nm]}): a forward name is read only inside a lazy binding or a function body"))
+                        continue
                     out.append(Diag(ln or getattr(st, "line", 0), f"`{nm}` is used before it is bound (line {top[nm]}): a name must be bound above where it is used"))
+            if not lazy_bind:
+                for nm in _free_names(st, set()):
+                    for fw in fn_reads.get(nm, ()):
+                        if fw not in bound and not (st.__class__ is Assign and fw in [t.name for t in targets(st)] and fw not in fwd):
+                            out.append(Diag(getattr(st, "line", 0), f"`{nm}` reads the forward name `{fw}` before its definition (line {fwd[fw]}): call it after `{fw}` is bound"))
         if st.__class__ is Assign:
             for t in targets(st):
                 if t.name in bound:
@@ -645,6 +735,7 @@ def toplevel_type_order(stmts, who=""):
                 seen.add((nm, st.line))
                 out.append(Diag(getattr(x, "line", None) or st.line, f"{who}the type `{nm}` is used before its declaration (line {decl[nm][1]}): move it up, or write `forward {decl[nm][2]} {nm}` first"))
     out.extend(finite_value_diags(stmts, who))
+    out.extend(recursive_lazy_diags(stmts, who))
     return out
 
 
@@ -674,6 +765,59 @@ def _needs(n, decl, tps):
     return out
 
 
+def recursive_lazy_diags(stmts, who=""):
+    """A derived `show`, `eq`, `ord` or `hash` walks every field, so a tuple with a `lazy` field whose type leads back to the tuple
+    would never finish: it is a compile error to derive one of them. Write the `impl` by hand instead."""
+    decl = {}
+    for st in stmts:
+        if st.__class__.__name__ in ("TupleDecl", "EnumDecl"):
+            decl[st.name] = st
+
+    def names_in(node):
+        nodes = []
+        if node is not None:
+            _walk(node, nodes)
+        return {x.path[-1] for x in nodes if x.__class__.__name__ == "TName" and isinstance(x.path, (list, tuple))
+                and x.path and isinstance(x.path[-1], str)}
+
+    edges = {}
+    for name, st in decl.items():
+        if st.__class__.__name__ == "TupleDecl":
+            parts = [getattr(f, "type", None) for f in (st.fields or [])]
+        else:
+            parts = [getattr(f, "type", None) for c in (st.cases or []) for f in (getattr(c, "fields", None) or [])]
+        edges[name] = set().union(*[names_in(t) for t in parts]) if parts else set()
+
+    def lazy_parts(st):
+        """(the lazy field or payload, its type) for each `lazy` field of a tuple, or of a case of an enum."""
+        if st.__class__.__name__ == "TupleDecl":
+            return [(f, f.type) for f in (st.fields or []) if getattr(f, "lazy", False)]
+        return [(f, f.type) for c in (st.cases or []) for f in (getattr(c, "fields", None) or []) if getattr(f, "lazy", False)]
+
+    def reaches(start, target):
+        seen, stack = set(), list(start)
+        while stack:
+            x = stack.pop()
+            if x == target:
+                return True
+            if x not in seen:
+                seen.add(x)
+                stack.extend(edges.get(x, ()))
+        return False
+
+    out = []
+    for name, st in decl.items():
+        bad = [d for d in (st.derivs or []) if d in ("show", "eq", "ord", "hash")]
+        if not bad:
+            continue
+        for f, t in lazy_parts(st):
+            if reaches(names_in(t), name):
+                out.append(Diag(getattr(f, "line", None) or st.line,
+                                f"{who}`{name}` can't derive `{bad[0]}`: its lazy field `{f.name or 'payload'}` leads back to `{name}`, so the derived code would follow the cycle forever. Write the `impl` by hand"))
+                break
+    return out
+
+
 def finite_value_diags(stmts, who=""):
     """Every tuple and enum must have a finite value: a value can exist only if the recursion can end. The types that have one are
     found by repeating: a tuple is finite when each of its fields' types is finite, and an enum when one of its cases is. A type
@@ -688,12 +832,13 @@ def finite_value_diags(stmts, who=""):
         _walk(st, nodes)
         tps = {x.name for x in nodes if x.__class__.__name__ == "TParam"}
         if st.__class__.__name__ == "TupleDecl":
-            fieldreqs = [_needs(getattr(f, "type", None), decl, tps) for f in (st.fields or [])]
+            # a lazy field holds a thunk of one fixed size, so its type need not end: `tuple Stream(value Int, lazy rest Stream)` is finite
+            fieldreqs = [_needs(getattr(f, "type", None), decl, tps) for f in (st.fields or []) if not getattr(f, "lazy", False)]
             needs[name] = [set().union(*fieldreqs)] if fieldreqs else [set()]
         else:
             cases = []
             for c in (st.cases or []):
-                cf = getattr(c, "fields", None) or []
+                cf = [f for f in (getattr(c, "fields", None) or []) if not getattr(f, "lazy", False)]     # a lazy payload is a thunk
                 cases.append(set().union(*[_needs(getattr(f, "type", None), decl, tps) for f in cf]) if cf else set())
             needs[name] = cases or [set()]
     finite = set()

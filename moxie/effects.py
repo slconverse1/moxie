@@ -37,6 +37,19 @@ BUILTIN.update({n: RESOURCE for n in RESOURCE_CALLS})
 EXEMPT = {"dbg", "trace"}
 
 
+def _lazy_spec(prog, name):
+    """The (position, field name, lazy) of each field of the tuple `name`, or of the enum case `name`, declared in `prog`, when it has a
+    `lazy` field."""
+    for st in getattr(prog, "stmts", None) or []:
+        if st.__class__.__name__ == "TupleDecl" and st.name == name and any(getattr(f, "lazy", False) for f in st.fields or []):
+            return [(i, f.name, f.lazy) for i, f in enumerate(st.fields)]
+        if st.__class__.__name__ == "EnumDecl":
+            for c in st.cases or []:
+                if c.name == name and any(getattr(f, "lazy", False) for f in c.fields or []):
+                    return [(i, f.name, f.lazy) for i, f in enumerate(c.fields)]
+    return None
+
+
 def _last(t):
     p = getattr(t, "path", None)
     return p[-1] if p else None
@@ -254,6 +267,51 @@ class Effects:
         return None
 
     # ---------------------------------------------------------------- walking
+    def check_lazy_args(self, n, fnnames):
+        """The argument of a `lazy` field of a tuple declared in this file runs on the first read of that field, so it must be pure,
+        as a `lazy` binding's initializer is."""
+        fn = n.fn
+        if fn.__class__ is Name:
+            if not hasattr(self, "_lazy_fields"):
+                self._lazy_fields = {}
+                for st in self.prog.stmts:
+                    if st.__class__.__name__ == "TupleDecl" and any(getattr(f, "lazy", False) for f in st.fields or []):
+                        self._lazy_fields[st.name] = [(i, f.name, f.lazy) for i, f in enumerate(st.fields)]
+                    if st.__class__.__name__ == "EnumDecl":
+                        for c in st.cases or []:
+                            if any(getattr(f, "lazy", False) for f in c.fields or []):
+                                self._lazy_fields[c.name] = [(i, f.name, f.lazy) for i, f in enumerate(c.fields)]
+            spec = self._lazy_fields.get(fn.name)
+            if spec is None and fn.name in self.imported:
+                sub, orig = self.imported[fn.name]          # `Box(...)` where `import pkg (Box)` brought the tuple in
+                spec = _lazy_spec(sub.prog, orig)
+        elif fn.__class__ is Field and fn.obj.__class__ is Name and fn.obj.name in self.pkgs:
+            spec = _lazy_spec(self.pkgs[fn.obj.name].prog, fn.name)      # `pkg.Box(...)`
+        else:
+            return
+        if not spec:
+            return
+        name = fn.name
+        i = 0
+        for a in n.args:
+            if a.mod in ("spread", "comp", "using"):
+                continue
+            lab = a.label[1] if isinstance(a.label, tuple) else a.label
+            if lab is None:
+                pos = i
+                i += 1
+                lazy = any(j == pos and lz for j, _nm, lz in spec)
+            else:
+                lazy = any(nm == lab and lz for _j, nm, lz in spec)
+            if not lazy:
+                continue
+            sub = {}
+            self.walk(a.expr, fnnames, sub, None)
+            if sub:
+                eff = next(iter(sub))
+                self.diags.append((getattr(a, "line", None) or getattr(n, "line", 0),
+                                   f"the argument of the lazy field of `{name}` must be pure, because it runs on the first read of the field, whenever that is, but it {eff} (calls '{sub[eff][2]}')"))
+
     def callee_name(self, f):
         c = f.__class__
         if c is Name:
@@ -381,6 +439,7 @@ class Effects:
         if c is Lambda or c is FnDecl or c is FnGroup:
             return
         if c is Call:
+            self.check_lazy_args(n, fnnames)
             self.handle_call(n, None, fnnames, acc, summ)
             if n.trailing is not None:
                 self.walk(n.trailing, fnnames, acc, summ)

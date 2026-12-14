@@ -134,6 +134,7 @@ def _defs():
         "Deref": "e",                  # @atom
         # statements
         "Assign": "targets value ann op vis lazy",
+        "ForwardBind": "name type",                  # `forward b Int` at the top level: b is defined later in the file, by `b = ...`
         "Refine": "name cond text alias",            # after `x Pos = v`: the alias's condition on `x` (made by the parser from `type Pos = Int where self > 0`)
         "ElseLet": "pat value else_ pat2",
         "Return": "e",
@@ -145,7 +146,7 @@ def _defs():
         "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts role override",   # override: an impl member written `override` (Kotlin rule)
         "FnGroup": "name clauses",
         "TupleDecl": "name tparams fields derivs positional vis invariants props",
-        "FieldDecl": "name type default delegate prop",
+        "FieldDecl": "name type default delegate prop lazy",
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set override",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
