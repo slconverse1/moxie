@@ -308,10 +308,34 @@ println(dot(x, x))
 14
 ```
 
+A function can also take a two-dimensional array of any shape, with a size parameter for each axis. `corner` reads the first cell of either grid:
+
+```moxie
+fn corner[R, C](g Array[Int][R, C]) Int
+  g(0, 0)
+grid Array[Int][2, 3] = (
+  10, 20, 30 ;
+  40, 50, 60
+)
+tall Array[Int][3, 2] = (
+  1, 2 ;
+  3, 4 ;
+  5, 6
+)
+println(corner(grid))
+println(corner(tall))
+```
+**Output:**
+
+```
+10
+1
+```
+
 ## Array or list?
 
 Use a `List` when the number of elements isn't known up front or changes as the program runs. Use an `Array` when it is part of the meaning of the data, or you want the compiler to enforce it. Both are immutable values, and both work with the same stream operations, so changing from one to the other later is usually small.
 
 ---
 
-[← Lists](15-lists.html) · [Contents](./) · [In-place algorithms: `mutable` blocks →](56-mutable-blocks.html)
+[← Lists](15-lists.html) · [Contents](./) · [Doubly-linked lists and zippers →](90-doubly-linked-lists-and-zippers.html)

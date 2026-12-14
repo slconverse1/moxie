@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Combinators and combinatorics · Moxie Mixer’s Guide"
 ---
-# 91. Combinators and combinatorics
+# 92. Combinators and combinatorics
 
 In the Spec: [Collections](../spec.html#s8), [Packages, modules, imports, exports, linking](../spec.html#s5), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}

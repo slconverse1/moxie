@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Comprehensions · Moxie Mixer’s Guide"
 ---
-# 58. Comprehensions
+# 59. Comprehensions
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}

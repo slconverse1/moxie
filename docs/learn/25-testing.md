@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Testing, assertions, and checking · Moxie Mixer’s Guide"
 ---
-# 39. Testing, assertions, and checking
+# 40. Testing, assertions, and checking
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s24), [Contracts](../spec.html#s10c)
 {: .specref}

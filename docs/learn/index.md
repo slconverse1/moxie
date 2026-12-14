@@ -48,6 +48,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="14-missing-and-failed.html">Missing values and failures: Option and Result</a></li>
 <li><a href="15-lists.html">Lists</a></li>
 <li><a href="16-arrays.html">Arrays and grids</a></li>
+<li><a href="90-doubly-linked-lists-and-zippers.html">Doubly-linked lists and zippers</a></li>
 <li><a href="56-mutable-blocks.html">In-place algorithms: <code>mutable</code> blocks</a></li>
 <li><a href="17-dicts-and-sets.html">Dicts and sets</a></li>
 <li><a href="18-types-of-types.html">Naming types: aliases, opaque types, and unions</a></li>
@@ -59,7 +60,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Pipelines and streams
 
-<ol class="lessons" start="31">
+<ol class="lessons" start="32">
 <li><a href="21-streams-and-pipelines.html">Pipelines and streams</a></li>
 <li><a href="67-one-pipeline-one-collect.html">One pipeline, one collect</a></li>
 <li><a href="61-more-stream-tools.html">More stream tools: sources you build</a></li>
@@ -68,7 +69,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Concurrency
 
-<ol class="lessons" start="35">
+<ol class="lessons" start="36">
 <li><a href="22-fibers-and-channels.html">Fibers and channels</a></li>
 <li><a href="23-select-timers-cancel.html">Waiting on several things: select, timers, and cancelling</a></li>
 <li><a href="24-atoms-and-futures.html">Atoms and futures</a></li>
@@ -77,7 +78,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Quality and larger programs
 
-<ol class="lessons" start="39">
+<ol class="lessons" start="40">
 <li><a href="25-testing.html">Testing, assertions, and checking</a></li>
 <li><a href="57-formatting-and-checking.html">Formatting and checking: <code>moxie fmt</code> and <code>moxie check</code></a></li>
 <li><a href="80-documentation.html">Documentation and doctests</a></li>
@@ -87,7 +88,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Packages
 
-<ol class="lessons" start="44">
+<ol class="lessons" start="45">
 <li><a href="27-packages.html">Packages and imports</a></li>
 <li><a href="28-input-output-files.html">Input, output, and files</a></li>
 <li><a href="29-builders-and-blocks.html">Builders: a DSL without macros</a></li>
@@ -95,7 +96,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Data from outside
 
-<ol class="lessons" start="47">
+<ol class="lessons" start="48">
 <li><a href="30-json.html">JSON</a></li>
 <li><a href="30a-schemas-from-samples.html">Types from sample files</a></li>
 <li><a href="33-networking.html">Networking, deadlines, and parallel work</a></li>
@@ -105,7 +106,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Libraries
 
-<ol class="lessons" start="52">
+<ol class="lessons" start="53">
 <li><a href="82-libraries-overview.html">Overview</a></li>
 <li><a href="31-regex.html">Regular expressions</a></li>
 <li><a href="32-statistics.html">Data science</a></li>
@@ -114,7 +115,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Functional programming
 
-<ol class="lessons" start="56">
+<ol class="lessons" start="57">
 <li><a href="36-purity-and-composition.html">Values, purity, and composing functions</a></li>
 <li><a href="37-functors-and-monads.html">Mapping, sequencing, and combining: functors, applicatives, and monads</a></li>
 <li><a href="84-comprehensions.html">Comprehensions</a></li>
@@ -131,7 +132,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Designing with interfaces
 
-<ol class="lessons" start="68">
+<ol class="lessons" start="69">
 <li><a href="45-receiver-blocks-and-mocks.html">Receiver blocks, interface composition, and mocks</a></li>
 <li><a href="46-typeclasses.html">Typeclasses</a></li>
 <li><a href="73-existential-types.html">Existential types</a></li>
@@ -140,7 +141,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Fields, functions, and promises
 
-<ol class="lessons" start="72">
+<ol class="lessons" start="73">
 <li><a href="48-properties-delegates-proxies.html">Properties, field delegates, and proxies</a></li>
 <li><a href="49-refined-parameters.html">Refined parameters: proofs in the signature</a></li>
 <li><a href="55-contracts.html">Contracts: where and invariant</a></li>
@@ -148,7 +149,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Your program and its machine
 
-<ol class="lessons" start="75">
+<ol class="lessons" start="76">
 <li><a href="44-the-system-around-your-program.html">The system around your program</a></li>
 <li><a href="54-calling-c.html">Calling C</a></li>
 <li><a href="65-byte-streams.html">Byte streams: Reader and Writer</a></li>
@@ -160,7 +161,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Bringing it home
 
-<ol class="lessons" start="82">
+<ol class="lessons" start="83">
 <li><a href="68-side-effects-and-referential-transparency.html">Side effects and referential transparency</a></li>
 <li><a href="71-the-pyramid-of-doom.html">The pyramid of doom</a></li>
 <li><a href="74-modularity-and-encapsulation.html">Modularity and encapsulation without classes</a></li>
@@ -172,13 +173,13 @@ You don't need to know any functional programming. If you do, the lessons point 
 
 ## Reference
 
-<ol class="lessons" start="89">
+<ol class="lessons" start="90">
 <li><a href="77-converting-number-types.html">Converting between number types</a></li>
 <li><a href="79-algebraic-data-types.html">Algebraic data types</a></li>
 </ol>
 
 ## Combinatorics
 
-<ol class="lessons" start="91">
+<ol class="lessons" start="92">
 <li><a href="88-combinatorics-and-combinators.html">Combinators and combinatorics</a></li>
 </ol>

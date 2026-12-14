@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Eager and lazy evaluation · Moxie Mixer’s Guide"
 ---
-# 30. Eager and lazy evaluation
+# 31. Eager and lazy evaluation
 
 In the Spec: [Functions](../spec.html#s10)
 {: .specref}

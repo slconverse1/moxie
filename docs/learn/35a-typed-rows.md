@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Typed rows and the schema · Moxie Mixer’s Guide"
 ---
-# 51. Typed rows and the schema
+# 52. Typed rows and the schema
 
 In the Spec: [Permissions](../spec.html#s21d), [Database access](../spec.html#s23)
 {: .specref}

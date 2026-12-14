@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Refined parameters: proofs in the signature · Moxie Mixer’s Guide"
 ---
-# 73. Refined parameters: proofs in the signature
+# 74. Refined parameters: proofs in the signature
 
 In the Spec: [Refined parameters](../spec.html#s10d)
 {: .specref}

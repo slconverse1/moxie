@@ -82,11 +82,11 @@ You can replace a call with its result without changing the program's behavior. 
 
 ### Laziness {#laziness}
 
-Moxie is eager by default, so laziness is something you ask for, in two places. The first is streams: a stream is a recipe, and nothing happens until a terminal (`collect`, `sum`, `reduce`, `count`, or a `for` loop) pulls on it. Per-element stages (horizontal processing) such as `map`, `filter`, `take`, `scan` and `enumerate` are lazy, so an element that `take` or `filter` rejects is never mapped over further, and an infinite source costs nothing. Stages that need every element first (vertical processing), such as `sort` and `reverse`, collect the whole stream in a buffer. The second place is a `lazy` parameter (see [By name](#by-name)). See *[Pipelines and streams](learn/21-streams-and-pipelines.html)* and *[More stream tools](learn/61-more-stream-tools.html)*. The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
+Moxie is eager by default, so laziness is something you ask for, in four places. The first is streams: a stream is a recipe, and nothing happens until a terminal (`collect`, `sum`, `reduce`, `count`, or a `for` loop) pulls on it. Per-element stages (horizontal processing) such as `map`, `filter`, `take`, `scan` and `enumerate` are lazy, so an element that `take` or `filter` rejects is never mapped over further, and an infinite source costs nothing. Stages that need every element first (vertical processing), such as `sort` and `reverse`, collect the whole stream in a buffer. The second place is a `lazy` parameter (see [By name](#by-name)). The third is a `lazy` binding, which runs once on its first read and keeps the value, and the fourth is a `lazy` property or field of a tuple, which does the same for a stored value and can refer to a name defined later (see [Call by need](#by-need)). See *[Pipelines and streams](learn/21-streams-and-pipelines.html)* and *[More stream tools](learn/61-more-stream-tools.html)*. The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
 
 ### Eager evaluation {#eager}
 
-Arguments are computed once, before the call. Eager is the default, and the exceptions are `lazy` parameters and streams. See [Laziness](#laziness). The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
+Arguments are computed once, before the call. Eager is the default, and the exceptions are `lazy` parameters and streams; a `lazy` binding, property, or field is computed on its first read instead. See [Laziness](#laziness). The lesson [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html) covers this in full.
 
 ### Memoization {#memoization}
 
@@ -102,11 +102,11 @@ A parameter marked `ref`. It isn't a shared pointer. The function gets a copy, m
 
 ### Call-by-name (`lazy`) {#by-name}
 
-A parameter marked `lazy`. The argument isn't evaluated before the call. It is evaluated each time the function reads the parameter, and never if the function never reads it. A lazy argument can't contain a `ref`. See [Laziness](#laziness). The lesson [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html) covers this in full.
+A parameter marked `lazy`. The argument isn't evaluated before the call. It is evaluated each time the function reads the parameter, with no cache, and never if the function never reads it. A lazy argument can't contain a `ref`. See [Laziness](#laziness). The lesson [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html) covers this in full.
 
 ### Call-by-need {#by-need}
 
-By name with a cache, so the argument is evaluated at most once. Moxie doesn't build this in. To get it, read the lazy parameter once, bind the result to a name, and use that name. See [Memoization](#memoization). The lesson [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html) covers this in full.
+By name with a cache, so the value is computed at most once. Moxie has it in a `lazy` binding (`lazy total = expr`), a `lazy` property, and a `lazy` field: each runs a pure expression on its first read and keeps the value. For a parameter, bind it inside the function with `lazy v = x`. See [Memoization](#memoization). The lesson [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html) covers this in full.
 
 ## 2. Data and types
 

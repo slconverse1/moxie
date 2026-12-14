@@ -431,15 +431,15 @@ Output: `15 7`. Read `make_adder(n Int) (Int) -> Int` in three pieces: the name 
 
 ## Call by value, reference, name, and need
 
-A function has four ways to receive an argument, and moxie supports three of them.
+A function has four ways to receive an argument, and moxie almost has all four. Call by need for a parameter isn't a mode of its own: you get it by binding the parameter to a `lazy` name inside the function. [The lesson](learn/70-call-by-value-reference-name-and-need.html) shows the difference.
 
 <details markdown="1">
 <summary>Details</summary>
 
 - **By value** is the default. The argument is evaluated once, before the call, and the function gets its own value. Nothing it does can change your variable.
 - **By reference** is for a parameter marked `ref`. Despite the name, it isn't a shared pointer. The function gets a copy, may rebind it, and when the function returns, the final value is copied back into the caller's variable. Both sides say so: the parameter is declared with `ref`, and the caller writes `ref` in front of the variable, so a change to your variable is always visible at the call. A `ref` parameter the function never changes draws a compiler warning, and `ref` can't be combined with `lazy`.
-- **By name** is for a parameter marked `lazy`. The argument isn't evaluated before the call. It's evaluated each time the function reads the parameter, and never if the function never reads it. That makes `lazy` the right tool for a fallback value or an expensive default that's needed only sometimes. A lazy argument can't contain a `ref`.
-- **By need** is by name with a cache, so the argument is evaluated at most once. Moxie doesn't build this in, since nothing is cached for you. If you want it, read the lazy parameter once, bind the result to a name, and use that name.
+- **By name** is for a parameter marked `lazy`. The argument isn't evaluated before the call. It's evaluated each time the function reads the parameter, and never if the function never reads it, and nothing is cached. That makes `lazy` the right tool for a fallback value or an expensive default that's needed only sometimes. A lazy argument can't contain a `ref`.
+- **By need** is by name with a cache, so the argument is evaluated at most once. Moxie has it in a `lazy` binding (`lazy total = expr`), a `lazy` property, and a `lazy` field, each of which runs its pure expression on the first read and keeps the value. A parameter gets it inside the function: `lazy v = x` binds the lazy parameter, so `v` is computed once however many times it is read. The `lazy` parameter itself is call by name, not call by need as in lazy languages such as Haskell.
 
 </details>
 
@@ -1717,7 +1717,7 @@ fn maybe(use_it Bool, lazy x Int) Int
 println("skipped: ${maybe(false, costly())}")
 ```
 
-Output: `skipped: 0`, with no "computing" line, because `x` is never read. Be aware that a `lazy` argument is re-run on every read, so `x + x` computes it twice. If you want call-by-need, bind it once with `once = x` and use `once`.
+Output: `skipped: 0`, with no "computing" line, because `x` is never read. Be aware that a `lazy` argument is re-run on every read, so `x + x` computes it twice. For call-by-need, bind it with a `lazy` binding inside the function, as in `lazy once = x`: then `once + once` computes it once. [The lesson on call by need](learn/70-call-by-value-reference-name-and-need.html) covers the difference, and how lazy bindings and fields can refer to names defined later.
 
 **The fine print.**
 - Nothing is cached for you, and there's no hidden [memoization](fp.html#memoization). Caching is a recipe you write on purpose (example below).
@@ -2041,7 +2041,7 @@ That works for `Box.Full(21)` and `Ok(21)` alike.
 - A capturing [closure](fp.html#closure) can live in a Dict, a tuple field, or a channel only with others that capture the same kinds of values, because with no heap its size must be known; the type says so with `with`, as in `(Int) -> Int with (Int)`. Plain functions can be stored (a lambda that uses only constants, names bound once to a value known at compile time, counts as plain), and closures can be passed and returned.
 - A [State monad](fp.html#state-monad) can be defined. If GC is off, it can be only a local value, with no loops or recursion over runtime-length data; if GC is on, it has none of those limits. `ref` threading is the recommended way to carry state.
 - Type constructors take at most one "hole" (`Result[_, E]`), and type lambdas (`[A] -> Result[String, A]`) fix any argument. Matching on types and recursion at the type level are covered in [type-level programming](#28-type-level-programming).
-- Evaluation is eager, apart from `lazy` parameters and streams, and nothing is memoized for you.
+- Evaluation is eager, apart from `lazy` parameters (call by name, never cached), `lazy` bindings, `lazy` fields, and streams. A `lazy` binding, property, or field is computed once, on its first read.
 - The compiler doesn't check the monad laws.
 
 **Where you'll actually bump into them.** Here's what the compiler says (the messages are approximate).
