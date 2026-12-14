@@ -170,7 +170,7 @@ If GC is off, the in-place updates are a guarantee:
 ## 5. Packages, modules, imports, exports, linking {#s5}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html), [Packages and imports](learn/27-packages.html), [The manifest](learn/87-the-manifest.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
+*In the Mixer’s Guide: [Top-level files, the entry file, startup, and shutdown](learn/85-top-level-files-and-the-entry-file.html), [Packages and imports](learn/27-packages.html), [The manifest](learn/87-the-manifest.html), [Dependencies](learn/89-dependencies.html), [Modularity and encapsulation without classes](learn/74-modularity-and-encapsulation.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
 <!-- /guide -->
 
 - **Packages.** A package is a directory of `.mxi` files ordered in `Moxie.toml` (`name`, `files`). The entry package's manifest also holds `entry`, `[fibers]` (`limit`, the default per-function fiber limit, which is optional if GC is on; `stack`; and, if GC is off, `memory`, and `strings` and `temps`, which divide `memory`), `[database]` (`schema`, `driver`; [Database access](#s23)). If GC is off it also holds `[pools]` (`warn_threshold`, `header`) and `[program]` (`key_warning`, the size above which a Dict key or Set element gets a warning, 64 bytes by default; and, if GC is off, `memory`, the total budget; [The Moxie Runtime](#s4)). If GC is on it holds `[memory]` (`heap`, `slice`; [The Moxie Runtime](#s4)). Sizes like `"64KiB"` are 1024-based and `"64KB"` is 1000-based. Files carry no `package` line, since the manifest names the package. Dependencies are declared in `[dependencies]`, described in the next bullet.
@@ -613,7 +613,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 13. Interfaces and `impl` blocks {#s13}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
 <!-- /guide -->
 
 - **All methods live in `impl` blocks.** `impl` is a hard keyword. There is no `fn (Dog) speak()` receiver form; free functions stay `fn name(...)`.
@@ -709,7 +709,7 @@ Nothing is cached behind your back. Four recipes cover the need:
 ## 16. Errors and Results {#s16}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [Errors in larger programs](learn/26-errors-in-larger-programs.html), [JSON and data from outside](learn/30-json.html), [The pyramid of doom](learn/71-the-pyramid-of-doom.html)*
+*In the Mixer’s Guide: [Missing values and failures: Option and Result](learn/14-missing-and-failed.html), [Errors in larger programs](learn/26-errors-in-larger-programs.html), [JSON and data from outside](learn/30-json.html), [Types from sample files](learn/30a-schemas-from-samples.html), [The pyramid of doom](learn/71-the-pyramid-of-doom.html)*
 <!-- /guide -->
 
 - **Errors are values.** Moxie has no exceptions: "There is no try." An operation that can fail returns a `Result[T, E]`, where `E` can be any type (the default is `Error`).
@@ -921,7 +921,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 21d. Permissions {#s21d}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Databases with SQLite](learn/35-sql.html), [The system around your program](learn/44-the-system-around-your-program.html)*
+*In the Mixer’s Guide: [Databases with SQLite](learn/35-sql.html), [Typed rows and the schema](learn/35a-typed-rows.html), [The system around your program](learn/44-the-system-around-your-program.html)*
 <!-- /guide -->
 
 - **Kinds.** A program's reach outside its own memory is divided into: `fs.read` and `fs.write` (path prefixes), `net.connect` (`host:port` patterns), `net.listen` (ports), `ffi` (native library names), `process` (program names), `stdin`, and `env`. Writing to `stdout` and `stderr`, and reading `args`, are always allowed. Each kind takes a list of what is granted, or `true` for everything of that kind.
@@ -974,7 +974,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 23. Database access {#s23}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Databases with SQLite](learn/35-sql.html)*
+*In the Mixer’s Guide: [Databases with SQLite](learn/35-sql.html), [Typed rows and the schema](learn/35a-typed-rows.html)*
 <!-- /guide -->
 
 - **The `sql(conn)` block.** It opens a block whose body is raw SQL text. Moxie reads only the indentation, `$name`, and `${expr}`. `$name` is a bound parameter, so there is no injection, and identifiers (table or column names) can't be parameters.
@@ -1015,7 +1015,7 @@ Files and network connections are resources of one type, `Io`, so code that read
 ## 25. Functional programming support {#s25}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [`for` blocks: chaining `Result` and `Option`](learn/38-for-comprehensions.html), [State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [A data type that grows in 2D: the expression problem revisited](learn/41-open-data-types.html), [Programs with effects as data: the freer monad](learn/42-freer-monad.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [Transformers and the mtl classes](learn/63-transformers.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
+*In the Mixer’s Guide: [Values, purity, and composing functions](learn/36-purity-and-composition.html), [Mapping, sequencing, and combining: functors, applicatives, and monads](learn/37-functors-and-monads.html), [`for` blocks: chaining `Result` and `Option`](learn/38-for-comprehensions.html), [State, lenses, lazy sequences, and monoids](learn/39-state-lenses-monoids.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [A data type that grows in 2D: the expression problem revisited](learn/41-open-data-types.html), [Programs with effects as data: the freer monad](learn/42-freer-monad.html), [GADTs and typestate](learn/43-gadts-and-typestate.html), [Reader, writer, and continuations](learn/62-reader-writer-continuations.html), [Transformers and the mtl classes](learn/63-transformers.html)*
 <!-- /guide -->
 
 (in the prelude; no separate package)
@@ -1077,7 +1077,7 @@ A small HTTP/1.1 client and server over the language's own sockets, in both mode
 ## 26c. JSON and data from outside (the `json` package) {#s26c}
 
 <!-- guide -->
-*In the Mixer’s Guide: [JSON and data from outside](learn/30-json.html)*
+*In the Mixer’s Guide: [JSON and data from outside](learn/30-json.html), [Types from sample files](learn/30a-schemas-from-samples.html)*
 <!-- /guide -->
 
 (a built-in package written in moxie, `moxie/std/json.mxi`; `import json`)
@@ -1118,7 +1118,7 @@ A small library for learning the ideas of machine learning, in both modes. It wo
 ## 26f. Other libraries: rules {#s26f}
 
 <!-- guide -->
-*In the Mixer’s Guide: [The rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
+*In the Mixer’s Guide: […moxie: the rest of the moxie toolbox](learn/66-the-rest-of-moxie.html)*
 <!-- /guide -->
 
 Small library functions that do not belong to a package above. Each one follows the same rules as the rest of the language.
