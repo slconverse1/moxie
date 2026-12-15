@@ -1442,6 +1442,11 @@ class ExprParser(PBase):
             self.skip_nl()
         self.expect_op(")", "to close the parameter list")
         self.no_trailing, self.stop_bol = save
+        for i, p in enumerate(out):                         # a pack is the last parameter, and no default comes before it
+            if p.pack is not None and i != len(out) - 1:
+                self.err("a pack parameter (`...rest Ps`) must be the last parameter", None)
+            if p.pack is not None and any(q.default is not None for q in out[:i]):
+                self.err("a default may not come before a pack parameter (`...rest Ps`): the call could not tell which argument fills it", None)
         return out
 
     def parse_param(self):
@@ -1458,6 +1463,11 @@ class ExprParser(PBase):
             t = self.peek()
             if mod == "using" and not (self.type_follows(1) or self.at_op(":", 1)):
                 self.err("a `using` parameter needs a name and a type: write `using ctx Context`", t)
+        pack = False
+        if self.at_op("...") and self.peek(1).kind == "NAME" and not is_block and mod is None:
+            self.next()                                     # `...rest Ps`: the pack parameter, the trailing arguments
+            pack = True
+            t = self.peek()
         pat = None
         name = None
         if t.kind == "NAME" and (t.val not in HARD or t.val == "self") and (self.at_op(",", 1) or self.at_op(")", 1) or self.at_op("=", 1) or self.at_op(":", 1) or self.type_follows(1)):
@@ -1490,12 +1500,14 @@ class ExprParser(PBase):
             default = self.parse_expr()
         if mod == "using" and (name is None or name == "_"):
             self.err("a `using` parameter needs a name and a type: write `using ctx Context`", t)
+        if pack and (default is not None or variadic or where is not None or typ is None):
+            self.err("a pack parameter is written `...rest Ps`: it takes no default, no `...`, and no `where`", t)
         if is_block:
             if default is None:
                 default = Call(Name("List", line=line), [], None, None, None, line=line)       # no block given: no children
-            p = Param(pat, name, typ, default, mod, variadic, where, wtext, True, line=line)
+            p = Param(pat, name, typ, default, mod, variadic, where, wtext, True, None, line=line)
             return p
-        return Param(pat, name, typ, default, mod, variadic, where, wtext, line=line)
+        return Param(pat, name, typ, default, mod, variadic, where, wtext, None, True if pack else None, line=line)
 
     # ------------------------------------------------------------ blocks
     def expect_nl_indent(self):

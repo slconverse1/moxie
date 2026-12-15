@@ -257,6 +257,9 @@ class LiteralsMixin:
 
     def e_Name(self, n, sc):
         v = sc.find(n.name)
+        fd = self.pack_decl_named(n.name) if v is None else None
+        if fd is not None and self.pack_index(fd) is not None:
+            self.err(n.line, f"`{n.name}` takes a pack of arguments, so it can only be called, not passed as a value: call it with its arguments")
         if v is not None:
             if SESS["on"] and _is_endpoint(v.ty) and id(n) not in self.sess_first:
                 SESS["escaped"].add(v)            # used other than as the first argument of a session step: handed on, so not reported as dropped

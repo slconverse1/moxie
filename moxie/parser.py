@@ -269,7 +269,10 @@ class Parser(ExprParser):
                     raise MoxieSyntaxError("each argument of a call without brackets takes a line of its own",
                                            self.peek().line, self.peek().col, self.file)
         self.expect_dedent()
-        return Call(head, args, None, None, None, None, bare=True, line=line)
+        # the same placeholder rules as a strict call: `_ + 1` becomes a function, and a bare `_` argument makes the whole call one
+        call = self.finish_call(head, args, line)
+        (call.body if call.__class__ is Lambda else call).bare = True
+        return call
 
     def parse_stmt_core(self, allow_decl):
         t = self.peek()

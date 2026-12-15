@@ -124,7 +124,7 @@ def _defs():
         "Block": "stmts",
         "Splat": "e",                  # `...items` as a line of a collecting block
         "Lambda": "params body recv locals ret",
-        "Param": "pat name type default mod variadic where wtext block",
+        "Param": "pat name type default mod variadic where wtext block pack",
         "RunE": "target limit try_",
         "TodoE": "msg",
         "PathE": "segs",
@@ -162,7 +162,7 @@ def _defs():
         "TestDecl": "name body",
         "ForwardDecl": "fn",
         "ForeignDecl": "lib fns handles",
-        "TParam": "name holes bounds where",
+        "TParam": "name holes bounds where pack",
         # patterns
         "PWild": "",
         "PBind": "name",
@@ -182,6 +182,7 @@ def _defs():
         "PBin": "elems",               # binary pattern: [("lit", [byte, ...]) | ("field", name|None, kind, arg)]
         # types
         "TName": "path groups",
+        "TResolved": "ty",       # a type the checker has already worked out, used in a specialised copy of a pack function
         "TTuple": "items",
         "TFn": "params ret recv caps",
         "TUnion": "members",

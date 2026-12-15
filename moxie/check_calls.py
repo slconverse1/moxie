@@ -42,6 +42,9 @@ def _Checker():
 class CallsMixin:
 
     def e_Call(self, n, sc, *a, **k):
+        pfd = self.pack_fn_for_call(n, sc)
+        if pfd is not None and not self.specialise_pack_call(n, sc, pfd):
+            return None, None
         self.prep_bare(n, sc)
         if n.block is not None:
             self.attach_block(n, sc)
@@ -1251,7 +1254,7 @@ class CallsMixin:
         if ov is not None and not ov[0] and n.trailing is None and all(hasattr(a, "expr") for a in sargs):
             sg_all = self.load_sigs().get(fn.name) or []
             top = max((len(sg[1]) for sg in sg_all), default=0)
-            if len(sargs) + extra > top > 0:                # more arguments than any form of the function takes
+            if len(sargs) + extra > top > 0 and not self.variadic_sig(fn.name):   # more arguments than any form of the function takes
                 self.err(n.line, f"`{fn.name}` takes at most {top} argument{'s' if top != 1 else ''}, but {len(sargs) + extra} given")
         if ov is not None and not ov[0] and n.trailing is None and all(hasattr(a, "expr") for a in sargs):
             sg_all = self.load_sigs().get(fn.name) or []

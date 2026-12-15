@@ -12,6 +12,8 @@ CASES = [
  ("statement with nested bare call", AREA + SCALE + 'println\n  area\n    scale\n      2\n      3\n    4\n', 0, "24"),
  ("bare call on the right of =", AREA + 'r = area\n  2\n  3\nprintln(r)\n', 0, "6"),
  ("nested bare call on the right of =", AREA + SCALE + 's = area\n  scale\n    2\n    3\n  4\nprintln(s)\n', 0, "24"),
+ ("placeholder argument on its own line is a function, as in strict style", 'println\n  _ + 1\n', 0, "<function>"),
+ ("bare placeholder argument makes the whole call a function", 'println\n  _\nprintln("done")\n', 0, "done"),
  ("block parameter as a statement", LUNCH + 'println\n  lunch\n    "soup"\n    "bread"\n', 0, "soup, bread"),
  ("block parameter on the right of =", LUNCH + 'menu = lunch\n  "soup"\n  "bread"\nprintln(menu)\n', 0, "soup, bread"),
  ("if header still takes its body", 'ok = true\nif ok\n  println("yes")\n', 0, "yes"),

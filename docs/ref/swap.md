@@ -12,12 +12,12 @@ title: "swap · moxie function"
 ## Signature {#signature}
 
 ```
-fn swap[T](a Atom[T], f (T) -> T) T
+fn swap(…)
 ```
 
 ## Description {#description}
 
-Changes an `Atom` by applying a function to its value, and stores the result. Atoms are changed with one call that reads and writes together, so two fibers can't lose each other's updates. The function may run more than once if another fiber changes the atom meanwhile, so it should have no side effects.
+Changes an `Atom` by applying a function to its value, and stores the result. Atoms are changed with one call that reads and writes together, so two fibers can't lose each other's updates. The function is pure and cannot park, and moxie never retries it, so it runs exactly once per call.
 
 **Parameters**
 

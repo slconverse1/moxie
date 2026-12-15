@@ -269,7 +269,7 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 
 **`go`.** The keyword `go` starts a function as a new fiber. It returns right away, without waiting for the new fiber to do anything, and the new fiber joins the Runtime's ready queue. If GC is off, each fiber function has a fixed number of slots, and `go` waits for a free slot if all of them are in use. If GC is on, a fiber function has no fixed slots unless you cap it (`fiber[3] fn`), and `go` waits only when that cap is reached. `try_go` starts a fiber only if a slot is free, and hands back a `Result` (`Ok(())` or `Err(ErrorCode.NO_SLOT)`) instead of waiting.
 
-**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. (Multi-core scheduling is an open question.) [One thread](learn/22-fibers-and-channels.html#one-thread) in the guide explains what that means for shared state and for long computations.
+**Fibers and OS threads.** Fibers are what other languages call green threads: the Runtime schedules them itself instead of asking the operating system to. All fibers run on a single OS thread, taking turns. A fiber runs until it parks (waits) at a `read`, `write`, `sleep`, `select`, or database query, and then the Runtime picks the next ready fiber. [One thread](learn/22-fibers-and-channels.html#one-thread) in the guide explains what that means for shared state and for long computations.
 
 **What other languages call them.** If you know one of these, you already know the idea:
 - **Erlang and Elixir:** a process, started with `spawn`. Processes also talk by messages, but they're preemptively scheduled and each has its own heap. If GC is off, moxie fibers don't need one; if GC is on, they share one program heap.
@@ -287,6 +287,27 @@ Beyond that, the Runtime is small, and it hates surprises:
 - **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
 
 </details>
+
+## Single-threaded programming
+
+<div markdown="1" style="border:1px solid #888; border-left:4px solid #888; padding:0.6em 1em; margin:1em 0;">
+
+> "However, advocates for distributed approaches to data processing rarely compare their designs and systems with what could easily be achieved by a standard single-threaded solution on one machine... In many cases, there is NO distributed computational platform (Hadoop, Spark, etc.) that will outperform a simple, single-threaded implementation running on a laptop."
+>
+> Adam Drake, "Novel Results Considered Harmful" (August 1, 2018)
+
+</div>
+
+Most data work fits on one machine, and the simplest program that does the job is often one thread running one step after another. Before reaching for a cluster, ask what that program would achieve on a laptop. Frank McSherry's 2015 paper "Scalability! But at what COST?" asks exactly that question. It measures a system's COST as the number of cores the system needs before it beats a single-threaded implementation of the same algorithm. For several published graph-processing systems, the answer was many cores, sometimes hundreds.
+
+Moxie's fibers take turns on one OS thread, so a moxie program is single-threaded by design, and that brings benefits.
+
+- **No data races.** Two fibers never run at the same instant, so shared state needs no locks. An update that runs between park points is never interrupted. [Fibers and channels](learn/22-fibers-and-channels.html#one-thread) explains the rule.
+- **Simpler reasoning.** Atoms are safe because `swap` reads the old value, applies a pure function, and stores the result with no park point in between. On several threads at once, two swaps could read the same old value.
+- **Less machinery.** A single-threaded program runs as one process on one machine. It has no cluster to configure, no data to serialize between nodes, and one place to look when something goes wrong.
+- **Fewer surprises.** Fibers switch only where they park, so the order of a fiber's steps is visible in the code.
+
+The trade-offs are real. One fiber runs at a time, so a long computation with no park point holds up every other fiber until it finishes, and a single thread can't use every core. The practical advice follows from McSherry's point: write the simple single-threaded version first, measure it, and bring in parallelism or a distributed system only when that measurement shows the simple version is too slow.
 
 ## Libraries and Packages
 

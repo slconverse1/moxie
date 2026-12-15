@@ -234,6 +234,25 @@ fn ok[T, E](r Result[T, E]) Option[T]
 fn split_once(s String, sep String) Option[(String, String)]
   parts = split(s, sep)
   if sep == "" or len(parts) < 2 then Option.None else Option.Some((parts(0), s(len(parts(0)) + len(sep)..)))
+
+fn swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) T
+  old = @a
+  _atom_store(a, old, f(old, rest), "swap")
+
+fn swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) (T, T)
+  old = @a
+  nv = _atom_store(a, old, f(old, rest), "swap_vals")
+  (old, nv)
+
+fn try_swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[T, Error]
+  old = @a
+  _atom_try_store(a, old, f(old, rest))
+
+fn try_swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[(T, T), Error]
+  old = @a
+  when _atom_try_store(a, old, f(old, rest))
+    Ok(nv) -> Ok((old, nv))
+    Err(e) -> Err(e)
 '''
 
 from .locales import tuple_source
@@ -263,10 +282,27 @@ impl Monad[ListM]
 '''
 
 
+def unline(x):
+    """Set every node's line to 0. A builtin called from prelude code then keeps the line of the user's call, so an
+    abort in a prelude function (such as a rejected `swap`) reports where the user called it, not a prelude line."""
+    if isinstance(x, (list, tuple)):
+        for y in x:
+            unline(y)
+        return
+    if not hasattr(x, "line") or not hasattr(type(x), "__slots__") and not hasattr(x, "__dict__"):
+        return
+    x.line = 0
+    names = [n for c in type(x).__mro__ for n in getattr(c, "__slots__", ())] + list(getattr(x, "__dict__", {}))
+    for n in names:
+        if n != "line" and hasattr(x, n):
+            unline(getattr(x, n))
+
+
 def install(I):
     from .parser import parse_program
     from .values import GC
     prog = parse_program(SRC + (GC_SRC if GC[0] else ""), "<prelude>")
+    unline(prog.stmts)
 
     def setup():
         return (yield from I.exec_stmts(prog.stmts, I.prelude))

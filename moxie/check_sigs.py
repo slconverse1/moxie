@@ -36,7 +36,7 @@ class SigsMixin:
             from .parser import parse_program
             from . import sigs as S
             from .prelude import REG
-            tmp, out = _Checker()(()), {}
+            tmp, out, var = _Checker()(()), {}, {}
             tmp.sig_mode = True
             tmp.collect_prelude_types()
             for st in parse_program(S.SRC + (S.SRC_GC if GC[0] else S.SRC_MOXIE), "<sigs>").stmts:
@@ -45,8 +45,26 @@ class SigsMixin:
                     out.setdefault(fd.name, []).append(
                         (keep, [tmp.ty_of_type(p.type, 0, keep) for p in fd.params], tmp.ty_of_type(fd.ret, 0, keep),
                          REG[fd.name][1] if fd.name in REG else "first"))
+                    var.setdefault(fd.name, []).append(bool(fd.params) and bool(fd.params[-1].variadic))
             _Checker()._sigs[GC[0]] = out
+            _Checker()._varsigs[GC[0]] = var
         return _Checker()._sigs[GC[0]]
+
+    def variadic_sig(self, name):
+        """True when a builtin's signature has a clause whose last parameter is variadic (`args ...A`)."""
+        from .values import GC
+        self.load_sigs()
+        return any(_Checker()._varsigs[GC[0]].get(name, []))
+
+    def expand_variadic(self, sg, k):
+        """A variadic clause with `k` trailing arguments as a fixed clause: each extra argument gets its own type
+        parameter, and the function parameter takes them in order, so mixed types are checked per argument."""
+        keep, params, ret, pos = sg
+        fixed, elem = params[:-1], params[-1]
+        fn_t = fixed[1]
+        names = [f"{elem[1]}~{j}" for j in range(k)] if elem.__class__ is tuple and elem[0] == "param" else []
+        new_fn = ("fn", (fn_t[1][0],) + tuple(("param", nm) for nm in names), fn_t[2]) + tuple(fn_t[3:])
+        return (set(keep) | set(names), [fixed[0], new_fn] + [("param", nm) for nm in names], ret, pos)
 
 
     # Named options of builtins: name -> {option: type}.  A call with only these labels is checked against the signature.
@@ -111,7 +129,17 @@ class SigsMixin:
         if sigs is None:
             return None
         pos = sigs[0][3]
-        return [sg for sg in sigs if len(sg[1]) == len(args) + extra], pos
+        from .values import GC
+        vflags = _Checker()._varsigs[GC[0]].get(name, [])
+        out = []
+        for i, sg in enumerate(sigs):
+            if i < len(vflags) and vflags[i]:
+                k = len(args) + extra - (len(sg[1]) - 1)      # the trailing arguments the variadic clause takes
+                if k >= 0:
+                    out.append(self.expand_variadic(sg, k))
+            elif len(sg[1]) == len(args) + extra:
+                out.append(sg)
+        return out, pos
 
     def has_unsettled(self, t):
         """True when a type holds an unknown part or a type parameter, so a failed match proves nothing."""

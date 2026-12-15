@@ -18,7 +18,27 @@ println(@counter)
 
 An atom is the one kind of shared, changeable thing in moxie. It is safe because the update is a single step: `swap` takes the old value and a *pure* function, stores the new value, and returns it. The function must not wait or have effects, so nothing else can slip in between reading the old value and writing the new one. That safety depends on fibers taking turns on one thread: with two threads running at once, two swaps could read the same old value and one update would be lost. Moxie has one thread, so the step is never interrupted (see Fibers and channels, One thread).
 
-`swap` returns the new value, and extra arguments go in with a [placeholder]({{FP}}fp.html#placeholder) call:
+`swap` returns the new value. Extra arguments come after the function, and the function receives the old value first, followed by them in order:
+
+```moxie
+fn mul3(x Int, a Int, b Int) Int
+  x * a + b
+hits = Atom[Int](0)
+println(swap(hits, mul3, 2, 1))
+println(swap_vals(hits, mul3, 3, 0))
+println(compare_and_set(hits, 1, 9))
+println(@hits)
+```
+```output
+1
+(1, 3)
+false
+3
+```
+
+`swap_vals` returns `(old, new)`. `compare_and_set(atom, expected, new)` stores `new` only if the current value equals `expected`, and returns `true` or `false`. The extra arguments may have different types, one for each parameter, and `reset` still takes a single value.
+
+A [placeholder]({{FP}}fp.html#placeholder) call does the same job when the old value belongs somewhere other than first:
 
 ```moxie
 fn add(x Int, y Int) Int = x + y
@@ -58,7 +78,7 @@ The order of the "finished" lines can vary from one run to the next. The final t
 
 ## Guarding an atom
 
-Give an atom a `valid:` function and every new value is checked before it is stored. A value that fails the check ends the fiber with a message and leaves the atom as it was, since breaking the rule is a bug. When rejection is an expected outcome, `try_swap` and `try_reset` give back a `Result`:
+Give an atom a `valid:` function and every new value is checked before it is stored. A value that fails the check ends the fiber with a message and leaves the atom as it was, since breaking the rule is a bug. When rejection is an expected outcome, `try_swap`, `try_swap_vals`, and `try_reset` give back a `Result`, and `set_validator(atom, f)` adds a validator to an atom that already exists. The current value must pass it. `get_validator(atom)` returns `Some(f)` or `None`, and `unset_validator(atom)` removes the validator:
 
 ```moxie
 level = Atom[Int](0, valid: (n) -> n in 0..100)

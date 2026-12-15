@@ -152,6 +152,10 @@ swap
 reset
 swap_vals
 reset_vals
+compare_and_set
+set_validator
+get_validator
+unset_validator
 try_swap
 try_reset
 read

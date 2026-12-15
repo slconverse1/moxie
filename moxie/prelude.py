@@ -2563,37 +2563,45 @@ def b_is_canceled(I, a, kw, ta):
     return a[0].flag
 
 
-@bi("swap", "first", True)
-def b_swap(I, a, kw, ta):
-    at, f = a[0], a[1]
-    old = at.atom_value
-    nv = yield from I.apply(f, [old])
+def _check_new(I, at, nv, what):
+    """Abort (keeping the old value) when the Atom's `valid` check rejects the new value."""
     if not (yield from _accepts(I, at, nv)):
-        raise Abort("swap: the new value was rejected by the Atom's `valid` check; the Atom keeps its old value")
+        raise Abort(f"{what}: the new value was rejected by the Atom's `valid` check; the Atom keeps its old value")
+
+
+def _store(I, at, old, nv):
     at.atom_value = nv
     if at.watchers:
         yield from I.fire_watchers(at, old, nv)
+
+
+@bi("_atom_store", "first", True)
+def b_atom_store(I, a, kw, ta):
+    """The store step of `swap` and friends: check the validator (abort when it rejects), store `nv`, return it.
+    The name is hidden: moxie code calls it only from the prelude's own `swap`, `swap_vals`, and so on."""
+    at, old, nv, what = a
+    yield from _check_new(I, at, nv, what)
+    yield from _store(I, at, old, nv)
     return nv
+
+
+@bi("_atom_try_store", "first", True)
+def b_atom_try_store(I, a, kw, ta):
+    """Like `_atom_store`, but a value the validator rejects gives `Err` and the Atom keeps its old value."""
+    at, old, nv = a
+    if not (yield from _accepts(I, at, nv)):
+        return err_reserved("OUT_OF_RANGE", "rejected by the Atom's valid check")
+    yield from _store(I, at, old, nv)
+    return Ok(nv)
 
 
 @bi("reset", "first", True)
 def b_reset(I, a, kw, ta):
     at = a[0]
     old = at.atom_value
-    if not (yield from _accepts(I, at, a[1])):
-        raise Abort("reset: the new value was rejected by the Atom's `valid` check; the Atom keeps its old value")
-    at.atom_value = a[1]
-    if at.watchers:
-        yield from I.fire_watchers(at, old, a[1])
+    yield from _check_new(I, at, a[1], "reset")
+    yield from _store(I, at, old, a[1])
     return a[1]
-
-
-@bi("swap_vals", "first", True)
-def b_swap_vals(I, a, kw, ta):
-    """Like `swap`, but returns `(old, new)`."""
-    old = a[0].atom_value
-    nv = yield from b_swap(I, a, kw, ta)
-    return TupleV([old, nv])
 
 
 @bi("reset_vals", "first", True)
@@ -2604,18 +2612,41 @@ def b_reset_vals(I, a, kw, ta):
     return TupleV([old, nv])
 
 
-@bi("try_swap", "first", True)
-def b_try_swap(I, a, kw, ta):
-    """Like `swap`, but a value the Atom's `valid` check rejects gives `Err` and leaves the Atom as it was."""
-    at, f = a[0], a[1]
-    old = at.atom_value
-    nv = yield from I.apply(f, [old])
-    if not (yield from _accepts(I, at, nv)):
-        return err_reserved("OUT_OF_RANGE", "rejected by the Atom's valid check")
-    at.atom_value = nv
-    if at.watchers:
-        yield from I.fire_watchers(at, old, nv)
-    return Ok(nv)
+@bi("compare_and_set", "first", True)
+def b_compare_and_set(I, a, kw, ta):
+    """`compare_and_set(atom, expected, new)`: store `new` only if the current value equals `expected`; returns whether it did."""
+    at, expected, new = a
+    if not I.values_eq(at.atom_value, expected):
+        return False
+    yield from _check_new(I, at, new, "compare_and_set")
+    yield from _store(I, at, at.atom_value, new)
+    return True
+
+
+@bi("set_validator", "first", True)
+def b_set_validator(I, a, kw, ta):
+    """`set_validator(atom, f)`: from now on every new value must pass `f`. The current value must already pass."""
+    at, f = a
+    if not (yield from I.apply(f, [at.atom_value])):
+        raise Abort("set_validator: the Atom's current value does not pass the new validator")
+    at.valid = f
+    return UNIT
+
+
+@bi("unset_validator", "first")
+def b_unset_validator(I, a, kw, ta):
+    """`unset_validator(atom)`: remove the Atom's validator, so every value is accepted again."""
+    a[0].valid = None
+    return UNIT
+
+
+@bi("get_validator", "first")
+def b_get_validator(I, a, kw, ta):
+    """`get_validator(atom)`: `Some(f)` for the Atom's validator, or `None` when it has none."""
+    et = I.enums["Option"].et
+    if a[0].valid is None:
+        return I.enum_instance(et, et.cases["None"], [])
+    return I.enum_instance(et, et.cases["Some"], [a[0].valid])
 
 
 @bi("try_reset", "first", True)
@@ -2624,9 +2655,7 @@ def b_try_reset(I, a, kw, ta):
     old = at.atom_value
     if not (yield from _accepts(I, at, a[1])):
         return err_reserved("OUT_OF_RANGE", "rejected by the Atom's valid check")
-    at.atom_value = a[1]
-    if at.watchers:
-        yield from I.fire_watchers(at, old, a[1])
+    yield from _store(I, at, old, a[1])
     return Ok(a[1])
 
 

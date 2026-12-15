@@ -86,6 +86,8 @@ class TypesMixin:
         c = t.__class__
         if c is TUnit:
             return "Unit"
+        if c is TResolved:                                 # a type the checker has already worked out (a specialised pack function)
+            return t.ty
         if c is TStatic:
             return self.ty_of_type(t.inner, depth + 1, keep, top)
         if c is TExpr:

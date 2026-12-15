@@ -32,7 +32,8 @@ BUILTIN = {"println": PRINTS, "print": PRINTS, "eprintln": PRINTS, "eprint": PRI
            "lookup_host": PARKS, "run_command": PARKS, "spawn": PARKS, "wait_child": PARKS, "kill_child": PARKS, "make_fifo": PARKS, "listen_unix": PARKS, "connect_unix": PARKS, "read_key": PARKS, "make_temp_file": PARKS, "make_temp_dir": PARKS, **{n: SYSTEM for n in SYSTEM_CALLS}}
 RESOURCE = "uses a resource"     # creating, closing, cloning, or changing a channel, timer, future, cancel token, or atom
 RESOURCE_CALLS = ("Chan", "Timer", "after", "Future", "Cancel", "Atom", "clone", "close", "arm", "arm_every", "disarm",
-                  "resolve", "reject", "cancel", "swap", "reset", "swap_vals", "reset_vals", "try_swap", "try_reset", "on_change", "off_change")
+                  "resolve", "reject", "cancel", "swap", "reset", "swap_vals", "reset_vals", "try_swap", "try_swap_vals", "try_reset",
+                  "compare_and_set", "set_validator", "unset_validator", "on_change", "off_change", "_atom_store", "_atom_try_store")
 BUILTIN.update({n: RESOURCE for n in RESOURCE_CALLS})
 EXEMPT = {"dbg", "trace"}
 
@@ -53,6 +54,11 @@ def _lazy_spec(prog, name):
 def _last(t):
     p = getattr(t, "path", None)
     return p[-1] if p else None
+
+
+def swap_family(name):
+    """`swap`, `swap_vals`, `try_swap` and `try_swap_vals`, also under a copy's name (`swap~1`, made for a call with a pack)."""
+    return name is not None and name.split("~")[0] in ("swap", "try_swap", "swap_vals", "try_swap_vals")
 
 
 def _children(n):
@@ -409,14 +415,15 @@ class Effects:
                     self.arg_effects(a_.expr, fnnames, sub)
                     if PARKS in sub:
                         self.diags.append((line, f"an Atom's valid check may park (it calls '{sub[PARKS][2]}'); a valid check must not park"))
-        if name in ("swap", "try_swap", "swap_vals") and name not in self.defs and len(args) >= 2:
+        if swap_family(name) and name.split("~")[0] not in self.defs and len(args) >= 2:
+            name = name.split("~")[0]          # the copy made for a pack call is named `swap~1`; say `swap`
             sub = {}
             self.arg_effects(args[1], fnnames, sub)
             if PARKS in sub:
                 c_, ln_, root = sub[PARKS]
                 self.diags.append((line, f"the function given to {name} may park (it calls '{root}'); {name}'s function must not park"))
             elif sub:
-                # swap's function must be pure: it may run again if the swap is retried, so it may not print, use the system, or touch a resource
+                # swap's function must be pure: it runs once per call, and it may not print, use the system, or touch a resource
                 eff = next(iter(sub))
                 self.diags.append((line, f"the function given to {name} {eff} (calls '{sub[eff][2]}'); {name}'s function must be pure"))
         if name == "debug_assert" and name not in self.defs and args:
@@ -538,8 +545,20 @@ class Effects:
         self.run_top()
         self.lamnames = set()
         self.collect_lamnames(self.prog)
+        self.swap_lams = set()
+        self.mark_swap_lambdas(self.prog)
         self.check_lambdas(self.prog)
         return self.diags
+
+    def mark_swap_lambdas(self, n):
+        """The lambdas given as the update function of swap and its variants: the swap check reports them, with its own message."""
+        if n is None:
+            return
+        if n.__class__ is Call and n.fn.__class__ is Name and swap_family(n.fn.name) and len(n.args) >= 2 \
+                and n.fn.name.split("~")[0] not in self.defs and getattr(n.args[1], "expr", None).__class__ is Lambda:
+            self.swap_lams.add(id(n.args[1].expr))
+        for c in _children(n):
+            self.mark_swap_lambdas(c)
 
     @staticmethod
     def _plain(lam):
@@ -566,7 +585,8 @@ class Effects:
         takes its callee's effects, and an inline fiber is a function of its own)."""
         if n is None:
             return
-        if n.__class__ is Lambda and not getattr(n, "partial", False) and not getattr(n, "fiber", False) and getattr(n, "free", False) is not True:
+        if n.__class__ is Lambda and not getattr(n, "partial", False) and not getattr(n, "fiber", False) and getattr(n, "free", False) is not True \
+                and id(n) not in self.swap_lams:
             acc = {}
             self.walk(n.body, None, acc, None)
             for eff, (callee, ln, root) in acc.items():

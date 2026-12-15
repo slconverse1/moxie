@@ -183,3 +183,9 @@ You don't need to know any functional programming. If you do, the lessons point 
 <ol class="lessons" start="92">
 <li><a href="88-combinatorics-and-combinators.html">Combinators and combinatorics</a></li>
 </ol>
+
+## Units
+
+<ol class="lessons" start="93">
+<li><a href="91-unit-parameters.html">Unit parameters</a></li>
+</ol>

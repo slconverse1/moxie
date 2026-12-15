@@ -375,8 +375,13 @@ class SetupMixin:
         top = Sc()
         self.top = top                    # the top scope, which the REPL reads to show the type of a binding
         self.prog_stmts = prog.stmts
+        self.pack_specs, self.pack_counts = {}, {}           # specialised copies of pack functions, and how many each has
+        self.top_scope = top
         self.top_writes = self.write_counts(prog.stmts)[0]    # a top-level name bound more than once is not a constant
-        for st in prog.stmts:
+        for st in list(prog.stmts):                         # a copy made for a pack call is inserted, and checked when it is made
+            if st.__class__ is FnDecl and self.pack_index(st) is not None:
+                self.check_pack_decl(st)                    # its body is checked through each copy made for a call
+                continue
             self.fold_binding(st)
             self.ev(st, top)
         if CT[0] is not None:

@@ -250,6 +250,9 @@ FUNCS = [
  ("Concurrency", "s18", [
   ("swap", "Changes an Atom's value with a function and gives the new value."), ("reset", "Sets an Atom's value."),
   ("swap_vals", "Like `swap`, giving (old, new)."), ("reset_vals", "Like `reset`, giving (old, new)."),
+  ("compare_and_set", "Stores a new value only if the current value equals the expected one; gives true or false."),
+  ("set_validator", "Installs a validator on an Atom; the current value must pass it."), ("get_validator", "Gives the Atom's validator as an Option."),
+  ("unset_validator", "Removes the Atom's validator, so every value is accepted again."),
   ("try_swap", "Like `swap`, with an Err instead of an abort."), ("try_reset", "Like `reset`, with an Err instead of an abort."),
   ("read", "Reads the next value from a channel, or waits for a future."), ("write", "Sends a value on a channel."),
   ("close", "Closes a channel end, file or socket."),
@@ -599,7 +602,7 @@ def build():
         names = sorted((n for n, _, _ in group), key=str.lower)
         out.append('<p class="topic">' + ", ".join('<a href="#kw-%s"><code>%s</code></a>' % (n, esc(n)) for n in names) + "</p>")
         out.append("")
-    missing = sorted(set(S) - set(index_fn))
+    missing = sorted(n for n in set(S) - set(index_fn) if not n.startswith("_"))   # `_` names are internal steps, not for users
     return "\n".join(out) + "\n", missing
 
 def prelude_env_names():

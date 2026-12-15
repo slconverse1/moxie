@@ -163,6 +163,22 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 4. Decided with item 6: the built-in table is the prelude, read from `sigs.py`. A change to the prelude can change which programs satisfy a shape, and that is accepted.
 
 
+## Decisions recorded on 2026-12-14
+
+- **Atoms take extra arguments.** `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` take the arguments after the function, and the function is called with the old value first, then those arguments in order. Each extra argument is checked against its own parameter, so mixed types need no tuple. `reset` and `reset_vals` still take one value, as in Clojure.
+- **Atom extra-argument functions are declared in the prelude.** `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` are written in moxie in `moxie/mxprelude.py`, with a pack parameter `...rest Ps` that they forward to the update function. Each one reads `@a`, calls the function, and passes the result to the hidden store step `_atom_store` (or `_atom_try_store` for the `try_` forms), which checks the validator and fires watchers. The builtin variadic signatures for these four were removed. The checker reads a prelude pack function the way it reads the program's own, and places its copies before the program's declarations. The prelude's nodes carry line 0, so an abort from one of these functions reports the user's call line.
+- **Atom operations added.** `compare_and_set(a, expected, new)` stores `new` only if the current value equals `expected`, and returns `true` or `false`. `set_validator(a, f)` installs a validator on an existing atom; the current value must pass it. `get_validator(a)` returns `Some(f)` or `None`. `unset_validator(a)` removes the validator and does nothing else.
+- **Watchers are not keyed.** Calling `on_change` again with the same handler adds another watcher, so the handler runs once per registration. Clojure's `add-watch` replaces a watcher with the same key; moxie has no key.
+- **Forwarding parameters (accepted, implemented).** A type parameter `...Ps` is a pack of types bound by the call. A parameter `...rest Ps` receives the trailing arguments, each typed by its position. Passing `rest` as the last argument of a call forwards them. The full proposal is in `docs/forwarding-parameters-proposal.md`.
+  - A pack parameter is the last parameter, with no fixed parameter after it that has a default. A function has at most one pack.
+  - A pack parameter may be passed only as the last argument of a call, only to a function whose type takes exactly the rest of the pack, and at most once on any path.
+  - A pack is positional. Lambdas can't declare a pack; an anonymous `fn` can.
+  - A pack may be filled from a collection only when every position has the collection's element type. An `Array` of known size and a `List(...)` literal are counted at compile time. A `List` held in a name is counted when the call runs.
+  - A recursive pack expansion stops after 64 expansions, and the compiler reports the chain.
+  - Pack clauses are tried after fixed-count clauses that match the call. Among pack clauses, the one with the fewest fixed parameters that matches is used.
+  - Runtime: a pack is a tuple of its argument values in both GC modes.
+  - The atom update builtins become declarations over a hidden store step, with no change in observable behaviour.
+
 ## Decisions recorded for GC on (from the moxie with GC on notes)
 
 - **GC on:** Heap limit in the reference interpreter (2026-11-04): `[memory] heap` is enforced by measuring live values against a layout model, and `[memory]` is refused without `--gc`; `slice` is checked but not enforced.

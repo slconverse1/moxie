@@ -12,7 +12,7 @@ title: "try_swap · moxie function"
 ## Signature {#signature}
 
 ```
-fn try_swap[T](a Atom[T], f (T) -> T) Result[T, Error]
+fn try_swap(…)
 ```
 
 ## Description {#description}

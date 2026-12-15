@@ -77,7 +77,7 @@ d("secret_eq", """Compares two `Secret` values in constant time, so the time tak
 
 # ---------------------------------------------------------------- atoms
 SW = "Atoms are changed with one call that reads and writes together, so two fibers can't lose each other's updates."
-d("swap", """Changes an `Atom` by applying a function to its value, and stores the result. """ + SW + """ The function may run more than once if another fiber changes the atom meanwhile, so it should have no side effects.
+d("swap", """Changes an `Atom` by applying a function to its value, and stores the result. """ + SW + """ The function is pure and cannot park, and moxie never retries it, so it runs exactly once per call.
 
 **Parameters**
 
@@ -371,3 +371,34 @@ d("to_zone", """The date and time in a named zone, for a point on the time line.
 - `zone`: a zone name such as `"Asia/Tokyo"`.
 
 **Returns** `Ok(DateTime)`, or `Err` if the zone is unknown.""", ['to_zone(0s, "Asia/Tokyo") |> map_ok((t) -> iso(t))', 'to_zone(0s, "Nowhere/Land") |> is_err()'])
+d("compare_and_set", """Stores a new value only if the atom's current value equals the expected one. """ + SW + """
+
+**Parameters**
+
+- `a`: the `Atom`.
+- `expected`: the value the atom must hold now.
+- `new`: the value to store.
+
+**Returns** `true` if it stored `new`, otherwise `false`.""", ["c = Atom(1)\nprintln(compare_and_set(c, 1, 2))\nprintln(compare_and_set(c, 1, 3))\nprintln(@c)"])
+d("set_validator", """Installs a validator on an `Atom`. From then on every new value must pass it. The current value must already pass, or the call aborts.
+
+**Parameters**
+
+- `a`: the `Atom`.
+- `valid`: a function from a value to `Bool`.
+
+**Returns** `()`.""", ["c = Atom(5)\nset_validator(c, (n) -> n >= 0)\nprintln(try_reset(c, -1))"])
+d("get_validator", """Gives an `Atom`'s validator, or `None` if it has none.
+
+**Parameters**
+
+- `a`: the `Atom`.
+
+**Returns** `Some(valid)` with the validator, or `None`.""", ["c = Atom(5)\nprintln(is_some(get_validator(c)))\nset_validator(c, (n) -> n >= 0)\nprintln(is_some(get_validator(c)))"])
+d("unset_validator", """Removes an `Atom`'s validator, so every value is accepted again. It does nothing else.
+
+**Parameters**
+
+- `a`: the `Atom`.
+
+**Returns** `()`.""", ["c = Atom(5)\nset_validator(c, (n) -> n >= 0)\nunset_validator(c)\nprintln(try_reset(c, -1))"])

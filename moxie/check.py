@@ -14,6 +14,7 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_packs import PacksMixin
 from .check_setup import SetupMixin
 from .check_types import TypesMixin
 from .check_patterns import PatternsMixin
@@ -35,7 +36,7 @@ from .check_decls import DeclsMixin
 from .check_base import *   # noqa: F401,F403  (module-level helpers, see check_base.py)
 
 
-class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, OperatorsMixin, FieldsMixin, BlocksMixin, ControlMixin, MatchMixin, CurryMixin, CallsMixin, SigsMixin, MethodsMixin, GenericsMixin, PipesMixin, FnsMixin, DeclsMixin, RefineMixin):
+class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, OperatorsMixin, FieldsMixin, BlocksMixin, ControlMixin, MatchMixin, CurryMixin, CallsMixin, SigsMixin, MethodsMixin, GenericsMixin, PipesMixin, FnsMixin, DeclsMixin, RefineMixin, PacksMixin):
     _prelude_types = {}              # by dialect: the tuples and enums the prelude declares in moxie (Output, Key, FileInfo, ...)
     SEPARATE_ROOTS = (FnDecl, FnGroup, ImplDecl, IfaceDecl, TupleDecl, EnumDecl)
     SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer"}
@@ -63,6 +64,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
     UNIT_FNS = ("abs", "sqrt", "pow", "floor", "ceil", "round", "product", "magnitude")
     sig_mode = False                # True only in the checker that reads sigs.py, where `Collection` is a real type
     _sigs = {}                      # by dialect: GC[0] False (moxie) or True (moxie/gc)
+    _varsigs = {}                   # by dialect: builtin name -> one flag per signature clause, True when variadic
     RES_NAMED = {"Io", "Listener", "Udp", "Child", "Terminal", "Duration", "Error", "Wire"}        # built-in types that are exactly themselves
     OPTIONS = {"retry": {"when": None}, "par_map": {"limit": "Int"}, "par_traverse": {"limit": "Int"}, "par_map_all": {"limit": "Int"}, "connect": {"timeout": None}, "accept": {"timeout": None}, "wait_child": {"timeout": None},
                "run_command": {"stdin": "String", "timeout": None, "env": ("app", "Dict", ("String", "String")), "cwd": "String"},

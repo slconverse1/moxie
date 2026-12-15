@@ -12,7 +12,7 @@ def check(ok, msg):
     print(("ok    " if ok else "FAIL  ") + msg)
     bad += 0 if ok else 1
 described = {n for _, _, items in mr.FUNCS for n, _ in items}
-names = set(re.findall(r"^fn (\w+)", sigs.SRC, re.M))
+names = {n for n in re.findall(r"^fn (\w+)", sigs.SRC, re.M) if not n.startswith("_")}   # `_` names are internal steps, not for users
 check(not (names - described), "every function with a checker signature is described" + ("" if not (names - described) else ": " + " ".join(sorted(names - described))))
 check({n for n, _, _ in mr.HARD} == set(HARD), "hard keywords match the parser" + ("" if {n for n, _, _ in mr.HARD} == set(HARD) else ": %s" % sorted({n for n, _, _ in mr.HARD} ^ set(HARD))))
 spec = open(os.path.join(ROOT, "docs", "spec.md")).read()

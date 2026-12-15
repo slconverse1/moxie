@@ -26,7 +26,7 @@ CASES = [
  ("a function declared parks must say impure to use a resource", 'parks fn f(rx ChanR[Int]) Int\n  a = Atom(1)\n  read(rx)\n  1\n', False, "must be declared impure"),
  ("an undeclared function may use a resource", 'fn f() Int\n  a = Atom(1)\n  1\n', True, ""),
  ("a forall body must stay free of resources", 'forall x Int\n  a = Atom(x)\n  assert(true)\n', False, "uses a resource"),
- ("swap function may not park", 'c = Atom[Int](0)\nch = Chan[Int](1)\nswap(c, (n) -> n + read(ch))\n', False, "swap"),
+ ("swap function may not park", 'c = Atom[Int](0)\nrx, tx = Chan[Int][1]()\nswap(c, (n) -> n + read(rx).get_or(0))\n', False, "swap"),
  ("swap function that is pure", "c = Atom[Int](0)\nswap(c, _ + 1)\n", True, ""),
  ("debug_assert condition must be pure", 'fn p() Unit = println("x")\ndebug_assert(p() == ())\n', False, "debug_assert"),
  ("dbg is exempt", 'pure fn f(x Int) Int = dbg(x)\n', True, ""),

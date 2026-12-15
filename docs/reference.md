@@ -58,14 +58,14 @@ This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude fun
 <li><a href="#data-types">Data types</a></li>
 <li><a href="#prelude">Prelude</a>: every name the prelude provides
 <ol type="a">
-<li><a href="#pre-functions">Functions</a> (256)</li>
+<li><a href="#pre-functions">Functions</a> (260)</li>
 <li><a href="#pre-types">Types</a> (44)</li>
 <li><a href="#pre-cases">Cases</a> (2)</li>
 <li><a href="#pre-constants">Constants</a> (4)</li>
 <li><a href="#pre-error-codes">Error codes</a> (13)</li>
 <li><a href="#pre-tuples-and-enums">Tuples and enums</a> (17)</li>
 <li><a href="#pre-values">Values</a> (5)</li>
-<li><a href="#pre-other-functions">Other functions</a> (47)</li>
+<li><a href="#pre-other-functions">Other functions</a> (50)</li>
 <li><a href="#prelude-notes">Notes on prelude names</a></li>
 </ol></li>
 <li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>
@@ -189,6 +189,8 @@ fn clear[T](xs List[T]) List[T]</code><br><br>An empty collection of the same ki
 <dd><code class="sig">fn collect_errors[T, E](rs Collection[Result[T, E]]) Result[List[T], List[E]]</code><br><br>Ok of all values, or Err of all errors. <a href="spec.html#s16">Errors and Results</a> <a href="ref/collect_errors.html">Full description</a></dd>
 <dt id="ty-Collection"><code>Collection</code> <span class="tag">type</span></dt>
 <dd>In a signature, any source of values: a List, Array, Set, Ring or Stream.</dd>
+<dt id="fn-compare_and_set"><a href="ref/compare_and_set.html"><code>compare_and_set</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn compare_and_set[T](a Atom[T], old T, new T) Bool</code><br><br>Stores a new value only if the current value equals the expected one; gives true or false. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/compare_and_set.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-compose"><a href="ref/compose.html"><code>compose</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn compose[A](fs ...(A) -&gt; A) (A) -&gt; A</code><br><br>Joins functions into one; the last one runs first. <a href="spec.html#s25">Functional programming support</a> <a href="ref/compose.html">Full description</a></dd>
 <dt id="fn-connect"><a href="ref/connect.html"><code>connect</code></a> <span class="tag">function</span></dt>
@@ -378,6 +380,8 @@ fn get[T](xs Array[T], i Int) Result[T, Error]</code><br><br>The item at a key o
 fn get_or[T](o Option[T], d T) T
 fn get_or[K, V](d Dict[K, V], k K, d2 V) V
 fn get_or[T](xs List[T], i Int, d T) T</code><br><br>The value, or a default when it is absent or an Err. <a href="spec.html#s8">Collections</a> <a href="ref/get_or.html">Full description</a></dd>
+<dt id="fn-get_validator"><a href="ref/get_validator.html"><code>get_validator</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn get_validator[T](a Atom[T]) Option[(T) -&gt; Bool]</code><br><br>Gives the Atom's validator as an Option. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/get_validator.html">Full description</a></dd>
 <dt id="kw-go"><code>go</code> <span class="tag">hard keyword</span></dt>
 <dd>Starts a fiber: <code>go worker(args)</code> returns at once and the function runs concurrently. <a href="spec.html#s19">Fibers, loops, streams</a></dd>
 <dt id="fn-grapheme_count"><a href="ref/grapheme_count.html"><code>grapheme_count</code></a> <span class="tag">function</span></dt>
@@ -800,6 +804,8 @@ fn send_to(u Udp, host String, port Int, data Array[Byte]) Result[Unit, Error]</
 <dd><code class="sig">fn set[T](xs List[T], i Int, x T) List[T]
 fn set[T](xs Array[T], i Int, x T) Array[T]
 fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]</code><br><br>A copy with the item at a position or key replaced. <a href="spec.html#s8">Collections</a> <a href="ref/set.html">Full description</a></dd>
+<dt id="fn-set_validator"><a href="ref/set_validator.html"><code>set_validator</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn set_validator[T](a Atom[T], valid (T) -&gt; Bool) Unit</code><br><br>Installs a validator on an Atom; the current value must pass it. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/set_validator.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-shl"><a href="ref/shl.html"><code>shl</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn shl[T](a T, n Int) T</code><br><br>Shifts bits left. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/shl.html">Full description</a></dd>
 <dt id="fn-show"><a href="ref/show.html"><code>show</code></a> <span class="tag">function</span></dt>
@@ -845,9 +851,9 @@ fn starts_with(s String, c Char) Bool</code><br><br>True if the text begins with
 <dt id="fn-sum"><a href="ref/sum.html"><code>sum</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn sum[T](xs Collection[T]) T</code><br><br>Adds the items. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/sum.html">Full description</a></dd>
 <dt id="fn-swap"><a href="ref/swap.html"><code>swap</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn swap[T](a Atom[T], f (T) -&gt; T) T</code><br><br>Changes an Atom's value with a function and gives the new value. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/swap.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
+<dd><code class="sig">fn swap(…)</code><br><br>Changes an Atom's value with a function and gives the new value. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/swap.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-swap_vals"><a href="ref/swap_vals.html"><code>swap_vals</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn swap_vals[T](a Atom[T], f (T) -&gt; T) (T, T)</code><br><br>Like <code>swap</code>, giving (old, new). <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/swap_vals.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
+<dd><code class="sig">fn swap_vals(…)</code><br><br>Like <code>swap</code>, giving (old, new). <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/swap_vals.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 </dl>
 
 ## T {#t}
@@ -905,7 +911,7 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code><br><br>A D
 <dt id="fn-try_reset"><a href="ref/try_reset.html"><code>try_reset</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn try_reset[T](a Atom[T], v T) Result[T, Error]</code><br><br>Like <code>reset</code>, with an Err instead of an abort. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/try_reset.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-try_swap"><a href="ref/try_swap.html"><code>try_swap</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn try_swap[T](a Atom[T], f (T) -&gt; T) Result[T, Error]</code><br><br>Like <code>swap</code>, with an Err instead of an abort. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/try_swap.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
+<dd><code class="sig">fn try_swap(…)</code><br><br>Like <code>swap</code>, with an Err instead of an abort. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/try_swap.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="kw-tuple"><code>tuple</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares a tuple type with named fields. <a href="spec.html#s7">Tuples, enums, aliases, unions</a></dd>
 <dt id="kw-type"><code>type</code> <span class="tag">soft keyword</span></dt>
@@ -931,6 +937,8 @@ fn to_instant(t DateTime, zone String) Result[Duration, Error]</code><br><br>A D
 <dd>Declares a unit of measure: <code>unit m</code>, or a multiple of other units, <code>unit km = 1000 m</code>. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a></dd>
 <dt id="ty-Unit"><code>Unit</code> <span class="tag">type</span></dt>
 <dd>The type with one value, <code>()</code>, for a function that gives nothing back.</dd>
+<dt id="fn-unset_validator"><a href="ref/unset_validator.html"><code>unset_validator</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn unset_validator[T](a Atom[T]) Unit</code><br><br>Removes the Atom's validator, so every value is accepted again. <a href="spec.html#s18">Atoms, futures, channels, timers</a> <a href="ref/unset_validator.html">Full description</a><br><span class="eff">Effect: uses a resource</span></dd>
 <dt id="fn-unwrap"><a href="ref/unwrap.html"><code>unwrap</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn unwrap[T, E](r Result[T, E]) T</code><br><br>The value of an Ok; aborts on an Err. <a href="spec.html#s16">Errors and Results</a> <a href="ref/unwrap.html">Full description</a></dd>
 <dt id="fn-unzip"><a href="ref/unzip.html"><code>unzip</code></a> <span class="tag">function</span></dt>
@@ -1026,7 +1034,7 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 ### Concurrency {#cat-concurrency}
 
-<p class="topic"><a href="#fn-after"><code>after</code></a>, <a href="#fn-arm"><code>arm</code></a>, <a href="#fn-arm_every"><code>arm_every</code></a>, <a href="#fn-cancel"><code>cancel</code></a>, <a href="#fn-close"><code>close</code></a>, <a href="#fn-disarm"><code>disarm</code></a>, <a href="#fn-par_map"><code>par_map</code></a>, <a href="#fn-par_traverse"><code>par_traverse</code></a>, <a href="#fn-race"><code>race</code></a>, <a href="#fn-read"><code>read</code></a>, <a href="#fn-reject"><code>reject</code></a>, <a href="#fn-reset"><code>reset</code></a>, <a href="#fn-reset_vals"><code>reset_vals</code></a>, <a href="#fn-resolve"><code>resolve</code></a>, <a href="#fn-retry"><code>retry</code></a>, <a href="#fn-sleep"><code>sleep</code></a>, <a href="#fn-swap"><code>swap</code></a>, <a href="#fn-swap_vals"><code>swap_vals</code></a>, <a href="#fn-try_reset"><code>try_reset</code></a>, <a href="#fn-try_swap"><code>try_swap</code></a>, <a href="#fn-with_timeout"><code>with_timeout</code></a>, <a href="#fn-write"><code>write</code></a></p>
+<p class="topic"><a href="#fn-after"><code>after</code></a>, <a href="#fn-arm"><code>arm</code></a>, <a href="#fn-arm_every"><code>arm_every</code></a>, <a href="#fn-cancel"><code>cancel</code></a>, <a href="#fn-close"><code>close</code></a>, <a href="#fn-compare_and_set"><code>compare_and_set</code></a>, <a href="#fn-disarm"><code>disarm</code></a>, <a href="#fn-get_validator"><code>get_validator</code></a>, <a href="#fn-par_map"><code>par_map</code></a>, <a href="#fn-par_traverse"><code>par_traverse</code></a>, <a href="#fn-race"><code>race</code></a>, <a href="#fn-read"><code>read</code></a>, <a href="#fn-reject"><code>reject</code></a>, <a href="#fn-reset"><code>reset</code></a>, <a href="#fn-reset_vals"><code>reset_vals</code></a>, <a href="#fn-resolve"><code>resolve</code></a>, <a href="#fn-retry"><code>retry</code></a>, <a href="#fn-set_validator"><code>set_validator</code></a>, <a href="#fn-sleep"><code>sleep</code></a>, <a href="#fn-swap"><code>swap</code></a>, <a href="#fn-swap_vals"><code>swap_vals</code></a>, <a href="#fn-try_reset"><code>try_reset</code></a>, <a href="#fn-try_swap"><code>try_swap</code></a>, <a href="#fn-unset_validator"><code>unset_validator</code></a>, <a href="#fn-with_timeout"><code>with_timeout</code></a>, <a href="#fn-write"><code>write</code></a></p>
 
 ### Files and paths {#cat-files-and-paths}
 
@@ -1116,7 +1124,7 @@ Every type and keyword literal, grouped by what it is for. Each name links to it
 
 Every name the prelude provides, in small groups, each A to Z. Functions and types link to their entries; the other names link to the spec section that describes them.
 
-### Functions (256) {#pre-functions}
+### Functions (260) {#pre-functions}
 
 The prelude functions are listed by category: <a href="#cat-calendar">Calendar</a>, <a href="#cat-collections">Collections</a>, <a href="#cat-concurrency">Concurrency</a>, <a href="#cat-files-and-paths">Files and paths</a>, <a href="#cat-functions-and-combinators">Functions and combinators</a>, <a href="#cat-input-and-output">Input and output</a>, <a href="#cat-numbers">Numbers</a>, <a href="#cat-results-and-options">Results and options</a>, <a href="#cat-sockets-and-programs">Sockets and programs</a>, <a href="#cat-streams-and-sequences">Streams and sequences</a>, <a href="#cat-testing-and-debugging">Testing and debugging</a>, <a href="#cat-text">Text</a>, <a href="#cat-time">Time</a>, <a href="#cat-values-and-types">Values and types</a>.
 
@@ -1144,9 +1152,9 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 <p class="topic"><a href="spec.html#s0"><code>args</code></a>, <a href="spec.html#s0"><code>env</code></a>, <a href="spec.html#s21b"><code>stderr</code></a>, <a href="spec.html#s21b"><code>stdin</code></a>, <a href="spec.html#s21b"><code>stdout</code></a></p>
 
-### Other functions (47) {#pre-other-functions}
+### Other functions (50) {#pre-other-functions}
 
-<p class="topic"><a href="spec.html#s21e"><code>child_stdin</code></a>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <a href="spec.html#s14"><code>concat</code></a>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <a href="#pn-copy"><code>copy</code></a>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <a href="spec.html#s21e"><code>exit</code></a>, <a href="spec.html#s8"><code>fill</code></a>, <a href="spec.html#s1"><code>flat_map</code></a>, <a href="spec.html#s21c"><code>from_utf8</code></a>, <a href="spec.html#s17"><code>is_canceled</code></a>, <a href="spec.html#s8"><code>is_disjoint</code></a>, <a href="spec.html#s16"><code>is_none</code></a>, <a href="spec.html#s16"><code>is_some</code></a>, <a href="spec.html#s8"><code>is_subset</code></a>, <a href="spec.html#s8"><code>is_superset</code></a>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <a href="spec.html#s6"><code>magnitude</code></a>, <a href="spec.html#s21c"><code>make_fifo</code></a>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <a href="spec.html#s7"><code>off_change</code></a>, <a href="spec.html#s7"><code>on_change</code></a>, <a href="spec.html#s21"><code>open_file</code></a>, <code>Overflow</code>, <a href="spec.html#s8"><code>put</code></a>, <a href="spec.html#s6"><code>reveal</code></a>, <a href="#pn-sample"><code>sample</code></a>, <a href="spec.html#s27"><code>secret</code></a>, <a href="spec.html#s21e"><code>seeded</code></a>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <a href="spec.html#s21c"><code>to_utf8</code></a>, <a href="spec.html#s10"><code>transaction</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <a href="spec.html#s9"><code>without</code></a></p>
+<p class="topic"><a href="spec.html#s10"><code>_atom_store</code></a>, <code>_atom_try_store</code>, <a href="spec.html#s21e"><code>child_stdin</code></a>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <a href="spec.html#s14"><code>concat</code></a>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <a href="#pn-copy"><code>copy</code></a>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <a href="spec.html#s21e"><code>exit</code></a>, <a href="spec.html#s8"><code>fill</code></a>, <a href="spec.html#s1"><code>flat_map</code></a>, <a href="spec.html#s21c"><code>from_utf8</code></a>, <a href="spec.html#s17"><code>is_canceled</code></a>, <a href="spec.html#s8"><code>is_disjoint</code></a>, <a href="spec.html#s16"><code>is_none</code></a>, <a href="spec.html#s16"><code>is_some</code></a>, <a href="spec.html#s8"><code>is_subset</code></a>, <a href="spec.html#s8"><code>is_superset</code></a>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <a href="spec.html#s6"><code>magnitude</code></a>, <a href="spec.html#s21c"><code>make_fifo</code></a>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <a href="spec.html#s7"><code>off_change</code></a>, <a href="spec.html#s7"><code>on_change</code></a>, <a href="spec.html#s21"><code>open_file</code></a>, <code>Overflow</code>, <a href="spec.html#s8"><code>put</code></a>, <a href="spec.html#s6"><code>reveal</code></a>, <a href="#pn-sample"><code>sample</code></a>, <a href="spec.html#s27"><code>secret</code></a>, <a href="spec.html#s21e"><code>seeded</code></a>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <a href="spec.html#s21c"><code>to_utf8</code></a>, <a href="spec.html#s10"><code>transaction</code></a>, <a href="spec.html#s18"><code>try_swap_vals</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <a href="spec.html#s9"><code>without</code></a></p>
 
 ## Notes on prelude names {#prelude-notes}
 

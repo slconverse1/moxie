@@ -12,7 +12,7 @@ title: "swap_vals · moxie function"
 ## Signature {#signature}
 
 ```
-fn swap_vals[T](a Atom[T], f (T) -> T) (T, T)
+fn swap_vals(…)
 ```
 
 ## Description {#description}

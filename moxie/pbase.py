@@ -430,6 +430,7 @@ class PBase:
         self.expect_op("[")
         out = []
         while not self.at_op("]"):
+            pack = self.eat_op("...")                       # `...Ps`: a pack of types, bound by each call
             name = self.expect_ident("a type parameter name").val
             holes = 0
             if self.at_op("[") and not self.peek().sp:
@@ -440,7 +441,9 @@ class PBase:
                     if not self.eat_op(","):
                         break
                 self.expect_op("]")
-            tp = TParam(name, holes, [], None)
+            if pack and holes:
+                self.err("a pack type parameter is written `...Ps`, with no holes")
+            tp = TParam(name, holes, [], None, True if pack else None)
             self.no_decl_colon("a type parameter bound")
             if self.type_follows() and not self.at_name("where"):
                 tp.bounds.append(self.parse_type_prim())
