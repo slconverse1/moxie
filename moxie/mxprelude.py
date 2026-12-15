@@ -237,20 +237,20 @@ fn split_once(s String, sep String) Option[(String, String)]
 
 fn swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) T
   old = @a
-  _atom_store(a, old, f(old, rest), "swap")
+  __atom_store(a, old, f(old, rest), "swap")
 
 fn swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) (T, T)
   old = @a
-  nv = _atom_store(a, old, f(old, rest), "swap_vals")
+  nv = __atom_store(a, old, f(old, rest), "swap_vals")
   (old, nv)
 
 fn try_swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[T, Error]
   old = @a
-  _atom_try_store(a, old, f(old, rest))
+  __atom_try_store(a, old, f(old, rest))
 
 fn try_swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[(T, T), Error]
   old = @a
-  when _atom_try_store(a, old, f(old, rest))
+  when __atom_try_store(a, old, f(old, rest))
     Ok(nv) -> Ok((old, nv))
     Err(e) -> Err(e)
 '''

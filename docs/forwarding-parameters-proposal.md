@@ -194,7 +194,7 @@ A recursive function whose pack grows on each call is expanded at most 64 times,
 ### 8a.8 Migration of the Atom builtins
 
 - `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` become declarations that call the store step.
-- The store step is a builtin, `__store(a, new)`, which checks the validator and fires watchers. Its name is not visible to users.
+- The store step is a builtin, `__store(a, new)`, which checks the validator and fires watchers. Its name begins with `__`, which is reserved for the language itself.
 - `reset`, `reset_vals`, `compare_and_set`, `set_validator`, `unset_validator`, and `get_validator` stay builtins, since they take fixed arguments.
 - No observable behaviour changes: return values, validator errors, and watcher order stay the same. The tests in section 10 check this.
 

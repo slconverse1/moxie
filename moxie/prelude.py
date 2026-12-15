@@ -2575,7 +2575,7 @@ def _store(I, at, old, nv):
         yield from I.fire_watchers(at, old, nv)
 
 
-@bi("_atom_store", "first", True)
+@bi("__atom_store", "first", True)
 def b_atom_store(I, a, kw, ta):
     """The store step of `swap` and friends: check the validator (abort when it rejects), store `nv`, return it.
     The name is hidden: moxie code calls it only from the prelude's own `swap`, `swap_vals`, and so on."""
@@ -2585,9 +2585,9 @@ def b_atom_store(I, a, kw, ta):
     return nv
 
 
-@bi("_atom_try_store", "first", True)
+@bi("__atom_try_store", "first", True)
 def b_atom_try_store(I, a, kw, ta):
-    """Like `_atom_store`, but a value the validator rejects gives `Err` and the Atom keeps its old value."""
+    """Like `__atom_store`, but a value the validator rejects gives `Err` and the Atom keeps its old value."""
     at, old, nv = a
     if not (yield from _accepts(I, at, nv)):
         return err_reserved("OUT_OF_RANGE", "rejected by the Atom's valid check")

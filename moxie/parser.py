@@ -1651,7 +1651,7 @@ def _with_setter(td, p, ln):
     import copy
     src = (f"fn set_{p.name}(value Int) Result[Int, Error]\n"
            f"  c = self\n  c.__set_{p.name}(value)?\n  Ok(c)\n")
-    fn = parse_program(src).stmts[0]
+    fn = parse_program(src, "<generated>").stmts[0]
     me = TName([td.name], [[TName([tp.name], []) for tp in td.tparams]] if td.tparams else [])
     fn.flags = set(fn.flags or ()) | {"generated"}
     fn.params[0].type = copy.deepcopy(p.set[1] or p.type)
@@ -1732,7 +1732,7 @@ def expand_delegates(stmts, file=None):
                 continue
             ln = s.line
             src = f"fn set_{f.name}(value Int) Result[Int, Error]\n  __set_delegate(self, \"{f.name}\", value)\n"
-            fn = parse_program(src).stmts[0]
+            fn = parse_program(src, "<generated>").stmts[0]
             fn.flags = set(fn.flags or ()) | {"generated"}
             fn.params[0].type = copy.deepcopy(f.type)
             fn.ret = TName(["Result"], [[TName([s.name], [[TName([tp.name], []) for tp in s.tparams]] if s.tparams else []),
@@ -1866,7 +1866,7 @@ def expand_dyn(stmts, file=None):
                    f"  static dynamic fn from_dyn(d json.Dyn) Result[{self_t}, Error]\n"
                    f"    tag = d.field(\"case\")?.as_text()?\n    when tag\n" + "\n".join(from_arms) + "\n"
                    f"      _ -> Err(Error(code: 1, message: \"unknown case \\\"${{tag}}\\\" for {s.name}\"))\n")
-        impl = parse_program(src).stmts[0]
+        impl = parse_program(src, "<generated>").stmts[0]
         impl.line = ln
         out.append(impl)
     return out
@@ -2001,7 +2001,7 @@ def expand_proxies(stmts, file=None):
                 fail(f"`proxy` can't forward `{iname}.{m.name}`: `Self` in its signature would be the held value's type, not this type; write it in the impl")
             names = ", ".join(p.name for p in m.params or [] if p.name != "self")      # an explicit `self` is the receiver, not an argument
             src = f"fn {m.name}()\n  self.{s.proxy}.{m.name}({names})\n"
-            fn = parse_program(src).stmts[0]
+            fn = parse_program(src, "<generated>").stmts[0]
             fn.params = copy.deepcopy(m.params)
             for p in fn.params:
                 p.type = subst(p.type)

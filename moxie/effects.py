@@ -33,7 +33,7 @@ BUILTIN = {"println": PRINTS, "print": PRINTS, "eprintln": PRINTS, "eprint": PRI
 RESOURCE = "uses a resource"     # creating, closing, cloning, or changing a channel, timer, future, cancel token, or atom
 RESOURCE_CALLS = ("Chan", "Timer", "after", "Future", "Cancel", "Atom", "clone", "close", "arm", "arm_every", "disarm",
                   "resolve", "reject", "cancel", "swap", "reset", "swap_vals", "reset_vals", "try_swap", "try_swap_vals", "try_reset",
-                  "compare_and_set", "set_validator", "unset_validator", "on_change", "off_change", "_atom_store", "_atom_try_store")
+                  "compare_and_set", "set_validator", "unset_validator", "on_change", "off_change", "__atom_store", "__atom_try_store")
 BUILTIN.update({n: RESOURCE for n in RESOURCE_CALLS})
 EXEMPT = {"dbg", "trace"}
 

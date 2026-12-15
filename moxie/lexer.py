@@ -371,6 +371,9 @@ class Lexer:
             while j < self.n and is_id_char(src[j]):
                 j += 1
             name = unicodedata.normalize("NFKC", src[i:j])
+            if name.startswith("__") and self.file not in ("<prelude>", "<sigs>", "<generated>", "<repl>"):
+                # names that begin with `__` belong to the language's own code: the prelude, source the parser generates (property accessors), and the REPL's own result names, which it keeps as source
+                raise MoxieSyntaxError(f"`{name}`: a name that begins with `__` is reserved for the language itself", self.line, i - self.col0 + 1, self.file)
             self.i = j
             add("NAME", name)
             return
