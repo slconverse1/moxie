@@ -142,7 +142,7 @@ List(11, 22, 33)
 10
 ```
 
-`n` is a constant of 2 or more, and calling the result with a different number of arguments is an error. You won't need `uncurry` often, because an argument list and a tuple of the same shape are already the same thing: a two-parameter function is called as `f(a, b)` or `f(pair)`, and `f(...pair)` always unpacks.
+`n` is a constant of 2 or more, and calling the result with a different number of arguments is an error. You won't need `uncurry` often, because an argument list and a tuple of the same shape are already the same thing: a two-parameter function is called as `f(a, b)` or `f(pair)`, and `f(pair*)` always unpacks.
 
 ## What to remember
 

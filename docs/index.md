@@ -964,7 +964,7 @@ This comes straight out of the SML/OCaml playbook: **a tuple and a parameter lis
 
 **Code and data are separate.** A tuple is plain data: it has no methods of its own, and the functions that act on it are separate values, so one function works on any data of the right shape, and the same data can be printed, stored, or sent to a fiber. Methods are attached from outside with `impl` blocks. See [Code and data are separate](fp.html#code-and-data) in the FP Overview.
 
-**Tuples replace structs.** Moxie has no `struct` or `class`. A declared `tuple` is the record type: named fields, defaults, derived `show`, `eq`, `ord`, `read`, and `hash` (print, compare for equality, order, parse back from text, and use as a Dict key), delegates, and `impl` blocks for methods. Because a tuple follows the same rules as a parameter list, it plugs straight into the rest of the language. A tuple can fill a function's parameters, so it flows through `|>` pipes from stage to stage with no unpacking. It can be spread (`Point(...p, y: 9.0)`), matched by position or by name in a `when`, and handed along a monad sequence: if `lookup` returns a `Result[(Int, Int), Error]` and `total` takes `(a Int, b Int)`, then `lookup(id) |>> total` passes the pair inside the `Ok` into `total`, and `|>>` works the same way on any type with a `Monad` impl. A traditional struct is a closed bag of fields with rules of its own. It can't fill a parameter list, so every stage of a pipe or a monad chain would have to take the struct whole and pick it apart by hand, or you'd write adapter code between stages. You can still get the job done that way, but the operators lose most of their expressiveness. That’s why moxie doesn't offer a second way to make records.
+**Tuples replace structs.** Moxie has no `struct` or `class`. A declared `tuple` is the record type: named fields, defaults, derived `show`, `eq`, `ord`, `read`, and `hash` (print, compare for equality, order, parse back from text, and use as a Dict key), delegates, and `impl` blocks for methods. Because a tuple follows the same rules as a parameter list, it plugs straight into the rest of the language. A tuple can fill a function's parameters, so it flows through `|>` pipes from stage to stage with no unpacking. It can be spread (`Point(p*, y: 9.0)`), matched by position or by name in a `when`, and handed along a monad sequence: if `lookup` returns a `Result[(Int, Int), Error]` and `total` takes `(a Int, b Int)`, then `lookup(id) |>> total` passes the pair inside the `Ok` into `total`, and `|>>` works the same way on any type with a `Monad` impl. A traditional struct is a closed bag of fields with rules of its own. It can't fill a parameter list, so every stage of a pipe or a monad chain would have to take the struct whole and pick it apart by hand, or you'd write adapter code between stages. You can still get the job done that way, but the operators lose most of their expressiveness. That’s why moxie doesn't offer a second way to make records.
 
 To make that concrete, take `fn add(x Int, y Int) Int` and `pair = (3, 5)`. In SML there are two ways to call it, and both are positional: `add (3, 5)` and `add pair`. In moxie, all of these work:
 
@@ -989,7 +989,7 @@ Output: `25.0 25.0`.
 
 Here's some of what unification buys you:
 
-- **One idea to learn, not two.** Building a tuple, calling a function, and rebuilding a value with one field changed (`Point(...p, y: 9.0)`) all follow the same rules, so there are no "parallel but slightly different" syntaxes to memorize. What you know about one carries over to the other.
+- **One idea to learn, not two.** Building a tuple, calling a function, and rebuilding a value with one field changed (`Point(p*, y: 9.0)`) all follow the same rules, so there are no "parallel but slightly different" syntaxes to memorize. What you know about one carries over to the other.
 - **Argument bundling.** A tuple is "the setup for a call" as a first-class value. Build it once, store it, pass it around, and feed it to a function with no unpacking and no adapter code. Returning several values is just returning a tuple.
 - **Calls are as flexible as you want.** Call by position, by name, or by position followed by names in any order. Trailing parameters can have defaults, exactly like a tuple's trailing fields.
 - **Pattern matching comes along for free.** Functions can have several clauses, and the first clause whose parameters match the arguments runs. A parameter can be a pattern instead of a name, such as the literal `0`, and a lambda's parameter can be a pattern too. Here's a factorial in two clauses:
@@ -1085,8 +1085,8 @@ first 10, then 2 more
 
 Here's where each one shows up:
 
-- **Splatting:** `add(...pair)` spreads a tuple across a parameter list, and `total(100, ...values)` spreads an array into a variadic. `(...p, y: 9)` spreads a tuple's fields into a new tuple, with later fields overriding earlier ones. In many cases you don't even need the `...`, because `add(pair)` already works when the shape matches.
-- **Gathering:** `numbers ...Int` gathers any number of trailing arguments into one array (if GC is on, a `List`), and zero is fine. A pattern gathers too: in `Array(first, ...rest)` the `rest` collects whatever the pattern didn't name.
+- **Splatting:** `add(pair*)` spreads a tuple across a parameter list, and `total(100, values*)` spreads an array into a variadic. `(p*, y: 9)` spreads a tuple's fields into a new tuple, with later fields overriding earlier ones. In many cases you don't even need the `...`, because `add(pair)` already works when the shape matches.
+- **Gathering:** `numbers Int*` gathers any number of trailing arguments into one array (if GC is on, a `List`), and zero is fine. A pattern gathers too: in `Array(first, rest*)` the `rest` collects whatever the pattern didn't name.
 - **The limits:** If GC is off, the compiler has to know how many values it is spreading, so a `List` of unknown length can't be splatted into a call. A variadic has a single element type (use a union or a tuple when you need a mix), and a `rest` is a read-only view that can't be returned or stored. If GC is on, a `List` of any length can be splatted into a call, and a `rest` is an ordinary value.
 
 **The tradeoff for unification** is currying. If everything takes its arguments as a bundle, you don't get [partial application](fp.html#partial-application) for free the way Haskell does. Moxie's answer is the placeholder call (for example, `log("ERROR", _)`, covered in the Pipes section), plus `curry(f)` in the prelude, for a function with any number of parameters, when you want classic currying. `uncurry[n](g)` goes the other way, with the count in brackets and no limit; you rarely need it, because moxie's argument bundle already is a tuple and `f(a, b)` and `f(pair)` both work.
@@ -1095,7 +1095,7 @@ Here's where each one shows up:
 
 ### Open tuples
 
-A parameter written with a bare `...` at the end, `(age Int, ...)`, accepts any tuple that has at least those named fields, a labeled tuple of any width or a declared tuple such as `Employee`. And because `[T (age Int, ...)]` can bound a type parameter, a function can promise "whatever came in comes back out, other fields intact".
+A parameter written with a bare `*` at the end, `(age Int, *)`, accepts any tuple that has at least those named fields, a labeled tuple of any width or a declared tuple such as `Employee`. And because `[T (age Int, *)]` can bound a type parameter, a function can promise "whatever came in comes back out, other fields intact".
 
 ```
 fn adult(r (age Int, *)) Bool = r.age >= 18
@@ -1440,8 +1440,8 @@ Unknown
 **More patterns.** A pattern can be a literal, a range (`in 90..100`), a name that binds, or `_`. Beyond that:
 - `p@Account(name, score)` binds the whole value to `p` as well as its fields.
 - `^limit` pins an existing variable, so the arm compares against its value instead of binding a new name.
-- `List(head, ...tail)` and `Array(a, b, c)` take sequences apart, and a Dict pattern matches a subset of entries.
-- A bare `...` skips the rest (`User(name, ...)`, `List(first, ...)`), and `is not` negates an `is` test.
+- `List(head, tail*)` and `Array(a, b, c)` take sequences apart, and a Dict pattern matches a subset of entries.
+- A bare `*` skips the rest (`User(name, *)`, `List(first, *)`), and `is not` negates an `is` test.
 - Alternatives are joined with `|` (`Member | Guest -> ...`), and they must bind the same names.
 - A string pattern has holes that bind: `"--port=${p Int}"` and `"${stem}.mxi"` take a string apart, the way `${}` builds one.
 - `when a, b, c` matches several values at once, one pattern for each, so `Admin, true -> ...` needs no tuple parentheses; the compiler checks that every combination is covered.
@@ -2694,8 +2694,8 @@ Change any of those annotations to the wrong type and the compiler stops at that
 
 - **Matching on types.** The first arm that matches wins. A bare name in a pattern, like `X` or `N`, is a variable the match fills in; `_` matches anything, and `X Show` matches any type that implements `Show` (or `X Show + Eq`, both).
 - **Recursion, with no restriction on it.** `Concat` joins two tuple types and `Length` counts the items of one, because an alias may call itself. Since a loop that never ends would hang the compiler, each use has a budget of reductions (`type_fuel` in `Moxie.toml`, 64 by default), and an alias that calls itself on something that doesn't get smaller gets a warning.
-- **Tuples taken apart.** `(H, ...T)` splits a tuple type into its first item and the rest, the type-level twin of `(first, ...rest)`, and a result can splice one back in.
-- **Numbers and strings are types.** `0`, `1 + Length[Rest]`, `Array[X][N - 1]`, and `"name"` all work where a type goes. That is how a size can be computed and how `Get[User, "name"]` finds a field by its name: field names stay in tuple types, and `(K T, ...Rest)` looks one up.
+- **Tuples taken apart.** `(H, T*)` splits a tuple type into its first item and the rest, the type-level twin of `(first, rest*)`, and a result can splice one back in.
+- **Numbers and strings are types.** `0`, `1 + Length[Rest]`, `Array[X][N - 1]`, and `"name"` all work where a type goes. That is how a size can be computed and how `Get[User, "name"]` finds a field by its name: field names stay in tuple types, and `(K T, Rest*)` looks one up.
 - **Guards, and your own functions at compile time.** An arm may carry `if`, and the guard can call any pure function you wrote (`big(M)`), even one from an imported package. The same goes for a size or a constant: `Array[Int][fib(10)]` is worked out by the compiler, in a sandbox with no permissions and a step limit, and a call that aborts there is a compile error.
 - **Types that belong to a value.** An `any Container` hides its type, so each one has an `Item` of its own: `to.put(from.first())` is an error when `to` and `from` are different values, even if both hold the same kind of container. `a.Item` names it, with no new syntax.
 - **No cost, and no run-time rule.** Type functions exist only while the compiler checks; they leave nothing in the program, like every other type.

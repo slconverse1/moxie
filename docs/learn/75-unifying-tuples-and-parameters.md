@@ -27,7 +27,7 @@ println(add(pair))
 8
 ```
 
-The spread form, `add(...pair)`, says the same thing with the dots written out, and it works on a tuple in the same way.
+The spread form, `add(pair*)`, says the same thing with the dots written out, and it works on a tuple in the same way.
 
 ## A result feeds the next call
 

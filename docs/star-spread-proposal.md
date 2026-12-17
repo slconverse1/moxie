@@ -1,6 +1,6 @@
 # Proposal: `*` in place of `...` for packs, variadics and spreads
 
-Status: draft for discussion. Nothing here is implemented.
+Status: **implemented** on `dev` and released as 1.0.61. The `...` form is removed from the language; there is no warning period and no `moxie fmt` rewrite, since no release used it.
 
 ## Problem
 
@@ -64,12 +64,12 @@ Checked on the current parser: multiplication works with the operand on the same
 
 ## Migration
 
-- `...` is still accepted, with a warning, for one release, and `moxie fmt` rewrites it to `*`.
+- `...` is removed, not deprecated. Writing it is a syntax error that names the `*` form to use instead.
 - The lessons, the spec, the intro and the guide are updated in the same change.
 
 ## Open questions
 
-1. **Tuple rest patterns.** Decided: tuple rest patterns are added to the value level now, in the trailing form `(first, rest*)`. The current build matches the `...rest` form (`(first, ...rest)`), so this change is the rename to `*` plus the parser rule. Tests are in `tests/run_tuplerest.py`, and they use the `...` form until the rename lands.
+1. **Tuple rest patterns.** Decided: tuple rest patterns are added to the value level now, in the trailing form `(first, rest*)`. The rename to `(first, rest*)` and the parser rule are done. Tests are in `tests/run_tuplerest.py`.
 2. **Scala credit.** Decided: the `*` syntax is credited to Scala in the intro's Debts owed, and nothing else is credited there. `Ps*` is defined in the spec on its own terms, without reference to Scala.
-3. **Readability.** Decided: the trailing form is used everywhere, so the tuple rest pattern is `(first, rest*)`, matching `values*` and `Ps*`. The `*` prefix is removed from patterns, so `*rest` is a syntax error. A rest pattern is `rest*`, and a bare `*` skips the rest without naming it. Both are read only in pattern position, where a binary `*` cannot appear. `...` still works and is removed in the same change as the other `*` forms. The lessons should show whether the trailing form reads as clearly.
+3. **Readability.** Decided: the trailing form is used everywhere, so the tuple rest pattern is `(first, rest*)`, matching `values*` and `Ps*`. The `*` prefix is removed from patterns, so `*rest` is a syntax error. A rest pattern is `rest*`, and a bare `*` skips the rest without naming it. Both are read only in pattern position, where a binary `*` cannot appear. `...` is removed in the same change as the other `*` forms. The lessons should show whether the trailing form reads as clearly.
 4. **Lookahead.** Decided: the lexer rule needs the extra clause that a line may not end in a binary `*`. The current parser reads `3 *` followed by `4` on the next free-style item as `3 * 4`, so without the clause a spread at the end of an item would be misread. No Moxie source ends a line with a bare `*`, so the clause changes no existing program. The clause is adopted, so a trailing `x = a *` continuation becomes an error. A future `(*)` operator-as-function form would still need an exception.

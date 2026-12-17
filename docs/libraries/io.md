@@ -35,7 +35,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <p>An empty buffer.</p>
 
 <h3 id="buffer_of"><code>buffer_of</code></h3>
-<pre><code>fn buffer_of(text String) Buffer = Buffer(data: List(...to_utf8(text)), pos: 0)</code></pre>
+<pre><code>fn buffer_of(text String) Buffer = Buffer(data: List(to_utf8(text)*), pos: 0)</code></pre>
 <p>A buffer holding `text`, ready to be read from the start.</p>
 
 <h3 id="contents"><code>contents</code></h3>

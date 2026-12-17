@@ -126,7 +126,7 @@ Bob 88 false
 
 Moxie has no `struct` or `class`. A `tuple` is the record type: a named list of fields. `deriving show, eq` asks the compiler to write the code that prints a `Student` and compares two of them.
 
-`Student(...bob, score: bob.score + 5)` is how you "change" a field. It builds a new `Student` that copies everything from `bob` and replaces `score`. The original `bob` is untouched, which is why `bob == curved` is `false`.
+`Student(bob*, score: bob.score + 5)` is how you "change" a field. It builds a new `Student` that copies everything from `bob` and replaces `score`. The original `bob` is untouched, which is why `bob == curved` is `false`.
 
 **Exercise.** Write `fn raise(s Student, by Int) Student` that gives back a student with the score raised by `by`, and print `raise(bob, 3)`.
 

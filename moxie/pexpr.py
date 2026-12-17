@@ -1324,6 +1324,8 @@ class ExprParser(PBase):
                         return None
                     p = self.peek(i - 1)
                     pp = self.peek(i - 2) if i >= 2 else None
+                    if p.kind == "OP" and p.val == "*" and pp is not None and (pp.kind in ("NAME", "INT", "FLOAT") or pp.kind == "OP" and pp.val in (")", "]")):
+                        return None                             # `(xs*)`: a postfix spread, not a left section
                     ok = ((p.kind == "OP" and p.val in self.SECT_OPS) or (p.kind == "NAME" and p.val in self.WORD_SECT)) and i >= 2 \
                         and not (pp.kind == "OP" and pp.val in ("(", "[", "{", ",", ":", "->", "=")) and pp.kind != "NL"
                     return i if ok else None

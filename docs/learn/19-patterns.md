@@ -8,7 +8,7 @@ title: "Patterns · Moxie Mixer’s Guide"
 In the Spec: [Patterns and `when`](../spec.html#s9), [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}
 
-A *pattern* describes the shape of a value and names its parts at the same time. You have used the simplest ones already: `Some(v)` in a `when`, `List(head, ...tail)`, and `a, b = ...` in a binding. This lesson collects them, because the same patterns work everywhere a value is taken apart.
+A *pattern* describes the shape of a value and names its parts at the same time. You have used the simplest ones already: `Some(v)` in a `when`, `List(head, tail*)`, and `a, b = ...` in a binding. This lesson collects them, because the same patterns work everywhere a value is taken apart.
 
 ## Where patterns appear
 
@@ -214,7 +214,7 @@ reading 50
 
 ## Lists
 
-List patterns name the first elements and the rest. A bare `...` skips whatever is left, and `...rest` binds it:
+List patterns name the first elements and the rest. A bare `*` skips whatever is left, and `rest*` binds it:
 
 ```moxie
 fn show(xs List[Int]) String

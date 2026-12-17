@@ -67,7 +67,7 @@ println("${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}")
 `Elem[Array[Int][3]]` is `Int`, because the first arm that matches wins.
 
 - A bare name in a pattern that isn't a known type (`X`, `N`, `H`) is a variable the match binds.
-- `...Rest` binds the remaining items of a tuple type, as `...rest` does in a list pattern.
+- `Rest*` binds the remaining items of a tuple type, as `rest*` does in a list pattern.
 - Numbers are types, so `Length` counts, and `Array[X][N - 1]` computes a size.
 - An arm may have a guard, `M if M > 3 -> Array[Int][M]`, and a string in quotes is a type too, so a schema can be written `"id" -> Int`, `"name" -> String`.
 - An alias may call itself, so a type function can loop over a tuple type.
@@ -78,7 +78,7 @@ Mistakes: an arm that doesn't shrink (it ends only at the limit), and expecting 
 
 ### Field names at the type level
 
-Tuple types keep their field names, and an arm can look a field up by name. With `type Get[R, K] = when R` and the arms `(K T, ...Rest) -> T` and `(_ _, ...Rest) -> Get[Rest, K]`, a function `fn get[R, K](row R, key K) Get[R, K]` called as `get(user, "name")` returns `String` and as `get(user, "zip")` returns `Int`, and `get(user, "nope")` is an error because no arm matches. A literal argument keeps its own type (`"name"`, `3`) when its parameter is used inside a type function; otherwise it's widened to `String` or `Int` as before.
+Tuple types keep their field names, and an arm can look a field up by name. With `type Get[R, K] = when R` and the arms `(K T, Rest*) -> T` and `(_ _, Rest*) -> Get[Rest, K]`, a function `fn get[R, K](row R, key K) Get[R, K]` called as `get(user, "name")` returns `String` and as `get(user, "zip")` returns `Int`, and `get(user, "nope")` is an error because no arm matches. A literal argument keeps its own type (`"name"`, `3`) when its parameter is used inside a type function; otherwise it's widened to `String` or `Int` as before.
 
 ### Asking what a type can do
 

@@ -112,7 +112,7 @@ A block is ordinary code that builds one list, so it can decide what goes in:
 
 - an `if` (with `elif` and `else`) adds children only when its condition holds;
 - a `for` adds the children of every iteration;
-- `...list` adds every element of a list;
+- `list*` adds every element of a list;
 - a binding, such as `label = "x"`, adds nothing; it is just a name for later lines.
 
 ```moxie
@@ -223,5 +223,5 @@ Every level is a function, every list is typed, and the whole page is a value yo
 - A builder is plain functions; the nesting is nested calls.
 - Give each node its own tuple type so the compiler rejects a child in the wrong place.
 - A `block` parameter takes the indented lines under a call as a `List`, in order.
-- Inside a block, `if`, `for`, and `...list` choose the children; a binding adds none.
+- Inside a block, `if`, `for`, and `list*` choose the children; a binding adds none.
 - A mistake in the children is a compile error, not a surprise at run time.

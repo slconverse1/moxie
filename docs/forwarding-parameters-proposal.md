@@ -1,6 +1,6 @@
 # Forwarding parameters: proposal
 
-Status: **proposed. Every design point is settled.** Nothing here is implemented. The spec marks it *(sketch)* until it is accepted and recorded in the design notes.
+Status: **implemented.** Every design point is settled and built; the spec describes the forms in use. The forms below use the postfix `*` that replaced `...` in 1.0.61.
 
 ## 1. Summary
 
@@ -22,14 +22,14 @@ This works only for one extra type `A`, and it repeats the spread. Clojure's `ap
 ### 3.1 Pack type parameter
 
 ```
-TypeParam   ::= Name | ...Name            ; Name declares* a pack
+TypeParam   ::= Name | Name*            ; Name declares a pack
 FnType      ::= ( TypeList ) -> Type      ; TypeList may contain Name*
 Param       ::= name Type | name Name*  ; name Name* is the pack parameter
 ```
 
-- `...Ps` in a type-parameter list declares a pack of types.
-- `(...Ps) -> R` in a function type stands for the types of the pack, in order.
-- `...rest Ps` in a parameter list is the pack parameter. `rest` is an ordinary name chosen by the author.
+- `Ps*` in a type-parameter list declares a pack of types.
+- `(Ps*) -> R` in a function type stands for the types of the pack, in order.
+- `rest Ps*` in a parameter list is the pack parameter. `rest` is an ordinary name chosen by the author.
 
 ### 3.2 Forwarding
 
@@ -47,7 +47,7 @@ fn apply[R, Ps*](f (Ps*) -> R, rest Ps*) R
 - **Forwarding position.** A pack parameter may appear only as the last argument of a call.
 - **Spreading a collection.** A pack may be filled from a list, an array, or a `List(...)` literal only when every position of the pack has the collection's element type. A collection of mixed types is never a source; mixed packs take written arguments or a tuple.
   - **Array of known size:** the count is in its type, so it is checked at compile time.
-  - **List or `List(...)` literal:** a literal written in the call has its count in the source, so it is checked at compile time. A `List` held in a name has no count in its type, so its count is checked when the call runs, as `sum3(...zs)` is today.
+  - **List or `List(...)` literal:** a literal written in the call has its count in the source, so it is checked at compile time. A `List` held in a name has no count in its type, so its count is checked when the call runs, as `sum3(zs*)` is today.
 - **Forwarding target.** The callee's type must take exactly the rest of the pack. A mismatch is a compile error.
 - **Once per path.** A pack parameter is forwarded at most once on any path through the body.
 - **No other use.** A pack parameter can't be indexed, named, or used as a whole tuple value in this version. It exists to be forwarded.
@@ -129,7 +129,7 @@ Error: `apply` binds `Ps` to `(Int, Int)`, but `mul3` takes `(Int, Int, Int)`: a
 
 ## 7. Interaction with the existing variadic
 
-The current variadic parameter `numbers ...Int` is unchanged. It has one element type, and it is a size parameter with GC off or a `List[Int]` with GC on. The pack form is separate and is the only form with mixed types.
+The current variadic parameter `numbers Int*` is unchanged. It has one element type, and it is a size parameter with GC off or a `List[Int]` with GC on. The pack form is separate and is the only form with mixed types.
 
 - A variadic with one element type is the case where every element of a pack is the same type.
 - With GC on, a pack is a compile-time tuple, not a `List`, because a `List` cannot hold mixed types. Packs are expanded per count in both GC modes.
@@ -140,7 +140,7 @@ The current variadic parameter `numbers ...Int` is unchanged. It has one element
 |---|---|---|
 | Two packs in one function | Not allowed in this version | Settled here; reopen later if needed |
 | Defaults after a pack | Not allowed; the pack is last | Settled here |
-| Keyword for the pack | `...rest Ps`, with `rest` an ordinary name | Agreed |
+| Keyword for the pack | `rest Ps*`, with `rest` an ordinary name | Agreed |
 | Forwarding rule | Last argument only, exact rest of pack, once per path | Agreed |
 | Lambdas with a pack | Not in this version; anonymous `fn` allowed | Accepted |
 | Spreading a collection into a pack | Allowed only when every pack position has the collection's element type. Count checked at compile time for an `Array` of known size and a `List(...)` literal, and at run time for a `List` held in a name. | Accepted |
@@ -175,14 +175,14 @@ The builtins that take extra arguments (`swap`, `swap_vals`, `try_swap`, `try_sw
 ### 8a.5 Runtime representation
 
 - A pack is a tuple of its argument values in both GC modes. It is not a `List` under GC on, because a `List` can't hold mixed types.
-- Spreading a `List` held in a name builds the tuple after the run-time count check. The check is the same one `sum3(...zs)` uses today.
+- Spreading a `List` held in a name builds the tuple after the run-time count check. The check is the same one `sum3(zs*)` uses today.
 - Forwarding splices the tuple's values into the call. No extra allocation is needed when the pack is forwarded as is.
 
 ### 8a.6 Error messages
 
 - Wrong type: `argument 2 of 'mul3': expected Int, got String`.
 - Wrong count at compile time: `'apply' binds 2 pack arguments, but 'mul3' takes 3`.
-- Wrong count at run time: `pack from '...zs' has 2 items, but 'mul3' takes 3`.
+- Wrong count at run time: `pack from 'zs*' has 2 items, but 'mul3' takes 3`.
 - Forwarding error: `pack 'rest' may be forwarded only as the last argument of a call`.
 
 Messages name positions, not internal names such as `A~0`.
@@ -208,7 +208,7 @@ A recursive function whose pack grows on each call is expanded at most 64 times,
 
 ## 9. Implementation plan
 
-1. **Parser.** Accept `...Name` in type-parameter lists, `...name Name` as the pack parameter, and `(...Name) -> R` in function types.
+1. **Parser.** Accept `Name*` in type-parameter lists, `name Name*` as the pack parameter, and `(Name*) -> R` in function types.
 2. **Checker.** Bind the pack to argument types per call. Expand the signature per count. Check forwarding positions and the once-per-path rule. Report errors by position.
 3. **Runtime.** Collect the trailing arguments into the pack value. Splice it when it is forwarded.
 4. **Builtins.** Replace `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` with declarations. Keep the store and validation steps as a builtin.

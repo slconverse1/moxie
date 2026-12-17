@@ -75,7 +75,7 @@ error: this call to `inc` always fails its precondition `x > 0` (x = 0)
 
 ## `invariant`
 
-A tuple may end its fields with `invariant` lines. Values never change, so an invariant needs checking only where a value is built: a constructor call, a rebuild with `...p`, a field update (which rebuilds), and `read`. Every value of that type that exists therefore satisfies it:
+A tuple may end its fields with `invariant` lines. Values never change, so an invariant needs checking only where a value is built: a constructor call, a rebuild with `p*`, a field update (which rebuilds), and `read`. Every value of that type that exists therefore satisfies it:
 
 ```moxie
 tuple Account deriving show

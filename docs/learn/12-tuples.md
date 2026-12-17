@@ -144,7 +144,7 @@ Nothing is compared, ordered, or hashed unless the declaration says so, which ke
 
 ## Changing a tuple: it makes a new one
 
-Tuples are values, so you never change one in place. You make a new tuple that is the old one with some fields different. A *spread*, `...p`, brings in all the old fields, and the fields you write after it replace them:
+Tuples are values, so you never change one in place. You make a new tuple that is the old one with some fields different. A *spread*, `p*`, brings in all the old fields, and the fields you write after it replace them:
 
 ```moxie
 tuple Point deriving show
@@ -218,7 +218,7 @@ Options(host: "example.com", port: 80, retries: 3)
 
 ## Tuples as arguments
 
-Tuples are the natural way to pass a bundle of values, and a function can ask only for the fields it needs. A parameter written `(name String, ...)` accepts *any* tuple with at least a `name` field of type `String`, and ignores the rest:
+Tuples are the natural way to pass a bundle of values, and a function can ask only for the fields it needs. A parameter written `(name String, *)` accepts *any* tuple with at least a `name` field of type `String`, and ignores the rest:
 
 ```moxie
 tuple Employee
