@@ -345,6 +345,204 @@ def _wrap(src, file):
     return "\n".join(out)
 
 
+BLANK_KEYWORDS = ("do", "mutable", "eval", "daemon", "test")   # keyword blocks that can stand alone on a line
+
+
+_ELSE_HEAD = re.compile(r"(^|=\s*|\|>\s*)(when|seq)(\s|$)")
+
+
+_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*)$")
+
+
+def _split_block_starts(text, file):
+    """`name = when ...` and `name = select` put the keyword on its own line, at the same indent as the name, so the
+    block starts at the margin of the statement it belongs to: `name =` on one line, `when ...` under it."""
+    lines = text.split("\n")
+    lx = Lexer(text, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+    out = []
+    for i, line in enumerate(lines):
+        m = _BLOCK_START.match(line)
+        if m and i not in interior:
+            out.append(f"{m.group(1)}{m.group(2)} =")
+            out.append(f"{m.group(1)}{m.group(3)}")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _blank_lines(text, file):
+    """Blank lines around some blocks (docs/formatting-proposal.md):
+    - a standalone keyword block (`do`, `mutable`, ...) gets a blank line before and after;
+    - a `do` block inside an `if` (or `elif` or `else`) gets one after only;
+    - a multi-line `when` or `seq` clause gets one after if it is first, before if it is last, and both if it is between;
+      a single-line clause gets none;
+    - each `select` case gets one before and after."""
+    lines = text.split("\n")
+    n = len(lines)
+    lx = Lexer(text, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+
+    def blank(i):
+        return lines[i].strip() == ""
+
+    def indent(i):
+        return len(lines[i]) - len(lines[i].lstrip(" "))
+
+    def block_end(i):
+        last, k = i, i + 1
+        while k < n:
+            if not blank(k):
+                if indent(k) <= indent(i):
+                    break
+                last = k
+            k += 1
+        return last
+
+    def stmt_end(j):
+        """The last line of the statement that starts at line j: its block, an `else` at its margin, and any pipe
+        stages after it (`|> stage` on one line, or a lone `|>` with the stage under it at the margin)."""
+        e = block_end(j)
+        while True:
+            k = e + 1
+            while k < n and blank(k):
+                k += 1
+            if k >= n or indent(k) != indent(j):
+                return e
+            t = lines[k].strip()
+            if t.startswith("else"):
+                e = block_end(k)
+            elif t == "|>":
+                s2 = k + 1
+                while s2 < n and blank(s2):
+                    s2 += 1
+                if s2 >= n:
+                    return e
+                e = block_end(s2)
+            elif t.startswith("|>"):
+                e = block_end(k)
+            else:
+                return e
+
+    def children(i):
+        """Starts of the child lines of line i (same indent), each with its end line."""
+        ends = block_end(i)
+        starts, k = [], i + 1
+        while k <= ends:
+            if not blank(k):
+                starts.append(k)
+                break
+            k += 1
+        if not starts:
+            return []
+        ind = indent(starts[0])
+        starts = [k for k in range(i + 1, ends + 1) if not blank(k) and indent(k) == ind]
+        out = []
+        for idx, st in enumerate(starts):
+            en = (starts[idx + 1] - 1) if idx + 1 < len(starts) else ends
+            while en > st and blank(en):
+                en -= 1
+            out.append((st, en))
+        return out
+
+    positions = set()                       # a blank line is wanted before line p (p == n: at the end)
+    for i in range(n):
+        if i in interior or blank(i):
+            continue
+        stripped = lines[i].strip()
+        words = stripped.split()
+        first = words[0] if words else ""
+        nx = i + 1
+        while nx < n and blank(nx):
+            nx += 1
+        pv = i - 1
+        while pv > 0 and blank(pv):
+            pv -= 1
+        under_header = pv >= 0 and indent(pv) < indent(i)      # the first statement under a header gets no blank before it
+        if nx < n and not under_header and indent(nx) == indent(i) and (
+                (stripped.endswith(" =") and re.match(r"(when|select|seq)\b", lines[nx].strip()))
+                or (stripped.endswith(" |>") and re.match(r"seq\b", lines[nx].strip()))):
+            positions.add(i)                                  # a block that starts on the next line (`r =` over `when`, `a = x |>` over `seq`) gets a blank before its statement
+        if stripped in BLANK_KEYWORDS:
+            parent = None
+            for j in range(i - 1, -1, -1):
+                if not blank(j) and indent(j) < indent(i):
+                    parent = j
+                    break
+            pfirst = lines[parent].strip().split()[0] if parent is not None and lines[parent].strip() else ""
+            end = block_end(i)
+            if pfirst in ("if", "elif", "else"):
+                positions.add(end + 1)                          # inside an `if`: after only
+            else:
+                positions.add(i)
+                positions.add(end + 1)
+        elif first == "when" or stripped == "seq" or _ELSE_HEAD.search(stripped):
+            arms = children(i)
+            k = len(arms)
+            stmt = i
+            if stripped.startswith("|>"):
+                stmt = i - 1                                      # `|> seq`: the else lines up with the statement the pipe is in
+                while stmt > 0 and (blank(stmt) or indent(stmt) >= indent(i)):
+                    stmt -= 1
+            nxt = block_end(i) + 1                                # an `else` lined up with its `when` or `seq` comes next
+            while nxt < n and blank(nxt):
+                nxt += 1
+            if k >= 1 and nxt < n and indent(nxt) == indent(stmt) and lines[nxt].strip().startswith("else"):
+                after = stmt_end(nxt) + 1                         # and one after it, before the next statement
+                if after < n and not blank(after) and indent(after) <= indent(stmt):
+                    positions.add(after)
+            if k > 1 and (first == "when" or stripped == "seq"):
+                for idx, (st, en) in enumerate(arms):
+                    if en == st:
+                        continue                                  # a single-line clause gets none
+                    if idx == 0:
+                        positions.add(en + 1)
+                    elif idx == k - 1:
+                        positions.add(st)
+                    else:
+                        positions.add(st)
+                        positions.add(en + 1)
+        elif stripped == "select":
+            nx = block_end(i) + 1
+            while nx < n and blank(nx):
+                nx += 1
+            has_else = nx < n and indent(nx) == indent(i) and lines[nx].strip().startswith("else")
+            pv2 = i - 1
+            while pv2 > 0 and blank(pv2):
+                pv2 -= 1
+            continued = pv2 >= 0 and lines[pv2].strip().endswith(" =")   # `name =` over this `select`: the blank goes before `name =`
+            if has_else:
+                if not continued:
+                    positions.add(i)                              # a `select` with an `else` lined up with it gets a blank line before
+                positions.add(nx)                                 # and the `else` case is set off by a blank, like every case
+                after = stmt_end(nx) + 1                          # and one after the else
+                if after < n and not blank(after) and indent(after) <= indent(i):
+                    positions.add(after)
+            for st, en in children(i):                            # every case, the `else` case included, is set off by blanks
+                positions.add(st)
+                positions.add(en + 1)
+        elif indent(i) == 0 and stripped.startswith("fn ") and block_end(i) > i:
+            end = block_end(i)
+            after = end + 1                                       # a top-level function is followed by a blank line before other code
+            multi = any(not blank(j) and indent(j) == 0 for j in range(i + 1, end + 1))   # a signature that breaks onto lines of its own
+            if after < n and not multi and not blank(after) and indent(after) == 0 and not lines[after].lstrip().startswith((")", "]", "}")) and not re.match(r"(fn|export|forward|tuple|enum|impl|interface|type|import|using|mutable|test)\b|//|#", lines[after].strip()):
+                positions.add(after)
+    out = list(lines)
+    for p in sorted(positions, reverse=True):
+        if p <= 0 or p >= n:
+            continue
+        if blank(p) or blank(p - 1) or p in interior or (p - 1) in interior:
+            continue
+        out.insert(p, "")
+    return "\n".join(out)
+
+
 def _ast(src, file):
     try:
         return re.sub(r"bare=(True|False|None)", "bare=?", repr(parse_program(src, file)))
@@ -363,6 +561,8 @@ def format_source(src, file="<input>"):
         a = _wrap(a, file)
         if before is not None and _ast(a, file) != before:
             raise FmtError("breaking long lines changed the program")
+        a = _split_block_starts(a, file)
+        a = _blank_lines(a, file)
         if _tokens(a, file) != _tokens(src, file):
             raise FmtError("the formatted text does not lex to the same tokens")
         if _comments(a, file) != _comments(src, file):

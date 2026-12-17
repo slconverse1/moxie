@@ -72,7 +72,7 @@ when read_all()
   Ok(s) -> println(lex_lines(s) |> map(show_token) |> join("\\n"))
   Err(e) -> println("no input")
 '''
-    path = os.path.join(ROOT, "tests", "_selfhost_driver.mxi")
+    path = os.path.join(ROOT, "tests", f"_selfhost_driver_{os.getpid()}.mxi")
     open(path, "w", encoding="utf-8").write(driver)
     try:
         r = subprocess.run([sys.executable, "-m", "moxie", "run", path], input=corpus, capture_output=True, text=True, cwd=ROOT, timeout=900)

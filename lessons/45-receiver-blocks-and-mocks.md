@@ -55,9 +55,11 @@ base =
     host: "localhost"
     port: 80
     limits: Limits(retries: 3, timeout: 30)
+
 fn apply(base Config, change Config.() -> Config) Config
   base.change()
-bumped = apply(base, () -> Config(...self, port: port + 1))
+
+bumped = apply(base, () -> Config(self*, port: port + 1))
 println("${bumped.port}")
 ```
 ```output
@@ -79,8 +81,10 @@ base =
     host: "localhost"
     port: 80
     limits: Limits(retries: 3, timeout: 30)
+
 fn apply(base Config, change Config.() -> Config) Config
   base.change()
+
 again =
   apply(base)() -> self.update
     port: & + 1
@@ -103,23 +107,29 @@ An interface may embed others by name, and one `impl` supplies all the members:
 ```moxie
 interface Speaker
   fn speak(self) String
+
 interface Mover
   fn move_by(self, dx Int) Self
+
 interface Actor
   Speaker,
   Mover
 tuple Robot2 deriving show
   name String,
   x Int
+
 impl Actor for Robot2
   override fn speak(self) String
     "${self.name} at ${self.x}"
   override fn move_by(self, dx Int) Robot2
-    Self(...self, x: self.x + dx)
+    Self(self*, x: self.x + dx)
+
 fn announce(s Speaker) Unit
   println(s.speak())
+
 fn step[A Actor](a A) String
   a.move_by(5).speak()
+
 r = Robot2(name: "R2", x: 1)
 announce(r)
 println(step(r))
@@ -138,6 +148,7 @@ You can't edit a type you don't own, but you can still extend: declare your own 
 ```moxie
 interface Describable
   fn describe(self) String
+
 impl Describable for Int
   override fn describe(self) String
     "the number $self"
@@ -162,10 +173,13 @@ tuple User
 tuple Pet
   name String,
   owner String
+
 impl Named for User
 impl Named for Pet
+
 fn greet[T Named](x T) String
   "Hello, ${x.name}"
+
 print("${greet(User(id: 1, name: "Ada"))} / ")
 println("${greet(Pet(name: "Rex", owner: "Bo"))}")
 ```
@@ -187,19 +201,23 @@ interface Mailer
 tuple FakeMailer
   calls Int,
   last_user Int
+
 impl Mailer for FakeMailer
   override fn notify(ref self, user_id Int, amount Int) Unit
     calls += 1
     last_user = user_id
 tuple SmtpMailer
   outbox ChanW[Int]
+
 impl Mailer for SmtpMailer
   override fn notify(ref self, user_id Int, amount Int) Unit
     \write(outbox, user_id)
+
 fn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int
   fee = amount / 100
   ref mailer.notify(user_id, amount - fee)
   fee
+
 mock = FakeMailer(calls: 0, last_user: 0)
 fee = charge
   ref mock

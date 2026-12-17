@@ -10,6 +10,43 @@ Run `moxie fmt` and stop thinking about layout. It has no options, so every moxi
 - An inline fiber has a space after `fn`: `go fn (tx)(out)`, with the body indented below.
 - A blank line before each top-level declaration, and no more than two in a row.
 
+## Blocks and the left margin
+
+A keyword block, such as `when`, `select`, `seq`, or `do`, starts at the left margin of the code it belongs to. Its arms, cases, or stages sit under it, and its `else` lines up with its keyword. That keeps the keyword and its `else` in one column, so a reader sees the block's shape at a glance, and it keeps the code near the left edge. If a block starts further right, it is harder to read, and nested blocks push the code toward the right margin.
+
+- **The margin is the column of the statement's first line.** At the top level, that is column 0. Inside a function, the margin is two spaces to the right of its `fn`, and every line of the body starts there. A block inside the body starts at that column, not at column 0.
+- **Put a block's keyword at the margin, not after `=`.** Write `r =` on one line, and `when n` on the next line at the margin, with the arms two spaces under it. A pipe into a `seq` works the same way: `a = 500 |>` on one line, then `seq` at the margin.
+- **Set a block off with a blank line.** A block that starts on the line after its name gets a blank line before it. A `select` also gets blank lines around each case, and the `else` case counts as a case. An `else` of a `when` or `seq` is not set off by a blank line before it, so it stays with its keyword.
+
+```moxie
+n = 2
+
+r =
+when n
+  1 -> 2
+else 3
+
+println(r)
+```
+
+```moxie
+fn is_big(n Int) Bool
+  n > 100
+
+fn halve(n Int) Int
+  n / 2
+
+fn neg(n Int) Int
+  0 - n
+
+a = 500 |>
+seq
+  is_big -> halve()
+else neg()
+
+println(a)
+```
+
 ## Collections and tuples
 
 - Put a collection or tuple constructor on its own line under the name, and its elements or fields two spaces deeper. The elements then belong to the constructor, and the whole value stays near the left margin:

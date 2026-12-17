@@ -358,12 +358,7 @@ x = 5
 if x is "a"
   println(1)
 '''),
- ("pm-bool-on-int", "R", r'''
-x = 5
-when x
-  true -> println(1)
-  else println(2)
-'''),
+ ("pm-bool-on-int", "R", '\nx = 5\nwhen x\n  true -> println(1)\nelse println(2)\n'),
  ("pm-ok", "A", r'''
 union type IS = Int | String
 fn f(x IS) String

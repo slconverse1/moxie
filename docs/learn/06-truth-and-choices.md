@@ -195,11 +195,14 @@ done
 
 ```moxie
 day = 3
-name = when day
+
+name =
+when day
   1 -> "Monday"
   2 -> "Tuesday"
   3 -> "Wednesday"
-  else "another day"
+else "another day"
+
 println(name)
 ```
 **Output:**
@@ -217,7 +220,8 @@ fn describe(n Int) String
     1 | 2 | 3 -> "a few"
     in 4..9 -> "several"
     >= 10 -> "many"
-    else "negative"
+  else "negative"
+
 println(describe(0))
 println(describe(2))
 println(describe(7))
@@ -241,7 +245,7 @@ n = 25
 when
   n < 0 -> println("negative")
   n % 2 == 0 -> println("even")
-  else println("odd and positive")
+else println("odd and positive")
 ```
 **Output:**
 
@@ -260,6 +264,7 @@ fn describe(score Int) String
   if score < 0
     return "invalid"
   if score >= 90 then "A" else "B"
+
 println(describe(-1))
 println(describe(95))
 println(describe(70))

@@ -22,16 +22,19 @@ The commands are a GADT whose result type says what each command gives back. A p
 enum Cmd[A]
   Say(text String) Cmd[Unit]
   Ask Cmd[String]
+
 enum Prog[A]
   Pure(a A)
   Bind[X](cmd Cmd[X], k (X) -> Prog[A])
 
 fn say(t String) Prog[Unit] = Bind(Say(t), (u) -> Pure(()))
 fn ask() Prog[String] = Bind(Ask, (s) -> Pure(s))
+
 impl Prog[A]
   fn flat_map[B](self, f (A) -> Prog[B]) Prog[B] = when self
     Pure(a) -> f(a)
     Bind(c, k) -> Bind(c, (x) -> k(x).flat_map(f))
+
 fn exec[A](p Prog[A]) A = when p
   Pure(a) -> a
   Bind(c, k) -> when c

@@ -85,7 +85,7 @@ tuple Account deriving show
 
 a = Account(owner: "Ann", balance: 5)
 println(a)
-b = Account(...a, balance: a.balance - 10)
+b = Account(a*, balance: a.balance - 10)
 println(b)
 ```
 ```error

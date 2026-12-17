@@ -149,7 +149,7 @@ class Parser(ExprParser):
     def parse_stmt(self):
         s = self.parse_stmt_core(allow_decl=True)
         if s.__class__ is TrailIf and self.at_name("else"):
-            s = self.parse_guard_else(s.stmt, s.cond, s.line)
+            self.err_at(s.line, "a guard with an `else` value takes its `if` and `else` on the lines under the action: write `action`, then the indented `if cond` and `else value` lines")
         elif s.__class__ in (ExprStmt, Return, Break, Continue) and self.wrapped_if_ahead():
             s = self.parse_wrapped_if(s)
         if self.at_op(";") and s.__class__ is ExprStmt and s.e.__class__.__name__ in ("IfE", "WhileE", "ForE"):
@@ -180,8 +180,7 @@ class Parser(ExprParser):
             self.err_at(line, "a condition under an action holds one `if cond` line (and an optional `else value`): no body and no `elif`")
         guard = None
         if self.at_name("else"):
-            guard = self.parse_guard_else(action, cond, line)
-            self.skip_nl()
+            self.err_at(line, "the `else` of a guard goes on its own line under the action, not after the condition: write `  else value` on the line below `  if cond`")
         elif self.nl_then_word(("else",)):
             self.skip_nl()
             guard = self.parse_guard_else(action, cond, line)
@@ -261,7 +260,17 @@ class Parser(ExprParser):
             self.skip_nl()
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
-            if self.at_bare_call():
+            if self.at_op("(") and self.matching(0) is not None and self.toks[self.matching(0) + 1].kind == "OP" \
+                    and self.toks[self.matching(0) + 1].val == "->":
+                # a line `(params) -> body` is a function argument, written on a line of its own, wherever it sits in the call
+                lt = self.peek().line
+                params = self.parse_params()
+                self.expect_op("->")
+                args.append(Arg(None, Lambda(params, self.parse_lambda_body(), None, None, None, line=lt), None, line=lt))
+                continue
+            if self.at_bin_layout():                  # a `Bin` argument on its own line, its items indented under it
+                args.append(Arg(None, self.parse_bin_build_free(), None, line=self.peek().line))
+            elif self.at_bare_call():
                 args.append(Arg(None, self.parse_bare_call(), None, line=self.peek().line))
             else:
                 args.append(self.parse_arg())
@@ -288,9 +297,10 @@ class Parser(ExprParser):
                 self.err("a label goes before a `fn` declaration here", t)
             s.label = t.val
             return s
-        if getattr(self, "collecting", 0) and t.kind == "OP" and t.val == "...":       # `...items` in a block of children
+        if getattr(self, "collecting", 0) and t.kind == "NAME" and self.at_op("*", 1) and self.star_ends_item(2):
             self.next()
-            return ExprStmt(Splat(self.parse_expr(), line=line), line=line)
+            self.next()                                                   # `items*` alone on a line: a block of children
+            return ExprStmt(Splat(Name(t.val, line=line), line=line), line=line)
         if t.kind == "OP" and t.val == "\\":
             self.next()
             if self._ends_stmt(self.peek()):
@@ -390,6 +400,10 @@ class Parser(ExprParser):
         if self.at_name("if") and not (self.p > 0 and self.toks[self.p - 1].kind in ("DEDENT", "NL")):
             line = self.next().line
             c = self.parse_expr()
+            if c.__class__ in (AndE, OrE):
+                self.err_at(line, "a one-line `if` holds one test: put the `if` on the next indented line under the action (`action`, then `  if cond`)")
+            if s.__class__ is ExprStmt and s.e.__class__ is not Call:
+                self.err_at(line, "a one-line `if` follows a call, `return`, `break` or `continue`: put the `if` on the next indented line under the action")
             return TrailIf(s, c, line=line)
         return s
 
@@ -512,7 +526,9 @@ class Parser(ExprParser):
             self.skip_nl()
             chain.append(self.next())
             self.next()                                # the `=`
-        if op == "=" and self.at_bare_call():                  # `r =` then the arguments, indented under the name
+        if op == "=" and self.at_bin_layout():                 # `r = Bin` then its items, indented under it
+            value = self.parse_bin_build_free()
+        elif op == "=" and self.at_bare_call():                # `r =` then the arguments, indented under the name
             value = self.parse_bare_call()
         else:
             value = self.parse_expr()
@@ -526,6 +542,11 @@ class Parser(ExprParser):
         if self.at_name("else") and op == "=":
             self.next()
             self.no_block_colon()
+            if self.at_block():
+                arm = self.try_failure_arm_block()
+                if arm is not None:
+                    pat2, el = arm
+                    return ElseLet(pat, value, el, pat2, line=line)
             pat2 = None
             save = self.p
             try:                      # `else Err(e) -> body`: the failure's own pattern, so its parts are in scope
@@ -799,6 +820,27 @@ class Parser(ExprParser):
             for tk in self.toks[wstart:self.p]:
                 wtext += (" " if tk.sp and wtext else "") + str(tk.val)
         return AliasDecl(kind, name, tparams, typ, mods[0] if mods else None, where, wtext, line=line)
+
+    def try_failure_arm_block(self):
+        """`Pattern = expr else` with an indented line `Pattern2 -> value` under it: the failure arm. Returns (pattern, value), or None
+        when the indented block is an ordinary else body (statements), which is then parsed as before."""
+        save = self.p
+        try:
+            self.next()          # NL
+            self.next()          # INDENT
+            pat2 = self.parse_pattern()
+            if not self.at_op("->"):
+                raise MoxieSyntaxError("not a failure arm", self.peek().line, 0, "")
+            self.next()
+            el = self.parse_stmt_inline()
+            self.skip_nl()
+            if self.peek().kind != "DEDENT":
+                raise MoxieSyntaxError("not a failure arm", self.peek().line, 0, "")
+            self.expect_dedent()
+            return pat2, el
+        except MoxieSyntaxError:
+            self.p = save
+            return None
 
     def parse_arm_result(self):
         """The result of an arm of a type function: a type, or arithmetic on types and numbers (`1 + Length[Rest]`)."""
@@ -1477,7 +1519,15 @@ class Parser(ExprParser):
         self.no_block_colon()
         if not self.at_block():
             return ImplDecl(iface, target, tparams, [], proxy is None, proxy, line=line)
-        members, _ = self.parse_members(iface=False)
+        self.impl_for, self.impl_proxy_line = iface is not None, None
+        try:
+            members, _ = self.parse_members(iface=False)
+        finally:
+            self.impl_for = False
+        if self.impl_proxy_line is not None:
+            if proxy is not None:
+                self.err("this impl names its proxy twice: once in the header and once on its own line")
+            proxy, self.impl_proxy_line = self.impl_proxy_line, None
         return ImplDecl(iface, target, tparams, members, False, proxy, line=line, exports=getattr(members, "exports", None))
 
     def parse_members(self, iface):
@@ -1497,6 +1547,12 @@ class Parser(ExprParser):
             self.skip_nl()
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
+            if getattr(self, "impl_for", False) and not members and getattr(self, "member_depth", 0) == 1 \
+                    and self.peek().kind == "NAME" and self.peek().val == "proxy" and self.peek(1).kind == "NAME":
+                self.next()
+                self.impl_proxy_line = self.expect_ident("the name of the field that takes the interface").val
+                self.end_line()
+                continue
             if not iface and members and self.peek().kind == "NAME" and self.peek().val == "export" and self.peek(1).kind == "NAME" \
                     and self.peek(1).val not in EXPORT_LINE_STOP and getattr(self, "member_depth", 0) == 1:
                 self.err("the `export` line goes first in the impl, before any member: `export origin, sum`")

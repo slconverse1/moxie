@@ -3,11 +3,11 @@
 SRC = '''
 type Extend[R, X] = when R
   () -> X
-  (F T, ...Rest) -> (F T, ...Extend[Rest, X])
+  (F T, Rest*) -> (F T, Extend[Rest, X]*)
 
 type Without[R, K] = when R
-  (K T, ...Rest) -> Rest
-  (F T, ...Rest) -> (F T, ...Without[Rest, K])
+  (K T, Rest*) -> Rest
+  (F T, Rest*) -> (F T, Without[Rest, K]*)
 
 enum FileMode
   ReadOnly
@@ -156,13 +156,13 @@ impl[T Ordered] Semigroup for Max[T]
 fn fold_all[T Monoid](xs) T
   items = xs |> collect()
   when items
-    List(h, ...t) -> t |> reduce(h, (acc, x) -> acc.combine(x))
+    List(h, t*) -> t |> reduce(h, (acc, x) -> acc.combine(x))
     _ -> T.empty()
 
 fn fold_map[T, M Monoid](f, xs) M
   fold_all[M](xs |> map(f) |> collect())
 
-fn compose[A](fs ...(A) -> A) (A) -> A
+fn compose[A](fs ((A) -> A)*) (A) -> A
   (x) -> fs |> reverse() |> reduce(x, (acc, f) -> f(acc))      // compose(f, g, h)(x) is f(g(h(x))); every function takes and returns A
 
 tuple NonEmpty[T]
@@ -171,7 +171,7 @@ tuple NonEmpty[T]
 
 fn non_empty[T](l List[T]) Result[NonEmpty[T], Error]
   when l
-    List(h, ...t) -> Ok(NonEmpty(h, t))
+    List(h, t*) -> Ok(NonEmpty(h, t))
     _ -> Err(Error(ErrorCode.MISSING, "empty"))
 
 impl NonEmpty[T]
@@ -235,20 +235,20 @@ fn split_once(s String, sep String) Option[(String, String)]
   parts = split(s, sep)
   if sep == "" or len(parts) < 2 then Option.None else Option.Some((parts(0), s(len(parts(0)) + len(sep)..)))
 
-fn swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) T
+fn swap[T, Ps*](a Atom[T], f (T, Ps*) -> T, rest Ps*) T
   old = @a
   __atom_store(a, old, f(old, rest), "swap")
 
-fn swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) (T, T)
+fn swap_vals[T, Ps*](a Atom[T], f (T, Ps*) -> T, rest Ps*) (T, T)
   old = @a
   nv = __atom_store(a, old, f(old, rest), "swap_vals")
   (old, nv)
 
-fn try_swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[T, Error]
+fn try_swap[T, Ps*](a Atom[T], f (T, Ps*) -> T, rest Ps*) Result[T, Error]
   old = @a
   __atom_try_store(a, old, f(old, rest))
 
-fn try_swap_vals[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) Result[(T, T), Error]
+fn try_swap_vals[T, Ps*](a Atom[T], f (T, Ps*) -> T, rest Ps*) Result[(T, T), Error]
   old = @a
   when __atom_try_store(a, old, f(old, rest))
     Ok(nv) -> Ok((old, nv))

@@ -96,7 +96,7 @@ tuple Lx
 
 fn emit(st Lx, kind String, text String, to Int) Lx
   t = Token(kind: kind, text: text, line: st.line, col: st.i - st.line_start + 1)
-  Lx(...st, i: to, out: st.out + t)
+  Lx(st*, i: to, out: st.out + t)
 
 fn skip_while(cs List[Char], from Int, ok (Char) -> Bool) Int
   for k in from..<len(cs)
@@ -255,13 +255,13 @@ fn pair_at(cs List[Char], k Int, a Char, b Char) Bool
 
 fn comment_step(cs List[Char], c Cm) Cm
   if pair_at(cs, c.k, '/', '*')
-    Cm(...c, k: c.k + 2, depth: c.depth + 1)
+    Cm(c*, k: c.k + 2, depth: c.depth + 1)
   elif pair_at(cs, c.k, '*', '/')
-    Cm(...c, k: c.k + 2, depth: c.depth - 1)
+    Cm(c*, k: c.k + 2, depth: c.depth - 1)
   elif cs(c.k) == '\n'
-    Cm(...c, k: c.k + 1, line: c.line + 1, ls: c.k + 1)
+    Cm(c*, k: c.k + 1, line: c.line + 1, ls: c.k + 1)
   else
-    Cm(...c, k: c.k + 1)
+    Cm(c*, k: c.k + 1)
 
 fn skip_block_comment(cs List[Char], st Lx) Lx
   c = Cm(k: st.i + 2, depth: 1, line: st.line, ls: st.line_start)
@@ -269,7 +269,7 @@ fn skip_block_comment(cs List[Char], st Lx) Lx
     c = comment_step(cs, c)
   else
     c
-  Lx(...st, i: done.k, line: done.line, line_start: done.ls)
+  Lx(st*, i: done.k, line: done.line, line_start: done.ls)
 
 fn scan_operator(cs List[Char], st Lx) Lx
   op = op_at(cs, st.i)
@@ -280,10 +280,10 @@ fn scan_operator(cs List[Char], st Lx) Lx
     name = when op
       ".." -> "..="
       "..<" -> ".."
-      else op
+    else op
     emit(st, "OP", name, st.i + len(op))
 
-// A `sql(...)` head line opens a block of raw SQL: the lines indented deeper than the head (blank lines inside count, trailing blank lines do not).
+// A `sql(*)` head line opens a block of raw SQL: the lines indented deeper than the head (blank lines inside count, trailing blank lines do not).
 // The head line itself is lexed as usual; then a SQL token holds the block's text, and the line break after it.
 // `sql_head_line` checks the head line with the regex SQL_HEAD of moxie/lexer.py.
 fn is_space(c Char) Bool
@@ -362,7 +362,7 @@ fn newline(cs List[Char], st Lx) Lx
     sql_block(cs, st)
   else
     after = emit(st, "NL", "", st.i + 1)
-    Lx(...after, line: st.line + 1, line_start: st.i + 1)
+    Lx(after*, line: st.line + 1, line_start: st.i + 1)
 
 // One step: the state after the token (or the blank, comment, or line break) at the current position.
 fn step(cs List[Char], st Lx) Lx
@@ -370,9 +370,9 @@ fn step(cs List[Char], st Lx) Lx
   if c == '\n'
     newline(cs, st)
   elif c == ' '
-    Lx(...st, i: st.i + 1)
+    Lx(st*, i: st.i + 1)
   elif c == '/' and st.i + 1 < len(cs) and cs(st.i + 1) == '/'
-    Lx(...st, i: skip_while(cs, st.i, (d) -> d ~= '\n'))
+    Lx(st*, i: skip_while(cs, st.i, (d) -> d ~= '\n'))
   elif c == '/' and pair_at(cs, st.i, '/', '*')
     skip_block_comment(cs, st)
   elif c == 'r' and raw_hashes(cs, st.i) >= 0
@@ -460,7 +460,7 @@ fn group_step(g Gp, t Token) Gp
   if t.kind == "NL"
     if len(g.cur) > 0 then Gp(rows: g.rows + List(g.cur), cur: List[Token]()) else g
   else
-    Gp(...g, cur: g.cur + t)
+    Gp(g*, cur: g.cur + t)
 
 fn group_lines(toks List[Token]) List[List[Token]]
   g = Gp(rows: List[List[Token]](), cur: List[Token]())
@@ -491,7 +491,7 @@ fn top_of(stack List[Int]) Int
 fn dedent_to(sx Sx, target Int, line Int) Sx
   st = sx
   done = for len(st.stack) > 1 and top_of(st.stack) > target
-    st = Sx(...st, stack: drop_last(st.stack), out: st.out + mk("DEDENT", line))
+    st = Sx(st*, stack: drop_last(st.stack), out: st.out + mk("DEDENT", line))
   else
     st
   done
@@ -529,17 +529,17 @@ fn step_line(sx Sx, row List[Token]) Sx
       sx
   else
     ind = first.col - 1
-    with_nl = if sx.have_line then Sx(...sx, out: sx.out + mk("NL", first.line)) else sx
+    with_nl = if sx.have_line then Sx(sx*, out: sx.out + mk("NL", first.line)) else sx
     if ind > top_of(with_nl.stack)
-      Sx(...with_nl, stack: with_nl.stack + ind, stmt_indent: ind, out: with_nl.out + mk("INDENT", first.line))
+      Sx(with_nl*, stack: with_nl.stack + ind, stmt_indent: ind, out: with_nl.out + mk("INDENT", first.line))
     elif ind < top_of(with_nl.stack)
       back = dedent_to(with_nl, ind, first.line)
-      Sx(...back, stmt_indent: ind)
+      Sx(back*, stmt_indent: ind)
     else
-      Sx(...with_nl, stmt_indent: ind)
+      Sx(with_nl*, stmt_indent: ind)
   d = st.depth + depth_after(0, row)
   last = last_of(row)
-  Sx(...st, depth: d, prev: row, have_line: true, opens: false, out: st.out + row)
+  Sx(st*, depth: d, prev: row, have_line: true, opens: false, out: st.out + row)
 
 // The tokens with NL, INDENT, and DEDENT in place, ending with EOF on line `last_line`.
 export fn structure(toks List[Token], last_line Int) List[Token]
@@ -551,8 +551,8 @@ export fn structure(toks List[Token], last_line Int) List[Token]
     i = i + 1
   else
     sx
-  closed = if fin.have_line then Sx(...fin, out: fin.out + mk("NL", last_line)) else fin
-  tail = dedent_to(Sx(...closed, stack: closed.stack), 0, last_line)
+  closed = if fin.have_line then Sx(fin*, out: fin.out + mk("NL", last_line)) else fin
+  tail = dedent_to(Sx(closed*, stack: closed.stack), 0, last_line)
   tail.out + mk("EOF", last_line)
 
 // Every token of `src`, with logical lines.

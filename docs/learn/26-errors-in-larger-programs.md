@@ -18,6 +18,7 @@ The [lesson on `Option` and `Result`](14-missing-and-failed.html) covered the ba
 enum ParseError deriving show
   Empty
   BadDigit(ch Char)
+
 fn parse_digit(text String) Result[Int, ParseError]
   if text == ""
     Err(Empty)
@@ -25,6 +26,7 @@ fn parse_digit(text String) Result[Int, ParseError]
     Err(BadDigit(ch: 'x'))
   else
     Ok(1)
+
 for t in List("7", "", "x")
   when parse_digit(t)
     Ok(n) -> println("digit $n")
@@ -49,17 +51,22 @@ A function that calls two others, which fail in different ways, has to return on
 enum ParseError deriving show
   Empty
   BadDigit(ch Char)
+
 enum AppError deriving show
   Parse(why ParseError)
   TooOld(limit Int)
+
 impl From[ParseError] for AppError
   static fn from(e ParseError) AppError
     Parse(why: e)
+
 fn parse_age(text String) Result[Int, ParseError]
   if text == "" then Err(Empty) elif text == "ancient" then Ok(150) else Ok(30)
+
 fn check_age(text String) Result[Int, AppError]
   age = parse_age(text)?
   if age > 99 then Err(TooOld(limit: 99)) else Ok(age)
+
 for t in List("30", "", "ancient")
   when check_age(t)
     Ok(a) -> println("age $a")
@@ -81,8 +88,10 @@ In `check_age`, `parse_age(text)?` has the error type `ParseError`, so the compi
 
 ```moxie
 fn half(text String) Result[Int, Error]
-  Ok(n) = read[Int](text) else Err(e) -> Err(Error(code: 7, message: "bad number: ${e.message}"))
+  Ok(n) = read[Int](text) else Err(e) -> Err
+    Error(code: 7, message: "bad number: ${e.message}")
   Ok(n / 2)
+
 println(half("10"))
 println(half("ten"))
 ```
@@ -104,6 +113,7 @@ fn check(n Int) Result[Int, String]
   when n > 0
     true -> Ok(n)
     false -> Err("bad $n")
+
 println(traverse(check, List(5, 20, 7)))
 println(traverse(check, List(5, -1, -3)))
 println(validate(check, List(5, -1, 7, -3)))
@@ -123,6 +133,7 @@ fn check(n Int) Result[Int, String]
   when n > 0
     true -> Ok(n)
     false -> Err("bad $n")
+
 (good, bad) = partition_results(List(5, -1, 7, -3) |> map(check) |> collect())
 println("$good $bad")
 println(recover(check(-2), (e) -> 0))
@@ -142,11 +153,13 @@ Ok(0)
 
 ```moxie
 tries = Atom[Int](0)
+
 fn flaky() Result[Int, String]
   k = swap(tries, _ + 1)
   when k < 3
     true -> Err("not yet")
     false -> Ok(k)
+
 println
   retry
     5

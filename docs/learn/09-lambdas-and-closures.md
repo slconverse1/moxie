@@ -60,6 +60,7 @@ A function's type is written like its parameters, an arrow, and its result. `(In
 ```moxie
 fn apply_twice(f (Int) -> Int, x Int) Int
   f(f(x))
+
 println(apply_twice((n) -> n + 10, 1))
 println(apply_twice((n) -> n * 3, 2))
 ```
@@ -133,6 +134,7 @@ A function can build and return a closure, which is how you make a customized fu
 ```moxie
 fn make_adder(k Int) (Int) -> Int
   (n) -> n + k
+
 add10 = make_adder(10)
 add100 = make_adder(100)
 println(add10(5))
@@ -172,8 +174,10 @@ A function that takes two arguments can be turned into a chain of one-argument f
 
 ```moxie
 fn add(x Int, y Int) Int = x + y
+
 fn log(level String, message String) Unit
   println("[$level] $message")
+
 add5 = curry(add)(5)
 println(add5(10))
 log_error = log("ERROR", _)

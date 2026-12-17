@@ -493,7 +493,7 @@ check("a subquery is accepted by the checker", check_sql_text("SELECT name FROM 
 check("an INSERT's table name followed by its column list is not a function",
       check_sql_text("INSERT INTO people (name, age, admin) VALUES (?, ?, ?)", SCHEMA) == [])
 
-# subqueries: IN (SELECT ...), EXISTS, and scalar subqueries, with correlated names and their own parameters
+# subqueries: IN (SELECT *), EXISTS, and scalar subqueries, with correlated names and their own parameters
 p, _ = analyze("SELECT name FROM people WHERE id IN (SELECT owner FROM pets WHERE label = ?)", SCHEMA, ["String"])
 check("a subquery's ? takes its type from the statement's parameters", p == [], p)
 

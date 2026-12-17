@@ -234,7 +234,8 @@ fn describe(xs List[Int]) String
   when xs
     List() -> "empty"
     List(x) -> "just $x"
-    List(first, ...rest) -> "$first and ${len(rest)} more"
+    List(first, rest*) -> "$first and ${len(rest)} more"
+
 println(describe(List()))
 println(describe(List(7)))
 println(describe(List(7, 8, 9)))

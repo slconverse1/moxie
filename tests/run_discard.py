@@ -32,7 +32,7 @@ for flags in ((), ("--gc",)):
             fails += 1; print("FAIL bad", flags, src, r.stdout, r.stderr)
 print("discard: FAIL" if fails else "discard: ok")
 
-# Err(fail(...)) double wrap is a compile error
+# Err(fail(*)) double wrap is a compile error
 bad = 'fn a(x Int) Result[Int, Error]\n  Err(fail(1, "x"))\n'
 good = 'fn a(x Int) Result[Int, Error]\n  fail(1, "x")\nfn b(x Int) Result[Int, Error]\n  Err(Error(1, "x"))\nprintln(a(1).is_err())\n'
 for flags in ((), ("--gc",)):

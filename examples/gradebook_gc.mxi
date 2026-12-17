@@ -6,7 +6,7 @@ fn letter(score Int) String
     >= 90 -> "A"
     >= 80 -> "B"
     >= 70 -> "C"
-    else "F"
+  else "F"
 
 println("${letter(95)} ${letter(83)} ${letter(41)}")
 
@@ -17,7 +17,7 @@ tuple Student deriving show, eq
 ada = Student(name: "Ada", score: 95)
 bob = Student(name: "Bob", score: 83)
 println("$ada")
-curved = Student(...bob, score: bob.score + 5)
+curved = Student(bob*, score: bob.score + 5)
 println("${curved.name} ${curved.score} ${bob == curved}")
 
 roster = List(ada, bob, Student(name: "Cy", score: 71), Student(name: "Di", score: 58))

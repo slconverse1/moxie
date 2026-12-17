@@ -62,7 +62,7 @@ fn letter(score Int) String
     >= 90 -> "A"
     >= 80 -> "B"
     >= 70 -> "C"
-    else "F"
+  else "F"
 
 println("${letter(95)} ${letter(83)} ${letter(41)}")
 ```
@@ -90,7 +90,7 @@ fn letter(score Int) String
     >= 80 -> "B"
     >= 70 -> "C"
     >= 60 -> "D"
-    else "F"
+  else "F"
 
 println(letter(65))
 ```
@@ -113,7 +113,7 @@ tuple Student deriving show, eq
 ada = Student(name: "Ada", score: 95)
 bob = Student(name: "Bob", score: 83)
 println("$ada")
-curved = Student(...bob, score: bob.score + 5)
+curved = Student(bob*, score: bob.score + 5)
 println("${curved.name} ${curved.score} ${bob == curved}")
 ```
 
@@ -135,7 +135,7 @@ Moxie has no `struct` or `class`. A `tuple` is the record type: a named list of 
 
 ```moxie
 fn raise(s Student, by Int) Student
-  Student(...s, score: s.score + by)
+  Student(s*, score: s.score + by)
 
 println(raise(bob, 3))
 ```
@@ -192,6 +192,7 @@ Two moxie-specific details:
 ```moxie
 below = roster |> filter((s) -> s.score < 60) |> count()
 println("below 60: $below")
+
 fn pointsTotal(roster List[Student]) Int
   points_total = 0
   sum = for s in roster
@@ -375,7 +376,8 @@ rx2, tx2 = Chan[Int][2]()
 lrx, ltx = Chan[String][2]()
 go grader2(ada, clone(tx2), clone(ltx))
 go grader2(bob, move tx2, move ltx)
-println("${read(rx2).get_or(0)} ${read(lrx).get_or("?")} ${read(rx2).get_or(0)} ${read(lrx).get_or("?")}")
+println
+  "${read(rx2).get_or(0)} ${read(lrx).get_or("?")} ${read(rx2).get_or(0)} ${read(lrx).get_or("?")}"
 ```
 
 The new line it prints:
@@ -473,8 +475,10 @@ The collector frees whatever your program no longer holds, but it can't free wha
 
 ```moxie-gc
 history = Atom[Ring[String]](Ring[String](3))
+
 fn record(note String) Unit
   \swap(history, _ + note)
+
 record("Ada 95")
 record("Bob 88")
 record("Cy 71")
@@ -533,7 +537,7 @@ enum Grade deriving show
 fn grade_of(s Student) Grade
   when s.score
     >= 60 -> Grade.Pass
-    else Grade.Fail
+  else Grade.Fail
 
 println("${grade_of(ada)} ${grade_of(Student(name: "Di", score: 58))}")
 ```

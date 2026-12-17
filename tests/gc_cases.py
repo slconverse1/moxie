@@ -49,10 +49,10 @@ d3 = put(d2, "y", 8)
 println("${len(d)} ${len(d3)} ${d3("z").get_or(0)}")
 ''', ["0 2 9"], 0),
 ("variadic is a List", '''
-fn total(base Int, numbers ...Int) Int
+fn total(base Int, numbers Int*) Int
   numbers |> reduce(base, _1 + _2)
 vs = List(10, 20, 30, 40, 50)
-println("${total(100, 10, 20, 30)} ${total(100, ...vs)} ${total(100)}")
+println("${total(100, 10, 20, 30)} ${total(100, vs*)} ${total(100)}")
 ''', ["160 250 100"], 0),
 ("channel capacity from a variable, and unbounded", '''
 n = 3

@@ -1,4 +1,4 @@
-"""Expanded form: inside `( ... )`, one item per line with no commas (parameters and arguments).
+"""Expanded form: inside `( * )`, one item per line with no commas (parameters and arguments).
 A line break ends an item when the item is complete and the next line starts a new one.
 A line starting with `-` followed by a space continues the line above; `-b` starts a new item.
 Commas are not allowed in a call or parameter list that runs over several lines
@@ -24,7 +24,7 @@ CASES = [
  ("a multi-line array literal may use commas", 'grid = (\n  1, 2 ;\n  3, 4\n)\nprintln(grid(1, 0))\n', 0, "3"),
  ("one item per line, last item before )", PAIR + 'println\n  pair\n    1\n    2\n', 0, "12"),
  ("two items on one line are an error", PAIR + 'println\n  pair\n    1\n    2 3\n', 2, "takes a line of its own"),
- ("open tuple in generics, expanded", 'fn f[R (\n  a Int\n  ...\n)](r R) R = r.update\n  a: 2\nprintln(f((a: 1)))\n', 0, "(a: 2)"),
+ ("open tuple in generics, expanded", 'fn f[R (\n  a Int\n  *\n)](r R) R = r.update\n  a: 2\nprintln(f((a: 1)))\n', 0, "(a: 2)"),
  ("an inline body can't sit inside a call", 'fn twice(f () -> Unit) Unit\n  f()\ntwice(fn ()\n  println("x"))\n', 2, "bind it on its own line first"),
 ]
 

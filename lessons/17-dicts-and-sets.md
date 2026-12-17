@@ -95,7 +95,7 @@ A Dict is a value, so an update gives a new Dict. A *spread* brings in the old e
 
 ```moxie
 ages = Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
-older = Dict(...ages, "alice" -> 31, "dave" -> 7)
+older = Dict(ages*, "alice" -> 31, "dave" -> 7)
 println(older)
 println(len(ages))
 println(len(older))

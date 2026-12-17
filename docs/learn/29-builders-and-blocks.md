@@ -27,11 +27,11 @@ fn h1(text String) Html
 fn li(text String) Li
   Li(text: "<li>${text}</li>")
 
-fn ul(items ...Li) Html
+fn ul(items Li*) Html
   inner = items |> map(_.text) |> reduce("", _1 + _2)
   Html(text: "<ul>${inner}</ul>")
 
-fn body(children ...Html) Html
+fn body(children Html*) Html
   inner = children |> map(_.text) |> reduce("", _1 + _2)
   Html(text: "<body>${inner}</body>")
 
@@ -64,7 +64,7 @@ tuple Li deriving show
 fn h1(text String) Html
   Html(text: "<h1>${text}</h1>")
 
-fn ul(items ...Li) Html
+fn ul(items Li*) Html
   Html(text: "<ul></ul>")
 
 println(ul(h1("x")).text)
@@ -152,7 +152,7 @@ page = menu("nav")
     item("Admin")
   for p in pages
     item(p)
-  ...extra
+  extra*
 println(page)
 
 guest = menu("guest")

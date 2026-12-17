@@ -77,7 +77,7 @@ fn find_user(id Int) Result[User, PayError]
     42 -> Ok(User.Active(name: "Ada", rank: Manager))
     7 -> Ok(User.Active(name: "Bo", rank: Staff))
     9 -> Ok(User.Retired(name: "Cy"))
-    else Err(NotFound(id: id))
+  else Err(NotFound(id: id))
 
 fn base_pay(rank Rank) Int
   when rank

@@ -31,7 +31,8 @@ Every other kind of collection starts a pipeline the same way:
 tags = Set("x", "y")
 println(tags |> map(upper(_)) |> sort() |> collect())
 scores = Dict("ann" -> 90, "bob" -> 40, "cy" -> 75)
-println(scores |> filter((k, v) -> v > 50) |> map((k, v) -> k) |> sort() |> collect())
+println
+  scores |> filter((k, v) -> v > 50) |> map((k, v) -> k) |> sort() |> collect()
 println("hello" |> chars() |> filter(_ == 'l') |> count())
 println(1..10 |> filter(_ % 2 == 0) |> collect())
 println(Some(4) |> map(_ + 1) |> collect())
@@ -73,6 +74,7 @@ A function that declares a `Stream[T]` parameter takes any collection of `T` as 
 ```moxie
 fn evens(xs Stream[Int]) List[Int]
   xs |> filter(_ % 2 == 0) |> collect()
+
 println(evens(List(1, 2, 3, 4)))
 println(evens(Set(2, 3)))
 println(evens(1..6))

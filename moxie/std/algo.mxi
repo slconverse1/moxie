@@ -105,7 +105,7 @@ export fn sieve[N](flags Array[Bool][N]) Array[Bool][N]
       p += 1
     flags
 
-/// Union-find with path halving and union by index: pass `Array(0, 1, 2, ...)` (each item its own root) and a list of edges,
+/// Union-find with path halving and union by index: pass `Array(0, 1, 2, *)` (each item its own root) and a list of edges,
 /// and every item comes back labeled with the smallest item connected to it, so two items are connected exactly when their
 /// labels are equal.
 ///

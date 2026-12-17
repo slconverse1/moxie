@@ -82,7 +82,10 @@ tuple Telemetry
   id Int,
   value Double
 
-inline fn fetch_active(conn Connection, min_value Double) Result[Stream[Telemetry], Error]
+inline fn fetch_active(
+  conn Connection
+  min_value Double
+) Result[Stream[Telemetry], Error]
   sql(conn)
     SELECT id, value FROM telemetry
     WHERE value >= $min_value AND active = true
@@ -129,10 +132,13 @@ level = 3
 The rows of a query are labeled tuples, so a function written for an [open type]({{L:tuples}}) takes them directly, whatever else the query selected:
 
 ```moxie
-fn adult(r (age Int, ...)) Bool = r.age >= 18
-fn greet(r (name String, ...)) String = "hi ${r.name}"
+fn adult(r (age Int, *)) Bool = r.age >= 18
+fn greet(r (name String, *)) String = "hi ${r.name}"
 
-inline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]
+inline fn staff(
+  conn Connection
+  dept String
+) Result[Stream[(name String, age Int)], Error]
   sql(conn)
     SELECT name, age FROM staff WHERE dept = $dept ORDER BY id
 
@@ -155,7 +161,12 @@ The same `greet` works on a query that selects `name, dept`, or on a tuple built
 A transaction commits when its function returns `Ok` and rolls back when it returns `Err` or exits through `?`:
 
 ```moxie
-fn move_funds(tx Connection, from_id Int, to_id Int, amount Int) Result[Unit, Error]
+fn move_funds(
+  tx Connection
+  from_id Int
+  to_id Int
+  amount Int
+) Result[Unit, Error]
   debit = sql(tx)
     UPDATE accounts SET balance = balance - $amount WHERE id = $from_id
   _ = debit?
@@ -164,7 +175,12 @@ fn move_funds(tx Connection, from_id Int, to_id Int, amount Int) Result[Unit, Er
   _ = credit?
   Ok(())
 
-fn transfer(conn Connection, from_id Int, to_id Int, amount Int) Result[Unit, Error]
+fn transfer(
+  conn Connection
+  from_id Int
+  to_id Int
+  amount Int
+) Result[Unit, Error]
   transaction(conn, move_funds(_, from_id, to_id, amount))
 
 conn = Connection.memory()?

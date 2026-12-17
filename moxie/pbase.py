@@ -41,6 +41,11 @@ PRESET_UNITS = [None]     # units of the other files of the package being read: 
 
 
 class PBase:
+    def dots_removed(self):
+        """`...` is no longer a spread, a rest or a skip: write the postfix `*` (`values*`, `rest*`, `Int*`, or a bare `*`)."""
+        self.err("`...` is not a spread or a rest any more: write the postfix `*`, as `values*` in a call, `rest*` in a pattern, "
+                 "`numbers Int*` for a variadic parameter, or `*` alone to skip the rest", self.peek())
+
     def __init__(self, toks, file="<input>"):
         self.toks = toks
         self.p = 0
@@ -203,8 +208,14 @@ class PBase:
                 return TUnit(line=line)
             while True:
                 label = None
+                if self.at_op("*") and self.star_ends_item(1):
+                    self.next()                             # (name String, *): a bare `*` skips the rest, as a bare `...` does
+                    items.append(("...", None))
+                    if not self.eat_op(","):
+                        break
+                    continue
                 if self.at_op("..."):                       # (H, ...Rest): the rest of a tuple type, in a type function
-                    self.next()
+                    self.dots_removed()
                     if self.at_op(")") or self.at_op(","):  # (name String, ...): any tuple that has at least these fields
                         items.append(("...", None))
                         if not self.eat_op(","):
@@ -220,6 +231,13 @@ class PBase:
                     if colon:
                         self.next()
                 items.append((label, self.parse_type()))
+                if label is None and self.at_op("*") and self.star_ends_item(1):
+                    self.next()                             # (H, Rest*) and (Ps*) -> R: the postfix rest, as `...Rest` is
+                    items[-1] = ("...", items[-1][1])
+                if not self.at_op(",") and self.at_op("*") and self.star_ends_item(1):
+                    self.next()                             # expanded form: `a Int` then a line `*` skips the rest
+                    items.append(("...", None))
+                    break
                 if not self.eat_op(","):
                     break
                 if self.at_op(")"):                         # (Bool,): a trailing comma makes a one-item tuple type
@@ -430,8 +448,17 @@ class PBase:
         self.expect_op("[")
         out = []
         while not self.at_op("]"):
-            pack = self.eat_op("...")                       # `...Ps`: a pack of types, bound by each call
+            if self.at_op("..."):
+                self.dots_removed()
+            pack = False
             name = self.expect_ident("a type parameter name").val
+            if not pack and self.at_op("*") and self.star_ends_item(1):
+                self.next()                                 # `Ps*`: the same pack, written postfix
+                pack = True
+            if pack:
+                if not hasattr(self, "_pack_names"):
+                    self._pack_names = set()
+                self._pack_names.add(name)
             holes = 0
             if self.at_op("[") and not self.peek().sp:
                 self.next()
@@ -536,62 +563,80 @@ class PBase:
         self.expect_op("(")
         elems, names, bitrun = [], set(), 0
         while not self.at_op(")"):
-            t = self.peek()
-            if t.kind == "INT":
-                self.next()
-                if not 0 <= t.val <= 255:
-                    self.err("a literal in a Bin pattern is one byte (0 to 255); write several, or use b\"...\"")
-                elems.append(("lit", [t.val]))
-                bitrun_ok = bitrun % 8 == 0
-            elif t.kind == "BYTES":
-                self.next()
-                elems.append(("lit", list(t.val)))
-                bitrun_ok = bitrun % 8 == 0
-            elif t.kind == "NAME":
-                name = self.next().val
-                self.expect_op(":")
-                kt = self.peek()
-                if kt.kind != "NAME":
-                    self.err("expected a Bin kind such as u8, u16be, bits(4), or bytes(n)")
-                kind = self.next().val
-                arg = None
-                if kind in ("bits", "bytes") and self.at_op("("):
-                    self.next()
-                    at = self.peek()
-                    if at.kind == "INT":
-                        arg = self.next().val
-                    elif at.kind == "NAME" and at.val in names:
-                        arg = self.next().val
-                    else:
-                        self.err(f"the size of {kind}(...) is a number or an earlier field")
-                    self.expect_op(")")
-                if kind == "bits":
-                    if not isinstance(arg, int) or not 1 <= arg <= 64:
-                        self.err("bits(n) needs a literal n from 1 to 64")
-                elif kind == "bytes":
-                    pass
-                elif kind not in self.BIN_KINDS:
-                    self.err(f"unknown Bin kind '{kind}' (u8, i8, u16be, u16le, ..., bits(n), bytes(n))")
-                nm = None if name == "_" else name
-                if nm is not None:
-                    if nm in names:
-                        self.err(f"the name '{nm}' is used twice in this Bin pattern")
-                    names.add(nm)
-                elems.append(("field", nm, kind, arg))
-                bitrun_ok = True
-                if kind == "bits":
-                    bitrun += arg
-                else:
-                    if bitrun % 8:
-                        self.err("the bit fields before this one do not add up to whole bytes")
-                    bitrun = 0
-            else:
-                self.err("expected a byte, a name, or ')' in a Bin pattern")
-            if elems[-1][0] == "lit" and bitrun % 8:
-                self.err("the bit fields before this literal do not add up to whole bytes")
+            bitrun = self.bin_element(elems, names, bitrun)
             if not self.eat_op(","):
                 break
         self.expect_op(")")
+        return self.bin_finish(elems, bitrun, line)
+
+    def parse_bin_free(self, line):
+        """Free style, an arm's pattern: `Bin`, then one element to a line, then the `-> value` line (the caller parses the value)."""
+        self.next()                                   # Bin
+        self.next()                                   # NL
+        self.next()                                   # INDENT
+        elems, names, bitrun = [], set(), 0
+        while not self.at_op("->"):
+            if self.peek().kind in ("NL", "DEDENT", "EOF"):
+                self.err("a Bin arm lists its layout, one item to a line, then a `-> value` line")
+            bitrun = self.bin_element(elems, names, bitrun)
+            self.end_line()
+        return self.bin_finish(elems, bitrun, line)
+
+    def bin_element(self, elems, names, bitrun):
+        """One element of a Bin layout: a literal byte, a literal byte string, or `name: kind`. Returns the bit count so far."""
+        t = self.peek()
+        if t.kind == "INT":
+            self.next()
+            if not 0 <= t.val <= 255:
+                self.err("a literal in a Bin pattern is one byte (0 to 255); write several, or use b\"...\"")
+            elems.append(("lit", [t.val]))
+        elif t.kind == "BYTES":
+            self.next()
+            elems.append(("lit", list(t.val)))
+        elif t.kind == "NAME":
+            name = self.next().val
+            self.expect_op(":")
+            kt = self.peek()
+            if kt.kind != "NAME":
+                self.err("expected a Bin kind such as u8, u16be, bits(4), or bytes(n)")
+            kind = self.next().val
+            arg = None
+            if kind in ("bits", "bytes") and self.at_op("("):
+                self.next()
+                at = self.peek()
+                if at.kind == "INT":
+                    arg = self.next().val
+                elif at.kind == "NAME" and at.val in names:
+                    arg = self.next().val
+                else:
+                    self.err(f"the size of {kind}(...) is a number or an earlier field")
+                self.expect_op(")")
+            if kind == "bits":
+                if not isinstance(arg, int) or not 1 <= arg <= 64:
+                    self.err("bits(n) needs a literal n from 1 to 64")
+            elif kind == "bytes":
+                pass
+            elif kind not in self.BIN_KINDS:
+                self.err(f"unknown Bin kind '{kind}' (u8, i8, u16be, u16le, ..., bits(n), bytes(n))")
+            nm = None if name == "_" else name
+            if nm is not None:
+                if nm in names:
+                    self.err(f"the name '{nm}' is used twice in this Bin pattern")
+                names.add(nm)
+            elems.append(("field", nm, kind, arg))
+            if kind == "bits":
+                bitrun += arg
+            else:
+                if bitrun % 8:
+                    self.err("the bit fields before this one do not add up to whole bytes")
+                bitrun = 0
+        else:
+            self.err("expected a byte, a name, or ')' in a Bin pattern")
+        if elems[-1][0] == "lit" and bitrun % 8:
+            self.err("the bit fields before this literal do not add up to whole bytes")
+        return bitrun
+
+    def bin_finish(self, elems, bitrun, line):
         if bitrun % 8:
             self.err("the bit fields in this Bin pattern do not add up to whole bytes")
         for i, e in enumerate(elems):
@@ -694,15 +739,20 @@ class PBase:
                     if self.peek().kind == "NAME" and self.at_op(":", 1):
                         label = self.next().val
                         self.next()
-                    if self.at_op("...") or self.at_op("*"):
-                        self.next()
-                        nm = None if self.at_op(",") or self.at_op(")") else self.next().val      # a bare `...` (or `*`) skips the rest
+                    if self.at_op("..."):
+                        self.dots_removed()
+                        nm = None if self.at_op(",") or self.at_op(")") else self.next().val      # a bare `...` skips the rest
                         items.append((label, PRest(nm, line=line)))
+                    elif self.bare_star_skip():
+                        items.append((label, PRest(None, line=line)))                       # a bare `*` skips the rest
                     else:
-                        items.append((label, self.parse_pattern_nested()))
+                        items.append((label, self.trailing_rest(self.parse_pattern_nested())))
                     if not self.eat_op(","):
                         break
                 self.expect_op(")")
+                rests = [i for i, (lab, q) in enumerate(items) if q.__class__ is PRest and lab is None]
+                if rests and (rests != [len(items) - 1] or len(rests) > 1):
+                    self.err("a tuple pattern's `...rest` must be its last item, and there can be only one", t)
                 if len(items) == 1 and items[0][0] is None and not isinstance(items[0][1], PRest):
                     return items[0][1]
                 return PTuple(items, line=line)
@@ -799,10 +849,12 @@ class PBase:
         self.no_trailing = False
         while True:
             label = None
-            if self.at_op("...") or self.at_op("*"):
-                self.next()
-                nm = None if self.at_op(",") or self.at_op(")") else self.next().val          # a bare `...` (or `*`) skips the rest
+            if self.at_op("..."):
+                self.dots_removed()
+                nm = None if self.at_op(",") or self.at_op(")") else self.next().val          # a bare `...` skips the rest
                 args.append((None, PRest(nm, line=self.peek().line)))
+            elif self.bare_star_skip():
+                args.append((None, PRest(None, line=self.peek().line)))                       # a bare `*` skips the rest
             else:
                 if dict_entries and self.peek().kind in ("NAME", "STR") and self.at_op(":", 1):
                     if PBase.RECORD is not None:
@@ -813,12 +865,31 @@ class PBase:
                     t = self.next()
                     label = t.val if t.kind == "NAME" else "".join(p for p in t.val if isinstance(p, str))
                     self.next()
-                args.append((label, self.parse_pattern_nested()))
+                args.append((label, self.trailing_rest(self.parse_pattern_nested())))
             if not self.eat_op(","):
                 break
         self.no_trailing = save_nt
         self.expect_op(")")
         return args
+
+    def star_ends_item(self, k=0):
+        """True when the token at offset k ends a list item: `,`, `)`, `]`, or the end of a line."""
+        return self.at_op(",", k) or self.at_op(")", k) or self.at_op("]", k) or self.peek(k).kind in ("NL", "EOF", "DEDENT")
+
+    def bare_star_skip(self):
+        """A bare `*` in a pattern list, followed by `,`, `)` or `]`: it skips the rest, as `...` does. Consumes it when true."""
+        if self.at_op("*") and self.star_ends_item(1):
+            self.next()
+            return True
+        return False
+
+    def trailing_rest(self, q):
+        """`rest*`: a name at the end of a pattern list, followed by `*`, is a rest that binds the other items as `...rest` does.
+        The `*` must be followed by `,`, `)` or `]`, so it is not confused with multiplication."""
+        if q.__class__ is PBind and self.at_op("*") and self.star_ends_item(1):
+            self.next()
+            return PRest(q.name, line=q.line)
+        return q
 
     def _lit_from_tok(self, t):
         k = t.kind

@@ -28,6 +28,7 @@ impl[E] Eval[E] for Add[E]
     rec(self.left) + rec(self.right)
 
 union type Arith = Lit | Add[Arith]
+
 fn eval_arith(e Arith) Int
   e.eval(eval_arith)
 
@@ -52,8 +53,10 @@ impl[E] Pretty[E] for Mul[E]
     "${rec(self.left)} * ${rec(self.right)}"
 
 union type Full = Lit | Add[Full] | Mul[Full]
+
 fn eval_full(e Full) Int
   e.eval(eval_full)
+
 fn show_full(e Full) String
   e.pretty(show_full)
 
@@ -100,6 +103,7 @@ union type Full = Lit | Add[Full] | Mul[Full]
 
 interface AsLit
   fn lit_value(self) Result[Int, Error]
+
 impl AsLit for Lit
   override fn lit_value(self) Result[Int, Error]
     Ok(self.value)
@@ -119,12 +123,13 @@ impl[E AsLit] Simp[E] for Add[E]
   override fn simp(self, rec (E) -> E) E
     when self.left.lit_value()
       Ok(0) -> rec(self.right)
-      _ -> Add[E](rec(self.left), rec(self.right))
+    else Add[E](rec(self.left), rec(self.right))
+
 impl[E AsLit] Simp[E] for Mul[E]
   override fn simp(self, rec (E) -> E) E
     when self.right.lit_value()
       Ok(1) -> rec(self.left)
-      _ -> Mul[E](rec(self.left), rec(self.right))
+    else Mul[E](rec(self.left), rec(self.right))
 
 fn simplify(e Full) Full
   e.simp(simplify)

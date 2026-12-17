@@ -262,6 +262,7 @@ fn first_square_over(limit Int) Int
     n = n + 1
   else
     n * n
+
 println(first_square_over(50))
 ```
 ```output
@@ -276,6 +277,7 @@ fn first_square_over(limit Int) Int
   for n * n <= limit
     n = n + 1
   n * n
+
 println(first_square_over(50))
 ```
 ```error

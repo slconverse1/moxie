@@ -450,6 +450,9 @@ def show(v, interp=None):
         inner = []
         if v.names:
             for n, x in zip(v.names, v.vals):
+                if n is None:
+                    inner.append(show(x, interp))            # a positional field among named ones: just its value
+                    continue
                 if interp is not None and v.tname and interp.has_delegate(v.tname, n):
                     x = interp.delegate_get_sync(x)
                 inner.append(f"{n}: {show(x, interp)}")

@@ -24,7 +24,7 @@ OK = [
  ("early return narrows the rest", U + 'fn g(v IT) Int\n  if not (v is Int) then return 0\n  v + 1\nprintln(g(4))\nprintln(g("a"))\n', "5\n0\n"),
  ("early return from a block", U + 'fn g(v IT) Int\n  if v is String\n    return len(v)\n  v + 1\nprintln(g(4))\nprintln(g("abc"))\n', "5\n3\n"),
  ("a guard that returns", U + 'fn g(v IT) Int\n  return 0 if v is String\n  v + 1\nprintln(g(4))\nprintln(g("a"))\n', "5\n0\n"),
- ("a guard with else", U + 'fn g(v IT) Int\n  println("int") if v is Int else 0\n  v + 1\nprintln(g(4))\nprintln(g("a"))\n', "int\n5\n0\n"),
+ ("a guard with else", U + 'fn g(v IT) Int\n  println("int")\n    if v is Int\n    else 0\n  v + 1\nprintln(g(4))\nprintln(g("a"))\n', "int\n5\n0\n"),
  ("continue narrows the rest of the loop body", U + 'fn g(xs List[IT]) Unit\n  for x in xs\n    if x is String then continue\n    println(x + 1)\ng(List(1, 5))\n', "2\n6\n"),
  ("early exit on a field path", P + 'fn g(p P) Int\n  if p.v is String then return 0\n  p.v + 1\nprintln(g(P(v: 1)))\nprintln(g(P(v: "a")))\n', "2\n0\n"),
  ("not swaps the branches", U + 'fn g(v IT) Int\n  if not (v is Int)\n    0\n  else\n    v + 1\nprintln(g(1))\nprintln(g("a"))\n', "2\n0\n"),

@@ -18,6 +18,9 @@ CASES = [
  ("the old form with a block still works", 'fn r(x Result[Int, Error]) Int\n  Ok(n) = x else\n    println("no")\n    return -1\n  n\nprintln(r(fail(1, "x")))\n', 0, "-1"),
  ("a constructor call as the else value still works", 'fn r(x Result[Int, Error]) Result[Int, Error]\n  Ok(n) = x else Err(Error(code: 2, message: "m"))\n  Ok(n)\nprintln(r(fail(1, "x")))\n', 0, 'code: 2'),
  ("tail call from the else", 'fn begin(n Int) Int\n  Ok(x) = first(List(n)) else Err(_) -> 0\n  if x > 3000 then x else begin(x + 1)\nprintln(begin(1))\n', 0, "3001"),
+ ("the failure arm on its own indented line", 'fn h(xs List[Int]) Int\n  Ok(x) = first(xs) else\n    Err(_) -> -1\n  x\nprintln(h(List(4)))\nprintln(h(List()))\n', 0, "-1"),
+ ("the names of the success case are not in the indented arm", 'fn r(x Result[Int, Error]) Int\n  Ok(n) = x else\n    Err(e) -> n\n  n\n', 2, "undefined name `n`"),
+ ("the indented arm must cover the rest", HEAD + 'fn r(s Shape) Int\n  Circle(n) = s else\n    Square(k) -> k\n  n\n', 2, "does not cover `Dot`"),
 ]
 fails = []
 for name, src, rc_want, word in CASES:

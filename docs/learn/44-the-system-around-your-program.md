@@ -145,6 +145,7 @@ rx = signals()
 done_r, done_w = Chan[Int][1]()
 go work(done_w)
 select
+
   read(rx) -> exit(130)
 
   read(done_r) -> println("finished")
@@ -317,7 +318,8 @@ init
       Down -> println("down")
       Fn(n) -> println("F${n}")
       Escape -> break
-      else ()
+    else ()
+
   close(t)
 ```
 

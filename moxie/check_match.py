@@ -623,6 +623,8 @@ class MatchMixin:
         c = p.__class__
         if c is PWild:
             return None
+        if c is PTuple and any(q.__class__ is PRest for _l, q in p.items or []):
+            raise self._Bail()                                 # a tuple rest the matrix cannot size: not checked
         if c is PBind:
             if p.name in self.cases and len(self.cases[p.name]) == 1:
                 ed = self.enums[self.cases[p.name][0]]
@@ -736,13 +738,19 @@ class MatchMixin:
                     break
         return [missing] + w
 
-    def nested_cover(self, n):
+    def nested_cover(self, n, st=None):
         """`Some(Circle(r))` and `Some(Sq(s))` without `Some(Tri(a))`; `(Circle(r), 1)` without the other numbers: a pattern matrix check."""
         rows = []
+        width = len(st[1]) if st.__class__ is tuple and st[0] == "tup" and not any(x.__class__ is tuple and x and x[0] == "spread" for x in st[1]) else None
         for a in n.arms:
             if a.guard is not None:
                 continue
             for p in a.pats or []:
+                if width is not None and p.__class__ is PTuple and p.items and p.items[-1][1].__class__ is PRest and not p.items[-1][0] \
+                        and len(p.items) - 1 <= width:
+                    # `(a, ...rest)` on a tuple of known length: the rest stands for the fields it does not name
+                    pre = [(None, q) for _l, q in p.items[:-1]]
+                    p = PTuple(pre + [(None, PWild()) for _ in range(width - len(pre))], line=getattr(p, "line", 0))
                 rows.append([p])
         if not rows:
             return

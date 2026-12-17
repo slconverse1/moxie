@@ -52,7 +52,8 @@ dynamic fn load(text String) Result[People, Error]
   People.from_dyn(json.parse(text)?)
 
 println(load("{\"name\": \"Cy\", \"age\": 3, \"admin\": true}"))
-println(load("{\"name\": \"Di\", \"age\": 9, \"admin\": false, \"email\": null}"))
+println
+  load("{\"name\": \"Di\", \"age\": 9, \"admin\": false, \"email\": null}")
 println(load("{\"name\": \"Ed\", \"age\": \"old\", \"admin\": true}"))
 ```
 **Output:**

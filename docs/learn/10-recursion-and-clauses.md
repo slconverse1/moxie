@@ -20,6 +20,7 @@ fn factorial(n Int) Int
     1
   else
     n * factorial(n - 1)
+
 println(factorial(5))
 println(factorial(10))
 ```
@@ -142,7 +143,8 @@ Recursion shines when the data is itself recursive. A list is either empty, or a
 fn total(xs List[Int]) Int
   when xs
     List() -> 0
-    List(head, ...tail) -> head + total(tail)
+    List(head, tail*) -> head + total(tail)
+
 println(total(List(10, 20, 30)))
 println(total(List()))
 ```

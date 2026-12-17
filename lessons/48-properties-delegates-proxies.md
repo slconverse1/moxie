@@ -15,6 +15,7 @@ tuple Account
       field = value
     did_set(old)
       println("balance ${old} -> ${field}")
+
 impl Account
   fn deposit(ref self, n Int) Unit
     balance = balance + n
@@ -52,6 +53,7 @@ tuple Account
         Ok(())
 when Account(owner: "Ann", balance: 5)
   Err(e) -> println("rejected")
+
   Ok(a) ->
     when a.set_balance(-1)
       Ok(b) -> println("changed")
@@ -125,6 +127,7 @@ An interface lists a property the way it lists a field. A field, a property, or 
 ```moxie
 interface Named
   name String
+
 interface Wallet
   property balance Int
     get
@@ -137,10 +140,13 @@ tuple Person
       "${given} ${family}"
 tuple Purse
   property balance Int = 0
+
 impl Named for Person
 impl Wallet for Purse
+
 fn greet[T Named](x T) String
   "Hello, ${x.name}"
+
 println(greet(Person(given: "Ada", family: "Lovelace")))
 ```
 ```output
@@ -157,8 +163,10 @@ When the tuple is held in [an Atom]({{L:atoms-and-futures}}), other code can wat
 tuple Account deriving show
   owner String,
   property balance Int = 0
+
 fn save_row(old Int, new Int) Unit
   println("db: ${old} -> ${new}")
+
 shared = Atom[Account](Account(owner: "Ann"))
 db = shared.on_change(balance, save_row)
 ui = shared.balance +% fn (old Int, new Int) Unit
@@ -193,6 +201,7 @@ A delegate adds no indirection of its own: its state replaces the field in the l
 ```moxie
 tuple Percent
   value Int
+
 impl FieldHandler[Int] for Percent
   fn get_value(self) Int
     value

@@ -358,6 +358,7 @@ class PatternsMixin:
                 self.type_field_pat(items, self.pat_fields(ty), sc, res, ty)         # `(id: i, ...rest)`
                 return
             if any(q.__class__ is PRest for _, q in items):
+                self.type_tuple_rest_pat(items, ty, sc, res)           # `(a, ...rest)`
                 return
             comps = None
             if ty.__class__ is tuple and ty[0] == "tup" and len(ty[1]) == len(items) \
@@ -385,6 +386,25 @@ class PatternsMixin:
                     ft = list(fields.values())[i] if fields and i < len(fields) else None
                 self.type_pat(q, sc, ft, res)
 
+    def type_tuple_rest_pat(self, items, ty, sc, res):
+        """`(a, b, ...rest)` on a tuple of known length: `a` and `b` take the first two field types, and `rest` is the tuple
+        of the others (labels kept). On any other type the names are left unbound, as before."""
+        pre, rest = items[:-1], items[-1][1]
+        if ty.__class__ is tuple and ty[0] == "tup" and not any(x.__class__ is tuple and x and x[0] == "spread" for x in ty[1]) \
+                and len(ty[1]) < len(pre):
+            self.err(self.cur_line, f"this pattern names {len(pre)} fields before its `...rest`, but the value is a `{tshow(ty)}` with {len(ty[1])}")
+            return
+        if not (ty.__class__ is tuple and ty[0] == "tup" and not any(x.__class__ is tuple and x and x[0] == "spread" for x in ty[1])):
+            return
+        ts = list(ty[1])
+        labs = list(ty[2]) if len(ty) > 2 and ty[2] else None
+        for (_l, q), t in zip(pre, ts):
+            self.type_pat(q, sc, t, res)
+        if rest.name:
+            tl = labs[len(pre):] if labs else []
+            tail = ("tup", tuple(ts[len(pre):]), tuple(tl)) if any(x is not None for x in tl) else ("tup", tuple(ts[len(pre):]))
+            sc.vars[rest.name] = Var(tail, res, self.loop_depth)
+
     def pat_fields(self, ty):
         """[(name, type)] of a tuple type with named fields (an anonymous tuple, or a declared non-generic one), else None."""
         if ty.__class__ is tuple and ty[0] == "tup" and len(ty) > 2 and ty[2] and all(isinstance(x, str) and x != "..." for x in ty[2]) \
@@ -399,9 +419,9 @@ class PatternsMixin:
     def type_field_pat(self, args, fields, sc, res, ty):
         """A pattern over named fields with a `...rest`: each label takes its field's type, a name without a label takes the next field,
         and `...rest` is a labeled tuple of the fields left out.  A label the tuple does not have can never match."""
-        used, pos, rest = set(), 0, None
+        used, rest = set(), None
         names = [n for n, _t in fields] if fields else None
-        for lab, q in args:
+        for k, (lab, q) in enumerate(args):
             if q.__class__ is PRest:
                 rest = q
                 continue
@@ -412,10 +432,9 @@ class PatternsMixin:
                 elif names is not None:
                     ft = dict(fields)[lab]
                     used.add(lab)
-            elif names is not None and pos < len(names):
-                ft = fields[pos][1]
-                used.add(names[pos])
-                pos += 1
+            elif names is not None and k < len(names):
+                ft = fields[k][1]                  # a positional item takes the field at its own position
+                used.add(names[k])
             self.type_pat(q, sc, ft, res)
         if rest is not None and rest.name:
             left = [(n, t) for n, t in fields if n not in used] if fields else None

@@ -17,6 +17,7 @@ A `test` block has a name and a body, and the body uses `assert`, `assert_eq`, a
 ```moxie
 fn double(x Int) Int
   x * 2
+
 test "double doubles"
   assert_eq(double(4), 8)
   assert(double(0) == 0)
@@ -36,8 +37,10 @@ A failed assertion ends that test with a message that shows what differed, and t
 ```moxie
 fn double(x Int) Int
   x * 2
+
 test "passes"
   assert_eq(double(4), 8)
+
 test "fails"
   assert_eq(double(4), 9)
 ```
@@ -45,7 +48,7 @@ test "fails"
 
 ```
 ok    passes
-FAIL  fails: (line 6): assert_eq failed: 8 != 9
+FAIL  fails: (line 8): assert_eq failed: 8 != 9
 1 passed, 1 failed
 ```
 
@@ -92,6 +95,7 @@ For your own types, a `forall` builds values from the tuple's fields, and an `in
 ```moxie
 fn double(x Int) Int
   x * 2
+
 total = dbg(double(2)) * 2
 println(total)
 ```

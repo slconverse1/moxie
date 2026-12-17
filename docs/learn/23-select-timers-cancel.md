@@ -18,9 +18,14 @@ Each arm is a `read` of a channel, with the arrow and what to do. The arm that i
 a_rx, a_tx = Chan[String][1]()
 b_rx, b_tx = Chan[Int][1]()
 \write(b_tx, 7)
-r = select
+
+r =
+select
+
   msg = read(a_rx) -> "text $msg"
+
   n = read(b_rx) -> "number $n"
+
 println(r)
 ```
 **Output:**
@@ -37,9 +42,14 @@ An `else` arm runs when nothing is ready *right now*, so the fiber never waits:
 
 ```moxie
 rx, tx = Chan[Int][1]()
-r = select
+
+r =
+select
+
   v = read(rx) -> "got $v"
-  else "nothing ready"
+
+else "nothing ready"
+
 println(r)
 ```
 **Output:**
@@ -57,9 +67,14 @@ This is how you poll a channel in the middle of other work.
 ```moxie
 rx, tx = Chan[Int][1]()
 timeout = after(50ms)
-r = select
+
+r =
+select
+
   v = read(rx) -> "got $v"
+
   read(timeout) -> "timed out"
+
 println(r)
 ```
 **Output:**
@@ -92,12 +107,14 @@ A `daemon` block is a loop that runs forever, or until it executes `break daemon
 
 ```moxie
 ticks = 0
+
 daemon
   ticks = ticks + 1
   println("tick $ticks")
   if ticks == 3
     break daemon
   sleep(10ms)
+
 println("done")
 ```
 **Output:**
@@ -127,16 +144,21 @@ fiber fn feed(tx ChanW[String], msg readonly String) Unit
 rx, tx = Chan[String][1]()
 go feed(move tx, "hello from a fiber")
 timeout = after(5s)
+
 daemon
+
   select
+
     msg = read(rx) ->
       println("got: $msg")
       break daemon
+
     read(timeout) ->
       println("timed out")
       break daemon
-    else
-      sleep(5ms)
+
+  else
+    sleep(5ms)
 ```
 **Output:**
 
@@ -157,12 +179,16 @@ A `wait` block waits for every fiber started inside it before the block ends. `w
 ```moxie
 fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit
   for true
+
     select
+
       canceled(stop) ->
         \write(out, "worker ${id} stopping")
         return
-      else
-        sleep(10ms)
+
+    else
+      sleep(10ms)
+
 rx, tx = Chan[String][4]()
 wait s
   go worker(1, clone(tx), s)

@@ -35,7 +35,7 @@ CASES = [
  ("a duplicate key is an error", HEAD + 'println(toml.parse("a = 1\\na = 2\\n"))\n', 0, "duplicate key: a"),
  ("a table named twice is an error", HEAD + 'println(toml.parse("[a]\\nx = 1\\n[a]\\ny = 2\\n"))\n', 0, "table defined twice: [a]"),
  ("a line with no equals sign is an error", HEAD + 'println(toml.parse("just words\\n"))\n', 0, "expected key = value"),
- ("array tables are reported", HEAD + 'println(toml.parse("[[items]]\\nx = 1\\n"))\n', 0, "array tables [[...]] are not supported"),
+ ("array tables are reported", HEAD + 'println(toml.parse("[[items]]\\nx = 1\\n"))\n', 0, "array tables [[*]] are not supported"),
  ("an unclosed header is an error", HEAD + 'println(toml.parse("[server\\n"))\n', 0, "a table header is not closed"),
  ("writing scalars and a table", HEAD + 'println(toml.write(DMap(List(Entry(key: "x", value: DInt(1)), Entry(key: "t", value: DMap(List(Entry(key: "s", value: DText("q\\"q")))))))))\n', 0,
    'Ok("x = 1\\n\\n[t]\\ns = \\"q\\\\\\"q\\"\\n")'),

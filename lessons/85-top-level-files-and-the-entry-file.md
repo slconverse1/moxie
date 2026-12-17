@@ -45,9 +45,11 @@ A local binding hides the module-level name inside its own scope:
 
 ```moxie
 x = 1
+
 fn f() Int
   x = 5
   x
+
 println(f())
 println(x)
 ```
@@ -74,6 +76,7 @@ import inner
 println("outer: module level")
 init
   println("outer: init")
+
 export fn hello() String = "hi"
 ```
 ```moxie

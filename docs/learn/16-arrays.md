@@ -162,7 +162,7 @@ An array pattern works like a list pattern:
 ```moxie
 numbers Array[Int] = (10, 20, 30)
 when numbers
-  Array(first, ...rest) -> println("first $first, then ${len(rest)} more")
+  Array(first, rest*) -> println("first $first, then ${len(rest)} more")
 ```
 **Output:**
 
@@ -263,8 +263,10 @@ A function can take an array of any length, and read the length as a number, wit
 ```moxie
 fn total[N](a Array[Int][N]) Int
   a |> reduce(0, _1 + _2)
+
 fn size_of[N](a Array[Int][N]) Int
   N
+
 x Array[Int] = (1, 2, 3)
 y Array[Int] = (1, 2, 3, 4, 5)
 println(total(x))
@@ -284,6 +286,7 @@ A `where` clause limits the sizes a function accepts. This one can't be called w
 ```moxie
 fn first_of[T, N where N > 0](a Array[T][N]) T
   a(0)
+
 x Array[Int] = (1, 2, 3)
 println(first_of(x))
 ```
@@ -299,6 +302,7 @@ Two arrays that must have the same length can share a size parameter. `dot` belo
 fn dot[N](a Array[Int][N], b Array[Int][N]) Int
   zip(a, b) |> map()(x, y) -> x * y
   |> reduce(0, _1 + _2)
+
 x Array[Int] = (1, 2, 3)
 println(dot(x, x))
 ```
@@ -313,6 +317,7 @@ A function can also take a two-dimensional array of any shape, with a size param
 ```moxie
 fn corner[R, C](g Array[Int][R, C]) Int
   g(0, 0)
+
 grid Array[Int][2, 3] = (
   10, 20, 30 ;
   40, 50, 60

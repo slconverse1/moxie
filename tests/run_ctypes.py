@@ -56,7 +56,7 @@ GOOD = [
  ("a generic function with a wrapper", BOX + 'fn wrap[T](x T) Box[T]\n  Box(v: x)\nz Box[String] = wrap("s")\nprintln(z.v)\n', "s"),
  ("first of a list", 'fn first[T](xs List[T]) T = xs(0)\ny String = first(List("a", "b"))\nprintln(y)\n', "a"),
  ("Ok and Err in a Result", 'fn g(n Int) Result[Int, String]\n  if n > 0 then Ok(n) else Err("no")\nprintln(g(1))\n', "Ok"),
- ("a variadic parameter is an Array in the body", 'fn count(xs ...Int) Int\n  len(xs)\nprintln(count(1, 2, 3))\n', "3"),
+ ("a variadic parameter is an Array in the body", 'fn count(xs Int*) Int\n  len(xs)\nprintln(count(1, 2, 3))\n', "3"),
 ]
 fails = []
 

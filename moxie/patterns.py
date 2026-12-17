@@ -242,6 +242,8 @@ class PatternsMixin:
         items = p.items
         if not items and v is UNIT:
             return True   # the empty tuple pattern matches Unit
+        if items and items[-1][1].__class__ is PRest and not items[-1][0] and not any(l is not None for l, _ in items):
+            return self.match_tuple_rest(p, v, b, env)
         if v.__class__ is ArrayV and all(l is None for l, _ in items):
             # an Array of known length can be unpacked with a tuple pattern
             if len(items) != len(v.items):
@@ -252,12 +254,18 @@ class PatternsMixin:
         if any(l is not None for l, _ in items):
             used = set()
             rest = None
-            for l, q in items:
+            for k, (l, q) in enumerate(items):
                 if q.__class__ is PRest:
                     rest = q                    # `(name: n, ...)`: the other fields are not looked at; `...r` binds them
                     continue
                 if l is None:
-                    return False
+                    # a positional item among named ones takes the field at its own position
+                    if k >= len(v._vals):
+                        return False
+                    used.add(k)
+                    if not self.pmatch(q, self.take_field(v._vals, k, q), b, env):
+                        return False
+                    continue
                 if not v.names or l not in v.names:
                     return False
                 used.add(v.names.index(l))
@@ -271,6 +279,31 @@ class PatternsMixin:
         for k, (_, q) in enumerate(items):
             if not self.pmatch(q, self.take_field(v._vals, k, q), b, env):
                 return False
+        return True
+
+    def match_tuple_rest(self, p, v, b, env):
+        """`(a, b, ...rest)`: the leading patterns match the first values, and `rest` binds the others, as a tuple
+        (or an Array, when the value is one). The rest must be last, which the checker enforces."""
+        if v.__class__ is TupleV:
+            vals, make = v._vals, TupleV
+        elif v.__class__ is ArrayV:
+            vals, make = v.items, ArrayV
+        else:
+            return False
+        pre = p.items[:-1]
+        if len(vals) < len(pre):
+            return False
+        for k, (_, q) in enumerate(pre):
+            if not self.pmatch(q, self.take_field(vals, k, q), b, env):
+                return False
+        rest = p.items[-1][1]
+        if rest.name:
+            tail = [FORCE_NEED[0](x) if x.__class__ is NeedV else x for x in vals[len(pre):]]
+            if make is ArrayV:
+                b[rest.name] = ArrayV(tail)
+            else:
+                names = v.names[len(pre):] if v.names and any(n is not None for n in v.names[len(pre):]) else None
+                b[rest.name] = TupleV(tail, list(names) if names else None)     # the labels that are left, if any
         return True
 
     def take_field(self, vals, i, q):

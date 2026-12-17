@@ -17,6 +17,7 @@ A function is declared with `fn`, a name, parameters in parentheses, and a *retu
 ```moxie
 fn add(x Int, y Int) Int
   x + y
+
 println(add(2, 3))
 ```
 **Output:**
@@ -75,6 +76,7 @@ A function that does something, like printing, rather than computing a value, re
 ```moxie
 fn announce(msg String) Unit
   println("** $msg")
+
 announce("starting")
 result = announce("again")
 println(result)
@@ -123,8 +125,9 @@ A tuple field is read by position: `divmod(17, 5)(0)` is the first. The [lesson 
 A final parameter written with `...` takes any number of arguments, which the function sees as an array:
 
 ```moxie
-fn total(base Int, numbers ...Int) Int
+fn total(base Int, numbers Int*) Int
   numbers |> reduce(base, _1 + _2)
+
 println
   total
     100
@@ -149,6 +152,7 @@ A parameter normally receives a copy of the value, so a function can't change th
 ```moxie
 fn bump(ref counter Int) Unit
   counter += 1
+
 n = 1
 bump(ref n)
 bump(ref n)
@@ -165,6 +169,7 @@ Forgetting `ref` at the call is an error:
 ```moxie
 fn bump(ref counter Int) Unit
   counter += 1
+
 n = 1
 bump(n)
 ```
@@ -210,24 +215,29 @@ A function has to be declared before it is used, the same rule as for a name:
 ```moxie
 fn a(n Int) Int
   b(n)
+
 fn b(n Int) Int
   n
+
 println(a(1))
 ```
 **The compiler says:**
 
 ```
-error: `b` is used before its declaration (line 3): move it up, or write `forward fn b(...)` first
+error: `b` is used before its declaration (line 4): move it up, or write `forward fn b(...)` first
 ```
 
 Moving `b` above `a` fixes it. When two functions call each other, neither can go first, so one is announced ahead of time with `forward fn`, which is just its signature:
 
 ```moxie
 forward fn is_odd(n Int) Bool
+
 fn is_even(n Int) Bool
   if n == 0 then true else is_odd(n - 1)
+
 fn is_odd(n Int) Bool
   if n == 0 then false else is_even(n - 1)
+
 println(is_even(10))
 println(is_odd(10))
 ```

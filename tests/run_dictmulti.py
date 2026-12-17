@@ -2,7 +2,7 @@
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CASES = [
- ('several entries at once', 'ages = Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)\nolder = Dict(...ages, {"alice", "bob", "dave"} -> (31, 26, 7))\nfor (name, age) in older\n  println("$name is $age")\n', 0, 'alice is 31\nbob is 26\ncarol is 41\ndave is 7'),
+ ('several entries at once', 'ages = Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)\nolder = Dict(ages*, {"alice", "bob", "dave"} -> (31, 26, 7))\nfor (name, age) in older\n  println("$name is $age")\n', 0, 'alice is 31\nbob is 26\ncarol is 41\ndave is 7'),
  ('mixed with ordinary entries and quoted keys', 'm = Dict({"x", "y"} -> (1, 2), "z" -> 3)\nprintln(m)\n', 0, 'Dict("x" -> 1, "y" -> 2, "z" -> 3)'),
  ('values are any expressions', 'n = 10\nm = Dict({"a", "b"} -> (n + 1, n * 2))\nprintln(m)\n', 0, 'Dict("a" -> 11, "b" -> 20)'),
  ('one key takes one value', 'm = Dict({"a"} -> 5)\nprintln(m)\n', 0, 'Dict("a" -> 5)'),

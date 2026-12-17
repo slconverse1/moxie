@@ -5,11 +5,14 @@ A condition on a parameter says what a function needs. A **refined parameter** s
 ```moxie
 fn get(xs List[Int], i Int where i >= 0 and i < len(xs)) Int
   xs(i)
+
 fn first_or(xs List[Int], fallback Int) Int
   if len(xs) > 0 then get(xs, 0) else fallback
+
 fn last_or(xs List[Int], fallback Int) Int
   n = len(xs)
   if n > 0 then get(xs, n - 1) else fallback
+
 println(first_or(List(4, 5, 6), 0))
 println(last_or(List(4, 5, 6), 0))
 println(last_or(List(), 7))
@@ -41,10 +44,13 @@ And two ways to satisfy it, a test and a bounded type:
 ```moxie
 fn half(n Int where n > 0) Int
   n / 2
+
 fn safe_half(n Int) Int
   if n > 0 then half(n) else 0
+
 fn pct_half(p Int[1..100]) Int
   half(p)
+
 println(safe_half(9))
 println(safe_half(-3))
 println(pct_half(50))
@@ -62,6 +68,7 @@ The condition is also kept as a run-time precondition, so a call the compiler ca
 ```moxie
 fn pick(xs List[Int], i Int where i >= 0 and i < len(xs)) Int
   xs(i)
+
 f (List[Int], Int) -> Int = pick
 println(f(List(1, 2), 1))
 ```
@@ -86,6 +93,7 @@ fn twice_half(m Pos) Int
   half(m) * 2
 fn describe(p Pct) String
   "${p} percent"
+
 println(twice_half(8))
 println(half(7))
 println(describe(40))
@@ -119,6 +127,7 @@ fn open_amount(n Int) Int
     half(x) * 2
   else
     0
+
 println(open_amount(9))
 println(Account(balance: 40, name: "ann"))
 ```

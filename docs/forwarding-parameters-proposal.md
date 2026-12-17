@@ -12,7 +12,7 @@ Today a wrapper that forwards extra arguments must name them, spread them at eac
 
 ```moxie
 fn swap_args[T, A](a Atom[T], f (T, A) -> T, args A) T
-  swap(a, f(_, ...args))
+  swap(a, f(_, args*))
 ```
 
 This works only for one extra type `A`, and it repeats the spread. Clojure's `apply` and `swap!` take any number of arguments and pass them on. The goal is the same in moxie, with every extra argument still checked against its own parameter.
@@ -22,9 +22,9 @@ This works only for one extra type `A`, and it repeats the spread. Clojure's `ap
 ### 3.1 Pack type parameter
 
 ```
-TypeParam   ::= Name | ...Name            ; ...Name declares a pack
-FnType      ::= ( TypeList ) -> Type      ; TypeList may contain ...Name
-Param       ::= name Type | ...name Name  ; ...name Name is the pack parameter
+TypeParam   ::= Name | ...Name            ; Name declares* a pack
+FnType      ::= ( TypeList ) -> Type      ; TypeList may contain Name*
+Param       ::= name Type | name Name*  ; name Name* is the pack parameter
 ```
 
 - `...Ps` in a type-parameter list declares a pack of types.
@@ -36,7 +36,7 @@ Param       ::= name Type | ...name Name  ; ...name Name is the pack parameter
 A pack parameter passed as the last argument of a call forwards its values, in order, after the arguments written before it:
 
 ```moxie
-fn apply[R, ...Ps](f (...Ps) -> R, ...rest Ps) R
+fn apply[R, Ps*](f (Ps*) -> R, rest Ps*) R
   f(rest)
 ```
 
@@ -80,7 +80,7 @@ Each example's output is the intended output once the feature exists.
 fn mul3(x Int, a Int, b Int) Int
   x * a + b
 
-fn apply[R, ...Ps](f (...Ps) -> R, ...rest Ps) R
+fn apply[R, Ps*](f (Ps*) -> R, rest Ps*) R
   f(rest)
 
 println(apply(mul3, 2, 1, 3))
@@ -101,7 +101,7 @@ Output: `9`. `Ps` is `(Int, String, Int)`.
 ### Logging wrapper
 
 ```moxie
-fn logged[R, ...Ps](name String, f (...Ps) -> R, ...rest Ps) R
+fn logged[R, Ps*](name String, f (Ps*) -> R, rest Ps*) R
   println("calling $name")
   f(rest)
 
@@ -112,7 +112,7 @@ Output: `calling mul3`, then `5`.
 ### Atom update
 
 ```moxie
-fn swap[T, ...Ps](a Atom[T], f (T, ...Ps) -> T, ...rest Ps) T
+fn swap[T, Ps*](a Atom[T], f (T, Ps*) -> T, rest Ps*) T
   new = f(@a, rest)
   ...                  // validate and store, as the builtin does now
   new

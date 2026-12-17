@@ -89,9 +89,9 @@ fn go_right[T](z Zipper[T]) Zipper[T]
 
 fn go_up[T](z Zipper[T]) Zipper[T]
   when z.crumbs
-    List(Left(v, r), ...rest) -> Zipper(Node(z.focus, v, r), rest)
-    List(Right(l, v), ...rest) -> Zipper(Node(l, v, z.focus), rest)
-    _ -> z
+    List(Left(v, r), rest*) -> Zipper(Node(z.focus, v, r), rest)
+    List(Right(l, v), rest*) -> Zipper(Node(l, v, z.focus), rest)
+  else z
 
 fn put[T](z Zipper[T], x T) Zipper[T]
   when z.focus
@@ -101,11 +101,12 @@ fn put[T](z Zipper[T], x T) Zipper[T]
 fn top[T](z Zipper[T]) Tree[T]
   when z.crumbs
     List() -> z.focus
-    _ -> top(go_up(z))
+  else top(go_up(z))
 
 fn show(t Tree[Int]) String
   when t
     Leaf -> "."
+
     Node(l, v, r) ->
       ls = show(l)
       rs = show(r)
@@ -137,6 +138,7 @@ fn add(a List[Int], b List[Int]) List[Int]
 // The Cauchy product: coefficient k is the sum of a(i) * b(k - i).
 fn mul(a List[Int], b List[Int]) List[Int]
   n = len(a)
+
   mutable
     out List[Int] = List()
     for k in 0..<n

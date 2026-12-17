@@ -52,6 +52,7 @@ A `where` after a parameter is a precondition. It states what the argument must 
 ```moxie
 fn f(n Int where n > 0) Int
   n * 2
+
 println(f(3))
 ```
 ```output
@@ -69,6 +70,7 @@ A `where` after the result type is a postcondition. It states what the function 
 ```moxie
 fn f(n Int) Int where result >= 0
   n * 2
+
 println(f(3))
 ```
 ```output

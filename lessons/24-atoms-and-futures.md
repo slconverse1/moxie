@@ -23,6 +23,7 @@ An atom is the one kind of shared, changeable thing in moxie. It is safe because
 ```moxie
 fn mul3(x Int, a Int, b Int) Int
   x * a + b
+
 hits = Atom[Int](0)
 println(swap(hits, mul3, 2, 1))
 println(swap_vals(hits, mul3, 3, 0))
@@ -101,6 +102,7 @@ Ok(50)
 ```moxie
 fn note(old Int, new Int) Unit
   println("$old -> $new")
+
 level = Atom[Int](0)
 tok = on_change(level, note)
 \swap(level, _ + 30)

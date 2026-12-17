@@ -56,11 +56,13 @@ enum Shape
   Circle(radius Double),
   Rect(w Double, h Double),
   Empty
+
 fn area(s Shape) Double
   when s
     Circle(r) -> 3.14159 * r * r
     Rect(w, h) -> w * h
     Empty -> 0.0
+
 println(area(Shape.Circle(2.0)))
 println(area(Shape.Rect(3.0, 4.0)))
 println(area(Shape.Empty))
@@ -78,6 +80,7 @@ enum Color
   Red
   Green
   Blue
+
 fn name_of(c Color) String
   when c
     Red -> "red"
@@ -96,6 +99,7 @@ enum Shape
   Circle(radius Double),
   Rect(w Double, h Double),
   Empty
+
 impl Shape
   fn area(self) Double
     when self
@@ -125,6 +129,7 @@ enum Planet(mass Double, radius Double)
   MERCURY(mass: 3.303e23, radius: 2.4397e6),
   VENUS(mass: 4.869e24, radius: 6.0518e6),
   EARTH(mass: 5.976e24, radius: 6.3781e6)
+
 impl Planet
   fn surface_gravity() Double
     6.673e-11 * mass / (radius * radius)
@@ -146,6 +151,7 @@ When only one enum has a case with a given name, you can write the case without 
 enum Light
   Red
   Green
+
 enum Signal
   Red
   Stop

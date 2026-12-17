@@ -1,4 +1,4 @@
-"""Runs every example of the teaching guide (docs/learn, the published pages) in both modes, GC off and GC on and compares the output.  Run: python3 tests/run_learn.py [lesson-prefix ...] [-v]
+"""Runs every example of the teaching guide (docs/learn, the published pages) in both modes, GC off and GC on and compares the output.  Run: python3 tests/run_learn.py [lesson-prefix *] [-v]
 
 An example is a ```moxie block.  If a ```output block follows it, the program's whole standard output must equal it; if an ```error block
 follows it, the program must fail and its message must contain the text; with neither, the program must run and print nothing.
@@ -97,7 +97,7 @@ def run(job):
         open(p, "w").write(re.sub(r"^//! .*\n", "", src, flags=re.M))      # what the reader sees is what runs, line numbers included
         extra = re.findall(r"^//! args: (.*)$", src, re.M)            # command-line flags the example is run with
         if not gc:                                                  # a bare file runs in GC mode, so a plain example says so
-            own = files.get("Moxie.toml", "")                       # keep the example's own manifest (its [database], [native], ...)
+            own = files.get("Moxie.toml", "")                       # keep the example's own manifest (its [database], [native], *)
             if not re.search(r"^mode\s*=", own, re.M):
                 own = 'mode = "gc-off"\n' + own
             if "[native]" not in own:

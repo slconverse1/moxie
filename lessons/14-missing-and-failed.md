@@ -11,6 +11,7 @@ There are two types for this, both ordinary enums that come with the language.
 ```moxie
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 println(half(10))
 println(half(7))
 ```
@@ -24,6 +25,7 @@ To use the value inside, take it apart with `when`. It must cover both cases, so
 ```moxie
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 when half(10)
   Some(v) -> println("half is $v")
   None -> println("odd, no half")
@@ -37,6 +39,7 @@ When you just want a fallback, `get_or` supplies one:
 ```moxie
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 println(half(10).get_or(-1))
 println(half(7).get_or(-1))
 println(is_some(half(10)))
@@ -61,6 +64,7 @@ fn safe_div(a Int, b Int) Result[Int, Error]
     fail(1, "division by zero")
   else
     Ok(a / b)
+
 println(safe_div(10, 2))
 println(safe_div(10, 0))
 ```
@@ -77,6 +81,7 @@ fn safe_div(a Int, b Int) Result[Int, Error]
     fail(1, "division by zero")
   else
     Ok(a / b)
+
 for b in List(2, 0)
   when safe_div(10, b)
     Ok(q) -> println("quotient $q")
@@ -105,10 +110,12 @@ In a function that itself returns a `Result`, putting `?` after a call says "if 
 ```moxie
 fn safe_div(a Int, b Int) Result[Int, Error]
   if b == 0 then fail(1, "division by zero") else Ok(a / b)
+
 fn ratio_sum(a Int, b Int, c Int) Result[Int, Error]
   x = safe_div(a, b)?
   y = safe_div(a, c)?
   Ok(x + y)
+
 println
   ratio_sum
     100
@@ -136,9 +143,11 @@ Whichever call fails first ends the function with its error. `?` works on `Optio
 ```moxie
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 fn quarter(n Int) Option[Int]
   h = half(n)?
   half(h)
+
 println(quarter(8))
 println(quarter(6))
 println(quarter(3))
@@ -159,6 +168,7 @@ When you want the value or a default action, and not to hand the failure up, a *
 fn first_word_length(text String) Int
   Some((word, _)) = split_once(text, " ") else 0
   len(word)
+
 println(first_word_length("hello world"))
 println(first_word_length("single"))
 ```
@@ -174,6 +184,7 @@ Often you want to apply a function to the value inside, if there is one. `|>>` (
 ```moxie
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 println(Some(20) |>> half |>> half)
 println(Some(10) |>> half |>> half)
 println(None |>> half)
@@ -208,6 +219,7 @@ true
 enum ParseError deriving show
   Empty
   BadChar(ch Char)
+
 fn check(text String) Result[String, ParseError]
   if text == ""
     Err(Empty)
@@ -215,6 +227,7 @@ fn check(text String) Result[String, ParseError]
     Err(BadChar(ch: 'x'))
   else
     Ok(text)
+
 for t in List("12", "", "1x")
   when check(t)
     Ok(v) -> println("ok $v")

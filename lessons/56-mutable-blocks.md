@@ -14,6 +14,7 @@ Inside it, `x = e` declares `x` the first time and assigns to it after that (no 
 
 ```moxie
 fn running_totals(xs Array[Int][5]) Array[Int][5]
+
   mutable
     out = xs
     total = 0
@@ -43,6 +44,7 @@ So the block is pure from the outside, and a `pure fn` may contain one. This is 
 
 ```moxie
 fn doubled(xs Array[Int][3], start Int) Array[Int][3]
+
   mutable
     in start
     out = xs
@@ -99,7 +101,19 @@ The original `xs` is unchanged: `quicksort` worked on its own copy. And a sieve:
 ```moxie
 import algo
 
-flags Array[Bool][12] = Array(false, false, true, true, true, true, true, true, true, true, true, true)
+flags Array[Bool][12] = Array
+  false
+  false
+  true
+  true
+  true
+  true
+  true
+  true
+  true
+  true
+  true
+  true
 primes = algo.sieve(flags)
 for i in 0..<12
   if primes(i)

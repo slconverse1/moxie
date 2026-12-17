@@ -43,6 +43,7 @@ fn describe(n Int) String
     0 -> "zero"
     1 -> "one"
     other -> "many: $other"
+
 println(describe(0))
 println(describe(1))
 println(describe(7))
@@ -66,7 +67,8 @@ fn grade(score Int) String
     in 80..89 -> "B"
     >= 60 -> "pass"
     1 | 2 | 3 -> "tiny"
-    else "fail"
+  else "fail"
+
 println(grade(95))
 println(grade(85))
 println(grade(70))
@@ -96,11 +98,13 @@ tuple User
   name String
   role String
   age Int
+
 fn label(u User) String
   when u
-    User(role: "admin", ...) -> "${u.name} (admin)"
+    User(role: "admin", *) -> "${u.name} (admin)"
     User(name, _, age) if age < 18 -> "$name (minor)"
-    User(name, ...) -> name
+    User(name, *) -> name
+
 println(label(User("ann", "admin", 40)))
 println(label(User("bo", "guest", 12)))
 println(label(User("cy", "guest", 33)))
@@ -122,9 +126,11 @@ tuple Point
 tuple Segment
   from Point
   to Point
+
 fn is_horizontal(s Segment) Bool
   when s
     Segment(Point(_, y1), Point(_, y2)) -> y1 == y2
+
 println(is_horizontal(Segment(Point(0, 5), Point(9, 5))))
 println(is_horizontal(Segment(Point(0, 5), Point(9, 6))))
 ```
@@ -143,11 +149,13 @@ false
 enum Shape
   Circle(r Double)
   Square(side Double)
+
 fn describe(s Shape) String
   when s
     c@Circle(r) if r > 10.0 -> "a big circle"
     Circle(r) -> "a circle of radius $r"
     Square(side) -> "a square"
+
 println(describe(Shape.Circle(20.0)))
 println(describe(Shape.Circle(2.0)))
 println(describe(Shape.Square(3.0)))
@@ -169,7 +177,7 @@ n = 25
 when
   n < 0 -> println("negative")
   n % 2 == 0 -> println("even")
-  else println("odd and positive")
+else println("odd and positive")
 ```
 **Output:**
 
@@ -185,11 +193,13 @@ A name in a pattern *binds*, so it can't also mean "equal to this existing varia
 
 ```moxie
 limit = 100
+
 fn check(reading Int, limit Int) String
   when reading
     ^limit -> "exactly at the limit"
     ^(limit + 1) -> "just over"
     n -> "reading $n"
+
 println(check(100, limit))
 println(check(101, limit))
 println(check(50, limit))
@@ -212,7 +222,8 @@ fn show(xs List[Int]) String
     List() -> "empty"
     List(only) -> "one: $only"
     List(a, b) -> "two: $a and $b"
-    List(first, ...rest) -> "$first then ${len(rest)} more"
+    List(first, rest*) -> "$first then ${len(rest)} more"
+
 println(show(List()))
 println(show(List(1)))
 println(show(List(1, 2)))
@@ -235,7 +246,7 @@ A Dict pattern matches a subset of the entries:
 status = Dict("speed" -> 60, "limit" -> 100)
 when status
   Dict("speed" -> current, "limit" -> 100) -> println("moving at $current")
-  else println("idle")
+else println("idle")
 ```
 **Output:**
 
@@ -251,8 +262,10 @@ moving at 60
 enum Reading
   Value(n Int)
   Missing
+
 fn show_reading(r Reading) String
   if r is Value(n) then "value $n" else "missing"
+
 println(show_reading(Reading.Value(7)))
 println(show_reading(Reading.Missing))
 ```
@@ -273,9 +286,11 @@ A binding with a pattern that can fail takes an `else`. If the pattern matches, 
 enum Reading deriving show
   Value(n Int)
   Missing
+
 fn times_ten(r Reading) Reading
   Value(n) = r else Reading.Missing
   Reading.Value(n * 10)
+
 println(times_ten(Reading.Value(7)))
 println(times_ten(Reading.Missing))
 ```

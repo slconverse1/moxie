@@ -22,14 +22,14 @@ CASES = [
   PAIR + 'x Array[Int] = (1, 2, 3)\ny Array[Int] = (1, 2)\nprintln(pair(x, y))\n', "fail", "where `Array[Int][3]` was fixed by another argument"),
  ("arrays of different sizes, annotated with sizes, are an error",
   PAIR + 'x Array[Int][3] = (1, 2, 3)\ny Array[Int][2] = (1, 2)\nprintln(pair(x, y))\n', "fail", "needs one type for its type parameters"),
- ("arrays built with Array(...) of different sizes are an error",
+ ("arrays built with Array(*) of different sizes are an error",
   PAIR + 'x = Array(1, 2, 3)\ny = Array(1, 2)\nprintln(pair(x, y))\n', "fail", "fixed by another argument"),
  ("arrays of the same size are fine",
   PAIR + 'x Array[Int] = (1, 2, 3)\ny Array[Int] = (4, 5, 6)\nprintln(pair(x, y))\n', "run", "6"),
  ("a size used once may differ between calls",
   'fn count[N](a Array[Int][N]) Int\n  len(a)\nx Array[Int] = (1, 2, 3)\ny Array[Int] = (1, 2)\nprintln("${count(x)} ${count(y)}")\n', "run", "3 2"),
  ("a variadic call is unaffected",
-  'fn total(base Int, numbers ...Int) Int\n  base + len(numbers)\nprintln("${total(10, 1, 2, 3)} ${total(10, 1)}")\n', "run", "13 11"),
+  'fn total(base Int, numbers Int*) Int\n  base + len(numbers)\nprintln("${total(10, 1, 2, 3)} ${total(10, 1)}")\n', "run", "13 11"),
 ]
 
 fails = []

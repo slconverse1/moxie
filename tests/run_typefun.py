@@ -3,8 +3,8 @@ import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ELEM = 'type Elem[T] = when T\n  List[X] -> X\n  Array[X][N] -> X\n'
-CONCAT = 'type Concat[A, B] = when A\n  () -> B\n  (H, ...T) -> (H, ...Concat[T, B])\n'
-LENGTH = 'type Length[T] = when T\n  () -> 0\n  (H, ...Rest) -> 1 + Length[Rest]\n'
+CONCAT = 'type Concat[A, B] = when A\n  () -> B\n  (H, T*) -> (H, Concat[T, B]*)\n'
+LENGTH = 'type Length[T] = when T\n  () -> 0\n  (H, Rest*) -> 1 + Length[Rest]\n'
 SHRINK = 'type Shrink[T] = when T\n  Array[X][N] -> Array[X][N - 1]\n'
 BOX = 'tuple Box[T] deriving show\n  v T\n'
 BAD = [
@@ -46,8 +46,8 @@ GOOD += [
  ("a string arm", COL + 'e Col["name"] = "x"\nprintln(e)\n', "x"),
  ("== in a guard: equal types", SAME + 'g Same[Int, Int] = true\nprintln(g)\n', "true"),
 ]
-GET = 'type Get[R, K] = when R\n  (K T, ...Rest) -> T\n  (_ _, ...Rest) -> Get[Rest, K]\nfn get[R, K](row R, key K) Get[R, K]\n  todo\n'
-NAMES = 'type Names[R] = when R\n  () -> ()\n  (k _, ...Rest) -> (k, ...Names[Rest])\n'
+GET = 'type Get[R, K] = when R\n  (K T, Rest*) -> T\n  (_ _, Rest*) -> Get[Rest, K]\nfn get[R, K](row R, key K) Get[R, K]\n  todo\n'
+NAMES = 'type Names[R] = when R\n  () -> ()\n  (k _, Rest*) -> (k, Names[Rest]*)\n'
 USER = 'tuple User deriving show\n  id Int\n  name String\n  zip Int\n'
 BAD += [
  ("get finds a field by name: wrong type", GET + USER + 'u = User(id: 1, name: "a", zip: 3)\nx Int = get(u, "name")\n', "expected `Int`, found `String`"),

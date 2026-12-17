@@ -39,7 +39,7 @@ impl Reader for Buffer
 
 impl Writer for Buffer
   override fn write(ref self, bytes Array[Byte]) Result[Unit, Error]
-    self = Buffer(data: List(...self.data, ...bytes), pos: self.pos)
+    self = Buffer(data: List(self.data*, bytes*), pos: self.pos)
     Ok(())
 
 impl Buffer
@@ -58,7 +58,7 @@ export fn position(b Buffer) Int = b.pos
 export fn buffer() Buffer = Buffer(data: List(), pos: 0)
 
 /// A buffer holding `text`, ready to be read from the start.
-export fn buffer_of(text String) Buffer = Buffer(data: List(...to_utf8(text)), pos: 0)
+export fn buffer_of(text String) Buffer = Buffer(data: List(to_utf8(text)*), pos: 0)
 
 /// Everything in the buffer, whether read yet or not.
 export fn contents(b Buffer) Array[Byte] = b.data |> collect()
@@ -71,7 +71,7 @@ fn gather[R Reader](ref r R, so_far List[Byte]) Result[Array[Byte], Error]
   chunk = ref r.read(4096)?
   when len(chunk)
     0 -> Ok(so_far |> collect())
-    _ -> gather(ref r, List(...so_far, ...chunk))
+    _ -> gather(ref r, List(so_far*, chunk*))
 
 /// Read until the end.
 export fn read_all[R Reader](ref r R) Result[Array[Byte], Error]

@@ -58,7 +58,7 @@ open(os.path.join(d, "b.mxi"), "w").write("fn g() Int:\n\t1\n")
 check("a file that does not parse exits 2", fmt_main([d], io.StringIO(), e), 2)
 check("spaces around binary operators and after commas", format_source("x=a+b*2\ny = f(a,b ,c)\nz = g(-1, x-1)\n"), "x = a + b * 2\ny = f(a, b, c)\nz = g(-1, x - 1)\n")
 check("arrows, comparisons and pipes", format_source('fn f(x Int) Int\n  when x\n    1->2\n    _->3\nok = 1==1\nv = 2|>f\n'),
-      'fn f(x Int) Int\n  when x\n    1 -> 2\n    _ -> 3\nok = 1 == 1\nv = 2 |> f\n')
+      'fn f(x Int) Int\n  when x\n    1 -> 2\n    _ -> 3\n\nok = 1 == 1\nv = 2 |> f\n')
 check("strings and comments are not touched", format_source('s = "a,b+c==d"  // x,y=1\n'), 's = "a,b+c==d"  // x,y=1\n')
 check("a blank line before a declaration after a block", format_source('fn a() Int\n  1\nfn b() Int\n  2\n'), 'fn a() Int\n  1\n\nfn b() Int\n  2\n')
 check("no blank line is added after a comment", format_source('fn a() Int\n  1\n/// doc\nfn b() Int\n  2\n'), 'fn a() Int\n  1\n/// doc\nfn b() Int\n  2\n')

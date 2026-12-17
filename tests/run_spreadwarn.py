@@ -2,7 +2,7 @@
 import subprocess, sys, os, tempfile
 from modeproj import make, drop, cli_flags, plain_if_needed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = 'fn total(xs ...Int) Int\n  xs |> sum()\nvals = List(1, 2, 3)\nprintln(total(...vals))\n'
+SRC = 'fn total(xs Int*) Int\n  xs |> sum()\nvals = List(1, 2, 3)\nprintln(total(vals*))\n'
 fails = []
 for name, flags, warn in (("GC-free warns", [], True), ("gc is silent", ["--gc"], False)):
     f = make(SRC, "--gc" in flags, "t.mx")

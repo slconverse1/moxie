@@ -10,6 +10,7 @@ A method is a function attached to a type. It is declared inside an `impl` block
 tuple Rect
   w Double
   h Double
+
 impl Rect
   fn area(self) Double
     w * h
@@ -34,9 +35,10 @@ A *spread* inside `Self(...)` keeps the other fields, so a method can change one
 tuple Counter deriving show
   count Int
   label String
+
 impl Counter
   fn incremented(self) Counter
-    Self(...self, count: count + 1)
+    Self(self*, count: count + 1)
 c = Counter(0, "hits")
 println(c.incremented())
 println(c.incremented().incremented())
@@ -57,14 +59,18 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Speaker for Dog
   override fn speak(self) String
     "Woof! My name is ${self.name}"
+
 impl Speaker for Robot
   override fn speak(self) String
     "Beep. Serial ${self.serial}"
+
 fn make_them_speak(item Speaker) Unit
   println(item.speak())
+
 make_them_speak(Dog("Rover"))
 make_them_speak(Robot(101))
 ```
@@ -84,11 +90,14 @@ interface Speaker
   fn speak(self) String
 tuple Dog
   name String
+
 impl Speaker for Dog
   override fn speak(self) String
     "Woof, ${self.name}"
+
 fn twice[T Speaker](a T, b T) String
   a.speak() + " / " + b.speak()
+
 println(twice(Dog("Rex"), Dog("Fido")))
 ```
 ```output
@@ -100,8 +109,10 @@ Passing something that isn't a `Speaker` is a compile error:
 ```moxie
 interface Speaker
   fn speak(self) String
+
 fn say[T Speaker](item T) Unit
   println(item.speak())
+
 say(42)
 ```
 ```error
@@ -121,9 +132,11 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Speaker for Dog
   override fn speak(self) String
     "Woof, ${self.name}"
+
 impl Speaker for Robot
   override fn speak(self) String
     "Beep, ${self.serial}"
@@ -149,11 +162,14 @@ interface Resettable
 tuple Score deriving show
   points Int
   name String
+
 impl Resettable for Score
   override fn reset(self) Score
-    Self(...self, points: 0)
+    Self(self*, points: 0)
+
 fn start_over[T Resettable](x T) T
   x.reset()
+
 println(start_over(Score(40, "ann")))
 ```
 ```output
@@ -168,6 +184,7 @@ A method normally can't change its receiver, since values never change: it retur
 tuple Counter
   count Int
   label String
+
 impl Counter
   fn increment(ref self) Unit
     count += 1
@@ -189,6 +206,7 @@ A type can define operators in its `impl`: the receiver is the left side and the
 ```moxie
 tuple Money deriving show
   cents Int
+
 impl Money
   fn + (self, other Money) Money
     Money(cents + other.cents)
@@ -215,8 +233,10 @@ tuple Stamp deriving show
   t Int
 tuple Gap deriving show
   n Int
+
 interface Sub[R, O]
   fn -(self, other R) O
+
 impl Sub[Stamp, Gap] for Stamp
   override fn -(self, other Stamp) Gap
     Gap(n: self.t - other.t)

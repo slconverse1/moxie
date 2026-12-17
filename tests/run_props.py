@@ -76,7 +76,7 @@ CASES = [
  ("replace writes a property through its setter",
   'tuple Account deriving show\n  property balance Int = 0\n    set(value)\n      assert(value >= 0)\n      field = value\ntuple Bank deriving show\n  acct Account\nb = Bank(acct: Account(balance: 5))\nprintln(replace(b, /Bank/acct/balance, 9).acct.balance)\nprintln(replace(b, /Bank/acct/balance, 0 - 3).acct.balance)\n', "fail", "assertion failed"),
  ("a spread copies stored values",
-  'tuple Account deriving eq, show\n  owner String,\n  property balance Int = 0\n    set(value)\n      assert(value >= 0)\n      field = value\na = Account(owner: "Ann", balance: 5)\nd = Account(...a, owner: "Bo")\nprintln("${d.owner} ${d.balance} ${a == d}")\n', "run", "Bo 5 false"),
+  'tuple Account deriving eq, show\n  owner String,\n  property balance Int = 0\n    set(value)\n      assert(value >= 0)\n      field = value\na = Account(owner: "Ann", balance: 5)\nd = Account(a*, owner: "Bo")\nprintln("${d.owner} ${d.balance} ${a == d}")\n', "run", "Bo 5 false"),
  ("self.field = v updates the receiver of a ref method, through the setter",
   'tuple C deriving show\n  property n Int = 1\n    set(v)\n      assert(v < 100)\n      field = v\nimpl C\n  fn bump(ref self) Unit\n    self.n = n + 1\nc = C()\nref c.bump()\nprintln(c.n)\n', "run", "2"),
  ("self.field = v in a method that is not ref is an error",

@@ -1,5 +1,5 @@
 //! cli: reads a program's command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program's name, as
-//! `List(args...)`), and read them back with `option`, `has`, and `positional`.
+//! `List(args*)`), and read them back with `option`, `has`, and `positional`.
 
 /// The parsed arguments: the positional arguments in order, and the (name, value) options in the order they were given.
 export tuple Parsed

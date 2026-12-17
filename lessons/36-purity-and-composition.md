@@ -133,7 +133,8 @@ fn add(a Int, b Int) Int = a + b
 fn add4(a Int, b Int, c Int, d Int) Int = a + b + c + d
 
 add_c = curry(add)
-println(zip_with(uncurry[2](add_c), List(1, 2, 3), List(10, 20, 30)) |> collect())
+println
+  zip_with(uncurry[2](add_c), List(1, 2, 3), List(10, 20, 30)) |> collect()
 println(uncurry[4](curry(add4))(1, 2, 3, 4))
 ```
 ```output

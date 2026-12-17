@@ -5,7 +5,7 @@ Cases live in tests/battery/*.txt, written as
     reject: text the message must contain      (or  ok  /  ok: text the output must contain  /  reject-any)
     <source lines>
 
-Run: python3 tests/run_battery.py [-v] [file-stem ...]"""
+Run: python3 tests/run_battery.py [-v] [file-stem *]"""
 import glob, os, re, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.abspath(__file__)) + "/.."

@@ -17,6 +17,7 @@ This function swaps the two halves of a pair, whatever types they have:
 ```moxie
 fn swap_pair[A, B](p (A, B)) (B, A)
   (p(1), p(0))
+
 s = swap_pair((1, "one"))
 println("${s(0)} ${s(1)}")
 ```
@@ -47,6 +48,7 @@ The compiler works out the type parameters from the arguments in order. A litera
 ```moxie
 fn apply_twice[T](x T, f (T) -> T) T
   f(f(x))
+
 println(apply_twice(3, (n) -> n * 2))
 println(apply_twice("ab", (s) -> s + "!"))
 ```
@@ -78,6 +80,7 @@ A generic function can't use `<` on a `T`, because not every type has an order. 
 ```moxie
 fn bigger[T Ordered](a T, b T) T
   if a < b then b else a
+
 println(bigger(3, 9))
 println(bigger("pear", "apple"))
 println(bigger(2.5, 1.5))
@@ -107,6 +110,7 @@ A parameter can have several bounds, joined with `+`:
 ```moxie
 fn show_max[T Ordered + Equatable](a T, b T) String
   if a == b then "same" else "max is ${if a < b then b else a}"
+
 println(show_max(3, 9))
 println(show_max(4, 4))
 ```

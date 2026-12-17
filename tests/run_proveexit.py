@@ -18,7 +18,7 @@ CASES = [
  ("an unknown field says nothing", ACC + "fn mk(n Int) Account = Account(balance: n)\nprintln(mk(2))\n", ["check"], 0, "main.mxi: ok", "warning"),
  ("--prove makes an unknown field an error", ACC + "fn mk(n Int) Account = Account(balance: n)\n", ["--prove", "check"], 2, "can't prove `balance >= 0` for `Account`", None),
  ("a header field is proved", "tuple Box(w Int where w > 0, h Int) deriving show\nprintln(Box(2, 3))\n", ["check"], 0, "main.mxi: ok", "warning"),
- ("a rebuild with a spread is left to the run-time check", ACC + "a = Account(balance: 1)\nprintln(Account(...a, balance: 2))\n", ["check"], 0, "main.mxi: ok", "warning"),
+ ("a rebuild with a spread is left to the run-time check", ACC + "a = Account(balance: 1)\nprintln(Account(a*, balance: 2))\n", ["check"], 0, "main.mxi: ok", "warning"),
 ]
 fails = []
 for name, src, flags, rc, want, nowant in CASES:

@@ -447,6 +447,10 @@ class DeclsMixin:
                 labs.append(None)
             if isinstance(it, tuple) and len(it) > 2 and it[2]:        # `(...user, role: "Admin")`: the fields of a tuple that names them
                 fields = self.row_fields(types[-1])
+                tt = types[-1]
+                if fields is None and (tt.__class__ is str or (tt.__class__ is tuple and tt[0] == "app" and tt[1] in ("List", "Array"))):
+                    self.err(n.line, f"a spread in a tuple takes the fields of a tuple, but this is a `{tshow(tt)}`, which has no named fields to pass on: "
+                                     f"write the items out, or spread a tuple")
                 if fields is None:
                     plain = False
                     types.pop()

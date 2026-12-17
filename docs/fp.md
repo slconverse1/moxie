@@ -401,7 +401,7 @@ fn console_log(prefix String) Log
 fn stamped(base Log, time String) Log
   info = fn (m String) Unit
     base.info("$time $m")
-  Log(...base, info: info)
+  Log(base*, info: info)
 
 lg = stamped(console_log("app"), "12:00")
 lg.info("started")

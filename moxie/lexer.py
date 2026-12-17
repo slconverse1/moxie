@@ -866,7 +866,7 @@ class Lexer:
                 if depth > 0:
                     is_cont = True
                 elif prev_last is not None and not (prev_last.kind == "OP" and prev_last.val == "," and L["indent"] < stmt_indent) and (
-                        (prev_last.kind == "OP" and prev_last.val in DANGLING)
+                        (prev_last.kind == "OP" and prev_last.val in DANGLING and prev_last.val != "*")
                         or (prev_last.kind == "NAME" and prev_last.val in ("and", "or", "not", "in", "is"))):
                     is_cont = True
                 elif first.kind == "OP" and first.val in CONT_STARTERS:

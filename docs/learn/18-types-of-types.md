@@ -35,8 +35,10 @@ An alias helps a reader (`Meters` says more than `Double`) and shortens long typ
 ```moxie
 opaque type Meters = Double
 opaque type Feet = Double
+
 fn to_feet(m Meters) Feet
   Feet(cast[Double](m) * 3.28084)
+
 println(to_feet(Meters(100.0)))
 ```
 **Output:**
@@ -84,10 +86,12 @@ A union type says a value is one of a list of types. It is written with `|`, and
 
 ```moxie
 union type Identifier = Int | String
+
 fn describe(id Identifier) String
   when id
     Int -> "numeric id $id"
     String -> "text id $id"
+
 println(describe(42))
 println(describe("Node-04"))
 ```
@@ -108,6 +112,7 @@ A value of a union is one of its members, and the compiler holds you to that. `i
 
 ```moxie
 union type Identifier = Int | String
+
 fn weight(id Identifier) Int
   if id is Int
     id + 1
@@ -115,6 +120,7 @@ fn weight(id Identifier) Int
     len(id)
   else
     0
+
 println(weight(41))
 println(weight("Node-04"))
 ```
@@ -129,9 +135,11 @@ Inside the first branch `id` is an `Int`, and in the `elif` it is a `String`. Th
 
 ```moxie
 union type Identifier = Int | String
+
 fn weight(id Identifier) Int
   if id is String then return len(id)
   id + 1
+
 println(weight("Node-04"))
 println(weight(41))
 ```
@@ -146,6 +154,7 @@ The last line can add, because the only way to reach it is with an `Int`. And wi
 
 ```moxie
 union type Identifier = Int | String
+
 fn bad(id Identifier) Int
   id + 1
 ```

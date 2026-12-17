@@ -67,8 +67,10 @@ hours Array[Double] = (1.0, 2.0, 3.0, 4.0, 5.0)
 score Array[Double] = (52.0, 58.0, 65.0, 70.0, 78.0)
 when stats.fit_line(hours, score)
   Err(e) -> println("cannot fit: ${e.message}")
+
   Ok(line) ->
-    println("each hour adds ${line.slope:.1f} points, starting from ${line.intercept:.1f}")
+    println
+      "each hour adds ${line.slope:.1f} points, starting from ${line.intercept:.1f}"
     println("r squared ${line.r_squared:.3f}")
     println("6 hours predicts ${stats.predict(line, 6.0):.1f}")
     fitted = stats.predict_all(line, hours)

@@ -848,7 +848,7 @@ class ControlMixin:
             nd = len(self.diags)
             self.exhaustive(n, st)
             if len(self.diags) == nd and not gadt:
-                self.nested_cover(n)
+                self.nested_cover(n, st)
         if n.scrut is not None and not gadt:
             self.check_branch_types(arm_ts, n.line, "`when`", n)
         if n.scrut is not None and arm_ts and arm_ts[0] is not None and all(t == arm_ts[0] for t in arm_ts):

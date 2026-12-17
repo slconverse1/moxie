@@ -70,9 +70,9 @@ def show(t):
         labs = t[2] if len(t) > 2 else (None,) * len(t[1])
         return "(" + ", ".join((f"{show_label(l)}: " if l is not None else "") + show(i) for l, i in zip(labs, t[1])) + ")"
     if tag == "rowtup":
-        return "(" + ", ".join(f"{l} {show(i)}" for l, i in zip(t[2], t[1])) + ", ...)"
+        return "(" + ", ".join(f"{l} {show(i)}" for l, i in zip(t[2], t[1])) + ", *)"
     if tag == "spread":
-        return "..." + show(t[1])
+        return show(t[1]) + "*"
     if tag == "lit":
         return str(t[1])
     if tag == "slit":

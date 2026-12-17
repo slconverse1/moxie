@@ -241,9 +241,11 @@ A stage doesn't run until a terminal asks for values. This pipeline shows the or
 fn tag_map(x Int) Int
   println("map $x")
   x * 2
+
 fn tag_keep(y Int) Bool
   println("keep $y")
   y > 2
+
 n = List(3, 1, 2) |> map(tag_map) |> filter(tag_keep) |> count()
 println(n)
 ```

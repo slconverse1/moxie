@@ -150,8 +150,10 @@ impl Monad[Box]
       Empty -> Box.Empty
 
 fn add(a Int, b Int) Int = a + b
+
 fn dec(n Int) Box[Int]
   if n > 0 then Box.Full(n - 1) else Box.Empty
+
 sq = (x Int) -> x * x
 
 println(Box.Full(3) |>> dec |>> dec)

@@ -322,7 +322,7 @@ class TypesMixin:
         if isinstance(t, TUnit):
             return "()"
         if isinstance(t, TTuple):
-            return "(" + ", ".join(("..." if x is None else (f"{l} " if l else "") + self.show_type(x)) for l, x in t.items) + ")"
+            return "(" + ", ".join(("*" if x is None else (f"{l} " if l else "") + self.show_type(x)) for l, x in t.items) + ")"
         if isinstance(t, TFn):
             return "(" + ", ".join(self.show_type(x) for _, x in t.params) + ") -> " + self.show_type(t.ret)
         if isinstance(t, TUnion):

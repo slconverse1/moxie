@@ -144,12 +144,15 @@ Each function takes a `Cancel` token, because in moxie stopping is a request: wh
 ```moxie
 fn polite(c Cancel) Result[Int, Error]
   for true
+
     select
+
       canceled(c) ->
         return Err(Error(ErrorCode.CLOSED, "canceled"))
 
-      else
-        sleep(5ms)
+    else
+      sleep(5ms)
+
   Ok(0)
 
 fn quick(c Cancel) Result[Int, Error]

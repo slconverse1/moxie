@@ -69,6 +69,7 @@ fn grade_of(score Int) String
   if score < 0
     return "invalid"
   if score >= 90 then "A" else "B"
+
 println("${grade_of(-1)} ${grade_of(95)} ${grade_of(70)}")
 ```
 
@@ -101,6 +102,7 @@ fn load(n Int) Result[Int, Error]
     if n >= 0 and n <= 100
     else fail(1, "out of range")
   Ok(n)
+
 println("${load(5)} ${load(200)}")
 ```
 
@@ -188,6 +190,7 @@ Output: `1`, `3`, `4`. Inside a `select`, a bare `break` leaves the select, so l
 ```
 #serve for true
   select
+
     n = read(inbox) ->
       if n < 0
         break #serve
@@ -220,6 +223,7 @@ fn triple_past(limit Int, cap Int) Int
       break(n)
   else
     0
+
 println(triple_past(100, 1000))
 println(triple_past(100, 50))
 for x in List(1, 2, 3)
@@ -328,6 +332,7 @@ Output: `81 0 0`. The first line `in total, count` makes a local `total` and a l
 
 ```
 fn running_totals(xs Array[Int][5]) Array[Int][5]
+
   mutable
     out = xs
     total = 0
@@ -354,6 +359,7 @@ fn tally(scores List[Int]) Int
     println("this pass: $total")
     total@1 += total             // add it into the function's total
   total
+
 println(price(5))
 println(tally(List(1, 2, 3)))
 ```
@@ -378,6 +384,7 @@ Types follow the same rule, and two types that refer to each other need `forward
 forward enum Tree
 tuple Node deriving show
   kids List[Tree]
+
 enum Tree deriving show
   Leaf
   Branch(n Node)
@@ -395,6 +402,7 @@ A `//` comment runs to the end of the line, and it is the one to use almost ever
 // The total, with tax.
 fn total(price Int, tax Int) Int
   price + tax  // tax is in cents
+
 /* println("not run")
    /* nested comments are fine */
    println("also not run")
@@ -412,6 +420,7 @@ A colon never starts a block (the line break and the indent do that), and it nev
 tuple User deriving show
   name String,
   age Int
+
 fn describe(name String, age Int) String = "$name is $age"
 total Int = 0
 ```
@@ -440,8 +449,10 @@ A binding with several names on the left takes the same number of values on the 
 a, b = 1, 2
 a, b = b, a
 println("$a $b")
+
 fn bounds(mid Int) (Int, Int)
   (mid - 1, mid + 1)
+
 lo, hi = bounds(10)
 pt = (x: 3, y: 4)
 (x: px, y: py) = pt
@@ -589,11 +600,13 @@ Output: `true true`. `==` on floats gets a warning, and `finite(x)` returns a `R
 
 ```
 type Percent = Int[0..100]
+
 fn describe(p Percent) String
   when p
     0 -> "empty"
     in 1..99 -> "partial"
     100 -> "full"
+
 a Percent = 40
 println(describe(a))
 when try_cast[Percent](a + 70)
@@ -641,7 +654,7 @@ tuple Player
   id Int,
   tag String
 p = Point(x: 1.5, y: 2.0)
-q = Point(...p, y: 9.0)
+q = Point(p*, y: 9.0)
 hero = Player(id: 1, tag: "Ada")
 println("${q(y)} ${hero.tag} ${p.x * 3}")
 ```
@@ -653,7 +666,7 @@ tuple Product deriving show, eq, read
   name String,
   price Int
 item = Product(name: "Mechanical Keyboard", price: 120)
-other = Product(...item, price: 120)
+other = Product(item*, price: 120)
 println("$item")
 println("${item == other}")
 ```
@@ -667,12 +680,14 @@ tuple UploadOptions
   host String = "localhost",
   port Int = 4000,
   retries Int = 3
+
 fn upload(file String, opts UploadOptions) Unit
   println("$file -> ${opts.host}:${opts.port} retries ${opts.retries}")
+
 prod = UploadOptions(host: "production.server", retries: 5)
 upload("payload.bin", prod)
 upload("backup.tar", UploadOptions())
-upload("logs.zip", UploadOptions(...prod, port: 8080))
+upload("logs.zip", UploadOptions(prod*, port: 8080))
 ```
 
 Output: `payload.bin -> production.server:4000 retries 5`, then `backup.tar -> localhost:4000 retries 3`, then `logs.zip -> production.server:8080 retries 5`. An enum has several named cases, methods live in an `impl` block, and a `when` must cover every case:
@@ -681,18 +696,18 @@ Output: `payload.bin -> production.server:4000 retries 5`, then `backup.tar -> l
 
 ```
 user = (name: "Alice", age: 30)
-admin = (...user, role: "Admin")
+admin = (user*, role: "Admin")
 tuple Employee deriving show
   name String
   age Int
   salary Int
-fn greet(u (name String, ...)) String = "hi ${u.name}"
-fn tag(u (name String, age Int, ...)) String = "${u.name} is ${u.age + 1} next year"
+fn greet(u (name String, *)) String = "hi ${u.name}"
+fn tag(u (name String, age Int, *)) String = "${u.name} is ${u.age + 1} next year"
 println(admin)
 println(greet(user))
 println(greet(Employee(name: "Bo", age: 40, salary: 9)))
 println(tag(admin))
-fn birthday[T (age Int, ...)](u T) T = u.update
+fn birthday[T (age Int, *)](u T) T = u.update
   age: u.age + 1
 println(birthday(user))
 println(birthday(Employee(name: "Bo", age: 40, salary: 9)))
@@ -703,12 +718,12 @@ Output: `(name: "Alice", age: 30, role: "Admin")`, `hi Alice`, `hi Bo`, `Alice i
 Open types fit pipelines, because each stage asks only for the fields it uses and the rest ride along. A function can be passed by name, as `filter(adult)` below, and the compiler checks every element against what the function needs:
 
 ```
-fn adult(r (age Int, ...)) Bool = r.age >= 18
-fn label(r (first String, last String, ...)) String = "${r.first} ${r.last}"
-fn birthday[T (age Int, ...)](u T) T = u.update
+fn adult(r (age Int, *)) Bool = r.age >= 18
+fn label(r (first String, last String, *)) String = "${r.first} ${r.last}"
+fn birthday[T (age Int, *)](u T) T = u.update
   age: u.age + 1
 people = List((first: "Ada", last: "Lovelace", age: 36), (first: "Tim", last: "Kid", age: 9))
-older = people |> filter(adult) |> map(birthday) |> map((r) -> (...r, full: label(r))) |> collect()
+older = people |> filter(adult) |> map(birthday) |> map((r) -> (r*, full: label(r))) |> collect()
 for p in older
   println(p)
 ```
@@ -718,10 +733,14 @@ Output: `(first: "Ada", last: "Lovelace", age: 37, full: "Ada Lovelace")`. Each 
 **Adding and removing fields.** An open type can't be a result, but the bound `T` brings the argument's own type back, and two small tools change it on the way out. `Extend[R, (full String)]` is `R` with the fields of the second type added, and `without(r, "password")` is a tuple with one field left out, typed `Without[R, "password"]`. Both work on a function's own type parameter, so the compiler works out the exact tuple at each call:
 
 ```
-fn label(r (first String, last String, ...)) String = "${r.first} ${r.last}"
-fn add_full[R (first String, last String, ...)](r R) Extend[R, (full String)]
-  (...r, full: label(r))
-fn strip[R (password String, ...)](r R) Without[R, "password"] = without(r, "password")
+fn label(r (first String, last String, *)) String = "${r.first} ${r.last}"
+
+fn add_full[R (first String, last String, *)](r R) Extend[R, (full String)]
+  (r*, full: label(r))
+
+fn strip[
+  R (password String, *)
+](r R) Without[R, "password"] = without(r, "password")
 user = (first: "Ada", last: "Lovelace", age: 36, password: "pw")
 x = add_full(strip(user))
 println(x)
@@ -735,6 +754,7 @@ enum Shape
   Circle(radius Double),
   Rect(w Double, h Double),
   Empty
+
 impl Shape
   fn area() Double
     when self
@@ -754,6 +774,7 @@ enum Planet(mass Double, radius Double)
   MERCURY(mass: 3.303e23, radius: 2.4397e6),
   VENUS(mass: 4.869e24, radius: 6.0518e6),
   EARTH(mass: 5.976e24, radius: 6.3781e6)
+
 impl Planet
   fn surface_gravity() Double
     6.673e-11 * mass / (radius * radius)
@@ -771,6 +792,7 @@ Output: `3 2`, then `gravity 8.871391908774457`. **Mistakes:** `fn (Shape) area(
 enum Light
   Red
   Green
+
 enum Signal
   Red
   Stop
@@ -790,8 +812,10 @@ An alias is the same type under another name, and an opaque type is a new type o
 ```
 type Meters = Double
 opaque type Feet = Double
+
 fn to_feet(m Meters) Feet
   Feet(m * 3.28084)
+
 println("${to_feet(100.0)}")
 ```
 
@@ -809,10 +833,12 @@ Output: `5.59 hello`. A union type holds one of several types, converts in impli
 
 ```
 union type Identifier = Int | String
+
 fn describe(id Identifier) String
   when id
     Int -> "numeric id $id"
     String -> "text id $id"
+
 println(describe(42))
 println(describe("Node-04"))
 ```
@@ -911,7 +937,7 @@ Output: `20 30 40`. Array patterns work like list patterns:
 
 ```
 when numbers
-  Array(first, ...rest) -> println("first $first")
+  Array(first, rest*) -> println("first $first")
 ```
 
 Output: `first 10`. To visit every index, an exclusive range ends at `len`:
@@ -995,7 +1021,7 @@ Output: `start 2`. Values can be any storable type, including functions and clos
 
 ```
 ages = Dict(alice -> 30, bob -> 25, carol -> 41)
-older = Dict(...ages, alice -> 31, dave -> 7)
+older = Dict(ages*, alice -> 31, dave -> 7)
 for (name, age) in older
   println("$name is $age")
 println("${len(ages)} ${len(older)}")
@@ -1007,7 +1033,7 @@ To change several keys at once, list them in braces and give a tuple of values, 
 
 ```
 ages = Dict(alice -> 30, bob -> 25, carol -> 41)
-older = Dict(...ages, {alice, bob, dave} -> (31, 26, 7))
+older = Dict(ages*, {alice, bob, dave} -> (31, 26, 7))
 for (name, age) in older
   println("$name is $age")
 ```
@@ -1023,7 +1049,7 @@ enum Color deriving eq, hash, show
   Blue
 hours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)
 who = Color.Blue
-more Dict[Color, Int] = Dict(...hours, $who -> 8)
+more Dict[Color, Int] = Dict(hours*, $who -> 8)
 println(more)
 sizes = Dict(abs(-2) -> "two", len("abc") -> "three", (1 + 1 + 1 + 1) -> "four")
 println(sizes)
@@ -1081,6 +1107,7 @@ Output: `8 12 9`. A function can take a grid of any shape with generic sizes:
 ```
 fn row_sum[R, C](grid MultiArray[Int][R, C], r Int) Int
   grid(r, ..) |> reduce(0, _1 + _2)
+
 println("${row_sum(grid, 1)}")
 ```
 
@@ -1148,15 +1175,19 @@ Output: `5 3`, then `3`, `8`, `1`. The accent is a second scalar, the flag is tw
 ```
 fn add(x Int, y Int) Int
   x + y
+
 fn make_scaler(factor Int) (Int) -> Int
   (n) -> n * factor
+
 fn bump(ref counter Int) Unit
   counter += 1
+
 fn pick(use_it Bool, lazy costly Int) Int
   if use_it
     costly
   else
     0
+
 scale = make_scaler(3)
 n = 1
 bump(ref n)
@@ -1170,6 +1201,7 @@ Output: `5 15 2 0`. Every function states its return type. A call may be positio
 ```
 fn transfer(source Int, dest Int, count Int = 10) Int (src, dst, n)
   src - dst + n
+
 print("${transfer(100, 40)} ${transfer(count: 5, dest: 40, source: 100)} ")
 println("${transfer(100, dest: 40)}")
 ```
@@ -1179,8 +1211,9 @@ Output: `70 65 70`. The colon in a call marks a value, and a declaration has non
 ```
 fn sum_squares(x Double, y Double) Double
   x * x + y * y
+
 pt = (x: 3.0, y: 4.0)
-println("${sum_squares(pt)} ${sum_squares(...pt)}")
+println("${sum_squares(pt)} ${sum_squares(pt*)}")
 ```
 
 Output: `25.0 25.0`. A function type is just its parameter types, so `(Double, Double) -> Double` and `((Double, Double)) -> Double` are the same type, and a function of that type can be called as `f(3.0, 4.0)` or `f(pt)`. A tuple can't fill a `ref` parameter (write `ref n`), it fills a `lazy` parameter eagerly, and with a variadic function the tuple's leftover fields become the variadic arguments. A short function can use placeholders. A trailing lambda names its parameters after the call's arguments:
@@ -1218,10 +1251,11 @@ println("$double")
 Output: `42`. A variadic parameter takes any number of trailing arguments. **[gc]** Inside the function it is an ordinary `List[Int]`, and the function is compiled once, not once per argument count. Spread any array or list, whatever its length, or name it in a named call:
 
 ```
-fn total(base Int, numbers ...Int) Int
+fn total(base Int, numbers Int*) Int
   numbers |> reduce(base, _1 + _2)
+
 values = Array(10, 20, 30)
-println("${total(100, 10, 20, 30)} ${total(100, ...values)} ${total(100)}")
+println("${total(100, 10, 20, 30)} ${total(100, values*)} ${total(100)}")
 ```
 
 Output: `160 160 100`. A **contextual parameter** is filled from the surrounding scope, and a caller may override it:
@@ -1241,8 +1275,10 @@ Scala's `summon[T]` fetches the contextual value of type `T` from the scope, whi
 ```
 tuple Config
   url String
+
 fn connect(using cfg Config) String
   "connecting to ${cfg.url}"
+
 fn retry(attempts Int, using cfg Config) String
   connect(using)
 using c = Config(url: "example.com")
@@ -1268,6 +1304,7 @@ A generic function lists type and size parameters in brackets. The compiler fill
 ```
 fn swap_pair[A, B](p (A, B)) (B, A)
   (p(1), p(0))
+
 s = swap_pair((1, "one"))
 println("${s(0)} ${s(1)}")
 ```
@@ -1277,6 +1314,7 @@ Output: `one 1`. Inference runs in argument order, so a literal takes its types 
 ```
 fn apply_twice[T](x T, f (T) -> T) T
   f(f(x))
+
 println("${apply_twice(3, (n) -> n * 2)} ${apply_twice(5, (n) -> n + 8)}")
 ```
 
@@ -1285,13 +1323,17 @@ Output: `12 21`. A size parameter is a number that sizes a collection, and it ca
 ```
 fn sum_all[N](a Array[Int][N]) Int
   a |> reduce(0, _1 + _2)
+
 fn size_of[N](a Array[Int][N]) Int
   N
+
 fn dot[N](a Array[Int][N], b Array[Int][N]) Int
   zip(a, b) |> map()(x, y) -> x * y
   |> reduce(0, _1 + _2)
+
 fn first_of[T, N where N > 0](a Array[T][N]) T
   a(0)
+
 x Array[Int] = (1, 2, 3)
 y Array[Int] = (1, 2, 3, 4, 5)
 println("${sum_all(x)} ${sum_all(y)} ${dot(x, x)} ${size_of(y)} ${first_of(x)}")
@@ -1302,6 +1344,7 @@ Output: `6 15 14 5 1`. A call with an empty array to `first_of` is a compile err
 ```
 fn bigger[T Ordered](a T, b T) T
   if a < b then b else a
+
 println("${bigger(3, 9)} ${bigger("pear", "apple")}")
 ```
 
@@ -1310,6 +1353,7 @@ Output: `9 pear`. A parameter may have several bounds, joined with `+`:
 ```
 fn show_max[T Ordered + Equatable](a T, b T) String
   if a == b then "same" else "max is ${if a < b then b else a}"
+
 println("${show_max(3, 9)} ${show_max(4, 4)}")
 ```
 
@@ -1320,12 +1364,16 @@ A type parameter can also stand for a whole argument list. A function type is it
 ```
 fn add(x Int, y Int) Int
   x + y
+
 fn shout(s String) String
   "${s}!"
+
 fn call_with[A, R](f (A) -> R, args A) R
   f(args)
+
 fn twice[A](f (A) -> A, args A) A
   f(f(args))
+
 print("${call_with(add, (3, 4))} ${call_with(shout, "hi")} ")
 println("${twice(shout, "yo")}")
 ```
@@ -1338,14 +1386,19 @@ The prelude has bounds for the things generic code most often needs: `Equatable`
 tuple Pixel deriving show, eq, hash
   x Int,
   y Int
+
 fn total[T Numeric](xs Array[T][3]) T
   xs(0) + xs(1) * xs(2)
+
 fn unit_of[T Numeric](x T) T
   T.one()
+
 fn parse[T Read](text String) Result[T, Error]
   T.read(text)
+
 fn label[T Show + Hashable](x T) String
   "${x.show()} ${x.hash() == x.hash()}"
+
 print("${total(Array(1, 2, 3))} ${total(Array(1.5, 2.0, 3.0))} ${unit_of(7)} ")
 println("${unit_of(2.5)}")
 println("${parse[Int]("42")} ${parse[Bool]("true")}")
@@ -1362,21 +1415,28 @@ Output: `7 7.5 1 1.0`, then `Ok(42) Ok(true)`, then `Pixel(x: 1, y: 2) true`, th
 fn costly() Int
   println("computing")
   10
+
 fn by_value(x Int) Int
   x + x
+
 fn by_name(lazy x Int) Int
   x + x
+
 fn by_need(lazy x Int) Int
   once = x
   once + once
+
 fn maybe(use_it Bool, lazy x Int) Int
   if use_it then x else 0
+
 fn by_ref(ref n Int) Int
   n += 5
   n * 2
+
 fn by_copy(n Int) Int
   n += 5
   n * 2
+
 println("value: ${by_value(costly())}")
 println("name: ${by_name(costly())}")
 println("need: ${by_need(costly())}")
@@ -1404,12 +1464,15 @@ tuple Player
   name String,
   score Int,
   level Int
+
 fn level_up(ref p Player) Unit
   p.level += 1
   p.score = 0
+
 fn add_points(ref p Player, points Int) Int
-  p = Player(...p, score: p.score + points)
+  p = Player(p*, score: p.score + points)
   p.score
+
 hero = Player(name: "Ada", score: 40, level: 1)
 level_up(ref hero)
 total = add_points(ref hero, 10)
@@ -1425,8 +1488,10 @@ A function literal may use the locals around it. **[gc]** Captured values are sh
 ```
 factor = 5
 scale = (n Int) -> n * factor
+
 fn make_adder(k Int) (Int) -> Int
   (n) -> n + k
+
 add_n = make_adder(10)
 println("${scale(6)} ${add_n(5)}")
 ```
@@ -1532,6 +1597,7 @@ fn pick(flag Bool, k Int) (Int) -> Int
   when flag
     true -> (n) -> n + k
     false -> (n) -> n * k
+
 fns = List(pick(true, 3), pick(false, 3))
 println("${fns(0)(10)} ${fns(1)(10)}")
 ```
@@ -1548,20 +1614,25 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Speaker[String] for Dog
   fn speak() String
     "Woof! My name is ${name}"
   fn update(new_value String) Dog
-    Self(..., name: new_value)
+    Self(*, name: new_value)
+
 impl Speaker[Int] for Robot
   fn speak() String
     "Beep Boep! Serial count is ${serial}"
   fn update(new_value Int) Robot
-    Self(..., serial: new_value)
+    Self(*, serial: new_value)
+
 fn make_them_speak(item Speaker) Unit
   println(item.speak())
+
 fn update_speaker[T, S Speaker[T]](item S, new_value T) S
   item.update(new_value)
+
 my_dog = Dog(name: "Rover")
 my_robot = Robot(serial: 101)
 make_them_speak(my_dog)
@@ -1591,7 +1662,7 @@ impl Counter
   fn (ref Self) increment() Unit
     count += 1
   fn incremented() Counter
-    Self(..., count: count + 1)
+    Self(*, count: count + 1)
 tally = Counter(count: 0, label: "hits")
 ref tally.increment()
 next = tally.incremented()
@@ -1613,6 +1684,7 @@ impl ProfileManager for Profile
     years = new_age
 fn birthday[P ProfileManager](ref p P) Unit
   ref p.set_age(p.age() + 1)
+
 me = Profile(years: 30)
 birthday(ref me)
 println("${me.age()}")
@@ -1624,6 +1696,7 @@ Output: `31`. A package that doesn't own `Int` can still add plain functions wit
 impl Int
   fn double() Int
     self * 2
+
 impl Counter
   fn bump = incremented
 println("${21.double()} ${tally.bump().count}")
@@ -1663,7 +1736,8 @@ Output: `localhost:80 localhost 443 6 30 80`. `base` is unchanged, `&` inside th
 ```
 fn apply(base Config, change Config.() -> Config) Config
   base.change()
-bumped = apply(base, () -> Config(...self, port: port + 1))
+
+bumped = apply(base, () -> Config(self*, port: port + 1))
 println("${bumped.port}")
 ```
 
@@ -1684,23 +1758,29 @@ An interface may embed others by name, and one `impl` supplies all the members:
 ```
 interface Speaker
   fn speak() String
+
 interface Mover
   fn move_by(dx Int) Self
+
 interface Actor
   Speaker,
   Mover
 tuple Robot2
   name String,
   x Int
+
 impl Actor for Robot2
   fn speak() String
     "$name at $x"
   fn move_by(dx Int) Robot2
-    Self(..., x: x + dx)
+    Self(*, x: x + dx)
+
 fn announce(s Speaker) Unit
   println(s.speak())
+
 fn step[A Actor](a A) String
   a.move_by(5).speak()
+
 r = Robot2(name: "R2", x: 1)
 announce(r)
 println(step(r))
@@ -1711,6 +1791,7 @@ Output: `R2 at 1`, then `R2 at 6`. `Robot2` satisfies `Actor`, `Speaker`, and `M
 ```
 interface Describable
   fn describe() String
+
 impl Describable for Int
   fn describe() String
     "the number $self"
@@ -1730,10 +1811,13 @@ tuple User
 tuple Pet
   name String,
   owner String
+
 impl Named for User
 impl Named for Pet
+
 fn greet[T Named](x T) String
   "Hello, ${x.name}"
+
 print("${greet(User(id: 1, name: "Ada"))} / ")
 println("${greet(Pet(name: "Rex", owner: "Bo"))}")
 ```
@@ -1763,6 +1847,7 @@ fn charge[M Mailer](ref mailer M, user_id Int, amount Int) Int
   fee = amount / 100
   ref mailer.notify(user_id, amount - fee)
   fee
+
 mock = FakeMailer(calls: 0, last_user: 0)
 fee = charge(ref mock, 7, 500)
 println("$fee ${mock.calls} ${mock.last_user}")
@@ -1779,9 +1864,11 @@ The Guide's `interface` and `impl` chapters already cover typeclasses, but this 
 ```
 interface Semigroup
   fn combine(other Self) Self
+
 interface Monoid
   Semigroup
   static fn empty() Self
+
 impl Monoid for Int
   fn combine(other Int) Int
     self + other
@@ -1789,13 +1876,16 @@ impl Monoid for Int
     0
 tuple Max
   value Int
+
 impl Monoid for Max
   fn combine(other Max) Max
     if value > other.value then self else other
   static fn empty() Max
     Max(value: -1000000)
+
 fn mconcat[T Monoid, N](xs Array[T][N]) T
   xs |> reduce(T.empty(), (a, b) -> a.combine(b))
+
 nums Array[Int] = (1, 2, 3)
 maxes Array[Max] = (Max(3), Max(9), Max(4))
 println("${mconcat(nums)} ${mconcat(maxes).value}")
@@ -1814,14 +1904,17 @@ interface Container
   fn size() Int
 tuple Names
   items List[String]
+
 impl Container for Names
   type Item = String
   fn get(i Int) Result[String, Error]
     get(items, i)
   fn size() Int
     len(items)
+
 fn last_of[C Container](c C) Result[C.Item, Error]
   c.get(c.size() - 1)
+
 names = Names(items: List("ada", "bob"))
 when last_of(names)
   Ok(n) -> println(n)
@@ -1837,6 +1930,7 @@ A class over a type constructor takes `F[_]`, and an instance names the construc
 ```
 fn double_in[F[_] Monad](m F[Int]) F[Int]
   m.flat_map((x) -> F.pure(x * 2))
+
 r Result[Int, Error] = Ok(21)
 println("${double_in(Box.Full(21))} ${double_in(r)}")
 ```
@@ -1846,6 +1940,7 @@ Output: `Box.Full(42) Ok(42)`. And an applicative lift:
 ```
 fn lift2[F[_] Applicative, A, B, C](f (A, B) -> C, a F[A], b F[B]) F[C]
   a.map(curry(f)).ap(b)
+
 none Box[Int] = Box.Empty
 print("${lift2(add, Box.Full(2), Box.Full(3))} ")
 println("${lift2(add, none, Box.Full(3))}")
@@ -1858,6 +1953,7 @@ Output: `Box.Full(5) Box.Empty`. Return-type polymorphism needs an explicit type
 ```
 fn one[M[_] Monad]() M[Int]
   M.pure(1)
+
 type Fail[A] = Result[A, String]
 println("${one[[A] -> Result[A, String]]()} ${one[Fail]()}")
 x ([A] -> Result[A, String])[Int] = Ok(3)
@@ -1875,14 +1971,15 @@ type Elem[T] = when T
 
 type Concat[A, B] = when A
   () -> B
-  (H, ...T) -> (H, ...Concat[T, B])
+  (H, T*) -> (H, Concat[T, B]*)
 
 type Length[T] = when T
   () -> 0
-  (H, ...Rest) -> 1 + Length[Rest]
+  (H, Rest*) -> 1 + Length[Rest]
 
 fn head_of(xs Array[Int][3]) Elem[Array[Int][3]]
   xs(0)
+
 joined Concat[(Int, String), (Bool,)] = (1, "a", true)
 sized Array[Int][Length[(Int, String)]] = Array(1, 2)
 println("${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}")
@@ -1906,6 +2003,7 @@ An `impl` may put a bound on its own type parameters:
 ```
 interface Describable
   fn describe() String
+
 impl Describable for Int
   fn describe() String
     "int $self"
@@ -1930,9 +2028,11 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Voice for Dog
   fn speak() String
     "Woof! My name is ${name}"
+
 impl Voice for Robot
   fn speak() String
     "Beep Boep! Serial count is ${serial}"
@@ -1956,9 +2056,11 @@ tuple Pal
   id String
 tuple Boss
   title String
+
 impl Greeter for Pal
   fn name() String
     id
+
 impl Greeter for Boss
   fn name() String
     title
@@ -2075,6 +2177,7 @@ tuple Account
         Ok(())
 when Account(owner: "Ann", balance: 5)
   Err(e) -> println("rejected")
+
   Ok(a) ->
     when a.set_balance(-1)
       Ok(b) -> println("changed")
@@ -2129,6 +2232,7 @@ An interface lists a property the way it lists a field. A field, a property, or 
 ```
 interface Named
   name String
+
 interface Wallet
   property balance Int
     get
@@ -2141,10 +2245,13 @@ tuple Person
       "${given} ${family}"
 tuple Purse
   property balance Int = 0
+
 impl Named for Person
 impl Wallet for Purse
+
 fn greet[T Named](x T) String
   "Hello, ${x.name}"
+
 println(greet(Person(given: "Ada", family: "Lovelace")))
 ```
 
@@ -2156,8 +2263,10 @@ When the tuple is held in an Atom, other code can watch a property, as many list
 tuple Account
   owner String,
   property balance Int = 0
+
 fn save_row(old Int, new Int) Unit
   println("db: ${old} -> ${new}")
+
 shared = Atom[Account](Account(owner: "Ann"))
 db = shared.on_change(balance, save_row)
 ui = shared.balance +% fn (old Int, new Int) Unit
@@ -2182,11 +2291,14 @@ A `requires` line says what a function needs, and a bad call fails when it runs.
 ```
 fn get(xs List[Int], i Int where i >= 0 and i < len(xs)) Int
   xs(i)
+
 fn first_or(xs List[Int], fallback Int) Int
   if len(xs) > 0 then get(xs, 0) else fallback
+
 fn last_or(xs List[Int], fallback Int) Int
   n = len(xs)
   if n > 0 then get(xs, n - 1) else fallback
+
 println(first_or(List(4, 5, 6), 0))
 println(last_or(List(4, 5, 6), 0))
 println(last_or(List(), 7))
@@ -2197,10 +2309,13 @@ Output: `4`, `6`, `7`. Each call to `get` has to be *proved*. In `first_or`, the
 ```
 fn half(n Int where n > 0) Int
   n / 2
+
 fn safe_half(n Int) Int
   if n > 0 then half(n) else 0
+
 fn pct_half(p Int[1..100]) Int
   half(p)
+
 println(safe_half(9))
 println(safe_half(-3))
 println(pct_half(50))
@@ -2211,6 +2326,7 @@ Output: `4`, `0`, `25`. The bounded type `Int[1..100]` already says `p > 0`, so 
 ```
 fn pick(xs List[Int], i Int where i >= 0 and i < len(xs)) Int
   xs(i)
+
 f (List[Int], Int) -> Int = pick
 println(f(List(1, 2), 1))
 ```
@@ -2228,6 +2344,7 @@ fn twice_half(m Pos) Int
   half(m) * 2
 fn describe(p Pct) String
   "${p} percent"
+
 println(twice_half(8))
 println(half(7))
 println(describe(40))
@@ -2248,6 +2365,7 @@ fn open_amount(n Int) Int
     half(x) * 2
   else
     0
+
 println(open_amount(9))
 println(Account(balance: 40, name: "ann"))
 ```
@@ -2261,6 +2379,7 @@ An operator is defined in an `impl` block: the receiver is the left operand and 
 ```
 tuple Money deriving show
   cents Int
+
 impl Money
   fn + (other Money) Money
     Money(cents: cents + other.cents)
@@ -2279,8 +2398,10 @@ impl Addable for Money
     Money(cents: cents + other.cents)
   static fn zero() Money
     Money(cents: 0)
+
 fn sum_two[T Addable](x T, y T) T
   x + y
+
 println("${sum_two(3, 4)} ${sum_two(a, b).cents}")
 ```
 
@@ -2289,6 +2410,7 @@ Output: `7 400`. A bound on `Ordered` lets a generic compare (numbers and string
 ```
 fn larger[T Ordered](x T, y T) T
   if x < y then y else x
+
 println("${larger(a, b).cents} ${larger(2, 5)}")
 ```
 
@@ -2303,8 +2425,10 @@ impl[A] Box[A]
     when self
       Full(v) -> f(v)
       Empty -> Box.Empty
+
 fn half(n Int) Box[Int]
   if n % 2 == 0 then Box.Full(n / 2) else Box.Empty
+
 x = Box.Full(20) |>> half |>> half
 y = Box.Full(10) |>> half |>> half
 println("$x $y")
@@ -2315,6 +2439,7 @@ Output: `Box.Full(5) Box.Empty`. (`10 → 5`, then `5` is odd.) Result helpers c
 ```
 fn parse_ok(n Int) Result[Int, Error]
   if n < 0 then fail(1, "negative") else Ok(n)
+
 r1 = parse_ok(5) |>> ((v) -> Ok(v * 2))
 m = map_ok(parse_ok(20), (v) -> v + 1)
 bad = map_err(parse_ok(-1), (e) -> e)
@@ -2337,15 +2462,20 @@ Output: `Ok(3) Ok(3)`. **Mistakes:** defining `>`, `~=`, or `>=` yourself (they 
 ```
 fn add(x Int, y Int) Int
   x + y
+
 fn multiply(factor Int, value Int) Int
   factor * value
+
 final_score = 10
   |> add(5, &)
   |> multiply(2, &)
+
 fn is_big(n Int) Bool
   n > 100
+
 fn halve(n Int) Int
   n / 2
+
 shrunk = 500
   |> seq
     is_big -> halve()
@@ -2403,11 +2533,11 @@ Output: `Physics vector updated: speed 95.2, angle 14.6`. **Mistakes:** piping a
 ```
 my_list = List(105, 210, 315, 420)
 when my_list
-  List(head, ...tail) ->
+  List(head, tail*) ->
     println("head $head")
     for cell in tail
       println("tail $cell")
-  else println("empty")
+else println("empty")
 ```
 
 Output: `head 105`, then `tail 210`, `tail 315`, `tail 420`. A guard adds a condition, and `@` names the whole value:
@@ -2420,7 +2550,7 @@ player = Account(name: "Bob", score: 150)
 when player
   p@Account(name, score) if score > 200 -> println("top tier: $name")
   p@Account(name, score) if score > 100 -> println("elite: ${p.name}")
-  else println("standard")
+else println("standard")
 ```
 
 Output: `elite: Bob`. A pin compares against a variable:
@@ -2442,12 +2572,14 @@ fn describe(status Int) String
     200 -> "Success"
     in 400..499 -> "Client Error"
     >= 500 -> "Server Error"
-    else "Unknown"
+  else "Unknown"
+
 fn grade(score Double) String
   when score
     >= 90.0 -> "A"
     >= 80.0 -> "B"
-    else "C"
+  else "C"
+
 print("${describe(200)} ${describe(404)} ${describe(503)} ${describe(302)} ")
 println("${grade(85.0)}")
 ```
@@ -2460,12 +2592,13 @@ Output: `Success Client Error Server Error Unknown B`. On an unbounded type the 
 status = Dict("speed" -> 60, "limit" -> 100)
 when status
   Dict("speed" -> current, "limit" -> 100) -> println("moving at $current")
-  else println("idle")
+else println("idle")
+
 number = 25
 when
   number < 0 -> println("negative")
   number % 2 == 0 -> println("even")
-  else println("odd and positive")
+else println("odd and positive")
 ```
 
 Output: `moving at 60`, then `odd and positive`. A function can be defined by several clauses, and tail-recursive ones run in constant stack:
@@ -2503,8 +2636,10 @@ Output: `1.5 2.0`. `value is Pattern` is a Boolean test, and its names are visib
 enum Reading deriving show
   Value(n Int)
   Missing
+
 fn show_reading(r Reading) String
   if r is Value(n) then "value $n" else "missing"
+
 println("${show_reading(Reading.Value(7))} ${show_reading(Reading.Missing)}")
 ```
 
@@ -2515,13 +2650,16 @@ tuple User
   name String,
   role String,
   age Int
+
 fn label(u User) String
-  if u is not User(role: "guest", ...) then "member ${u.name}" else "guest"
+  if u is not User(role: "guest", *) then "member ${u.name}" else "guest"
+
 os = List(Some(1), None, Some(3))
 doubled = for
   Some(x) in os
   yield x * 2
-println("${label(User("ann", "admin", 3))} ${label(User("bo", "guest", 5))} ${doubled}")
+println
+  "${label(User("ann", "admin", 3))} ${label(User("bo", "guest", 5))} ${doubled}"
 println(os |> filter_map((o) -> o) |> collect())
 ```
 
@@ -2531,6 +2669,7 @@ Output: `member ann guest List(2, 6)`, then `List(1, 3)`. A **let-else**, `Patte
 fn times_ten(r Reading) Reading
   Value(n) = r else Reading.Missing
   Reading.Value(n * 10)
+
 print("${times_ten(Reading.Value(7))} ")
 println("${times_ten(Reading.Missing)}")
 ```
@@ -2541,8 +2680,10 @@ The else can name the failure with a pattern of its own, written `else Pattern -
 
 ```
 fn half(text String) Result[Int, Error]
-  Ok(n) = read[Int](text) else Err(e) -> Err(Error(code: 7, message: "bad number: ${e.message}"))
+  Ok(n) = read[Int](text) else Err(e) -> Err
+    Error(code: 7, message: "bad number: ${e.message}")
   Ok(n / 2)
+
 println(half("10"))
 println(half("ten"))
 ```
@@ -2555,6 +2696,7 @@ Output: `Ok(5)`, then `Err(Error(code: 7, message: "bad number: cannot read"))`.
 fn parse_email(raw String) Option[(String, String)]
   Some((user, domain)) = split_once(raw, "@") else None
   if len(user) > 0 and contains(domain, ".") then Some((user, domain)) else None
+
 if parse_email("alex@example.com") is Some((user, domain))
   println("User: ${user}, Domain: ${domain}")
 println(parse_email("nonsense"))
@@ -2652,12 +2794,15 @@ Output: `Ok(42)`, then `List(42, 100)`, then `42`, then `-1`, then `Ok(2)`.
 ```
 a = 1; b = 2
 println(a + b)
+
 fn word(n Int) String
   when n
     1 ->
       println("one")
       "uno"
+
     _ -> "other"
+
 println(word(1))
 ```
 
@@ -2674,18 +2819,22 @@ tuple User
   username String
   role Role
   active Bool
+
 fn describe(u User) String
   when u.role, u.active
     _, false -> "${u.username} is inactive."
     Admin, true -> "${u.username} has full access."
     Member | Guest, true -> "${u.username} has standard access."
+
 println(describe(User(username: "ann", role: Admin, active: true)))
 println(describe(User(username: "bob", role: Guest, active: true)))
 println(describe(User(username: "cy", role: Guest, active: false)))
+
 fn size(n Int) String
   when n
     1 | 2 | 3 -> "small"
-    else "big"
+  else "big"
+
 println(size(2))
 ```
 
@@ -2699,17 +2848,20 @@ fn option(arg String) String
     "--port=${p Int}" -> "port ${p + 1}"
     "--${name}" -> "flag ${name}"
     _ -> "other"
+
 fn kind(file String) String
   when file
     "${stem}.mxi" -> "source ${stem}"
     "${stem}.md" | "${stem}.txt" -> "text ${stem}"
     _ -> "unknown"
+
 fn route(path String) String
   when path
     "/api/${name}.json" -> "json ${name}"
     "/api/${rest}" -> "api ${rest}"
     "/" -> "home"
     _ -> "404"
+
 println(option("--port=80"))
 println(option("--port=x"))
 println(kind("notes.txt"))
@@ -2738,7 +2890,7 @@ fn describe(packet Array[Byte]) String
       rest: bytes
     ) -> "v$version k$kind size $size body ${len(body)} rest ${len(rest)}"
     Bin(a: u8, b: i16le) -> "short $a $b"
-    else "no match"
+  else "no match"
 println(describe(b"\xCA\x21\x00\x02hiXYZ"))
 println(describe(b"\xCA\x21\x00\x09hi"))
 println(describe(b"\x07\xFE\xFF"))
@@ -2762,10 +2914,12 @@ Output: `Array(202, 33, 0, 2, 104, 105, 88, 89, 90)`, then `v2 k1 size 2 body 2 
 
 ```
 union type Value = Int | String
+
 fn describe(v Value) String
   when v
     n@Int -> "the number ${n + 1}"
     s@String -> "the text ${s}"
+
 println(describe(41))
 println(describe("hi"))
 ```
@@ -2781,9 +2935,11 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Speaker for Dog
   fn speak(self) String
     "Woof"
+
 impl Speaker for Robot
   fn speak(self) String
     "Beep"
@@ -2847,9 +3003,11 @@ Output: `1 1` (the smallest is first when sorted, and `1` is last in `nums`, so 
 fn tag_map(x Int) Int
   println("map $x")
   x * 2
+
 fn tag_keep(y Int) Bool
   println("keep $y")
   y > 2
+
 src = List(3, 1, 2)
 h = src |> map(tag_map) |> filter(tag_keep) |> count()
 v = src |> map(tag_map) |> sort() |> filter(tag_keep) |> count()
@@ -2935,9 +3093,11 @@ Output: `List(11, 22, 33) List(1, 2, 3) List(1, 2, 1, 2, 1) List(1) List(2, 3, 4
 tuple Fib
   a Int,
   b Int
+
 fn fibonacci() Stream[Int]
   unfold(Fib(a: 0, b: 1))(s) ->
     Ok((s.a, Fib(a: s.b, b: s.a + s.b)))
+
 for n in fibonacci() |> take(6)
   println("$n")
 ```
@@ -2947,6 +3107,7 @@ Output: `0`, `1`, `1`, `2`, `3`, `5`. **[gc]** A stream holds its source, so a h
 ```
 tuple NetworkBuffer
   packets List[Packet]
+
 fn stream_packets(buffer NetworkBuffer) Stream[Packet]
   Stream(buffer.packets, 0..)
 ```
@@ -2995,6 +3156,7 @@ Nothing is memoized for you, and nothing is cached behind your back. Caching is 
 fn fib(n Int) Int
   (a, _) = 1..n |> reduce((0, 1), (s, _) -> (s(1), s(0) + s(1)))
   a
+
 println("${fib(10)}")
 ```
 
@@ -3133,6 +3295,7 @@ Output: `30`, then `Err(Error(code: 6, message: "rejected by the Atom's valid ch
 ```
 fn note(old Int, new Int) Unit
   println("${old} -> ${new}")
+
 level = Atom[Int](0, valid: (n) -> n in 0..100)
 tok = on_change(level, note)
 swap(level, _ + 30)
@@ -3165,15 +3328,20 @@ Output: `60`. The workers write 10, 20, and 30 in some order, and the three read
 fiber fn feed(tx ChanW[String], msg String) Unit
   sleep(1s)
   \write(tx, msg)
+
 fn start_feed() ChanR[String]
   rx, tx = Chan[String][1]()
   go feed(tx, "hello from a fiber")
   rx
+
 inbox = start_feed()
 timeout = after(5s)
 counter = 0
+
 daemon
-  counter = select
+  counter =
+  select
+
     msg = read(inbox) ->
       text = "got: $msg"
       println(text)
@@ -3183,15 +3351,16 @@ daemon
       println("timed out")
       break daemon
 
-    else
-      sleep(100ms)
-      counter + 1
+  else
+    sleep(100ms)
+    counter + 1
 ```
 
 Output, about a second later: `got: hello from a fiber`. **[gc]** The string `text` is built on the heap and becomes garbage when the cycle ends, and the collector reclaims it. Nothing is lost between cycles either: any value can be carried over to the next one.
 
 ```
 last = "none"
+
 daemon
   last = "tick $counter"
 ```
@@ -3244,13 +3413,16 @@ A `wait` block waits for every fiber started inside it (and every fiber those st
 ```
 fiber fn worker(id Int, out ChanW[String], stop Cancel) Unit
   for true
+
     select
+
       cancelled(stop) ->
         \write(out, "worker ${id} stopping")
         return
 
-      else
-        sleep(10ms)
+    else
+      sleep(10ms)
+
 rx, tx = Chan[String][4]()
 wait s
   go worker(1, clone(tx), s)
@@ -3267,6 +3439,7 @@ Output: `wait over`, then `Ok("worker 1 stopping")` and `Ok("worker 2 stopping")
 ```
 fn parse(text String) Result[Int, Error]
   if text == "" then fail(7, "no input") else Ok(1)
+
 fn job(out ChanW[String]) Result[Int, Error]
   wait s
     go worker(1, out, s)
@@ -3419,10 +3592,12 @@ fn fetch_first(id Int) Result[Int, Error]
     fail(7, "negative id")
   else
     Ok(10)
+
 fn fetch_total(id Int) Result[Int, Error]
   a = fetch_first(id)?
   b = fetch_first(id + 1)?
   Ok(a + b)
+
 when fetch_total(5)
   Ok(t) -> println("total $t")
   Err(e) -> println("failed: ${e.message}")
@@ -3436,8 +3611,10 @@ Output: `total 20`, then `0`. With `fetch_total(-5)`, the first `?` returns the 
 tuple User
   id Int,
   name String
+
 fn find_user(id Int) Result[User, Error]
   if id == 1 then Ok(User(id: 1, name: "Ada")) else fail(2, "no user")
+
 for id in List(1, 9)
   when find_user(id).name
     Ok(n) -> println(n)
@@ -3450,17 +3627,22 @@ Output: `Ada`, then `no user`. **Typed errors.** The error type can be your own 
 enum ParseError deriving show
   Empty,
   BadDigit(ch Char)
+
 enum AppError deriving show
   Parse(why ParseError),
   TooOld(limit Int)
+
 impl From[ParseError] for AppError
   static fn from(e ParseError) AppError
     Parse(why: e)
+
 fn parse_age(text String) Result[Int, ParseError]
   if text == "" then Err(Empty) elif text == "ancient" then Ok(150) else Ok(30)
+
 fn check_age(text String) Result[Int, AppError]
   age = parse_age(text)?
   if age > 99 then Err(TooOld(limit: 99)) else Ok(age)
+
 for t in List("30", "", "ancient")
   when check_age(t)
     Ok(a) -> println("age $a")
@@ -3476,9 +3658,11 @@ Not every miss is an error. The prelude has `Option[T]`, with the cases `Some(va
 ```
 fn half(n Int) Option[Int]
   if n % 2 == 0 then Some(n / 2) else None
+
 fn quarter(n Int) Option[Int]
   h = half(n)?
   half(h)
+
 println(quarter(8))
 println(quarter(6))
 println(get_or(quarter(3), -1))
@@ -3532,6 +3716,7 @@ println("editor $editor")
 ```
 fn greet(out Io, name String) Unit
   println(out, "hello, $name")
+
 greet(stdout, "mixer")
 greet(stderr, "mixer")
 ```
@@ -3542,6 +3727,7 @@ Output: `hello, mixer` on standard output, and the same line on standard error. 
 fn ask(question String) String
   print("$question ")
   read_line().get_or("nobody")
+
 asker = fn () String
   ask("name?")
 answer = with_stdin("Ada\n", asker)
@@ -3553,6 +3739,7 @@ Output: `name? hi Ada`. A stream of lines goes through the usual pipeline functi
 ```
 fn read_total() Int
   stdin_lines() |> map((s) -> read[Int](s).get_or(0)) |> reduce(0, _1 + _2)
+
 total = with_stdin("3\n4\n5\n", read_total)
 println(total)
 ```
@@ -3673,8 +3860,10 @@ r = run_command("sleep", List("2"), timeout: 100ms)
 when r
   Err(e) -> println("code ${e.code}")
   Ok(_) -> println("finished")
+
 fn try_read() Result[Int, Error]
   read(rx, timeout: 10ms)
+
 println(retry(3, 10ms, try_read))
 close(tx)
 ```
@@ -3686,16 +3875,21 @@ Output: `Err(Error(code: 12, message: "read: timed out"))`, `Ok(7)`, `code 12`, 
 ```
 fn polite(c Cancel) Result[Int, Error]
   for true
+
     select
+
       cancelled(c) ->
         return Err(Error(CLOSED, "cancelled"))
 
-      else
-        sleep(5ms)
+    else
+      sleep(5ms)
+
   Ok(0)
+
 fn quick(c Cancel) Result[Int, Error]
   sleep(10ms)
   Ok(42)
+
 println(race(polite, quick))
 println(with_timeout(1s, quick))
 println(with_timeout(50ms, polite))
@@ -3709,11 +3903,13 @@ Output: `Ok(42)`, `Ok(42)`, then `Err(Error(code: 12, message: "with_timeout: ti
 fn slow_double(n Int) Int
   sleep((6 - n) * 10ms)
   n * 2
+
 fn check(n Int) Result[Int, String]
   sleep((6 - n) * 10ms)
   when n % 2 == 0
     true -> Err("even ${n}")
     false -> Ok(n)
+
 println(List(1, 2, 3, 4, 5) |> par_map(slow_double, limit: 3))
 println(par_traverse(check, List(1, 3, 5), limit: 2))
 println(par_traverse(check, List(1, 2, 3, 4, 5), limit: 5))
@@ -3840,6 +4036,7 @@ Output: `Array(1, 3, 5, 7, 9)`. Text crosses as a `CString`, made by `cstr(text)
 ```
 foreign "c"
   pure fn strlen(s CString) UInt
+
 fn byte_length(text String) UInt = strlen(cstr(text))
 println(byte_length("héllo"))
 ```
@@ -3923,6 +4120,7 @@ rx = signals()
 done_r, done_w = Chan[Int][1]()
 go work(done_w)
 select
+
   read(rx) -> exit(130)
 
   read(done_r) -> println("finished")
@@ -4010,7 +4208,8 @@ init
       Down -> println("down")
       Fn(n) -> println("F\$n")
       Escape -> break
-      else ()
+    else ()
+
   close(t)
 ```
 
@@ -4033,10 +4232,10 @@ fn h1(text String) Html
   Html(text: "<h1>$text</h1>")
 fn li(text String) Li
   Li(text: "<li>$text</li>")
-fn ul(items ...Li) Html
+fn ul(items Li*) Html
   inner = items |> map(_.text) |> reduce("", _1 + _2)
   Html(text: "<ul>$inner</ul>")
-fn body(children ...Html) Html
+fn body(children Html*) Html
   Html(text: "<body>${join(children)}</body>")
 fn html(child Html) String
   "<html>${child.text}</html>"
@@ -4059,11 +4258,14 @@ A function can also take its children as an indented block, so the markup reads 
 ```
 tuple Item
   text String
+
 fn item(text String) Item
   Item(text: "<li>$text</li>")
+
 fn menu(name String, block items List[Item]) String
   inner = items |> map(_.text) |> reduce("", _1 + _2)
   "<ul id=$name>$inner</ul>"
+
 admin = true
 pages = List("Home", "About")
 page = menu("nav")
@@ -4119,8 +4321,8 @@ fn load_config(conn Connection) Result[Dict[String, String], Error]
 **Open types and SQL.** The rows of a query are labeled tuples, so a function written for an open type takes them directly, whatever else the query selected:
 
 ```
-fn adult(r (age Int, ...)) Bool = r.age >= 18
-fn greet(r (name String, ...)) String = "hi ${r.name}"
+fn adult(r (age Int, *)) Bool = r.age >= 18
+fn greet(r (name String, *)) String = "hi ${r.name}"
 inline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]
   sql(conn):
     SELECT name, age FROM staff WHERE dept = $dept ORDER BY id
@@ -4166,6 +4368,7 @@ fn transfer(
 ```
 fn double(x Int) Int
   x * 2
+
 test "double doubles"
   assert_eq(double(4), 8)
   assert(double(0) == 0)
@@ -4197,7 +4400,7 @@ impl Generatable for Pct
   fn shrink() List[Pct]
     when n
       0 -> List()
-      else List(Pct(0), Pct(n - 1))
+    else List(Pct(0), Pct(n - 1))
 ```
 
 `gen_int(g, lo, hi)`, `gen_bool(g)`, and `gen_pick(g, list)` draw values, and `sample[T](g)` draws a `T` the usual way, so a sorted list is `xs = sample[List[Int]](g)` followed by sorting it. A type with an `invariant` does not need an impl for a loose rule: `forall` builds it through its constructor and draws again when the invariant rejects the value, so `invariant len(name) > 0` works as it is. A tight rule, such as sorted order, would reject nearly every draw, so give the type an impl. Once `Pct` has an impl, `forall p Pct` and even `forall xs List[Pct]` use it. **Mistakes:** assuming a property holds for every `Int` when `a + b` can overflow (the test will find it), and printing inside the body.
@@ -4251,6 +4454,7 @@ The compiler works out which functions can park, print, or use a resource. You c
 ```
 pure fn area(w Int, h Int) Int
   w * h
+
 pure fn noisy(w Int) Int
   println("w is $w")    // ERROR: pure fn calls println
   w
@@ -4298,11 +4502,13 @@ enum Expr
   Num(n Int),
   Add(l Expr, r Expr),
   Mul(l Expr, r Expr)
+
 fn eval(e Expr) Int
   when e
     Num(n) -> n
     Add(l, r) -> eval(l) + eval(r)
     Mul(l, r) -> eval(l) * eval(r)
+
 e = Expr.Add(l: Num(n: 2), r: Mul(l: Num(n: 3), r: Num(n: 4)))
 println("${eval(e)}")
 ```
@@ -4314,6 +4520,7 @@ fn fold_tree[T, R](t Tree[T], base R, f (R, T, R) -> R) R
   when t
     Leaf -> base
     Node(l, v, r) -> f(fold_tree(l, base, f), v, fold_tree(r, base, f))
+
 sum = fold_tree(small, 0, (a, v, b) -> a + v + b)
 depth = fold_tree(small, 0, (a, _, b) -> 1 + (if a > b then a else b))
 println("$sum $depth")
@@ -4326,13 +4533,17 @@ Output: `6 2`. Tail-recursive functions run in constant stack (chapter 12), and 
 ```
 fn positive(n Int) Result[Int, Error]
   if n > 0 then Ok(n) else fail(1, "not positive")
+
 fn small(n Int) Result[Int, Error]
   if n < 100 then Ok(n) else fail(2, "too big")
+
 fn check(n Int) Result[Int, Error]
   positive(n) |>> small
+
 fn check2(n Int) Result[Int, Error]
   p = positive(n)?
   small(p)
+
 println("${is_ok(check(5))} ${is_ok(check(-1))} ${is_ok(check2(500))}")
 when check(500)
   Ok(v) -> println("ok $v")
@@ -4367,17 +4578,20 @@ fn check(n Int) Result[Int, String]
   when n > 0
     true -> Ok(n)
     false -> Err("bad ${n}")
+
 inputs = List(5, -1, 7, -3)
 println(validate(check, inputs))
 (good, bad) = partition_results(inputs |> map(check) |> collect())
 println("$good $bad")
 println(recover(check(-2), (e) -> 0))
 tries = Atom[Int](0)
+
 fn flaky() Result[Int, String]
   k = swap(tries, _ + 1)
   when k < 3
     true -> Err("not yet")
     false -> Ok(k)
+
 println(retry(5, 10ms, flaky))
 ```
 
@@ -4416,10 +4630,12 @@ These are prelude interfaces over a type constructor `F[_]` (chapter 8d), with t
 ```
 interface Functor[F[_]]
   fn fmap[A, B](self F[A], f (A) -> B) F[B]
+
 interface Applicative[F[_]]
   Functor[F]
   static fn pure[A](a A) F[A]
   fn ap[A, B](self F[(A) -> B], x F[A]) F[B]
+
 interface Monad[F[_]]
   Applicative[F]
   fn flat_map[A, B](self F[A], f (A) -> F[B]) F[B]
@@ -4456,12 +4672,14 @@ Output: `Box.Full(4) Box.Full(5)`. The operators `<$>`, `<*>`, and `|>>` are the
 ```
 fn dec(n Int) Box[Int]
   if n > 0 then Box.Full(n - 1) else Box.Empty
+
 sq = (x Int) -> x * x
 dup = (x Int) -> List(x, x)
 fn pos(n Int) Result[Int, Error]
   if n > 0 then Ok(n) else fail(1, "not positive")
 fn under(n Int) Result[Int, Error]
   if n < 10 then Ok(n) else fail(2, "too big")
+
 println("${Box.Full(3) |>> dec |>> dec} ${Box.Full(1) |>> dec |>> dec}")
 println("${sq <$> Box.Full(7)} ${sq <$> Box.Empty}")
 lifted = curry(add) <$> Box.Full(4)
@@ -4498,35 +4716,43 @@ Output: `Box.Full(25) Box.Empty` (20 halves to 10 and then 5; 10 halves to 5, an
 enum Rank
   Manager,
   Staff
+
 enum User
   Active(name String, rank Rank),
   Retired(name String)
+
 enum PayError deriving show
   NotFound(id Int)
+
 fn find_user(id Int) Result[User, PayError]
   when id
     42 -> Ok(User.Active(name: "Ada", rank: Manager))
     7 -> Ok(User.Active(name: "Bo", rank: Staff))
     9 -> Ok(User.Retired(name: "Cy"))
-    else Err(NotFound(id: id))
+  else Err(NotFound(id: id))
+
 fn base_pay(rank Rank) Int
   when rank
     Manager -> 500000
     Staff -> 300000
+
 fn pay_one(id Int, bonus_pct Int) Result[Int, PayError]
   user = find_user(id)?
   Active(_, rank) = user else Err(NotFound(id: id))
   base = base_pay(rank)
   cents = if bonus_pct > 0 then base + base * bonus_pct / 100 else base
   Ok(cents)
+
 fn pay_for(id Int, bonus_pct Int) Result[Int, PayError]
   for
     user in find_user(id)
     Active(_, rank) = user else Err(NotFound(id: id))
     base = base_pay(rank)
     yield base + base * bonus_pct / 100
+
 fn process_batch(ids List[Int], bonus_pct Int) Result[List[Int], PayError]
   ids |> traverse(pay_one(_, bonus_pct))
+
 println("${pay_one(42, 10)} ${pay_for(42, 10)}")
 when process_batch(List(42, 7), 10)
   Ok(all) -> println("${all(0)} ${all(1)}")
@@ -4544,6 +4770,7 @@ fn both(a Result[Int, Error], b Result[Int, Error]) Result[Int, Error]
     x in a
     and y in b
     yield x + y
+
 println("${both(Ok(1), Ok(2))}")
 ```
 
@@ -4566,10 +4793,12 @@ Recommended for state: `ref` threading, which does the job with the data flow vi
 ```
 fn push(ref stack List[Int], x Int) Unit
   stack += x
+
 fn pop(ref stack List[Int]) Int
   top = stack(len(stack) - 1)
   stack = remove_at(stack, len(stack) - 1)
   top
+
 s List[Int] = List()
 push(ref s, 3)
 push(ref s, 4)
@@ -4583,9 +4812,11 @@ Output: `12 0`. Each call returns a value and hands back the updated state, the 
 ```
 tuple State[S, A]
   run (S) -> (A, S)
+
 fn map_state[S, A, B](m State[S, A], f (A) -> B, s S) (B, S)
   (a, s2) = m.run(s)
   (f(a), s2)
+
 fn bind_state[S, A, B](m State[S, A], f (A) -> State[S, B], s S) (B, S)
   (a, s2) = m.run(s)
   f(a).run(s2)
@@ -4704,9 +4935,18 @@ Two more transformers cover the other monads in this chapter. `ContT` is a conti
 import fp.trans
 
 fn find_first[M[_] Monad + MonadCont](xs List[Int], want Int) M[Int]
-  M.call_cc((leave) -> xs.reduce(M.pure(-1), (acc, x) -> acc.flat_map((r) -> if x == want then leave(x * 100) else M.pure(r))))
+  M.call_cc
+    (leave) -> xs.reduce
+      M.pure(-1)
+      (acc, x) -> acc.flat_map
+        (r) -> if x == want then leave(x * 100) else M.pure(r)
+
 fn begin(want Int) Int
-  trans.run_identity(trans.run_cont_t(find_first[trans.ContT[trans.Identity, Int, _]](List(1, 2, 3), want), (a) -> trans.Identity.pure(a)))
+  trans.run_identity
+    trans.run_cont_t
+      find_first[trans.ContT[trans.Identity, Int, _]](List(1, 2, 3), want)
+      (a) -> trans.Identity.pure(a)
+
 println("${begin(2)} ${begin(9)}")
 ```
 
@@ -4778,9 +5018,11 @@ println(fold_map((n) -> Min(n), List(4, 2, 8)))
 tuple Stats deriving show
   count Int
   total Int
+
 impl Semigroup for Stats
   fn combine(self, other Stats) Stats
     Stats(count: self.count + other.count, total: self.total + other.total)
+
 impl Monoid for Stats
   static fn empty() Stats = Stats(count: 0, total: 0)
 println(fold_map((n) -> Stats(count: 1, total: n), List(4, 6, 8)))
@@ -4844,22 +5086,26 @@ fn sum_sq[R Expr + Mul](x R) R
 
 tuple Eval
   value Int
+
 impl Expr for Eval
   static fn lit(n Int) Eval
     Eval(value: n)
   static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
+
 impl Mul for Eval
   static fn mul(a Eval, b Eval) Eval
     Eval(value: a.value * b.value)
 
 tuple Pretty
   text String
+
 impl Expr for Pretty
   static fn lit(n Int) Pretty
     Pretty(text: "$n")
   static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
+
 impl Mul for Pretty
   static fn mul(a Pretty, b Pretty) Pretty
     Pretty(text: "${a.text} * ${b.text}")
@@ -4884,11 +5130,13 @@ tuple Eval
   value Int
 tuple Pretty
   text String
+
 impl Expr for Eval
   static fn lit(n Int) Eval
     Eval(value: n)
   static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
+
 impl Expr for Pretty
   static fn lit(n Int) Pretty
     Pretty(text: "$n")
@@ -4939,6 +5187,7 @@ impl Sym[Id]
     Id(value: a.value <= b.value)
   static fn cond[A](c Id[Bool], t Id[A], e Id[A]) Id[A]
     if c.value then t else e
+
 impl Sym[Show]
   static fn lit(n Int) Show[Int]
     Show(text: "$n")
@@ -4989,6 +5238,7 @@ fn example[R Expr]() R
 
 tuple Eval
   value Int
+
 impl Expr for Eval
   static fn lit(n Int) Eval
     Eval(value: n)
@@ -5030,6 +5280,7 @@ impl[E] Eval[E] for Add[E]
     rec(self.left) + rec(self.right)
 
 union type Arith = Lit | Add[Arith]
+
 fn eval_arith(e Arith) Int
   e.eval(eval_arith)
 
@@ -5054,8 +5305,10 @@ impl[E] Pretty[E] for Mul[E]
     "${rec(self.left)} * ${rec(self.right)}"
 
 union type Full = Lit | Add[Full] | Mul[Full]
+
 fn eval_full(e Full) Int
   e.eval(eval_full)
+
 fn show_full(e Full) String
   e.pretty(show_full)
 
@@ -5088,6 +5341,7 @@ union type Full = Lit | Add[Full] | Mul[Full]
 
 interface AsLit
   fn lit_value(self) Result[Int, Error]
+
 impl AsLit for Lit
   fn lit_value(self) Result[Int, Error]
     Ok(self.value)
@@ -5155,16 +5409,19 @@ Output: `Add(left: Lit(value: 1), right: Mul(left: Lit(value: 2), right: Lit(val
 enum Cmd[A]
   Say(text String) Cmd[Unit]
   Ask Cmd[String]
+
 enum Prog[A]
   Pure(a A)
   Bind[X](cmd Cmd[X], k (X) -> Prog[A])
 
 fn say(t String) Prog[Unit] = Bind(Say(t), (u) -> Pure(()))
 fn ask() Prog[String] = Bind(Ask, (s) -> Pure(s))
+
 impl Prog[A]
   fn flat_map[B](self, f (A) -> Prog[B]) Prog[B] = when self
     Pure(a) -> f(a)
     Bind(c, k) -> Bind(c, (x) -> k(x).flat_map(f))
+
 fn exec[A](p Prog[A]) A = when p
   Pure(a) -> a
   Bind(c, k) -> when c
@@ -5371,6 +5628,7 @@ What the collector can't do is free data the program itself keeps. An Atom that 
 
 ```
 log = Atom[List[String]](List())
+
 fn note(msg String) Unit
   \swap(log, _ + msg)
 ```
@@ -5379,8 +5637,10 @@ Every call to `note` makes the list longer, and the list stays reachable through
 
 ```
 log = Atom[Ring[String]](Ring[String](3))
+
 fn note(msg String) Unit
   \swap(log, _ + msg)
+
 for i in 1..5
   note("m$i")
 r = @log
@@ -5433,8 +5693,10 @@ hours Array[Double] = (1.0, 2.0, 3.0, 4.0, 5.0)
 score Array[Double] = (52.0, 58.0, 65.0, 70.0, 78.0)
 when stats.fit_line(hours, score)
   Err(e) -> println("cannot fit: ${e.message}")
+
   Ok(line) ->
-    println("each hour adds ${line.slope:.1f} points, starting from ${line.intercept:.1f}")
+    println
+      "each hour adds ${line.slope:.1f} points, starting from ${line.intercept:.1f}"
     println("r squared ${line.r_squared:.3f}")
     println("6 hours predicts ${stats.predict(line, 6.0):.1f}")
     fitted = stats.predict_all(line, hours)
@@ -5626,10 +5888,20 @@ import regex(Matches, Finds)
 
 fn describe(line String) String
   when line
-    Matches("(?<y:Int>\\d{4})-(?<m:Int>\\d\\d)-(?<d:Int>\\d\\d)", (y, m, d)) -> "date ${y + 1}/${m}/${d}"
+    Matches(
+      "(?<y:Int>\\d{4})-(?<m:Int>\\d\\d)-(?<d:Int>\\d\\d)"
+      (y, m, d)
+
+    ) -> "date ${y + 1}/${m}/${d}"
     Finds("(\\w+)@(\\w+)\\.com", (user, host)) -> "mail ${user} at ${host}"
-    Matches("v(?<n:Int>\\d+)(?<tag>-[a-z]+)?", (n, tag)) -> "version ${n} ${tag}"
+
+    Matches(
+      "v(?<n:Int>\\d+)(?<tag>-[a-z]+)?"
+      (n, tag)
+
+    ) -> "version ${n} ${tag}"
     _ -> "something else"
+
 println(describe("2026-11-20"))
 println(describe("write bob@example.com today"))
 println(describe("v12-beta"))
@@ -5651,10 +5923,12 @@ fn grams(s String) Int
   when s
     Matches(^weight, List(CInt(n))) -> n * 1000
     _ -> 0
+
 println(grams("12kg"))
 println(grams("12lb"))
 words = regex.must("\\w+")
-println(regex.find_all(words, "to be or not to be").map((m) -> m.text) |> collect())
+println
+  regex.find_all(words, "to be or not to be").map((m) -> m.text) |> collect()
 println(regex.replace_all(regex.must("\\d+"), "a1b22", (m) -> "<${m.text}>"))
 println(regex.split(regex.must(",\\s*"), "a, b,c"))
 println(regex.is_match(regex.must("^[a-z]+$"), "hello"))
@@ -5676,12 +5950,12 @@ unit s
 unit kg
 unit N = kg * m / s^2
 
-fn speed(d Double[m], t Double[s]) Double[m/s] = d / t
-fn force(mass Double[kg], a Double[m/s^2]) Double[N] = mass * a
+fn speed(d Double[m], t Double[s]) Double[m / s] = d / t
+fn force(mass Double[kg], a Double[m / s^2]) Double[N] = mass * a
 fn area(w Int[m], h Int[m]) Int[m^2] = w * h
 
 println(speed(100.0 m, 9.58 s))
-println(force(2.0 kg, 9.8 m/s^2))
+println(force(2.0 kg, 9.8 m / s^2))
 println(area(3 m, 4 m))
 d = 3.0 m + 4.0 m
 println(d * 2.0)
@@ -5706,7 +5980,7 @@ unit kmh = km / h
 
 d = 5.0 km + 500.0 m
 println(d in km)
-println(90.0 kmh in m/s)
+println(90.0 kmh in m / s)
 println(3 km in m)
 println("${d in km} km")
 ```
@@ -5720,11 +5994,11 @@ unit m
 unit s
 
 fn twice[U](x Double[U]) Double[U] = x + x
-fn rate[A, B](a Double[A], b Double[B]) Double[A/B] = a / b
+fn rate[A, B](a Double[A], b Double[B]) Double[A / B] = a / b
 fn sq[U](x Double[U]) Double[U^2] = x * x
 
 println(twice(3.0 m))
-v Double[m/s] = rate(6.0 m, 2.0 s)
+v Double[m / s] = rate(6.0 m, 2.0 s)
 println(v)
 println(sq(3.0 m))
 ```

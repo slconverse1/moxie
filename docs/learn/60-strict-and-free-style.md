@@ -101,6 +101,52 @@ println(box_volume(2, 3, 4))
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a placeholder argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style.
 
+## The left-margin style
+
+Strict and free style are two ways to write the same program, and both follow one rule, which we call the left-margin style. A keyword block starts at the left margin of the code it belongs to, and the code under it goes one level down. Nothing is pushed toward the right edge, so a reader sees the shape of the program from its left side.
+
+This is why `r =` has its block on the next line, with the keyword at the margin:
+
+```moxie
+n = 2
+r =
+when n
+  1 -> 2
+else 3
+println(r)
+```
+**Output:**
+
+```
+3
+```
+
+A pipeline into a `seq` follows the same rule. The `seq` keyword starts its own line, and its arms sit under it:
+
+```moxie
+fn is_big(n Int) Bool
+  n > 100
+
+fn halve(n Int) Int
+  n / 2
+
+fn neg(n Int) Int
+  0 - n
+
+a = 500 |>
+seq
+  is_big -> halve()
+else neg()
+println(a)
+```
+**Output:**
+
+```
+250
+```
+
+Aligning a block with wherever it happens to sit would start blocks at different columns and push the code toward the right margin. The left-margin style keeps every block's keyword in one column.
+
 ---
 
 [← Indentation](81-indentation.html) · [Contents](./) · [Values and names →](03-values-and-names.html)

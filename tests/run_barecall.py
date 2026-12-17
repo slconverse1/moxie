@@ -1,6 +1,6 @@
 """Bare calls (no parentheses): a plain name followed by an indented block is a call whose arguments are the indented lines.
 Also at the right of `=`.  A callee with a `block` parameter takes the lines as its block of children.  Keywords that open
-a block (`if`, `wait`, ...) never start a bare call.  Run: python3 tests/run_barecall.py"""
+a block (`if`, `wait`, *) never start a bare call.  Run: python3 tests/run_barecall.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,6 +15,10 @@ CASES = [
  ("placeholder argument on its own line is a function, as in strict style", 'println\n  _ + 1\n', 0, "<function>"),
  ("bare placeholder argument makes the whole call a function", 'println\n  _\nprintln("done")\n', 0, "done"),
  ("a name that begins with a double underscore is reserved", 'fn __x(a Int) Int\n  a\nprintln(1)\n', 2, "reserved"),
+ ("free trailing function on its own line", 'fn scale_all(xs List[Int], f (Int) -> Int) List[Int]\n  map(f, xs) |> collect()\nprintln\n  scale_all\n    List(1, 2)\n    (x) -> x * 3\n', 0, "List(3, 6)"),
+ ("free trailing function with a multi-line body", 'fn scale_all(xs List[Int], f (Int) -> Int) List[Int]\n  map(f, xs) |> collect()\nprintln\n  scale_all\n    List(1, 2)\n    (x) ->\n      y = x * 2\n      y + 1\n', 0, "List(3, 5)"),
+ ("a tuple argument on its own line is still a tuple", 'println\n  (1, 2)\n', 0, "(1, 2)"),
+ ("a function line may be the first argument, as map's function is", 'r = map\n  (x Int) -> x * 3\n  List(1, 2)\nprintln(collect(r))\n', 0, "List(3, 6)"),
  ("block parameter as a statement", LUNCH + 'println\n  lunch\n    "soup"\n    "bread"\n', 0, "soup, bread"),
  ("block parameter on the right of =", LUNCH + 'menu = lunch\n  "soup"\n  "bread"\nprintln(menu)\n', 0, "soup, bread"),
  ("if header still takes its body", 'ok = true\nif ok\n  println("yes")\n', 0, "yes"),

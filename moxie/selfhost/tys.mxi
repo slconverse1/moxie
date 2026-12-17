@@ -1,5 +1,5 @@
 //! The first slices of moxie's type unifier (moxie/tys.py), written in moxie. `join` on scalar types: a type is its name ("Int", "Float",
-//! "String", ...); "" is the unknown type. A sized integer ("Int8", ..., "UInt64") compares as "Int" but keeps its width, so two different
+//! "String", *); "" is the unknown type. A sized integer ("Int8", *, "UInt64") compares as "Int" but keeps its width, so two different
 //! widths conflict. `join_ty` joins whole types: applied types (`List[Int]`), tuples and function types, item by item, with the enum `Ty`.
 //! Labels, size arguments and `with` clauses are not in the port yet. `tests/run_selfhost_tys.py` compares both with `tys.join` on the
 //! pairs of types it lists.
@@ -44,12 +44,12 @@ export fn join(a String, b String) String
 fn is_unknown(t Ty) Bool
   when t
     Unknown -> true
-    else false
+  else false
 
 fn is_conflict(t Ty) Bool
   when t
     Conflict -> true
-    else false
+  else false
 
 fn to_ty(s String) Ty
   if s == "conflict" then Conflict else Scalar(s)
@@ -81,20 +81,12 @@ fn fn_join(params List[Ty], ret Ty) Ty
 
 // Two types that are both known: they must have the same shape.
 fn join_known(a Ty, b Ty) Ty
-  when a
-    Scalar(x) -> when b
-      Scalar(y) -> to_ty(join(x, y))
-      else Conflict
-    App(h, xs) -> when b
-      App(g, ys) -> if h == g and len(xs) == len(ys) then app_join(h, join_all(xs, ys, 0)) else Conflict
-      else Conflict
-    Tup(xs) -> when b
-      Tup(ys) -> if len(xs) == len(ys) then tup_join(join_all(xs, ys, 0)) else Conflict
-      else Conflict
-    Fn(ps, r) -> when b
-      Fn(qs, s) -> if len(ps) == len(qs) then fn_join(join_all(ps, qs, 0), join_ty(r, s)) else Conflict
-      else Conflict
-    else Conflict
+  when a, b
+    Scalar(x), Scalar(y) -> to_ty(join(x, y))
+    App(h, xs), App(g, ys) -> if h == g and len(xs) == len(ys) then app_join(h, join_all(xs, ys, 0)) else Conflict
+    Tup(xs), Tup(ys) -> if len(xs) == len(ys) then tup_join(join_all(xs, ys, 0)) else Conflict
+    Fn(ps, r), Fn(qs, s) -> if len(ps) == len(qs) then fn_join(join_all(ps, qs, 0), join_ty(r, s)) else Conflict
+  else Conflict
 
 // The one type two values share (see `join` above for scalars), or Conflict. The unknown type gives way.
 export fn join_ty(a Ty, b Ty) Ty

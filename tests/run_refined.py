@@ -17,7 +17,7 @@ CASES = [
  ("a refined field is an invariant", 'type Pos = Int where self > 0\ntuple Account deriving show\n  balance Pos\n  name String\nprintln(Account(balance: 5, name: "a"))\nprintln(Account(balance: 1 - len(List(1)), name: "b"))\n', RUN, "invariant of Account failed: balance > 0"),
  ("a literal call that holds", GET + 'println(get(List(1, 2, 3), 1))\n', OK, "2"),
  ("checked by if", GET + 'fn f(xs List[Int], i Int) Int\n  if i >= 0 and i < len(xs) then get(xs, i) else -1\nprintln(f(List(1, 2), 1))\n', OK, "2"),
- ("checked by an early return", GET + 'fn f(xs List[Int], i Int) Int\n  return -1 if i < 0 or i >= len(xs)\n  get(xs, i)\nprintln(f(List(1, 2), 5))\n', OK, "-1"),
+ ("checked by an early return", GET + 'fn f(xs List[Int], i Int) Int\n  return -1\n    if i < 0 or i >= len(xs)\n  get(xs, i)\nprintln(f(List(1, 2), 5))\n', OK, "-1"),
  ("checked by elif and else", POS + 'fn f(n Int) Int\n  if n <= 0\n    0\n  elif n > 100\n    100\n  else\n    half(n)\nprintln(f(8))\n', OK, "4"),
  ("a for range proves the index", GET + 'fn f(xs List[Int]) Int\n  for i in 0..<len(xs)\n    println(get(xs, i))\n  0\nprintln(f(List(1, 2, 3)))\n', OK, "3"),
  ("the same where in the caller", GET + 'fn f(xs List[Int], i Int where i >= 0 and i < len(xs)) Int\n  get(xs, i)\nprintln(f(List(4, 5), 1))\n', OK, "5"),

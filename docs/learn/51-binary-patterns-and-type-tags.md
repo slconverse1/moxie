@@ -34,9 +34,10 @@ fn describe(packet Array[Byte]) String
       size: u16be
       body: bytes(size)
       rest: bytes
+
     ) -> "v${version} k${kind} size ${size} body ${len(body)} rest ${len(rest)}"
     Bin(a: u8, b: i16le) -> "short ${a} ${b}"
-    else "no match"
+  else "no match"
 
 println(describe(b"\xCA\x21\x00\x02hiXYZ"))
 println(describe(b"\xCA\x21\x00\x09hi"))
@@ -63,8 +64,16 @@ To go the other way, write `Bin` as an expression with a value in front of each 
 ```moxie
 fn describe(packet Array[Byte]) String
   when packet
-    Bin(0xCA, version: bits(4), kind: bits(4), size: u16be, body: bytes(size), rest: bytes) -> "v${version} k${kind} size ${size} body ${len(body)} rest ${len(rest)}"
-    else "no match"
+    Bin(
+      0xCA
+      version: bits(4)
+      kind: bits(4)
+      size: u16be
+      body: bytes(size)
+      rest: bytes
+
+    ) -> "v${version} k${kind} size ${size} body ${len(body)} rest ${len(rest)}"
+  else "no match"
 
 p = Bin(0xCA, 2: bits(4), 1: bits(4), 2: u16be, b"hi": bytes, b"XYZ": bytes)
 println(p)
@@ -132,7 +141,7 @@ for s in crowd
   when s
     Dog(name) -> println("a dog named ${name}")
     r@Robot() -> println("a robot, ${r}")
-    _ -> println("something else")
+  else println("something else")
 ```
 **Output:**
 

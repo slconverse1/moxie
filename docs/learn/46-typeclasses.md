@@ -15,9 +15,11 @@ Moxie has no separate [typeclass](../fp.html#typeclass) feature. A class is an `
 ```moxie
 interface Semigroup
   fn combine(self, other Self) Self
+
 interface Monoid
   Semigroup
   static fn empty() Self
+
 impl Monoid for Int
   override fn combine(self, other Int) Int
     self + other
@@ -25,13 +27,16 @@ impl Monoid for Int
     0
 tuple Max
   value Int
+
 impl Monoid for Max
   override fn combine(self, other Max) Max
     if self.value > other.value then self else other
   override static fn empty() Max
     Max(value: -1000000)
+
 fn mconcat[T Monoid, N](xs Array[T][N]) T
   xs |> reduce(T.empty(), (a, b) -> a.combine(b))
+
 nums Array[Int] = (1, 2, 3)
 maxes Array[Max] = (Max(3), Max(9), Max(4))
 println("${mconcat(nums)} ${mconcat(maxes).value}")
@@ -59,14 +64,17 @@ interface Container
   fn size(self) Int
 tuple Names
   items List[String][8]
+
 impl Container for Names
   type Item = String
   override fn get(self, i Int) Result[String, Error]
     get(self.items, i)
   override fn size(self) Int
     len(self.items)
+
 fn last_of[C Container](c C) Result[C.Item, Error]
   c.get(c.size() - 1)
+
 names = Names(items: List("ada", "bob"))
 when last_of(names)
   Ok(n) -> println(n)
@@ -109,6 +117,7 @@ impl Monad[Box]
 
 fn double_in[F[_] Monad](m F[Int]) F[Int]
   m.flat_map((x) -> F.pure(x * 2))
+
 r Result[Int, Error] = Ok(21)
 println("${double_in(Box.Full(21))} ${double_in(r)}")
 ```
@@ -142,8 +151,10 @@ impl Monad[Box]
       Empty -> Box.Empty
 
 fn add(a Int, b Int) Int = a + b
+
 fn lift2[F[_] Applicative, A, B, C](f (A, B) -> C, a F[A], b F[B]) F[C]
   a.map(curry(f)).ap(b)
+
 none Box[Int] = Box.Empty
 print("${lift2(add, Box.Full(2), Box.Full(3))} ")
 println("${lift2(add, none, Box.Full(3))}")
@@ -163,6 +174,7 @@ An `impl` may put a bound on its own type parameters:
 ```moxie
 interface Describable
   fn describe(self) String
+
 impl Describable for Int
   override fn describe(self) String
     "int $self"
@@ -192,9 +204,11 @@ tuple Dog
   name String
 tuple Robot
   serial Int
+
 impl Voice for Dog
   override fn speak(self) String
     "Woof! My name is ${self.name}"
+
 impl Voice for Robot
   override fn speak(self) String
     "Beep Boep! Serial count is ${self.serial}"
@@ -224,9 +238,11 @@ tuple Pal
   id String
 tuple Boss
   title String
+
 impl Greeter for Pal
   override fn name(self) String
     self.id
+
 impl Greeter for Boss
   override fn name(self) String
     self.title

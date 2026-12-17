@@ -2,7 +2,7 @@
 
 A *tuple* groups a few values into one. It is moxie's way of making a record: a point is an `x` and a `y`, a user is a name and an age. Tuples hold values of any types, and each field has a name.
 
-Long declarations and calls can run across several lines in one of two forms. The strict style separates items with commas. The free style puts one item on each line, with no commas. The examples here use the free style. The free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A call whose arguments fit on one line stays in strict style. A `Bin(...)` pattern keeps its brackets. A trailing function is always strict style, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call that takes a block keeps its other arguments on the call's own line, with the block's items indented below it.
+Long declarations and calls can run across several lines in one of two forms. The strict style separates items with commas. The free style puts one item on each line, with no commas. The examples here use the free style. The free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A call whose arguments fit on one line stays in strict style. A `Bin(...)` on one line keeps its brackets, as in `Bin(0xCA, v: bits(4), rest: bytes)`. A `Bin` that stands on a line of its own, after `name =`, as a `when` arm, or as a call's argument, takes its items one to a line under it, with no brackets. A function argument may also stand on a line of its own in free style, as `(x Int) -> x * 3` does under `map`; in strict style it keeps its parentheses, as in `apply(3)(n) -> n + 1`. A call that takes a block keeps its other arguments on the call's own line, with the block's items indented below it.
 
 ## An unnamed tuple
 
@@ -129,7 +129,7 @@ tuple Point deriving show
   x Int
   y Int
 p = Point(3, 4)
-q = Point(...p, y: 9)
+q = Point(p*, y: 9)
 println(p)
 println(q)
 ```
@@ -195,7 +195,8 @@ tuple Employee
   name String
   age Int
   salary Int
-fn greet(who (name String, ...)) String = "hi ${who.name}"
+
+fn greet(who (name String, *)) String = "hi ${who.name}"
 println(greet((name: "Alice", age: 30)))
 println(greet(Employee(name: "Bo", age: 40, salary: 9)))
 ```

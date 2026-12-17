@@ -137,6 +137,7 @@ fn pick(flag Bool, k Int) (Int) -> Int
   when flag
     true -> (n) -> n + k
     false -> (n) -> n * k
+
 fns = List(pick(true, 3), pick(false, 3))
 println("${fns(0)(10)} ${fns(1)(10)}")
 ```

@@ -77,22 +77,26 @@ fn sum_sq[R Expr + Mul](x R) R
 
 tuple Eval
   value Int
+
 impl Expr for Eval
   override static fn lit(n Int) Eval
     Eval(value: n)
   override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
+
 impl Mul for Eval
   override static fn mul(a Eval, b Eval) Eval
     Eval(value: a.value * b.value)
 
 tuple Pretty
   text String
+
 impl Expr for Pretty
   override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
   override static fn add(a Pretty, b Pretty) Pretty
     Pretty(text: "(${a.text} + ${b.text})")
+
 impl Mul for Pretty
   override static fn mul(a Pretty, b Pretty) Pretty
     Pretty(text: "${a.text} * ${b.text}")
@@ -125,11 +129,13 @@ tuple Eval
   value Int
 tuple Pretty
   text String
+
 impl Expr for Eval
   override static fn lit(n Int) Eval
     Eval(value: n)
   override static fn add(a Eval, b Eval) Eval
     Eval(value: a.value + b.value)
+
 impl Expr for Pretty
   override static fn lit(n Int) Pretty
     Pretty(text: "${n}")
@@ -187,6 +193,7 @@ impl Sym[Id]
     Id(value: a.value <= b.value)
   static fn cond[A](c Id[Bool], t Id[A], e Id[A]) Id[A]
     if c.value then t else e
+
 impl Sym[Show]
   static fn lit(n Int) Show[Int]
     Show(text: "${n}")
@@ -247,6 +254,7 @@ fn example[R Expr]() R
 
 tuple Eval
   value Int
+
 impl Expr for Eval
   override static fn lit(n Int) Eval
     Eval(value: n)

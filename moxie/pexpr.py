@@ -157,6 +157,7 @@ class ExprParser(PBase):
 
     def parse_pipe_stage(self):
         if self.at_name("seq") and self.nl_indent_at(1):
+            wi = self.p
             line = self.next().line
             self.expect_nl_indent()
             arms = []
@@ -164,26 +165,28 @@ class ExprParser(PBase):
                 self.skip_nl()
                 if self.peek().kind == "DEDENT":
                     break
-                if self.at_name("else"):                                     # `else stage` runs only when no earlier arm applied
-                    self.next()
-                    self.no_block_colon()
-                    pred = None
-                else:
-                    save = self.no_trailing
-                    self.no_trailing = True
-                    pred = self.parse_expr()
-                    self.no_trailing = save
-                if pred is not None:
-                    self.expect_op("->")
+                if self.at_name("else"):
+                    self.err("an `else` of a `seq` is lined up with its `seq`, not indented under the arms: write `else` at the column of `seq`")
+                save = self.no_trailing
+                self.no_trailing = True
+                pred = self.parse_expr()
+                self.no_trailing = save
+                self.expect_op("->")
                 save = self.stop_bol
                 self.stop_bol += 1
                 stage = self.parse_pipe_stage_inner()
                 self.stop_bol = save
                 arms.append((pred, stage))
                 self.end_line()
-                if pred is None:
-                    self.after_else_arm()
             self.expect_dedent()
+            if self.at_name("else") and self.peek().col == self.stmt_start_col(wi):    # `else` lined up with `seq`: runs when no arm applied
+                self.next()
+                self.no_block_colon()
+                save = self.stop_bol
+                self.stop_bol += 1
+                stage = self.parse_pipe_stage_inner()
+                self.stop_bol = save
+                arms.append((None, stage))
             return SeqE(arms, line=line)
         return self.parse_pipe_stage_inner()
 
@@ -253,6 +256,8 @@ class ExprParser(PBase):
                 self.err(f"`{t.val}` is only allowed inside `hs{{...}}`: write `hs{{...}}` around the sequence", t)
             if self.stop_bol and t.bol:
                 break
+            if t.kind == "OP" and t.val == "*" and self.star_ends_item(1):
+                break                                  # `xs*` before `,`, `)`, `]` or a line end: the postfix spread, not a product
             tier = self._tier_of(t)
             if tier is None or tier < minp:
                 break
@@ -791,6 +796,9 @@ class ExprParser(PBase):
         arrow = t.kind in ("NAME", "INT", "STR") and self.at_op("->", 1)
         colon = self.peek(1) if (t.kind in ("NAME", "INT", "STR") and self.at_op(":", 1)) else None
         a = self.parse_arg0()
+        if getattr(a, "mod", None) is None and getattr(a, "expr", None) is not None and self.at_op("*") and self.star_ends_item(1):
+            self.next()                                # `f(ys*)` after any expression: the postfix spread
+            a.mod = "spread"
         if colon is not None:
             if not hasattr(self, "_colon_of"):
                 self._colon_of = {}
@@ -871,8 +879,12 @@ class ExprParser(PBase):
             self.next()
             e = self.parse_expr()
             return Arg(label, e, "using", line=line)
-        if t.kind == "OP" and t.val == "...":
+        if t.kind == "NAME" and self.at_op("*", 1) and self.star_ends_item(2):
             self.next()
+            self.next()
+            return Arg(label, Name(t.val, line=line), "spread", line=line)     # `values*`: the postfix spread
+        if t.kind == "OP" and t.val == "...":
+            self.dots_removed()
             if self.at_op(",") or self.at_op(")"):
                 return Arg(label, None, "spread", line=line)
             e = self.parse_expr()
@@ -947,47 +959,76 @@ class ExprParser(PBase):
         self.expect_op("(")
         spec, args, bitrun = [], [], 0
         while not self.at_op(")"):
-            t = self.peek()
-            nt = self.toks[self.p + 1]
-            if t.kind in ("INT", "BYTES") and nt.kind == "OP" and nt.val in (",", ")"):
-                self.next()
-                if t.kind == "INT":
-                    if not 0 <= t.val <= 255:
-                        self.err("a literal in a Bin is one byte (0 to 255); write several, or use b\"...\"")
-                    spec.append("lit:" + format(t.val, "02x"))
-                else:
-                    spec.append("lit:" + bytes(t.val).hex())
-                if bitrun % 8:
-                    self.err("the bit fields before this literal do not add up to whole bytes")
-            else:
-                args.append(Arg(None, self.parse_expr(), None))
-                self.expect_op(":")
-                kt = self.peek()
-                if kt.kind != "NAME":
-                    self.err("expected a Bin kind such as u8, u16be, bits(4), or bytes")
-                kind = self.next().val
-                arg = None
-                if kind in ("bits", "bytes") and self.at_op("("):
-                    self.next()
-                    at = self.peek()
-                    if at.kind != "INT":
-                        self.err(f"the size of {kind}(...) in a built Bin is a number")
-                    arg = self.next().val
-                    self.expect_op(")")
-                if kind == "bits":
-                    if not isinstance(arg, int) or not 1 <= arg <= 64:
-                        self.err("bits(n) needs a literal n from 1 to 64")
-                    bitrun += arg
-                else:
-                    if kind != "bytes" and kind not in self.BIN_KINDS:
-                        self.err(f"unknown Bin kind '{kind}' (u8, i8, u16be, u16le, ..., bits(n), bytes)")
-                    if bitrun % 8:
-                        self.err("the bit fields before this one do not add up to whole bytes")
-                    bitrun = 0
-                spec.append(kind if arg is None else f"{kind}:{arg}")
+            bitrun = self.bin_build_element(spec, args, bitrun, free=False)
             if not self.eat_op(","):
                 break
         self.expect_op(")")
+        return self.bin_build_finish(spec, args, bitrun, line)
+
+    def parse_bin_build_free(self):
+        """Free style, a value: `Bin`, then one item to a line (`0xCA`, or `value: kind`), indented under it."""
+        line = self.peek().line
+        self.next()                                   # Bin
+        self.next()                                   # NL
+        self.next()                                   # INDENT
+        spec, args, bitrun = [], [], 0
+        while self.peek().kind not in ("DEDENT", "EOF"):
+            if self.peek().kind == "NL":
+                self.next()
+                continue
+            bitrun = self.bin_build_element(spec, args, bitrun, free=True)
+            self.end_line()
+        self.expect_dedent()
+        return self.bin_build_finish(spec, args, bitrun, line)
+
+    def at_bin_layout(self):
+        """`Bin` alone on its line with an indented layout under it."""
+        return self.at_name("Bin") and self.nl_indent_at(1)
+
+    def bin_build_element(self, spec, args, bitrun, free):
+        """One item of a built Bin: a literal byte or byte string (no colon), or `value: kind`. Returns the bit count so far."""
+        t = self.peek()
+        nt = self.toks[self.p + 1]
+        literal_end = nt.kind == "NL" if free else (nt.kind == "OP" and nt.val in (",", ")"))
+        if t.kind in ("INT", "BYTES") and literal_end:
+            self.next()
+            if t.kind == "INT":
+                if not 0 <= t.val <= 255:
+                    self.err("a literal in a Bin is one byte (0 to 255); write several, or use b\"...\"")
+                spec.append("lit:" + format(t.val, "02x"))
+            else:
+                spec.append("lit:" + bytes(t.val).hex())
+            if bitrun % 8:
+                self.err("the bit fields before this literal do not add up to whole bytes")
+            return bitrun
+        args.append(Arg(None, self.parse_expr(), None))
+        self.expect_op(":")
+        kt = self.peek()
+        if kt.kind != "NAME":
+            self.err("expected a Bin kind such as u8, u16be, bits(4), or bytes")
+        kind = self.next().val
+        arg = None
+        if kind in ("bits", "bytes") and self.at_op("("):
+            self.next()
+            at = self.peek()
+            if at.kind != "INT":
+                self.err(f"the size of {kind}(...) in a built Bin is a number")
+            arg = self.next().val
+            self.expect_op(")")
+        if kind == "bits":
+            if not isinstance(arg, int) or not 1 <= arg <= 64:
+                self.err("bits(n) needs a literal n from 1 to 64")
+            bitrun += arg
+        else:
+            if kind != "bytes" and kind not in self.BIN_KINDS:
+                self.err(f"unknown Bin kind '{kind}' (u8, i8, u16be, u16le, ..., bits(n), bytes)")
+            if bitrun % 8:
+                self.err("the bit fields before this one do not add up to whole bytes")
+            bitrun = 0
+        spec.append(kind if arg is None else f"{kind}:{arg}")
+        return bitrun
+
+    def bin_build_finish(self, spec, args, bitrun, line):
         if bitrun % 8:
             self.err("the bit fields in this Bin do not add up to whole bytes")
         return Call(Name("bin_build", line=line), [Arg(None, StrLit(["|".join(spec)], line=line), None)] + args, None, line=line)
@@ -1328,9 +1369,25 @@ class ExprParser(PBase):
                 label = 0
                 one_marker = True
             elif tt.kind == "OP" and tt.val == "...":
-                self.next()
+                self.dots_removed()
                 spread = True
+            if tt.kind == "NAME" and label is None and self.at_op("*", 1) and self.star_ends_item(2):
+                self.next()                                     # `pair*`: the postfix spread
+                self.next()
+                cur.append((label, Name(tt.val, line=tt.line), True))
+                self.skip_nl()
+                if self.eat_op(","):
+                    trailing_comma = True
+                    self.skip_nl()
+                    if self.at_op(")"):
+                        break
+                    continue
+                trailing_comma = False
+                break
             e = self.parse_expr()
+            if not spread and self.at_op("*") and self.star_ends_item(1):
+                self.next()                                 # `(1, xs*)`: the postfix spread after any expression
+                spread = True
             cur.append((label, e, spread))
             self.skip_nl()
             if self.eat_op(","):
@@ -1363,6 +1420,10 @@ class ExprParser(PBase):
         if len(cur) == 1 and cur[0][0] is None and not cur[0][2] and not trailing_comma:
             e = cur[0][1]
             return e if not isinstance(e, (Pipe,)) else e
+        labels = [lab for lab, _e, _s in cur if lab is not None]
+        dup = next((lab for lab in labels if labels.count(lab) > 1), None)
+        if dup is not None:
+            self.err(f"the label `{dup}` is written twice in this tuple: each field needs its own name", t)
         return TupleE(cur, line=line)
 
     # ------------------------------------------------------------ lambda
@@ -1465,7 +1526,7 @@ class ExprParser(PBase):
                 self.err("a `using` parameter needs a name and a type: write `using ctx Context`", t)
         pack = False
         if self.at_op("...") and self.peek(1).kind == "NAME" and not is_block and mod is None:
-            self.next()                                     # `...rest Ps`: the pack parameter, the trailing arguments
+            self.dots_removed()                                     # `...rest Ps`: the pack parameter, the trailing arguments
             pack = True
             t = self.peek()
         pat = None
@@ -1483,9 +1544,15 @@ class ExprParser(PBase):
         self.no_decl_colon("a parameter")
         if not (self.at_op(",") or self.at_op(")") or self.at_op("=")):
             if self.at_op("..."):
-                self.next()
+                self.dots_removed()
                 variadic = True
             typ = self.parse_type()
+            if self.at_op("*") and self.star_ends_item(1) and not is_block and mod is None:
+                self.next()                                 # `numbers Int*` (variadic), or `rest Ps*` for a pack named in [...]
+                if typ.__class__ is TName and len(typ.path) == 1 and typ.path[0] in getattr(self, "_pack_names", set()):
+                    pack = True
+                else:
+                    variadic = True
         where = None
         wtext = None
         if typ is not None and self.at_name("where"):
@@ -1805,7 +1872,15 @@ class ExprParser(PBase):
         if self.peek().kind not in ("DEDENT", "EOF"):
             self.err("`else:` must be the last arm")
 
+    def stmt_start_col(self, idx):
+        """The column where the statement holding token `idx` starts."""
+        j = idx
+        while j > 0 and self.toks[j - 1].kind not in ("NL", "INDENT", "DEDENT"):
+            j -= 1
+        return self.toks[j].col
+
     def parse_when(self):
+        wi = self.p
         line = self.next().line
         scrut = None
         nscr = 1
@@ -1825,17 +1900,8 @@ class ExprParser(PBase):
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
             aline = self.peek().line
-            if self.at_name("else"):                                   # `else body` is `_ -> body`
-                self.next()
-                self.no_block_colon()
-                body = self.parse_block_or_inline(seq=True)
-                if scrut is None:
-                    arms.append(Arm(None, PH(1, line=aline), body, line=aline))
-                else:
-                    arms.append(Arm([PWild()], None, body, line=aline))
-                self.end_line()
-                self.after_else_arm()
-                continue
+            if self.at_name("else"):
+                self.err("an `else` of a `when` is lined up with its `when`, not indented under the arms: write `else` at the column of `when`")
             if scrut is None:
                 save = self.no_trailing
                 self.no_trailing = True
@@ -1845,6 +1911,14 @@ class ExprParser(PBase):
                 body = self.parse_block_or_inline(seq=True)
                 arms.append(Arm(None, cond, body, line=aline))
                 self.end_line()
+                continue
+            if nscr == 1 and self.at_name("Bin") and self.nl_indent_at(1):      # free style: `Bin`, its layout lines, then `-> value`
+                pat = self.parse_bin_free(aline)
+                self.expect_op("->")
+                body = self.parse_block_or_inline(seq=True)
+                arms.append(Arm([pat], None, body, line=aline))
+                self.end_line()
+                self.expect_dedent()
                 continue
             slots = [self.parse_alts()]
             if nscr == 1 and self.at_op(","):
@@ -1878,6 +1952,14 @@ class ExprParser(PBase):
             arms.append(Arm(pats, guard, body, line=aline))
             self.end_line()
         self.expect_dedent()
+        if self.at_name("else") and self.peek().col == self.stmt_start_col(wi):     # `else` lined up with `when`: the last arm
+            self.next()
+            self.no_block_colon()
+            body = self.parse_block_or_inline(seq=True)
+            if scrut is None:
+                arms.append(Arm(None, PH(1, line=aline), body, line=aline))
+            else:
+                arms.append(Arm([PWild()], None, body, line=aline))
         return WhenE(scrut, arms, line=line)
 
     def _pat_binds(self, p):
@@ -1991,6 +2073,7 @@ class ExprParser(PBase):
         return ForM(lines, yield_, line=line)
 
     def parse_select(self):
+        si = self.p
         line = self.next().line
         self.expect_nl_indent()
         arms = []
@@ -1999,14 +2082,15 @@ class ExprParser(PBase):
             if self.peek().kind in ("DEDENT", "EOF"):
                 break
             aline = self.peek().line
-            used_else = self.at_name("else")                            # `else body` is `_ -> body`
+            if self.at_name("else"):
+                self.err("an `else` of a `select` is lined up with its `select`, not indented under the arms: write `else` at the column of `select`")
             if self.at_name("case") and not self.at_op("=", 1):
                 self.err("`case` is gone from `select` arms, which are written like `when` arms: `v = read(ch) -> body`, "
                          "`closed(ch) -> body`, `canceled(c) -> body`, `_ -> body` (drop the word `case`)")
             kind = "read"
             bind = None
             ex = None
-            if used_else or (self.at_name("_") and self.at_op("->", 1)):
+            if self.at_name("_") and self.at_op("->", 1):
                 self.next()
                 kind = "default"
             elif self.at_name("canceled") and self.at_op("(", 1):
@@ -2030,16 +2114,17 @@ class ExprParser(PBase):
                     bind = self.parse_pattern()
                     self.expect_op("=")
                 ex = self.parse_header_expr()
-            if not used_else:
-                self.expect_op("->")
-            else:
-                self.no_block_colon()
+            self.expect_op("->")
             body = self.parse_block_or_inline(seq=True)
             arms.append(SelArm(kind, bind, ex, body, line=aline))
             self.end_line()
-            if used_else:
-                self.after_else_arm()
         self.expect_dedent()
+        if self.at_name("else") and self.peek().col == self.stmt_start_col(si):     # `else` lined up with `select`: the default arm
+            aline = self.peek().line
+            self.next()
+            self.no_block_colon()
+            body = self.parse_block_or_inline(seq=True)
+            arms.append(SelArm("default", None, None, body, line=aline))
         return SelectE(arms, line=line)
 
     def parse_run(self, try_=False):

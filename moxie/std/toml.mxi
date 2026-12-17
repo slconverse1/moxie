@@ -348,7 +348,7 @@ fn header_path(st String) Result[List[String], Error]
     Err(Error(code: 15, message: "a table header is not closed: " + st))
   else
     if at(st, 1) == "["
-      Err(Error(code: 15, message: "array tables [[...]] are not supported"))
+      Err(Error(code: 15, message: "array tables [[*]] are not supported"))
     else
       key_path(split_top(st(1..<len(st) - 1), "."))
 

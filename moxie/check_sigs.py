@@ -352,6 +352,12 @@ class SigsMixin:
     def warn_list_spread(self, fd, n, args, ats):
         """GC-free moxie: spreading a `List` into a variadic checks the count at run time, so say how to check it at compile time."""
         from .values import GC
+        for a, (t, _c) in zip(args, ats):
+            if getattr(a, "mod", None) == "spread" and t is not None:
+                st = self.base(t)
+                if st.__class__ is str and st != "Unit":          # a scalar (`Int`, `String`, ...) has no items to spread
+                    self.err(getattr(a, "line", 0) or n.line, f"`...{tshow(st)}`: a spread takes a `List`, an `Array` or a tuple of arguments, "
+                                                              f"but this is a `{tshow(st)}`, which has no items to pass")
         if GC[0] or not any(p.variadic for p in fd.params or []):
             return
         for a, (t, _c) in zip(args, ats):

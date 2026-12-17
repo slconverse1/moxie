@@ -50,6 +50,9 @@ run_ffi.py
 run_fill.py
 run_findmap.py
 run_fmt.py
+run_fmtblank.py
+run_tuplerest.py
+run_mixedlabels.py
 run_fmtfn.py
 run_forall.py
 run_forcond.py
@@ -63,3 +66,4 @@ run_generics.py
 run_gengrammar.py
 run_gimme.py
 run_graphemes.py
+tests/run_starspread.py

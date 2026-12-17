@@ -18,7 +18,7 @@ A number that means meters should not be addable to a number that means seconds.
 unit m
 unit s
 
-fn speed(d Double[m], t Double[s]) Double[m/s] = d / t
+fn speed(d Double[m], t Double[s]) Double[m / s] = d / t
 
 println(speed(100.0 m, 9.58 s))
 ```
@@ -55,10 +55,10 @@ unit s
 unit kg
 unit N = kg * m / s^2
 
-fn force(mass Double[kg], a Double[m/s^2]) Double[N] = mass * a
+fn force(mass Double[kg], a Double[m / s^2]) Double[N] = mass * a
 fn area(w Int[m], h Int[m]) Int[m^2] = w * h
 
-println(force(2.0 kg, 9.8 m/s^2))
+println(force(2.0 kg, 9.8 m / s^2))
 println(area(3 m, 4 m))
 d = 3.0 m + 4.0 m
 println(d * 2.0)
@@ -109,7 +109,7 @@ unit kmh = km / h
 d = 5.0 km + 500.0 m
 println(d)
 println(d in km)
-println(90.0 kmh in m/s)
+println(90.0 kmh in m / s)
 println(3 km in m)
 println("${d in km} km")
 ```
@@ -138,11 +138,11 @@ unit m
 unit s
 
 fn twice[U](x Double[U]) Double[U] = x + x
-fn rate[A, B](a Double[A], b Double[B]) Double[A/B] = a / b
+fn rate[A, B](a Double[A], b Double[B]) Double[A / B] = a / b
 fn sq[U](x Double[U]) Double[U^2] = x * x
 
 println(twice(3.0 m))
-v Double[m/s] = rate(6.0 m, 2.0 s)
+v Double[m / s] = rate(6.0 m, 2.0 s)
 println(v)
 println(sq(3.0 m))
 ```

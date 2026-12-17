@@ -49,7 +49,7 @@ fn describe(line String) String
     Matches("(?<y:Int>\\d{4})-(?<m:Int>\\d\\d)-(?<d:Int>\\d\\d)", (y, m, d)) -> "date ${y + 1}/${m}/${d}"
     Finds("(\\w+)@(\\w+)\\.com", (user, host)) -> "mail ${user} at ${host}"
     Matches("v(?<n:Int>\\d+)(?<tag>-[a-z]+)?", (n, tag)) -> "version ${n} ${tag}"
-    _ -> "something else"
+  else "something else"
 
 println(describe("2026-11-20"))
 println(describe("write bob@example.com today"))
@@ -77,7 +77,7 @@ import names (Matches) from regex
 fn shout(s String) String
   when s
     Matches("ab+") -> "a then b's"
-    _ -> "no"
+  else "no"
 
 println(shout("abbb"))
 println(shout("xab"))
@@ -97,7 +97,7 @@ import names (Matches) from regex
 fn f(s String) String
   when s
     Matches("(ab", (x)) -> x
-    _ -> "no"
+  else "no"
 
 println(f("ab"))
 ```
@@ -122,7 +122,7 @@ weight = must("(?<n:Int>\\d+)${suffix}")
 fn grams(s String) Int
   when s
     Matches(^weight, List(CInt(n))) -> n * 1000
-    _ -> 0
+  else 0
 
 println(grams("12kg"))
 println(grams("12lb"))
@@ -142,7 +142,8 @@ Given a `Regex`, the package's functions take it as the first argument:
 import regex
 
 words = regex.must("\\w+")
-println(regex.find_all(words, "to be or not to be").map((m) -> m.text) |> collect())
+println
+  regex.find_all(words, "to be or not to be").map((m) -> m.text) |> collect()
 println(regex.replace_all(regex.must("\\d+"), "a1b22", (m) -> "<${m.text}>"))
 println(regex.split(regex.must(",\\s*"), "a, b,c"))
 println(regex.is_match(regex.must("^[a-z]+$"), "hello"))

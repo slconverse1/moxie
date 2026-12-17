@@ -46,7 +46,7 @@ fn enc(d json.Dyn) Result[List[Byte], Error]
     DBool(b) -> Ok(List(cast[Byte](if b then 245 else 244)))
     DInt(i) -> if i >= 0 then Ok(head(0, i)) else Ok(head(1, -1 - i))
     DFloat(x) -> Err(oops("floats are not supported yet", 0))
-    DText(s) -> Ok(head(3, len(s)) + List(...to_utf8(s)))
+    DText(s) -> Ok(head(3, len(s)) + List(to_utf8(s)*))
     DList(items) -> enc_list(items, head(4, len(items)))
     DMap(fields) -> enc_map(fields, head(5, len(fields)))
 
@@ -61,7 +61,7 @@ fn enc_list(items List[json.Dyn], out List[Byte]) Result[List[Byte], Error]
 fn enc_map(fields List[json.Entry], out List[Byte]) Result[List[Byte], Error]
   all = for e in fields
     in out
-    out = out + head(3, len(e.key)) + List(...to_utf8(e.key)) + enc(e.value)?
+    out = out + head(3, len(e.key)) + List(to_utf8(e.key)*) + enc(e.value)?
   else
     out
   Ok(all)

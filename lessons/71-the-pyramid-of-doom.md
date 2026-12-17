@@ -19,11 +19,14 @@ fn find_user(id Int) Result[User, Error]
   if id == 1 then Ok(User(id: 1, city: "Oakland")) else fail(1, "no user $id")
 
 fn find_shop(city String) Result[Shop, Error]
-  if city == "Oakland" then Ok(Shop(city: city, zip: "94607")) else fail(2, "no shop in $city")
+  if city == "Oakland" then Ok(Shop(city: city, zip: "94607")) else fail
+    2
+    "no shop in $city"
 
 fn nested(id Int) Result[String, Error]
   when find_user(id)
     Err(e) -> Err(e)
+
     Ok(u) ->
       when find_shop(u.city)
         Err(e) -> Err(e)
@@ -54,7 +57,9 @@ fn find_user(id Int) Result[User, Error]
   if id == 1 then Ok(User(id: 1, city: "Oakland")) else fail(1, "no user $id")
 
 fn find_shop(city String) Result[Shop, Error]
-  if city == "Oakland" then Ok(Shop(city: city, zip: "94607")) else fail(2, "no shop in $city")
+  if city == "Oakland" then Ok(Shop(city: city, zip: "94607")) else fail
+    2
+    "no shop in $city"
 
 fn flat(id Int) Result[String, Error]
   u = find_user(id)?
@@ -103,7 +108,7 @@ fn size_word(n Int) String
   when n
     0 -> "none"
     1 -> "one"
-    else "many"
+  else "many"
 
 println(size_word(0))
 println(size_word(5))

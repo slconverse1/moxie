@@ -121,7 +121,7 @@ Moxie owes an enormous debt to the pioneering languages that came before it, who
 - **Python:** clean, human-readable visual spacing, `and`/`or`/`not`, `x in s`, collection operators such as `+` to join two lists, slicing with ranges, and doctests, examples in doc comments that run as tests.
 - **Ruby:** its block argument and trailing `if`.
 - **Rust:** the `?` error-propagation operator, `Result` instead of exceptions, no null, `impl` blocks, `Self`, let-else, `todo`, and doctests and `moxie doc`, which writes documentation that includes contracts.
-- **Scala:** [opaque types](fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](fp.html#recursion), and numbers and strings as types.
+- **Scala:** [opaque types](fp.html#opaque-type), contextual parameters, expression-based syntax, its first-character precedence rule for user-defined operators, `for`/`yield` comprehensions, enums with fields, `tailrec`, and type-level programming: matching on types, [recursion](fp.html#recursion), and numbers and strings as types, and the spread syntax, a postfix `*` that passes the rest of a sequence on at a call and takes it apart in a pattern (`Ps*` for a pack of types).
 - **Standard ML and OCaml:** the unification of tuples and parameter lists.
 - **Swift:** keypaths that act as [lenses](fp.html#lens), named tuples, and properties: computed, lazy, and static, with `will_set` and `did_set` observers, backing-field shorthand, DSL block syntax, in the spirit of result builders (a function marks its last parameter `block`, and an indented block of children fills it: `ul(class: "menu")` followed by indented `li(...)` lines), the idea that a function parameter has a name for the body and a label for the call, and regex literals with typed captures, `(?<y:Int>\\d{4})`, whose names get the types the groups declare (the `regex` package's `Matches("...", (y, m))`).
 - **Zig:** inline unnamed field types, written in place, as in `xyz (x Double, y Double, z Double)`, so a field needs no named type of its own.
@@ -138,10 +138,10 @@ tuple TrafficLight
 
 fn handle_light(light TrafficLight) Unit
   when light.status
-    "red" ->    println("Stop")
+    "red" -> println("Stop")
     "yellow" -> println("Caution")
-    "green" ->  println("Go")
-    else println("Unknown state")
+    "green" -> println("Go")
+  else println("Unknown state")
 
 colors = Array("red", "yellow", "green")
 for color in colors
@@ -155,7 +155,7 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all.
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all. Both styles follow the left-margin style: a keyword block starts at the margin of the code it belongs to, and the code under it goes one level down, so nothing is pushed toward the right edge. The [strict and free style lesson](learn/60-strict-and-free-style.html) covers this in full.
 
 ```
 fn area(w Int, h Int) Int
@@ -610,7 +610,7 @@ A number can carry a unit. The compiler checks the units of every calculation, a
 unit m
 unit s
 unit km = 1000 m
-speed Double[m/s] = 100.0 m / 2.0 s
+speed Double[m / s] = 100.0 m / 2.0 s
 println(speed)
 run = 2.5 km
 println(run in km)
@@ -712,6 +712,7 @@ A tuple groups values, which may have different types. An enum is a closed set o
 ```
 pair = (3, "three")
 println(pair(1))
+
 enum Shape deriving show
   Circle(radius Double)
   Empty
@@ -841,10 +842,12 @@ Because every construct in an expression-based language produces a value, you ca
 ```
 // The 'when' block evaluates to a string,
 // which is immediately assigned.
-user_role = when user.clearance
+
+user_role =
+when user.clearance
   1 -> "Admin"
   2 -> "Manager"
-  else "Guest"
+else "Guest"
 ```
 
 **Elimination of temporary mutable state**
@@ -971,14 +974,15 @@ add(x: 3, y: 5)    // by name
 add(y: 5, x: 3)    // by name, in any order
 add(3, y: 5)       // by position, then by name
 add(pair)          // a tuple fills the whole parameter list
-add(...pair)       // or spread it
+add(pair*)       // or spread it
 ```
 
 ```
 fn sum_squares(x Double, y Double) Double
   x * x + y * y
+
 pt = (x: 3.0, y: 4.0)
-println("${sum_squares(pt)} ${sum_squares(...pt)}")
+println("${sum_squares(pt)} ${sum_squares(pt*)}")
 ```
 
 Output: `25.0 25.0`.
@@ -1016,10 +1020,13 @@ Here's some of what unification buys you:
 ```
 fn fetch_sensor_data(id Int) (Float, Float, Float)
   (12.5, 45.0, 0.8)
+
 fn calculate_velocity(x Float, y Float, z Float) (speed Float, angle Float)
   (95.2, 14.6)
+
 fn update_physics(speed Float, angle Float) Unit
   println("Physics vector updated: speed $speed, angle $angle")
+
 1042
   |> fetch_sensor_data()
   |> calculate_velocity()
@@ -1044,21 +1051,25 @@ There are no intermediate variables, no `result(0)` plucking, and no zip adapter
 
 ```
 fn add(x Int, y Int) Int = x + y
-fn total(base Int, numbers ...Int) Int
+
+fn total(base Int, numbers Int*) Int
   numbers |> reduce(base, _1 + _2)
+
 pair = (3, 5)
 values = Array
   10
   20
   30
-print("${add(...pair)} ${total(100, 1, 2, 3)} ${total(100, ...values)} ")
+print("${add(pair*)} ${total(100, 1, 2, 3)} ${total(100, values*)} ")
 println("${total(100)}")
+
 fn describe(xs Array[Int][3]) String
   when xs
-    Array(first, ...rest) -> "first $first, then ${len(rest)} more"
+    Array(first, rest*) -> "first $first, then ${len(rest)} more"
+
 println(describe(values))
 p = (x: 1, y: 2)
-println("${(...p, y: 9)}")
+println("${(p*, y: 9)}")
 ```
 
 
@@ -1087,12 +1098,12 @@ Here's where each one shows up:
 A parameter written with a bare `...` at the end, `(age Int, ...)`, accepts any tuple that has at least those named fields, a labeled tuple of any width or a declared tuple such as `Employee`. And because `[T (age Int, ...)]` can bound a type parameter, a function can promise "whatever came in comes back out, other fields intact".
 
 ```
-fn adult(r (age Int, ...)) Bool = r.age >= 18
-fn label(r (first String, last String, ...)) String = "${r.first} ${r.last}"
-fn birthday[T (age Int, ...)](u T) T = u.update
+fn adult(r (age Int, *)) Bool = r.age >= 18
+fn label(r (first String, last String, *)) String = "${r.first} ${r.last}"
+fn birthday[T (age Int, *)](u T) T = u.update
   age: u.age + 1
 people = List((first: "Ada", last: "Lovelace", age: 36), (first: "Tim", last: "Kid", age: 9))
-older = people |> filter(adult) |> map(birthday) |> map((r) -> (...r, full: label(r))) |> collect()
+older = people |> filter(adult) |> map(birthday) |> map((r) -> (r*, full: label(r))) |> collect()
 for p in older
   println(p)
 ```
@@ -1319,7 +1330,7 @@ fn describe(status Int) String
     200 -> "Success"
     in 400..499 -> "Client Error"
     >= 500 -> "Server Error"
-    else "Unknown"
+  else "Unknown"
 
 println("${describe(200)} ${describe(404)} ${describe(503)} ${describe(302)}")
 ```
@@ -1337,7 +1348,7 @@ fn advice(temp Int, raining Bool) String
     raining and temp < 5 -> "Bring a coat and an umbrella"
     raining -> "Bring an umbrella"
     temp < 5 -> "Bring a coat"
-    else "Enjoy the day"
+  else "Enjoy the day"
 
 println(advice(3, true))
 println(advice(10, true))
@@ -1374,7 +1385,7 @@ fn access(user User) String
     when
       is_admin -> "Full Access"
       is_manager -> "Limited Access"
-      else "No Access"
+    else "No Access"
 
 print("${access(User(is_admin: false, is_manager: true))} ")
 print("${access(User(is_admin: true, is_manager: false))} ")
@@ -1409,7 +1420,7 @@ tuple Rectangle
 fn message(r Rectangle) String
   when r
     Rectangle(Point(0, 0), 10, 10) -> "Standard square at origin"
-    else "Unknown"
+  else "Unknown"
 
 println(message(Rectangle(origin: Point(x: 0, y: 0), w: 10, h: 10)))
 println(message(Rectangle(origin: Point(x: 1, y: 0), w: 10, h: 10)))
@@ -1463,17 +1474,22 @@ A `seq` stage runs every step whose condition holds, in order, each seeing the r
 ```
 fn is_big(n Int) Bool
   n > 100
+
 fn is_even(n Int) Bool
   n % 2 == 0
+
 fn halve(n Int) Int
   n / 2
+
 fn bump(n Int) Int
   n + 1
+
 fn tidy(n Int) Int
   n |> seq
     is_big -> halve()
     is_even -> bump()
     is_big -> halve()
+
 println("${tidy(500)} ${tidy(40)} ${tidy(7)}")
 ```
 
@@ -1648,9 +1664,11 @@ No exceptions flying over your head, and no hidden control flow. Not bad! Your e
 tuple Fib
   a Int,
   b Int
+
 fn fibonacci() Stream[Int]
   unfold(Fib(a: 0, b: 1))(state) ->
     Ok((state.a, Fib(a: state.b, b: state.a + state.b)))
+
 for n in fibonacci() |> take(6)
   println("$n")
 ```
@@ -1733,8 +1751,10 @@ Output: `List("ANA", "LEE", "MINA", "ZOE")` for `names = List("mina", "lee", "an
 fn costly() Int
   println("computing")
   7
+
 fn maybe(use_it Bool, lazy x Int) Int
   if use_it then x else 0
+
 println("skipped: ${maybe(false, costly())}")
 ```
 
@@ -1917,28 +1937,36 @@ There is no type hierarchy and no inheritance. An interface works like a club (a
 ```
 interface Speaker
   fn speak(self) String
+
 interface Describable
   fn describe(self) String
 tuple Dog deriving eq, ord
   name String
 tuple Car
   model String
+
 impl Speaker for Dog
   override fn speak(self) String
     "${self.name} says Woof"
+
 impl Describable for Dog
   override fn describe(self) String
     "a dog called ${self.name}"
+
 impl Describable for Car
   override fn describe(self) String
     "a ${self.model}"
+
 impl Describable for Int
   override fn describe(self) String
     "the number ${self}"
+
 fn describe_all[T Describable](items List[T]) String
   items |> map((x) -> x.describe()) |> join(", ")
+
 fn same_voice[T Speaker + Equatable](a T, b T) String
   if a == b then a.speak() else "two different voices"
+
 println(describe_all(List(Dog(name: "Rex"), Dog(name: "Ann"))))
 println(describe_all(List(Car(model: "Mini"))))
 println(describe_all(List(1, 2, 3)))
@@ -2075,7 +2103,7 @@ factor = 5
 ops = Dict[String, (Int) -> Int][4]()
 ops(double) = (n) -> n * 2        // fine: captures nothing
 ops(scale) = (n) -> n * factor    // error: closure captures `factor`, and only
-                                   // plain functions can be stored
+// plain functions can be stored
 
 fn pick(flag Bool, a Int, b Double) (Int) -> Int
   if flag
@@ -2111,6 +2139,7 @@ Adding a case to a program is easy in one direction and hard in the other. [A da
 
 ```
 pure fn sum_sq(xs Array[Int][4]) Int
+
   mutable
     t = 0
     for x in xs
@@ -2118,6 +2147,7 @@ pure fn sum_sq(xs Array[Int][4]) Int
     t
 
 fn running_totals(xs Array[Int][5]) Array[Int][5]
+
   mutable
     out = xs
     total = 0
@@ -2241,7 +2271,9 @@ Servers don't end, so moxie has a place for that—`daemon` is the server progra
 
 ```
 daemon
-  counter = select
+  counter =
+  select
+
     msg = read(inbox) ->
       println("got: $msg")
       break daemon
@@ -2250,9 +2282,9 @@ daemon
       println("timed out")
       break daemon
 
-    else
-      sleep(100ms)
-      counter + 1
+  else
+    sleep(100ms)
+    counter + 1
 ```
 
 </details>
@@ -2337,6 +2369,7 @@ Moxie programs reach past themselves to files, sockets, databases, the terminal,
 ```
 fn greet(out Io, name String) Unit
   println(out, "hello, $name")
+
 greet(stdout, "mixer")
 reader = fn () String
   read_line().get_or("nobody")
@@ -2619,19 +2652,19 @@ type Elem[T] = when T
 
 type Concat[A, B] = when A
   () -> B
-  (H, ...T) -> (H, ...Concat[T, B])
+  (H, T*) -> (H, Concat[T, B]*)
 
 type Length[T] = when T
   () -> 0
-  (H, ...Rest) -> 1 + Length[Rest]
+  (H, Rest*) -> 1 + Length[Rest]
 
 tuple User
   id Int
   name String
 
 type Get[R, K] = when R
-  (K T, ...Rest) -> T
-  (_ _, ...Rest) -> Get[Rest, K]
+  (K T, Rest*) -> T
+  (_ _, Rest*) -> Get[Rest, K]
 
 fn big(n Int) Bool
   n > 3
@@ -2680,10 +2713,12 @@ Moxie keeps type information at run time only for values whose type is chosen at
 
 ```
 union type Value = Int | String
+
 fn describe(v Value) String
   when v
     n@Int -> "the number ${n + 1}"
     s@String -> "the text ${s}"
+
 println(describe(41))
 println(describe("hi"))
 ```
@@ -2706,110 +2741,3 @@ This is the superpower the whole language is built around.
 ```
 a = numbers |> map(_ * 2) |> take(3) |> sum()
 ```
-
-In most languages, that line allocates iterators or intermediate collections and calls through function objects. In moxie, it should compile to roughly the loop you'd have written in assembly by hand. The reasons, at the highest level:
-
-- **Streams fuse.** A stream is a source plus an index range, with stages nested around it. The terminal (`sum` here) fuses the whole chain into one flat loop, and one element at a time travels through the entire pipeline with no buffer in between.
-- **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table.
-- **If GC is off, nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
-- **If GC is off, there is no garbage collection (GC).** That means no pauses, and none of the memory overhead of tracing.
-- **If GC is on, allocation is cheap and short-lived.** Scalars and small fixed-size values live in stack frames, and a lazy stream is a small record. What does go on the heap (strings, the contents of collections, closures) mostly dies young, which is what a generational collector is built for.
-- **If GC is on, the collector is built for short pauses.** It works in bounded slices at points where a fiber parks or allocates. Only one fiber runs at a time and values never change, so ordinary code needs no write barrier. The pauses are short, not zero, and a collector costs some memory overhead.
-
-The price is code size (each specialization is its own copy). If GC is off, there are also a few limits, which the next section lays out. If GC is on, the price is code size, the collector's overhead, and a few limits, which the next section lays out.
-
-</details>
-
-## What moxie can't do, and why
-
-### Constraints from GC-off mode and the "1-pass compiler"
-
-These come with the territory, and we don't mind them.
-
-<details markdown="1">
-<summary>Read more</summary>
-
-- **If GC is off, capturing closures can't be stored in uniform slots.** A Dict value, a tuple field, or a channel element must have a known size, and a closure's size depends on what it captures. Plain functions are fine.
-- **If GC is off, a function returns one concrete closure type.** If two branches return closures that capture different things, the types disagree.
-- **If GC is off, views and streams can't be returned.** They borrow storage that ends with the function. (`inline fn` is the escape hatch for streams.)
-- **If GC is off, no atoms, channels, timers, or futures are created in loops or recursion.** The compiler has to count them before the program starts.
-- **If GC is off, capacities are fixed.** Lists, Dicts, and channels are declared with a size.
-- **If GC is off, a runtime string or temporary lasts until the next reset,** so it can't be carried through a `daemon` cycle.
-- **No import cycles,** and names must be declared before they're used (with `forward fn` for mutual recursion). A single pass needs definitions first.
-- **If GC is off, state monads over runtime-length data aren't possible,** for the same closure-size reason.
-- **A function passed to `swap` can't park or block.**
-- **`any` values can't be compared,** because `Self` as a parameter can't be dispatched when the type is hidden.
-- **Fibers can't receive `ref` arguments.**
-- **Floats can't be Dict keys.**
-
-If GC is on, a heap lifts the limits above that come from having no collector, and the closures, streams, resources, and capacities listed above behave as described in the list below. The price is a collector:
-
-- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element. A function can return a different closure from each branch.
-- **Streams can be returned,** unless they borrow a resource.
-- **Atoms, channels, timers, and futures can be created in loops and recursion.**
-- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
-- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
-- **State monads over runtime-length data work.**
-- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
-
-These cost something, and the collector has its own prices:
-
-- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
-- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
-- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
-- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
-- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
-- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
-
-</details>
-
-### If GC is on: what the collector costs
-
-Having a garbage collector isn’t free, and these are the prices:
-
-- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
-- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
-- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
-- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
-- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
-- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
-
-### If GC is on: constraints that went away
-
-With a heap, moxie can do things GC-off moxie can’t:
-
-- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element.
-- **A function can return a different closure from each branch.**
-- **Streams can be returned,** unless they borrow a resource.
-- **Atoms, channels, timers, and futures can be created in loops and recursion.**
-- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
-- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
-- **State monads over runtime-length data work.**
-- **No `String[n]`, no `static` strings, and no S-space or T-space.**
-- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
-
-### Constraints we chose
-
-These aren't forced on us, and each can be argued with. Here's the reasoning behind each one.
-
-<details markdown="1">
-<summary>Read more</summary>
-
-- **No orphan impls.** An impl lives with the type or the interface, so it's never ambiguous which one applies.
-- **One hole in partial type application.** `Result[_, E]` is plenty, and it keeps type inference simple.
-- **Operators aren't values, and have no sections.** `_ + 1` and `10 - _` are the functions, and `(+ 1)` is an error. There is no `curry(+)`: write `curry(add)`.
-- **No mixing `_` and `_1` in one partial call.** The two numbering schemes together read like a puzzle.
-- **Unused imports and module-level rebinding are errors.** The link report stays honest, and a program's top-level names stay stable.
-- **A fiber abort still ends the whole program.** `wait` waits for and cancels fibers, but it doesn't contain a fault, so one bad fiber isn't quietly dropped.
-- **Bounded-integer arithmetic yields plain integers.** Adding two `Int[0..100]` values can leave the range, so you say when to narrow it again.
-- **Transactions don't nest.** It keeps the commit-or-roll-back rule simple to state.
-- **Delegates apply only to declared tuple fields.** The field's layout has to be known.
-- **Permissions belong to the program, and a package can be given less.** By default a dependency has the program's rights. A `[permissions.packages.NAME]` table in `Moxie.toml` sets a ceiling for code written in that package, and the compiler checks the whole package against it.
-- **Foreign code is trusted.** The compiler cannot look inside a C library, so a `foreign` declaration is taken at its word, and a library that is granted runs with all the rights of the process.
-- **`ref` and `lazy` can't be combined.** One copies in and out, and the other re-runs the argument on every read, so they pull in opposite directions.
-
-And so it goes.
-
-Welcome to moxie!
-
-</details>

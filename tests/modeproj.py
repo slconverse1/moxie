@@ -34,7 +34,7 @@ def plain_if_needed(d, args):
             f.write('mode = "gc-off"\n' + text)
 
 def trim_imports(src):
-    """Drop the names from each `import names (...) from ...` line that the rest of the source never uses:
+    """Drop the names from each `import names (*) from ...` line that the rest of the source never uses:
     an unused import is a compile error, and a test snippet that imports a shared list should not fail on it."""
     import re
     lines = src.split("\n")

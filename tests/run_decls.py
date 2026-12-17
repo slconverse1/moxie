@@ -12,7 +12,7 @@ def run(src, flags=()):
 U = 'tuple User deriving show\n  name String,\n  age Int\n'
 CASES = [
  ("a parameter is a name and a type", 'fn add(a Int, b Int = 2) Int\n  a + b\nprintln(add(1))\n', 0, "3\n"),
- ("a variadic parameter", 'fn total(xs ...Int) Int\n  sum(xs)\nprintln(total(1, 2, 3))\n', 0, "6\n"),
+ ("a variadic parameter", 'fn total(xs Int*) Int\n  sum(xs)\nprintln(total(1, 2, 3))\n', 0, "6\n"),
  ("a function-typed parameter", 'fn twice(f (Int) -> Int, x Int) Int\n  f(f(x))\nprintln(twice((n Int) -> n + 1, 5))\n', 0, "7\n"),
  ("tuple fields", U + 'println(User(name: "Al", age: 3))\n', 0, 'User(name: "Al", age: 3)\n'),
  ("enum case fields", 'enum Shape deriving show\n  Circle(r Float)\n  Dot\nprintln(Circle(r: 1.5))\n', 0, "Shape.Circle(1.5)\n"),
@@ -31,8 +31,8 @@ CASES = [
  ("a bare name in a Dict is no longer a pun", 'age = 7\nn = 3\nprintln(Dict(age, n))\n', 2, 'a `Dict` entry is written `key -> value`'),
  ("a bare name key in a Dict is the variable", 'k = "age"\nprintln(Dict(k -> 7))\nd = Dict(k -> 7)\nprintln(d(k))\n', 0, 'Dict("age" -> 7)\nOk(7)\n'),
  ("positional arguments stay positional", 'fn f(a Int, b Int) Int\n  a - b\na = 10\nb = 1\nprintln(f(a, b))\n', 0, "9\n"),
- ("a Dict pattern entry is key -> value", 'd = Dict("speed" -> 60, "limit" -> 100)\nwhen d\n  Dict("speed" -> s, "limit" -> 100) -> println("speed ${s}")\n  else println("other")\n', 0, "speed 60\n"),
- ("the old Dict pattern colon is an error", 'd = Dict("a" -> 1)\nwhen d\n  Dict("a": x) -> println(x)\n  else println("no")\n', 2, "key -> value"),
+ ("a Dict pattern entry is key -> value", 'd = Dict("speed" -> 60, "limit" -> 100)\nwhen d\n  Dict("speed" -> s, "limit" -> 100) -> println("speed ${s}")\nelse println("other")\n', 0, "speed 60\n"),
+ ("the old Dict pattern colon is an error", 'd = Dict("a" -> 1)\nwhen d\n  Dict("a": x) -> println(x)\nelse println("no")\n', 2, "key -> value"),
  ("read takes a Dict in the show form", 'println(read[Dict[String, Int]]("Dict(\\"k\\" -> 3)"))\n', 0, 'Ok(Dict("k" -> 3))\n'),
 ]
 fails = []
