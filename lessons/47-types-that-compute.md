@@ -60,7 +60,7 @@ println("${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}")
 - An arm may have a guard, `M if M > 3 -> Array[Int][M]`, and a string in quotes is a type too, so a schema can be written `"id" -> Int`, `"name" -> String`.
 - An alias may call itself, so a type function can loop over a tuple type.
 
-Because that makes the type language a program, the checker limits it: a use that takes more than 64 reductions (`type_fuel` under `[program]` in `Moxie.toml` changes the number) or a type that grows past 4,000 parts is an error that shows the last few steps, and a function that calls itself on a type that isn't a piece of what it matched gets a warning. If no arm matches, the compiler says which type had no arm. Inside a generic function the type isn't known yet, so `Elem[T]` waits until the call. A type function exists only while the program is checked.
+Because that makes the type language a program, the checker limits it: a use that takes more than 1,000 reductions (`type_fuel` under `[program]` in `Moxie.toml` changes the number) or a type that grows past 4,000 parts is an error that shows the last few steps, and a function that calls itself on a type that isn't a piece of what it matched gets a warning. If no arm matches, the compiler says which type had no arm. Inside a generic function the type isn't known yet, so `Elem[T]` waits until the call. A type function exists only while the program is checked.
 
 Mistakes: an arm that doesn't shrink (it ends only at the limit), and expecting a pattern name to mean a type you declared later in the file (a name that's already a type is a constant, not a variable).
 

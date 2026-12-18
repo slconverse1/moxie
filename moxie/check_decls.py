@@ -19,6 +19,24 @@ from .check_base import (
 )
 
 
+
+
+def mentions_name(node, name, depth=0):
+    """True when the type AST `node` names `name` (a one-part name) anywhere inside it."""
+    if depth > 60:
+        return False
+    if node.__class__ is TName:
+        return (len(node.path) == 1 and node.path[0] == name) or any(mentions_name(g, name, depth + 1) for g in node.groups or [])
+    if node.__class__ is Name and node.name == name:          # a use of the name in an expression, such as `Length[Rest]`
+        return True
+    if isinstance(node, (list, tuple)):
+        return any(mentions_name(x, name, depth + 1) for x in node)
+    fields = getattr(node, "_fields", None)
+    if fields:
+        return any(mentions_name(getattr(node, f, None), name, depth + 1) for f in fields)
+    return False
+
+
 class DeclsMixin:
 
     def check_generatable(self, n):
@@ -336,6 +354,12 @@ class DeclsMixin:
             seen.add(nm)
 
     def e_AliasDecl(self, n, sc):
+        if n.memo and not (n.type.__class__ is TMatch and any(mentions_name(res, n.name) for _p, res, _g in n.type.arms)):
+            self.err(n.line, f"`memo` is for a recursive `when` type function, and `{n.name}` does not call itself in an arm: "
+                     "drop `memo`, since there is nothing to cache")
+        if n.type.__class__ is TName and n.type.path == [n.name]:   # `type Bad[T] = Bad[...]`: nothing guards the recursion
+            self.err(n.line, f"the type alias `{n.name}` refers to itself, and nothing ends that: write it as a `when` whose arms end "
+                     "the recursion, as `Length` does, or as a union whose members may refer to it")
         if n.type.__class__ is TUnion:
             seen = []
             def flat(m, depth=0):                 # a member that is itself a union contributes its members

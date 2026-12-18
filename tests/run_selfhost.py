@@ -2,7 +2,7 @@
 A sample of runs of consecutive lines from the library and example sources that stay inside that part is lexed by both,
 and the tokens are compared: names, numbers, strings, operators, and the logical-line tokens NL, INDENT, DEDENT, and EOF
 (kind, line, column, and the text of names and operators).  Run: python3 tests/run_selfhost.py"""
-import glob, os, subprocess, sys
+import glob, os, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from moxie.lexer import Lexer, MoxieSyntaxError
@@ -72,12 +72,13 @@ when read_all()
   Ok(s) -> println(lex_lines(s) |> map(show_token) |> join("\\n"))
   Err(e) -> println("no input")
 '''
-    path = os.path.join(ROOT, "tests", f"_selfhost_driver_{os.getpid()}.mxi")
+    tmp = tempfile.mkdtemp(prefix="selfhost_driver_")          # outside the repo, so an interrupted run leaves nothing in it
+    path = os.path.join(tmp, "driver.mxi")
     open(path, "w", encoding="utf-8").write(driver)
     try:
         r = subprocess.run([sys.executable, "-m", "moxie", "run", path], input=corpus, capture_output=True, text=True, cwd=ROOT, timeout=900)
     finally:
-        os.unlink(path)
+        shutil.rmtree(tmp, ignore_errors=True)
     if r.returncode != 0:
         print("FAIL: the moxie lexer did not run:", (r.stdout + r.stderr)[-500:])
         return 1

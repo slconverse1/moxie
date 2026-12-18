@@ -1761,7 +1761,7 @@ println("skipped: ${maybe(false, costly())}")
 Output: `skipped: 0`, with no "computing" line, because `x` is never read. Be aware that a `lazy` argument is re-run on every read, so `x + x` computes it twice. For call-by-need, bind it with a `lazy` binding inside the function, as in `lazy once = x`: then `once + once` computes it once. [The lesson on call by need](learn/70-call-by-value-reference-name-and-need.html) covers the difference, and how lazy bindings and fields can refer to names defined later.
 
 **The fine print.**
-- Nothing is cached for you, and there's no hidden [memoization](fp.html#memoization). Caching is a recipe you write on purpose (example below).
+- Nothing is cached for you, and there's no hidden [memoization](fp.html#memoization). The one exception is a type function marked `memo`, which caches its own results at compile time. Caching is a recipe you write on purpose (example below).
 - A stream feeding two terminals runs its recipe twice, and the compiler warns you.
 - If GC is off, a stream is a view over its source, so it can't be returned from a function (an `inline fn` is the way to hand back a stream), and a `lazy` parameter can't also be a `ref` parameter. If GC is on, a stream can be returned because the collector keeps its source alive, unless it borrows a resource, such as a channel end or a database connection; a helper that returns one then has to be an `inline fn`.
 
@@ -2693,7 +2693,7 @@ ada (1, "a", true) Array(1, 2) Ada Array(1, 2, 3, 4, 5)
 Change any of those annotations to the wrong type and the compiler stops at that line. What you get:
 
 - **Matching on types.** The first arm that matches wins. A bare name in a pattern, like `X` or `N`, is a variable the match fills in; `_` matches anything, and `X Show` matches any type that implements `Show` (or `X Show + Eq`, both).
-- **Recursion, with no restriction on it.** `Concat` joins two tuple types and `Length` counts the items of one, because an alias may call itself. Since a loop that never ends would hang the compiler, each use has a budget of reductions (`type_fuel` in `Moxie.toml`, 64 by default), and an alias that calls itself on something that doesn't get smaller gets a warning.
+- **Recursion, with no restriction on it.** `Concat` joins two tuple types and `Length` counts the items of one, because an alias may call itself. Since a loop that never ends would hang the compiler, each use has a budget of 1,000 reductions (`type_fuel` in `Moxie.toml`), a loop that only calls itself in its last step has a budget of 10,000 steps, and an alias that calls itself on something that doesn't get smaller gets a warning.
 - **Tuples taken apart.** `(H, T*)` splits a tuple type into its first item and the rest, the type-level twin of `(first, rest*)`, and a result can splice one back in.
 - **Numbers and strings are types.** `0`, `1 + Length[Rest]`, `Array[X][N - 1]`, and `"name"` all work where a type goes. That is how a size can be computed and how `Get[User, "name"]` finds a field by its name: field names stay in tuple types, and `(K T, Rest*)` looks one up.
 - **Guards, and your own functions at compile time.** An arm may carry `if`, and the guard can call any pure function you wrote (`big(M)`), even one from an imported package. The same goes for a size or a constant: `Array[Int][fib(10)]` is worked out by the compiler, in a sandbox with no permissions and a step limit, and a call that aborts there is a compile error.

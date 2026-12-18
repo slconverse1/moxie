@@ -119,7 +119,7 @@ modword : 'static' | 'export' | 'internal' | 'override' | 'dynamic' | 'lazy' | '
 unitdecl : 'unit' ident [ '=' [ INT | FLOAT ] unitexpr ] NL ;
 unitexpr : unitfactor { ( '*' | '/' ) unitfactor } ;
 unitfactor : ident [ '^' INT ] ;
-aliasdecl : 'type' ident [ tparams ] '=' ( type [ 'where' expr ] NL | 'when' type NL INDENT { tarm } DEDENT ) ;
+aliasdecl : [ 'memo' ] 'type' ident [ tparams ] '=' ( type [ 'where' expr ] NL | 'when' type NL INDENT { tarm } DEDENT ) ;
 tarm : type { ',' type } [ 'if' expr ] '->' typeres NL | 'else' typeres NL ;
 typeres : tres { ( '+' | '-' | '*' ) tres } ;
 tres : type | INT | STR ;

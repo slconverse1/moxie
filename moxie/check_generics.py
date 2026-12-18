@@ -378,6 +378,17 @@ class GenericsMixin:
         if want != got:
             self.err(line, f"`{t.path[0]}` takes {want} type argument{'s' if want != 1 else ''}, but {got} given")
 
+    def check_unbound_tparams(self, fd, n):
+        """A type parameter that no parameter and no result type mentions can never be worked out from a call: the caller must
+        write it, as `h[3]()`, or the layout of whatever uses it is not known."""
+        from .check_decls import mentions_name
+        for tp in fd.tparams or []:
+            if any(mentions_name(p.type, tp.name) for p in fd.params or [] if p.type is not None) \
+                    or (fd.ret is not None and mentions_name(fd.ret, tp.name)):
+                continue
+            self.err(n.line, f"`{fd.name}` cannot work out `{tp.name}` from this call: no argument or result type fixes it; "
+                     f"write the type argument, as `{fd.name}[...]()`")
+
     def generic_call(self, fd, n, args, ats, extra):
         """The result type of a call to a generic function when it follows from the arguments: every argument for the same `T` has one type."""
         if extra or any(getattr(a, "label", None) or getattr(a, "mod", None) not in (None, "move") for a in args):

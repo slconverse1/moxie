@@ -901,7 +901,8 @@ def check_package_access_diags(prog, search_dir):
 TF_MAX_NODES = 4000       # a type function's argument larger than this (counted as a tree) stops the reduction too
 
 
-TF_FUEL = 64               # reductions of type functions allowed in one use before the checker gives up (see apply_tfun)
+TF_FUEL = 1000               # reductions of type functions allowed in one use before the checker gives up (see apply_tfun)
+TF_TAIL_FUEL = 10000   # steps of a tail call (a type function whose result is itself the same call), counted apart from TF_FUEL
 
 
 KEY_WARN_DEFAULT = 64        # bytes: a Dict key or Set element above this gets a warning (Spec section 6)

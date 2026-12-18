@@ -16,8 +16,8 @@ BAD = [
  ("size arithmetic in a result", SHRINK + 'd Shrink[Array[Int][3]] = Array(1, 2, 3)\n', "expected `Array[Int][2]`, found `Array[Int][3]`"),
  ("a stuck type is only itself", ELEM + 'fn f[C](x C) Elem[C]\n  x\n', "expected `Elem[C]`, found `C`"),
  ("a type function in a result type", ELEM + 'fn f(xs List[Int]) Elem[List[Int]]\n  "s"\n', "expected `Int`, found `String`"),
- ("the fuel stops a runaway", 'type Spin[T] = when T\n  X -> Spin[(X, X)]\ns Spin[Int] = 1\n', "grew past the size limit"),
- ("the fuel stops a slow one", 'type Count[T] = when T\n  X -> Count[Array[X][1]]\ns Count[Int] = 1\n', "did not finish in 64 reductions"),
+ ("the fuel stops a runaway", 'type Spin[T] = when T\n  X -> Spin[(X, X)]\ns Spin[Int] = 1\n', "its argument grew too large"),
+ ("the fuel stops a slow one", 'type Count[T] = when T\n  X -> Count[Array[X][1]]\ns Count[Int] = 1\n', "did not finish in"),
  ("an arm that does not shrink is warned about", 'type Spin[T] = when T\n  X -> Spin[(X, X)]\n', "which is not a piece of what its arm matched"),
 ]
 GOOD = [

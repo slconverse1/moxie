@@ -152,7 +152,7 @@ def _defs():
         "CaseDecl": "name fields ret tparams payload",
         "IfaceDecl": "name tparams members embeds vis kind derived",   # kind: "interface" or "shape" (set by the parser); derived: the types that satisfy a shape (set by Checker.derive_shapes)
         "ImplDecl": "iface target tparams members bodyless proxy origin exports",   # exports: the names on the impl's `export` line, or None (no line)   # origin: the line of the blanket impl this was copied from (Checker.expand_blanket_impls)
-        "AliasDecl": "kind name tparams type vis where wtext",
+        "AliasDecl": "kind name tparams type vis where wtext memo",
         "UnitDecl": "name text vis",
         "QtyLit": "num text scale",
         "QtyIn": "e text scale",

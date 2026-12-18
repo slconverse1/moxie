@@ -424,6 +424,7 @@ class SigsMixin:
                     self.check_named_tparams(fd, n)
                     self.check_bounds(fd, n, args, ats)
                     self.check_resource_copy(fd, n, args, ats)
+                    self.check_unbound_tparams(fd, n)
                     return self.generic_call(fd, n, args, ats, extra), None
                 return None, None
             r = self.check_call(fd, n, args, ats, extra)

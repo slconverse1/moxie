@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     CT,
+    TF_TAIL_FUEL,
     Diag,
     INTS,
     NOANY,
@@ -29,6 +30,91 @@ def _Checker():
     """The Checker class, looked up when a method runs: check.py imports this module, so it can't be imported at the top."""
     from .check import Checker
     return Checker
+
+
+
+def _has_pvar(t, seen=None):
+    """True when a type still contains a pattern variable.  Walks each shared part once, so a result that shares its
+    sub-results is not expanded into its full tree."""
+    if seen is None:
+        seen = set()
+    if id(t) in seen:
+        return False
+    if isinstance(t, tuple):
+        seen.add(id(t))
+        if t and t[0] == "pvar":
+            return True
+        return any(_has_pvar(x, seen) for x in t)
+    if isinstance(t, list):
+        seen.add(id(t))
+        return any(_has_pvar(x, seen) for x in t)
+    return isinstance(t, str) and t.startswith("pvar")
+
+
+
+def size_slot_params(t, out=None):
+    """The type parameters that stand for an array size inside `t` (an ("app", head, args, size) node whose size is a parameter)."""
+    if out is None:
+        out = []
+    if isinstance(t, tuple):
+        if t and t[0] == "app" and len(t) > 3 and isinstance(t[3], tuple):
+            terms = t[3][1:] if t[3] and t[3][0] == "shape" else (t[3],)
+            for k in terms:
+                if isinstance(k, tuple) and k and k[0] == "param":
+                    out.append(k[1])
+        for x in t:
+            size_slot_params(x, out)
+    elif isinstance(t, list):
+        for x in t:
+            size_slot_params(x, out)
+    return out
+
+
+def is_size_arg(a):
+    """A type argument that can stand for an array size: a whole number, a size parameter or pattern variable, or a type-level number."""
+    if isinstance(a, bool):
+        return False
+    if isinstance(a, int):
+        return True
+    return isinstance(a, tuple) and bool(a) and a[0] in ("lit", "param", "pvar", "tapp", "app", "shape")
+
+
+
+def _has_tag(t, tags, seen):
+    """True when a type-tuple tree holds one of the string tags, walking each shared part once (repr would expand a DAG);
+    an explicit stack, so a deeply nested type does not overflow the Python stack."""
+    todo = [t]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, str):
+            if x in tags:
+                return True
+        elif isinstance(x, (tuple, list)):
+            if id(x) in seen:
+                continue
+            seen.add(id(x))
+            todo.extend(x)
+    return False
+
+def _too_deep(args, limit=120):
+    """True when a type-tuple tree nests deeper than `limit` (walked with an explicit stack, so it cannot overflow)."""
+    todo = [(a, 0) for a in args]
+    seen = set()
+    while todo:
+        x, d = todo.pop()
+        if d > limit:
+            return True
+        if isinstance(x, (tuple, list)) and id(x) not in seen:
+            seen.add(id(x))
+            todo.extend((y, d + 1) for y in x if isinstance(y, (tuple, list)))
+    return False
+
+def _concrete(args):
+    """True when a type function's arguments are fully known: no parameter, pattern variable or rigid variable is left in them."""
+    return not _has_tag(args, ("param", "pvar", "rigid"), set())
+
+def _mentions_pvar(args):
+    return any(_has_tag(a, ("pvar",), set()) for a in args)
 
 
 class TypesMixin:
@@ -184,6 +270,8 @@ class TypesMixin:
             return ("named", n)
         if n in self.enums and not self.enums[n].tparams:
             return ("named", n)
+        if n in self.consts and not t.groups and not self.sig_mode:
+            self.err(self.cur_line, f"`{n}` is a value, not a type: a type argument is a type or a literal such as `\"name\"` or `3`")
         return None
 
     def qty_from_groups(self, t, n, keep=None):
@@ -525,20 +613,79 @@ class TypesMixin:
         return self.reduce_tapp(name, tuple(args))
 
     def reduce_tapp(self, name, args):
-        """Apply the type function `name` to `args`: the first arm whose pattern matches gives the result.  When the argument is not
-        known well enough to choose an arm the application stays symbolic (a type parameter) or unknown (None).  Each reduction costs
-        one unit of fuel; a use that spends `tf_fuel` units is an error, so a type function that never ends cannot hang the checker."""
+        """Apply the type function `name` to `args`.  A result that is the same function applied again is reduced here in a loop, so
+        an accumulator-style type function does not nest one level per step.  A `memo` type function remembers finished reductions,
+        so the same call costs nothing the second time.  A call that is already being reduced further up is a cycle, reported at once
+        rather than after the fuel runs out, whether or not the function is `memo`."""
+        if name.startswith("@") or name not in self.aliases:
+            return self._reduce_tapp(name, args)
+        memo = getattr(self.aliases[name], "memo", None)       # only a `memo type` keeps its results
+        key = (name, repr(args))
+        if memo and key in self.tf_memo:
+            return self.tf_memo[key]
+        if key in self.tf_stack:
+            if any(a is None for a in args):               # an unknown argument was reported where it was written
+                return None
+            self.err(self.cur_line, f"type function `{name}` is applied to the same types inside its own arm "
+                     f"(`{name}[{', '.join(tys.show(a) for a in args)}]`), so it never reaches an arm that ends")
+            return None
+        seen = [key]
+        self.tf_stack.append(key)
+        self.tf_depth += 1                     # the whole loop is one use, so its steps share one fuel budget
+        if self.tf_depth == 1:
+            self.tf_steps = 0
+            self.tf_tail = 0
+            self.tf_trail = []
+            self.tf_big = False
+        try:
+            r = self._reduce_tapp(name, args)
+            while r.__class__ is tuple and len(r) >= 3 and r[0] == "tapp" and r[1] == name and _concrete(r[2]):
+                self.tf_steps -= 1                 # a tail step is not a nested reduction: it has its own, larger budget
+                self.tf_tail += 1
+                grew = _too_deep(r[2]) or sum(tys.tree_size(a) for a in r[2]) > TF_MAX_NODES
+                if self.tf_tail > TF_TAIL_FUEL or grew:
+                    self.err(self.cur_line, f"type function `{name}` did not finish in {TF_TAIL_FUEL} steps of a loop" + (" (its argument grew too large)" if grew else "")
+                             + f" (last: `{name}[{', '.join(tys.show(a)[:60] for a in r[2])}]`); it may never reach an arm that ends")
+                    r = None
+                    break
+                k2 = (name, repr(r[2]))
+                if memo and k2 in self.tf_memo:
+                    r = self.tf_memo[k2]
+                    break
+                if k2 in self.tf_stack:
+                    self.err(self.cur_line, f"type function `{name}` is applied to the same types inside its own arm "
+                             f"(`{name}[{', '.join(tys.show(a) for a in r[2])}]`), so it never reaches an arm that ends")
+                    r = None
+                    break
+                seen.append(k2)
+                self.tf_stack.append(k2)
+                r = self._reduce_tapp(name, r[2])
+            if r.__class__ is tuple and len(r) == 3 and r[0] == "tapp" and r[1] != name and not r[1].startswith("@"):
+                r = self.reduce_tapp(r[1], r[2])     # another function's application, reduced as tys.subst would have
+        finally:
+            self.tf_depth -= 1
+            for _ in seen:
+                self.tf_stack.pop()
+        if memo and r is not None and not _has_pvar(r):
+            for k in seen:
+                self.tf_memo[k] = r
+        return r
+
+    def _reduce_tapp(self, name, args):
+        """One reduction: the first arm whose pattern matches gives the result.  When the argument is not known well enough to choose
+        an arm the application stays symbolic (a type parameter) or unknown (None).  Each reduction costs one unit of fuel; a use that
+        spends `tf_fuel` units is an error, so a type function that never ends cannot hang the checker."""
         if name.startswith("@"):
             base = args[0]
             if base is None:
                 return None
-            if tys._stuck(base) or any("pvar" in str(a) for a in args):
+            if tys._stuck(base) or _mentions_pvar(args):
                 return ("tapp", name, args)
             key = base if isinstance(base, str) else base[1] if base[0] in ("named", "app") else None
             return self.assoc_of(key, name[1:]) if key is not None else None
         if name not in self.aliases or self.aliases[name].type.__class__ is not TMatch:
             return None
-        if any("pvar" in str(a) for a in args):
+        if _mentions_pvar(args):
             return ("tapp", name, args)            # the arm is still being written down: leave the call as it is
         self.tf_depth += 1
         if self.tf_depth == 1:
@@ -558,6 +705,8 @@ class TypesMixin:
                              f"it may call itself on a type that never gets smaller")
                 return None
             params, scrut, arms = self.tfun(name)
+            if scrut is None:                      # the declaration is still being built: an arm that names the function keeps the call
+                return ("tapp", name, args)
             if len(args) != len(params):
                 return None
             binds0 = dict(zip(params, args))
@@ -574,7 +723,12 @@ class TypesMixin:
                     if g == "unk":
                         return None
                 if r == "yes":
-                    return tys.subst(res, {**binds0, **pb})
+                    allb = {**binds0, **pb}
+                    if res.__class__ is tuple and len(res) == 3 and res[0] == "tapp":
+                        # the whole result is another application: its arguments are filled in here, and the application is
+                        # left for reduce_tapp's loop, so a tail call does not nest one level per step
+                        return ("tapp", res[1], tuple(tys.subst(a, allb) for a in res[2]))
+                    return tys.subst(res, allb)
                 if r == "unk":
                     return None
                 if r == "sym":
@@ -663,7 +817,7 @@ class TypesMixin:
                 used = set()
                 for a in call[2]:
                     self.collect_pvars(a, used, top=False)
-                if not (used & inside) and not any(self.has_size_step(a) for a in call[2]):
+                if not (used & inside) and not any(self.has_size_step(a) or (a.__class__ is tuple and a and a[0] == "sz") for a in call[2]):
                     self.diags.append(Diag(n.line, f"`{n.name}` calls itself on `{', '.join(tys.show(a) for a in call[2])}`, which is not a piece "
                                                    f"of what its arm matched, so it may not end (the checker stops it after {self.tf_fuel} reductions)", "warning"))
                     break
@@ -738,6 +892,15 @@ class TypesMixin:
                 return None
             binds = {tp.name: self.ty_of_type(x, depth + 1, keep, False) for tp, x in zip(a.tparams, first)}
             body = self.ty_of_type(a.type, depth + 1, {tp.name for tp in a.tparams}, False)
+            for nm in size_slot_params(body):
+                if not is_size_arg(binds.get(nm)):
+                    x = next((x for tp, x in zip(a.tparams, first) if tp.name == nm), None)
+                    if binds.get(nm) is None and not (x.__class__ is TName and len(x.path) == 1 and (x.path[0] in self.consts or x.path[0] in self.globals)):
+                        return None                 # an unknown name is reported where it is written
+                    text = ".".join(x.path) if x.__class__ is TName else tys.show(binds[nm])
+                    kind = "a value" if x.__class__ is TName and len(x.path) == 1 and (x.path[0] in self.consts or x.path[0] in self.globals) else "a type"
+                    self.err(self.cur_line, f"`{text}` is {kind}, not a size for `{n}`: an array's size is a whole number, a size parameter, or arithmetic on them")
+                    return None
             return subst_t(body, binds)
         d = self.tuples.get(n) or self.enums.get(n)
         if d is not None:
@@ -759,7 +922,22 @@ class TypesMixin:
                 k = self.size_term(axes[0], keep)
                 if k is not None:
                     return ("app", n, args, k)
+                self.not_a_size(axes[0], keep)
         return ("app", n, args)
+
+    PRIM_TYPES = ("Int", "Float", "Bool", "String", "Decimal", "Byte", "Unit", "Char")
+
+    def not_a_size(self, x, keep):
+        """An array's size that is a type or a plain value is an error: the size would otherwise be dropped and the array left unsized."""
+        if x.__class__ is not TName or len(x.path) != 1 or x.groups:
+            return
+        nm = x.path[0]
+        if nm in self.pv or (keep and nm in keep):
+            return
+        if nm in self.PRIM_TYPES or nm in self.tuples or nm in self.enums or nm in self.aliases or nm in self.BUILTIN_GENERICS:
+            self.err(self.cur_line, f"`{nm}` is a type, not a size: an array's size is a whole number, a size parameter, or arithmetic on them")
+        elif nm in self.consts or nm in self.globals:
+            self.err(self.cur_line, f"`{nm}` is a value, not a size: an array's size must be known when the program is checked, as a whole number or a constant")
 
     def type_num(self, e, depth, keep):
         """A number written where a type goes: ("lit", n), or arithmetic on such numbers and on type functions (`1 + Length[Rest]`)."""

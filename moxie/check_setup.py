@@ -169,6 +169,8 @@ class SetupMixin:
         self.assoc = {}                  # (type name, member) -> the written type of an associated type
         self.consts = {}                 # top-level constant bindings the compiler could evaluate
         self.tf_fuel = TF_FUEL
+        self.tf_memo = {}          # (type function, args) -> finished result (see reduce_tapp)
+        self.tf_stack = []         # the (type function, args) calls being reduced right now
         self.tf_big = False
         self.tf_trail = []
         self.cur_line = 0
@@ -363,6 +365,7 @@ class SetupMixin:
         self.piped_ty_of = {}
         self.split_overloads(prog)
         blankets = self.blanket_impls(prog.stmts)
+        self.collected_types = set()       # the type names this program declares, for the duplicate check in declare_once
         for st in prog.stmts:
             if not any(st is b for b in blankets):
                 self.collect(st)
@@ -1153,9 +1156,17 @@ class SetupMixin:
             return None
         return best
 
+    def declare_once(self, st):
+        """A type name may be declared once in a program, whether as a tuple, an enum or an alias."""
+        seen = self.__dict__.setdefault("collected_types", set())
+        if st.name in seen:
+            self.err(st.line, f"the type `{st.name}` is declared twice: give one of them another name")
+        seen.add(st.name)
+
     def collect(self, st):
         c = st.__class__
         if c is TupleDecl:
+            self.declare_once(st)
             self.tuples[st.name] = st
             self.globals.add(st.name)
             self.check_derivs(st)
@@ -1163,6 +1174,8 @@ class SetupMixin:
             if st.name == "Option" and self.enums.get("Option") is getattr(self, "prelude_option", None):
                 for cn in ("Some", "None"):                       # a program's own `Option` replaces the prelude's, cases and all
                     self.cases.pop(cn, None)
+            elif st.name != "Option":
+                self.declare_once(st)
             self.enums[st.name] = st
             self.globals.add(st.name)
             self.check_derivs(st)
@@ -1192,6 +1205,7 @@ class SetupMixin:
                 if self.handle_ret(d.ret):
                     self.handle_makers.add(d.name)
         elif c is AliasDecl:
+            self.declare_once(st)
             self.aliases[st.name] = st
             self.globals.add(st.name)
         elif c is UnitDecl:

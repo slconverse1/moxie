@@ -7,11 +7,11 @@ from .lexer import MoxieSyntaxError, tokenize
 from .ast import *   # noqa
 from . import units as units_mod
 
-EFFMODS = ("union", "opaque", "pure", "tailrec", "prints", "parks", "impure", "unsafe", "dynamic", "pattern")        # soft: only modifiers when a declaration follows
+EFFMODS = ("union", "memo", "opaque", "pure", "tailrec", "prints", "parks", "impure", "unsafe", "dynamic", "pattern")        # soft: only modifiers when a declaration follows
 # the words that may follow `export` as a modifier, so `export fn` is a member and `export name` an export line
 EXPORT_LINE_STOP = {"fn", "static", "override", "export", "internal", "dynamic", "inline", "fiber", "pure", "prints", "parks",
                     "impure", "unsafe", "forward", "property", "lazy", "type"}
-MODS = {"opaque", "union", "unsafe", "dynamic", "export", "internal", "inline", "forward", "fiber", "static", "pure", "tailrec", "prints", "parks", "impure", "pattern"}
+MODS = {"opaque", "union", "memo", "unsafe", "dynamic", "export", "internal", "inline", "forward", "fiber", "static", "pure", "tailrec", "prints", "parks", "impure", "pattern"}
 DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
 
 
@@ -810,7 +810,8 @@ class Parser(ExprParser):
         if "union" in mods and typ.__class__ is not TUnion and typ.__class__ is not TMatch:
             typ = TUnion([typ], line=line)               # `union type One[A] = Say[A]`: a union of one member
         kind = "opaque" if "opaque" in mods else "union" if "union" in mods else "alias"
-        mods = [m for m in mods if m not in ("opaque", "union")]
+        memo = "memo" in mods                       # `memo type Length[T] = when T ...`: cache this function's results
+        mods = [m for m in mods if m not in ("opaque", "union", "memo")]
         where = wtext = None
         if kind == "alias" and self.at_name("where"):
             self.next()
@@ -819,7 +820,7 @@ class Parser(ExprParser):
             wtext = ""
             for tk in self.toks[wstart:self.p]:
                 wtext += (" " if tk.sp and wtext else "") + str(tk.val)
-        return AliasDecl(kind, name, tparams, typ, mods[0] if mods else None, where, wtext, line=line)
+        return AliasDecl(kind, name, tparams, typ, mods[0] if mods else None, where, wtext, memo, line=line)
 
     def try_failure_arm_block(self):
         """`Pattern = expr else` with an indented line `Pattern2 -> value` under it: the failure arm. Returns (pattern, value), or None
@@ -919,6 +920,8 @@ class Parser(ExprParser):
         t = self.peek(i)
         if t.kind != "NAME":
             return None
+        if "memo" in mods and t.val != "type":
+            self.err_at(t.line, "`memo` goes before `type`, on a type function: write `memo type Length[T] = when T ...`")
         if t.val == "unit" and mods and self.peek(i + 1).kind == "NAME":
             for _ in range(i):
                 self.next()

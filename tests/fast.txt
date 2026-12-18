@@ -67,3 +67,4 @@ run_gengrammar.py
 run_gimme.py
 run_graphemes.py
 tests/run_starspread.py
+tests/run_typerec.py
