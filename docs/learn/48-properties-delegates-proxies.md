@@ -138,7 +138,7 @@ The expression of a `lazy` property or binding must be pure, because it runs whe
 
 ### Properties in interfaces
 
-An interface lists a property the way it lists a field. A field, a property, or a delegate field satisfies it, and callers write `x.name` in every case:
+An interface lists a property the way it lists a field. A field, a property, or a field delegate satisfies it, and callers write `x.name` in every case:
 
 ```moxie
 interface Named
@@ -214,9 +214,9 @@ Mistakes with properties: a setter that never stores into `field`, an `= value` 
 
 ## Field delegates
 
-A delegate adds behavior to a field's reads and writes, and lets you write that behavior once and reuse it on many fields. Kotlin programmers know the idea as a property delegate (`by`), and Swift programmers as a property wrapper. Use a property when the rule belongs to one field, and a delegate when the same rule belongs to many.
+A field delegate adds behavior to a field's reads and writes, and lets you write that behavior once and reuse it on many fields. Kotlin programmers know the idea as a property delegate (`by`), and Swift programmers as a property wrapper. Use a property when the rule belongs to one field, and a delegate when the same rule belongs to many.
 
-A delegate adds no indirection of its own: its state replaces the field in the layout, and every call is specialized and inlined. What you pay is the delegate's own code, such as the clamp below on every write. A delegate is a declared tuple with one field of the field's type, and it implements `FieldHandler[T]`:
+A field delegate adds no indirection of its own: its state replaces the field in the layout, and every call is specialized and inlined. What you pay is the delegate's own code, such as the clamp below on every write. A field delegate is a declared tuple with one field of the field's type, and it implements `FieldHandler[T]`:
 
 ```moxie
 tuple Percent
@@ -228,7 +228,7 @@ impl FieldHandler[Int] for Percent
   fn set_value(ref self, new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Gauge
-  level Int delegate(Percent)
+  level Int delegate as Percent
 g = Gauge(level: 150)
 println("${g.level}")
 g.level = -20
@@ -241,11 +241,107 @@ println("${g.level}")
 0
 ```
 
-The constructor runs `150` through the delegate, so it clamps at creation, and each write does too.
+The constructor runs `150` through the field delegate, so it clamps at creation, and each write does too.
 
 A setter may also reject a value by returning a `Result`, as in `fn set_value(ref self, new_value Int) Result[Unit, Error]`. Then `Gauge(level: -1)` is a `Result[Gauge, Error]`, and the compiler rejects `g.level = x`, because a field write has nowhere to put a failure. Moxie generates `g.set_level(x)` instead, which returns the changed `Gauge` or the `Err`, as for a property with a `Result` setter.
 
-Mistakes: a delegate on an enum payload or a local (only declared tuple fields), and a delegate field in a tuple used as a `Dict` key.
+Mistakes: a field delegate on an enum payload or a local (only declared tuple fields), and a field delegate in a tuple used as a `Dict` key.
+
+## Storage delegates
+
+A field delegate changes how a field's value is read and written. A *storage delegate* changes where the value is kept. A field names one with `by`, as in `level Double by Percent`. The storage delegate is a type with `impl Storage[T, R]`, where `T` is the field's type and `R` is the stored form. Its static `encode` turns the value into the stored form and `decode` turns it back:
+
+```moxie
+tuple Percent
+  hundredths Int16
+
+impl Storage[Double, Int16] for Percent
+  static fn encode(v Double) Int16
+    cast[Int16](round(v * 100.0))
+  static fn decode(r Int16) Double
+    cast[Double](r) / 100.0
+
+tuple Meter deriving show
+  level Double by Percent
+
+println(Meter(level: 2.555))
+```
+**Output:**
+
+```
+Meter(level: 2.56)
+```
+
+A write or a construction encodes the value, so a stored value reads back in its stored form, here rounded to two places. The layout sizes the field by the stored type, `Int16`, not by `Double`.
+
+A field can have both a field delegate and a storage delegate. The field delegate's rule runs first on a write, and then the storage delegate stores the result. So the field delegate must hold only the stored value: one field, of the field's type.
+
+```moxie
+tuple Clamp
+  value Int
+
+impl FieldHandler[Int] for Clamp
+  fn get_value(self) Int
+    value
+  fn set_value(ref self, new_value Int) Unit
+    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
+
+tuple Small
+  stored Int16
+
+impl Storage[Int, Int16] for Small
+  static fn encode(v Int) Int16
+    cast[Int16](v)
+  static fn decode(r Int16) Int
+    cast[Int](r)
+
+tuple Gauge deriving show
+  level Int delegate as Clamp by Small
+
+println(Gauge(level: 150))
+```
+**Output:**
+
+```
+Gauge(level: 100)
+```
+
+A storage delegate can also keep its value in a resource, such as an atom. It then has `load` and `save`, which name the atom. A read calls `load` and `decode` every time, and a write calls `encode` and then `save`. So each read sees the latest value, and the tuple keeps nothing for the field:
+
+```moxie
+cell = Atom(0)
+
+tuple Counter
+
+impl Storage[Int, Int16] for Counter
+  static fn encode(v Int) Int16
+    cast[Int16](v)
+  static fn decode(r Int16) Int
+    cast[Int](r)
+  static fn load() Int16
+    cast[Int16](@cell)
+  static fn save(r Int16) Unit
+    store = fn(_ Int) Int
+      cast[Int](r)
+    swap(cell, store)
+    ()
+
+tuple Hits deriving show
+  n Int by Counter
+
+h = Hits(n: 5)
+nine = fn(_ Int) Int
+  9
+swap(cell, nine)
+println(h.n)
+```
+**Output:**
+
+```
+9
+```
+
+Because reading the field uses the atom, a `pure fn` may not read such a field. A `lazy` field can't have a storage delegate either, because a lazy field is computed on its first read, and a storage delegate stores the value at write.
 
 ## Proxies
 
@@ -299,7 +395,8 @@ Mistakes: `proxy` in an `impl` with no `for`, naming a field that doesn't exist 
 - `property` adds accessors (`get`, `set`, `will_set`, `did_set`) to one field; `field` is the stored value inside them.
 - A setter that returns a `Result` makes `set_NAME` and a `Result` constructor.
 - `lazy` computes once; `static property` belongs to the type; properties can be watched through an Atom.
-- A delegate (`delegate(Percent)`) shares one rule across many fields.
+- A field delegate (`delegate as Percent`) shares one rule across many fields.
+- A storage delegate (`by Percent`) decides how a field is stored; `lazy` fields cannot have one.
 - `impl I for T proxy(field)` forwards the whole interface to a field except what you write.
 
 ---

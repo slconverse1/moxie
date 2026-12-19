@@ -362,14 +362,14 @@
  ],
  [
   637,
-  "tuple Point\n  x Float,\n  y Float\ntuple Player\n  id Int,\n  tag String\np = Point(x: 1.5, y: 2.0)\nq = Point(...p, y: 9.0)\nhero = Player(id: 1, tag: \"Ada\")\nprintln(\"${q(y)} ${hero.tag} ${p.x * 3}\")\n",
+  "tuple Point\n  x Float,\n  y Float\ntuple Player\n  id Int,\n  tag String\np = Point(x: 1.5, y: 2.0)\nq = Point(p*, y: 9.0)\nhero = Player(id: 1, tag: \"Ada\")\nprintln(\"${q(y)} ${hero.tag} ${p.x * 3}\")\n",
   [
    "9.0 Ada 4.5"
   ]
  ],
  [
   652,
-  "tuple Product deriving show, eq, read\n  name String,\n  price Int\nitem = Product(name: \"Mechanical Keyboard\", price: 120)\nother = Product(...item, price: 120)\nprintln(\"$item\")\nprintln(\"${item == other}\")\n",
+  "tuple Product deriving show, eq, read\n  name String,\n  price Int\nitem = Product(name: \"Mechanical Keyboard\", price: 120)\nother = Product(item*, price: 120)\nprintln(\"$item\")\nprintln(\"${item == other}\")\n",
   [
    "Product(name: \"Mechanical Keyboard\", price: 120)",
    "true"
@@ -377,7 +377,7 @@
  ],
  [
   666,
-  "tuple UploadOptions\n  host String = \"localhost\",\n  port Int = 4000,\n  retries Int = 3\nfn upload(file String, opts UploadOptions) Unit\n  println(\"$file -> ${opts.host}:${opts.port} retries ${opts.retries}\")\nprod = UploadOptions(host: \"production.server\", retries: 5)\nupload(\"payload.bin\", prod)\nupload(\"backup.tar\", UploadOptions())\nupload(\"logs.zip\", UploadOptions(...prod, port: 8080))\n",
+  "tuple UploadOptions\n  host String = \"localhost\",\n  port Int = 4000,\n  retries Int = 3\nfn upload(file String, opts UploadOptions) Unit\n  println(\"$file -> ${opts.host}:${opts.port} retries ${opts.retries}\")\nprod = UploadOptions(host: \"production.server\", retries: 5)\nupload(\"payload.bin\", prod)\nupload(\"backup.tar\", UploadOptions())\nupload(\"logs.zip\", UploadOptions(prod*, port: 8080))\n",
   [
    "payload.bin -> production.server:4000 retries 5",
    "backup.tar -> localhost:4000 retries 3",
@@ -386,7 +386,7 @@
  ],
  [
   683,
-  "user = (name: \"Alice\", age: 30)\nadmin = (...user, role: \"Admin\")\ntuple Employee deriving show\n  name String\n  age Int\n  salary Int\nfn greet(u (name String, ...)) String = \"hi ${u.name}\"\nfn tag(u (name String, age Int, ...)) String = \"${u.name} is ${u.age + 1} next year\"\nprintln(admin)\nprintln(greet(user))\nprintln(greet(Employee(name: \"Bo\", age: 40, salary: 9)))\nprintln(tag(admin))\nfn birthday[T (age Int, ...)](u T) T = u.update\n  age: u.age + 1\nprintln(birthday(user))\nprintln(birthday(Employee(name: \"Bo\", age: 40, salary: 9)))\n",
+  "user = (name: \"Alice\", age: 30)\nadmin = (user*, role: \"Admin\")\ntuple Employee deriving show\n  name String\n  age Int\n  salary Int\nfn greet(u (name String, *)) String = \"hi ${u.name}\"\nfn tag(u (name String, age Int, *)) String = \"${u.name} is ${u.age + 1} next year\"\nprintln(admin)\nprintln(greet(user))\nprintln(greet(Employee(name: \"Bo\", age: 40, salary: 9)))\nprintln(tag(admin))\nfn birthday[T (age Int, *)](u T) T = u.update\n  age: u.age + 1\nprintln(birthday(user))\nprintln(birthday(Employee(name: \"Bo\", age: 40, salary: 9)))\n",
   [
    "(name: \"Alice\", age: 30, role: \"Admin\")",
    "hi Alice",
@@ -398,14 +398,14 @@
  ],
  [
   706,
-  "fn adult(r (age Int, ...)) Bool = r.age >= 18\nfn label(r (first String, last String, ...)) String = \"${r.first} ${r.last}\"\nfn birthday[T (age Int, ...)](u T) T = u.update\n  age: u.age + 1\npeople = List((first: \"Ada\", last: \"Lovelace\", age: 36), (first: \"Tim\", last: \"Kid\", age: 9))\nolder = people |> filter(adult) |> map(birthday) |> map((r) -> (...r, full: label(r))) |> collect()\nfor p in older\n  println(p)\n",
+  "fn adult(r (age Int, *)) Bool = r.age >= 18\nfn label(r (first String, last String, *)) String = \"${r.first} ${r.last}\"\nfn birthday[T (age Int, *)](u T) T = u.update\n  age: u.age + 1\npeople = List((first: \"Ada\", last: \"Lovelace\", age: 36), (first: \"Tim\", last: \"Kid\", age: 9))\nolder = people |> filter(adult) |> map(birthday) |> map((r) -> (r*, full: label(r))) |> collect()\nfor p in older\n  println(p)\n",
   [
    "(first: \"Ada\", last: \"Lovelace\", age: 37, full: \"Ada Lovelace\")"
   ]
  ],
  [
   721,
-  "fn label(r (first String, last String, ...)) String = \"${r.first} ${r.last}\"\nfn add_full[R (first String, last String, ...)](r R) Extend[R, (full String)]\n  (...r, full: label(r))\nfn strip[R (password String, ...)](r R) Without[R, \"password\"] = without(r, \"password\")\nuser = (first: \"Ada\", last: \"Lovelace\", age: 36, password: \"pw\")\nx = add_full(strip(user))\nprintln(x)\nprintln(x.full)\n",
+  "fn label(r (first String, last String, *)) String = \"${r.first} ${r.last}\"\nfn add_full[R (first String, last String, *)](r R) Extend[R, (full String)]\n  (r*, full: label(r))\nfn strip[R (password String, *)](r R) Without[R, \"password\"] = without(r, \"password\")\nuser = (first: \"Ada\", last: \"Lovelace\", age: 36, password: \"pw\")\nx = add_full(strip(user))\nprintln(x)\nprintln(x.full)\n",
   [
    "(first: \"Ada\", last: \"Lovelace\", age: 36, full: \"Ada Lovelace\")",
    "Ada Lovelace"
@@ -507,7 +507,7 @@
  ],
  [
   913,
-  "when numbers\n  Array(first, ...rest) -> println(\"first $first\")\n",
+  "when numbers\n  Array(first, rest*) -> println(\"first $first\")\n",
   [
    "first 10"
   ]
@@ -561,7 +561,7 @@
  ],
  [
   997,
-  "ages = Dict(\"alice\" -> 30, \"bob\" -> 25, \"carol\" -> 41)\nolder = Dict(...ages, \"alice\" -> 31, \"dave\" -> 7)\nfor (name, age) in older\n  println(\"$name is $age\")\nprintln(\"${len(ages)} ${len(older)}\")\n",
+  "ages = Dict(\"alice\" -> 30, \"bob\" -> 25, \"carol\" -> 41)\nolder = Dict(ages*, \"alice\" -> 31, \"dave\" -> 7)\nfor (name, age) in older\n  println(\"$name is $age\")\nprintln(\"${len(ages)} ${len(older)}\")\n",
   [
    "alice is 31",
    "bob is 25",
@@ -572,7 +572,7 @@
  ],
  [
   1009,
-  "ages = Dict(\"alice\" -> 30, \"bob\" -> 25, \"carol\" -> 41)\nolder = Dict(...ages, {\"alice\", \"bob\", \"dave\"} -> (31, 26, 7))\nfor (name, age) in older\n  println(\"$name is $age\")\n",
+  "ages = Dict(\"alice\" -> 30, \"bob\" -> 25, \"carol\" -> 41)\nolder = Dict(ages*, {\"alice\", \"bob\", \"dave\"} -> (31, 26, 7))\nfor (name, age) in older\n  println(\"$name is $age\")\n",
   [
    "alice is 31",
    "bob is 26",
@@ -582,7 +582,7 @@
  ],
  [
   1020,
-  "enum Color deriving eq, hash, show\n  Red\n  Green\n  Blue\nhours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)\nwho = Color.Blue\nmore Dict[Color, Int] = Dict(...hours, $who -> 8)\nprintln(more)\nsizes = Dict(abs(-2) -> \"two\", len(\"abc\") -> \"three\", (1 + 1 + 1 + 1) -> \"four\")\nprintln(sizes)\nunion type Id = Int | String\nseen Dict[Id, Bool] = Dict(7 -> true, \"x\" -> false)\nprintln(seen.get(\"x\"))\n",
+  "enum Color deriving eq, hash, show\n  Red\n  Green\n  Blue\nhours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)\nwho = Color.Blue\nmore Dict[Color, Int] = Dict(hours*, $who -> 8)\nprintln(more)\nsizes = Dict(abs(-2) -> \"two\", len(\"abc\") -> \"three\", (1 + 1 + 1 + 1) -> \"four\")\nprintln(sizes)\nunion type Id = Int | String\nseen Dict[Id, Bool] = Dict(7 -> true, \"x\" -> false)\nprintln(seen.get(\"x\"))\n",
   [
    "Dict(Color.Red -> 3, Color.Green -> 5, Color.Blue -> 8)",
    "Dict(2 -> \"two\", 3 -> \"three\", 4 -> \"four\")",
@@ -683,7 +683,7 @@
  ],
  [
   1180,
-  "fn sum_squares(x Double, y Double) Double\n  x * x + y * y\npt = (x: 3.0, y: 4.0)\nprintln(\"${sum_squares(pt)} ${sum_squares(...pt)}\")\n",
+  "fn sum_squares(x Double, y Double) Double\n  x * x + y * y\npt = (x: 3.0, y: 4.0)\nprintln(\"${sum_squares(pt)} ${sum_squares(pt*)}\")\n",
   [
    "25.0 25.0"
   ]
@@ -711,7 +711,7 @@
  ],
  [
   1221,
-  "fn total(base Int, numbers ...Int) Int\n  numbers |> reduce(base, _1 + _2)\nvalues = Array(10, 20, 30)\nprintln(\"${total(100, 10, 20, 30)} ${total(100, ...values)} ${total(100)}\")\n",
+  "fn total(base Int, numbers Int*) Int\n  numbers |> reduce(base, _1 + _2)\nvalues = Array(10, 20, 30)\nprintln(\"${total(100, 10, 20, 30)} ${total(100, values*)} ${total(100)}\")\n",
   [
    "160 160 100"
   ]
@@ -796,7 +796,7 @@
  ],
  [
   1403,
-  "tuple Player\n  name String,\n  score Int,\n  level Int\nfn level_up(ref p Player) Unit\n  p.level += 1\n  p.score = 0\nfn add_points(ref p Player, points Int) Int\n  p = Player(...p, score: p.score + points)\n  p.score\nhero = Player(name: \"Ada\", score: 40, level: 1)\nlevel_up(ref hero)\ntotal = add_points(ref hero, 10)\nprintln(\"${hero.name} ${hero.level} ${hero.score} $total\")\n",
+  "tuple Player\n  name String,\n  score Int,\n  level Int\nfn level_up(ref p Player) Unit\n  p.level += 1\n  p.score = 0\nfn add_points(ref p Player, points Int) Int\n  p = Player(p*, score: p.score + points)\n  p.score\nhero = Player(name: \"Ada\", score: 40, level: 1)\nlevel_up(ref hero)\ntotal = add_points(ref hero, 10)\nprintln(\"${hero.name} ${hero.level} ${hero.score} $total\")\n",
   [
    "Ada 2 10 10"
   ]
@@ -860,7 +860,7 @@
  ],
  [
   1544,
-  "interface Speaker[T]\n  fn speak(self) String,\n  fn update(self, new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  override fn speak(self) String\n    \"Woof! My name is ${name}\"\n  override fn update(self, new_value String) Dog\n    Self(..., name: new_value)\nimpl Speaker[Int] for Robot\n  override fn speak(self) String\n    \"Beep Boep! Serial count is ${serial}\"\n  override fn update(self, new_value Int) Robot\n    Self(..., serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
+  "interface Speaker[T]\n  fn speak(self) String,\n  fn update(self, new_value T) Self\ntuple Dog\n  name String\ntuple Robot\n  serial Int\nimpl Speaker[String] for Dog\n  override fn speak(self) String\n    \"Woof! My name is ${name}\"\n  override fn update(self, new_value String) Dog\n    Self(self*, name: new_value)\nimpl Speaker[Int] for Robot\n  override fn speak(self) String\n    \"Beep Boep! Serial count is ${serial}\"\n  override fn update(self, new_value Int) Robot\n    Self(self*, serial: new_value)\nfn make_them_speak(item Speaker) Unit\n  println(item.speak())\nfn update_speaker[T, S Speaker[T]](item S, new_value T) S\n  item.update(new_value)\nmy_dog = Dog(name: \"Rover\")\nmy_robot = Robot(serial: 101)\nmake_them_speak(my_dog)\nmake_them_speak(my_robot)\ns1 = update_speaker(my_dog, \"Max\")\ns2 = update_speaker(my_robot, 500)\nmake_them_speak(s1)\nmake_them_speak(s2)\n",
   [
    "Woof! My name is Rover",
    "Beep Boep! Serial count is 101",
@@ -878,7 +878,7 @@
  ],
  [
   1587,
-  "tuple Counter\n  count Int,\n  label String\nimpl Counter\n  fn increment(ref self) Unit\n    count += 1\n  fn incremented() Counter\n    Self(..., count: count + 1)\ntally = Counter(count: 0, label: \"hits\")\nref tally.increment()\nnext = tally.incremented()\nprintln(\"${tally.count} ${next.count}\")\n",
+  "tuple Counter\n  count Int,\n  label String\nimpl Counter\n  fn increment(ref self) Unit\n    count += 1\n  fn incremented(self) Counter\n    Self(self*, count: count + 1)\ntally = Counter(count: 0, label: \"hits\")\nref tally.increment()\nnext = tally.incremented()\nprintln(\"${tally.count} ${next.count}\")\n",
   [
    "1 2"
   ]
@@ -892,7 +892,7 @@
  ],
  [
   1624,
-  "impl Int\n  fn double(self) Int\n    self * 2\nimpl Counter\n  fn bump = incremented\nprintln(\"${21.double()} ${tally.bump().count}\")\n",
+  "tuple Counter\n  count Int,\n  label String\nimpl Counter\n  fn incremented(self) Counter\n    Self(self*, count: count + 1)\ntally = Counter(count: 1, label: \"hits\")\nimpl Int\n  fn double(self) Int\n    self * 2\nimpl Counter\n  fn bump = incremented\nprintln(\"${21.double()} ${tally.bump().count}\")\n",
   [
    "42 2"
   ]
@@ -906,7 +906,7 @@
  ],
  [
   1664,
-  "fn apply(base Config, change Config.() -> Config) Config\n  base.change()\nbumped = apply(base, () -> Config(...self, port: port + 1))\nprintln(\"${bumped.port}\")\n",
+  "fn apply(base Config, change Config.() -> Config) Config\n  base.change()\nbumped = apply(base, () -> Config(self*, port: port + 1))\nprintln(\"${bumped.port}\")\n",
   [
    "81"
   ]
@@ -920,7 +920,7 @@
  ],
  [
   1685,
-  "interface Speaker\n  fn speak(self) String\ninterface Mover\n  fn move_by(self, dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  override fn speak(self) String\n    \"$name at $x\"\n  override fn move_by(self, dx Int) Robot2\n    Self(..., x: x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
+  "interface Speaker\n  fn speak(self) String\ninterface Mover\n  fn move_by(self, dx Int) Self\ninterface Actor\n  Speaker,\n  Mover\ntuple Robot2\n  name String,\n  x Int\nimpl Actor for Robot2\n  override fn speak(self) String\n    \"$name at $x\"\n  override fn move_by(self, dx Int) Robot2\n    Self(self*, x: x + dx)\nfn announce(s Speaker) Unit\n  println(s.speak())\nfn step[A Actor](a A) String\n  a.move_by(5).speak()\nr = Robot2(name: \"R2\", x: 1)\nannounce(r)\nprintln(step(r))\n",
   [
    "R2 at 1",
    "R2 at 6"
@@ -985,7 +985,7 @@
  ],
  [
   1872,
-  "type Elem[T] = when T\n  List[X] -> X\n  Array[X][N] -> X\n\ntype Concat[A, B] = when A\n  () -> B\n  (H, ...T) -> (H, ...Concat[T, B])\n\ntype Length[T] = when T\n  () -> 0\n  (H, ...Rest) -> 1 + Length[Rest]\n\nfn head_of(xs Array[Int][3]) Elem[Array[Int][3]]\n  xs(0)\njoined Concat[(Int, String), (Bool,)] = (1, \"a\", true)\nsized Array[Int][Length[(Int, String)]] = Array(1, 2)\nprintln(\"${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}\")\n",
+  "type Elem[T] = when T\n  List[X] -> X\n  Array[X][N] -> X\n\ntype Concat[A, B] = when A\n  () -> B\n  (H, T*) -> (H, Concat[T, B]*)\n\ntype Length[T] = when T\n  () -> 0\n  (H, Rest*) -> 1 + Length[Rest]\n\nfn head_of(xs Array[Int][3]) Elem[Array[Int][3]]\n  xs(0)\njoined Concat[(Int, String), (Bool,)] = (1, \"a\", true)\nsized Array[Int][Length[(Int, String)]] = Array(1, 2)\nprintln(\"${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}\")\n",
   null
  ],
  [
@@ -1012,7 +1012,7 @@
  ],
  [
   1986,
-  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  override fn get_value(self) Int\n    value\n  override fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
+  "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  override fn get_value(self) Int\n    value\n  override fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\ntuple Gauge\n  level Int delegate as Percent\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
   [
    "100",
    "0"
@@ -1196,7 +1196,7 @@
  ],
  [
   2404,
-  "my_list = List(105, 210, 315, 420)\nwhen my_list\n  List(head, ...tail) ->\n    println(\"head $head\")\n    for cell in tail\n      println(\"tail $cell\")\nelse println(\"empty\")\n",
+  "my_list = List(105, 210, 315, 420)\nwhen my_list\n  List(head, tail*) ->\n    println(\"head $head\")\n    for cell in tail\n      println(\"tail $cell\")\nelse println(\"empty\")\n",
   [
    "head 105",
    "tail 210",
@@ -1263,7 +1263,7 @@
  ],
  [
   2514,
-  "tuple User\n  name String,\n  role String,\n  age Int\nfn label(u User) String\n  if u is not User(role: \"guest\", ...) then \"member ${u.name}\" else \"guest\"\nos = List(Some(1), None, Some(3))\ndoubled = for\n  Some(x) in os\n  yield x * 2\nprintln(\"${label(User(\"ann\", \"admin\", 3))} ${label(User(\"bo\", \"guest\", 5))} ${doubled}\")\nprintln(os |> filter_map((o) -> o) |> collect())\n",
+  "tuple User\n  name String,\n  role String,\n  age Int\nfn label(u User) String\n  if u is not User(role: \"guest\", *) then \"member ${u.name}\" else \"guest\"\nos = List(Some(1), None, Some(3))\ndoubled = for\n  Some(x) in os\n  yield x * 2\nprintln(\"${label(User(\"ann\", \"admin\", 3))} ${label(User(\"bo\", \"guest\", 5))} ${doubled}\")\nprintln(os |> filter_map((o) -> o) |> collect())\n",
   [
    "member ann guest List(2, 6)",
    "List(1, 3)"
@@ -1987,7 +1987,7 @@
  ],
  [
   4026,
-  "tuple Html\n  text String\ntuple Li\n  text String\nfn join(parts List[Html]) String\n  parts |> map(_.text) |> reduce(\"\", _1 + _2)\nfn h1(text String) Html\n  Html(text: \"<h1>$text</h1>\")\nfn li(text String) Li\n  Li(text: \"<li>$text</li>\")\nfn ul(items ...Li) Html\n  inner = items |> map(_.text) |> reduce(\"\", _1 + _2)\n  Html(text: \"<ul>$inner</ul>\")\nfn body(children ...Html) Html\n  Html(text: \"<body>${join(children)}</body>\")\nfn html(child Html) String\n  \"<html>${child.text}</html>\"\npage = html\n  body\n    h1(\"Welcome to moxie\")\n    ul\n      li(\"fast\")\n      li(\"small\")\nprintln(page)\n",
+  "tuple Html\n  text String\ntuple Li\n  text String\nfn join(parts List[Html]) String\n  parts |> map(_.text) |> reduce(\"\", _1 + _2)\nfn h1(text String) Html\n  Html(text: \"<h1>$text</h1>\")\nfn li(text String) Li\n  Li(text: \"<li>$text</li>\")\nfn ul(items Li*) Html\n  inner = items |> map(_.text) |> reduce(\"\", _1 + _2)\n  Html(text: \"<ul>$inner</ul>\")\nfn body(children Html*) Html\n  Html(text: \"<body>${join(children)}</body>\")\nfn html(child Html) String\n  \"<html>${child.text}</html>\"\npage = html\n  body\n    h1(\"Welcome to moxie\")\n    ul\n      li(\"fast\")\n      li(\"small\")\nprintln(page)\n",
   [
    "<html><body><h1>Welcome to moxie</h1><ul><li>fast</li><li>small</li></ul></body></html>"
   ]
@@ -2017,7 +2017,7 @@
  ],
  [
   4122,
-  "fn adult(r (age Int, ...)) Bool = r.age >= 18\nfn greet(r (name String, ...)) String = \"hi ${r.name}\"\ninline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]\n  sql(conn)\n    SELECT name, age FROM staff WHERE dept = $dept ORDER BY id\nfn report(conn Connection) Result[Unit, Error]\n  rows = staff(conn, \"eng\")?\n  for p in rows |> filter(adult)\n    println(greet(p))\n  Ok(())\n",
+  "fn adult(r (age Int, *)) Bool = r.age >= 18\nfn greet(r (name String, *)) String = \"hi ${r.name}\"\ninline fn staff(conn Connection, dept String) Result[Stream[(name String, age Int)], Error]\n  sql(conn)\n    SELECT name, age FROM staff WHERE dept = $dept ORDER BY id\nfn report(conn Connection) Result[Unit, Error]\n  rows = staff(conn, \"eng\")?\n  for p in rows |> filter(adult)\n    println(greet(p))\n  Ok(())\n",
   null
  ],
  [
