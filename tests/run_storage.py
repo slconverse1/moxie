@@ -37,7 +37,7 @@ CASES = [
     ("a lazy field cannot have a storage delegate",
      PCT + "tuple Meter\n  lazy level Double by Percent\n", 2, [], ["is `lazy` and has a storage delegate"]),
     ("a storage delegate must be declared in this file",
-     "tuple Meter\n  level Double by Percent\n", 2, [], ["is not a storage delegate in this file"]),
+     "tuple Meter\n  level Double by Percent\n", 2, [], ["is not a storage delegate: write"]),
     ("a storage delegate for another type is an error",
      "tuple Percent\n  hundredths Int16\n\nimpl Storage[Int, Int16] for Percent\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
      "  static fn decode(r Int16) Int\n    cast[Int](r)\n\ntuple Meter\n  level Double by Percent\n", 2, [], ["is for `Int`, but"]),
@@ -55,6 +55,61 @@ CASES = [
      2, [], ["must have one field, of the field's type"]),
 ]
 
+CASES.append(("a pattern binds a storage field's decoded value",
+     PCT + "tuple Meter deriving show\n  level Double by Percent\n  name String\nm = Meter(level: 2.5, name: \"a\")\n"
+     "Meter(level: lv, name: nm) = m\nprintln(\"${lv} ${nm}\")\n", 0, ["2.5 a"], []))
+
+LIB = (PCT.replace("tuple Percent", "export tuple Percent").replace("impl Storage", "export impl Storage")
+       + "export tuple Clamp\n  value Int\n\nexport impl FieldHandler[Int] for Clamp\n  fn get_value(self) Int\n    value\n"
+         "  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\n")
+
+
+def run_with_lib(main):
+    d = tempfile.mkdtemp(prefix="mxstorelib")
+    open(os.path.join(d, "lib.mxi"), "w").write(LIB)
+    p = os.path.join(d, "main.mxi")
+    open(p, "w").write(main)
+    r = subprocess.run([sys.executable, "-m", "moxie", "run", p], capture_output=True, text=True, timeout=120,
+                       env=dict(os.environ, PYTHONPATH=ROOT))
+    return r.returncode, r.stdout + r.stderr
+
+
+IMPORTED = [
+    ("an imported storage delegate rounds a stored value",
+     "import lib\ntuple Meter deriving show\n  level Double by lib.Percent\nprintln(Meter(level: 2.555))\n", 0, ["Meter(level: 2.56)"], []),
+    ("an imported field delegate with a local storage delegate",
+     "import lib\ntuple Small\n  stored Int16\n\nimpl Storage[Int, Int16] for Small\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n\n"
+     "tuple Gauge\n  level Int delegate as lib.Clamp by Small\nprintln(\"${Gauge(level: 150).level}\")\n", 0, ["100"], []),
+    ("a storage delegate from a package that is not imported",
+     "tuple Meter\n  level Double by nope.Percent\n", 2, [], ["is not a storage delegate"]),
+    ("a name in an imported package that is not a storage delegate",
+     "import lib\ntuple Meter\n  level Double by lib.Clamp\n", 2, [], ["is not a storage delegate"]),
+]
+
+LAYOUT = """
+import sys
+sys.path.insert(0, %r)
+from moxie.parser import parse_program
+from moxie.check import check_program
+from moxie.layout import layout, type_decls
+from moxie.ast import TName
+prog = parse_program(%r, "t.mx")
+check_program(prog, set())
+print(layout(TName(["Meter"], []), type_decls(prog)))
+"""
+
+
+def layout_case():
+    src = PCT + "tuple Meter\n  level Double by Percent\n  extra Int8\n"
+    r = subprocess.run([sys.executable, "-I", "-c", LAYOUT % (ROOT, src)], capture_output=True, text=True, timeout=120)
+    label = "a storage field is sized by its stored type"
+    ok = r.returncode == 0 and r.stdout.strip() == "(4, 2)"
+    print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  {r.stdout!r} {r.stderr[-300:]!r}"))
+    if not ok:
+        fails.append(label)
+
+
 for name, src, rc_want, outs, errs in CASES:
     for flags in ((), ("--gc",)):
         label = name + (" (gc)" if flags else "")
@@ -63,5 +118,12 @@ for name, src, rc_want, outs, errs in CASES:
         print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
         if not ok:
             fails.append(label)
+for name, src, rc_want, outs, errs in IMPORTED:
+    rc, out = run_with_lib(src)
+    ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
+    if not ok:
+        fails.append(name)
+layout_case()
 print(f"{len(fails)} failed" if fails else "all storage checks passed")
 sys.exit(1 if fails else 0)

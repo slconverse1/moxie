@@ -336,6 +336,17 @@ class DeclsMixin:
         self.tp_decl = saved
         return None, None
 
+    def stmts_for_name(self, path):
+        """(statements, name) for a type name: this file for `Name`, the imported package for `pkg.Name`, or (None, name)."""
+        name = path[-1]
+        if len(path) == 1:
+            return getattr(self, "prog_stmts", None) or (), name
+        imp = next((st for st in getattr(self, "prog_stmts", None) or () if st.__class__ is ImportDecl
+                    and (st.alias == path[0] or (st.alias is None and st.pkg and st.pkg[-1] == path[0]))), None)
+        if imp is None:
+            return None, name
+        return self.package_program(imp.pkg), name
+
     def check_storage_field(self, n, f):
         """A field `f T by C` (a storage delegate). `C` is a tuple of this file with `impl Storage[T, R] for C`, whose
         `static fn encode(v T) R` and `static fn decode(r R) T` are present. R is the stored type, so f.store is set to it.
@@ -345,15 +356,15 @@ class DeclsMixin:
             self.err(n.line, f"{where} is `lazy` and has a storage delegate (`by`), which is not supported: a lazy field is computed on first read, and a storage delegate encodes at write")
             return
         c = f.storage_delegate
-        if c.__class__ is not TName or len(c.path) != 1 or c.groups:
-            self.err(n.line, f"{where}: `by` takes the name of a storage delegate declared in this file")
+        if c.__class__ is not TName or not c.path or len(c.path) > 2 or c.groups:
+            self.err(n.line, f"{where}: `by` takes the name of a storage delegate, or `pkg.Name` for one in an imported package")
             return
-        cname = c.path[0]
-        impl = next((st for st in getattr(self, "prog_stmts", None) or ()
+        stmts, cname = self.stmts_for_name(c.path)
+        impl = next((st for st in stmts or ()
                      if st.__class__ is ImplDecl and st.iface.__class__ is TName and st.iface.path == ["Storage"]
-                     and st.target.__class__ is TName and st.target.path == [cname]), None)
+                     and st.target.__class__ is TName and st.target.path == [cname]), None) if stmts is not None else None
         if impl is None:
-            self.err(n.line, f"{where}: `{cname}` is not a storage delegate in this file: write `impl Storage[T, R] for {cname}`")
+            self.err(n.line, f"{where}: `{'.'.join(c.path)}` is not a storage delegate: write `impl Storage[T, R] for {cname}` where it is declared")
             return
         args = impl.iface.groups[0] if impl.iface.groups else []
         if len(args) != 2:
@@ -370,10 +381,11 @@ class DeclsMixin:
         f.store = args[1]
         d = f.delegate
         if d is not None:
-            info = self.tuples.get(d.path[-1]) if d.__class__ is TName and d.path else None
+            dstmts, dname = self.stmts_for_name(d.path) if d.__class__ is TName and d.path else (None, None)
+            info = next((st for st in dstmts or () if st.__class__ is TupleDecl and st.name == dname), None)
             fl = getattr(info, "fields", None) or []
             if len(fl) != 1 or _ast_text(fl[0].type) != _ast_text(f.type):
-                self.err(n.line, f"with `by`, the delegate `{d.path[-1]}` must have one field, of the field's type, because only that value is stored")
+                self.err(n.line, f"with `by`, the delegate `{'.'.join(d.path)}` must have one field, of the field's type, because only that value is stored")
 
     def e_EnumDecl(self, n, sc):
         names = [c.name for c in n.cases or []]
