@@ -441,9 +441,6 @@ class DeclsMixin:
                     or len(ld.params or []) != 0 or len(sv.params or []) != 1:
                 self.err(impl.line, f"external state for `{cname}` needs `static fn load() R` and `static fn save(r R) Unit`")
                 return
-            if f.delegate is not None:
-                self.err(n.line, f"{where}: a field delegate can't be combined with external state (`{cname}` has `load` and `save`) yet")
-                return
         f.store = args[1]
         d = f.delegate
         if d is not None:

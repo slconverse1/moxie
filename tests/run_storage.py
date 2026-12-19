@@ -64,15 +64,26 @@ LIB = (PCT.replace("tuple Percent", "export tuple Percent").replace("impl Storag
          "  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\n")
 
 
-def run_with_lib(main):
+EXT_LIB = ("export cell = Atom(0)\n\nexport tuple Counter\n\nexport impl Storage[Int, Int16] for Counter\n"
+           "  static fn encode(v Int) Int16\n    cast[Int16](v)\n  static fn decode(r Int16) Int\n    cast[Int](r)\n"
+           "  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    reset(cell, cast[Int](r))\n    ()\n")
+
+
+def run_with_lib(main, lib=None):
     d = tempfile.mkdtemp(prefix="mxstorelib")
-    open(os.path.join(d, "lib.mxi"), "w").write(LIB)
+    open(os.path.join(d, "lib.mxi"), "w").write(LIB if lib is None else lib)
     p = os.path.join(d, "main.mxi")
     open(p, "w").write(main)
     r = subprocess.run([sys.executable, "-m", "moxie", "run", p], capture_output=True, text=True, timeout=120,
                        env=dict(os.environ, PYTHONPATH=ROOT))
     return r.returncode, r.stdout + r.stderr
 
+
+IMPORTED_EXT = [
+    ("external state from an imported package reads and writes its resource",
+     "import lib\n\ntuple Hits deriving show\n  n Int by lib.Counter\n\nh = Hits(n: 5)\nprintln(h)\nprintln(@lib.cell)\n"
+     "h.n = 9\nprintln(h.n)\n", 0, ["Hits(n: 5)", "5", "9"], []),
+]
 
 IMPORTED = [
     ("an imported storage delegate rounds a stored value",
@@ -99,14 +110,28 @@ EXTERNAL = [
      "tuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
      "  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    0\n\n"
      "tuple Hits\n  n Int by Counter\n", 2, [], ["needs `static fn load() R` and `static fn save"]),
-    ("a field delegate can't be combined with external state yet",
-     "cell = Atom(0)\n\nimpl FieldHandler[Int] for Clamp\n  fn get_value(self) Int\n    value\n  fn set_value(ref self, new_value Int) Unit\n    value = new_value\n"
-     "tuple Clamp\n  value Int\n\ntuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
-     "  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    ()\n\n"
-     "tuple Hits\n  n Int delegate as Clamp by Counter\n", 2, [], ["can't be combined with external state"]),
+    ("a field delegate with external state: the setter runs, then the value goes to the resource, and reads run the getter",
+     "cell = Atom(0)\n\ntuple Clamp\n  value Int\n\nimpl FieldHandler[Int] for Clamp\n  fn get_value(self) Int\n    value\n"
+     "  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\n\n"
+     "tuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n"
+     "    store = fn(_ Int) Int\n      cast[Int](r)\n    swap(cell, store)\n    ()\n\n"
+     "tuple Hits deriving show\n  n Int delegate as Clamp by Counter\n\n"
+     "h = Hits(n: 150)\nprintln(@cell)\nprintln(h.n)\nh.n = -5\nprintln(@cell)\nprintln(h.n)\nprintln(h)\n",
+     0, ["100", "0", "Hits(n: 0)"], []),
 ]
 
 VALUE = [
+    ("a value storage delegate's encode cannot use an atom",
+     "cell = Atom(0)\n\ntuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n"
+     "    bump = fn(_ Int) Int\n      1\n    swap(cell, bump)\n    if v then 1 else 0\n  fn decode(self, r Int16) Bool\n    r == 1\n\n"
+     "tuple Settings deriving show\n  dark Bool by Cell[\"dark_mode\"]\n\nprintln(Settings(dark: true))\n",
+     2, [], ["of a value storage delegate uses a resource"]),
+    ("a value storage delegate's decode cannot reach an atom through a helper",
+     "cell = Atom(0)\n\nfn peek() Int\n  @cell\n\ntuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n"
+     "    if v then 1 else 0\n  fn decode(self, r Int16) Bool\n    peek() == 0 and r == 1\n\n"
+     "tuple Settings deriving show\n  dark Bool by Cell[\"dark_mode\"]\n\nprintln(Settings(dark: true))\n",
+     2, [], ["of a value storage delegate uses a resource"]),
     ("each stateful field gets its own instance, built from its literal",
      "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
      "  fn decode(self, r Int16) Bool\n    if self.key == \"dark_mode\" then r == 1 else r == 2\n\n"
@@ -177,6 +202,12 @@ for name, src, rc_want, outs, errs in VALUE:
         print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
         if not ok:
             fails.append(label)
+for name, src, rc_want, outs, errs in IMPORTED_EXT:
+    rc, out = run_with_lib(src, EXT_LIB)
+    ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
+    if not ok:
+        fails.append(name)
 for name, src, rc_want, outs, errs in IMPORTED:
     rc, out = run_with_lib(src)
     ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)

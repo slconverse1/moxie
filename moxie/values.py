@@ -288,10 +288,11 @@ FORCE_NEED = [None]         # the interpreter's synchronous forcing of a NeedV, 
 class ExtV:
     """The slot of a field whose value lives outside the tuple (external state): a read loads it from its resource each time.
     `cname` names the storage delegate, whose `load` and `decode` run on each read."""
-    __slots__ = ("cname",)
+    __slots__ = ("cname", "dname")
 
-    def __init__(self, cname):
-        self.cname = cname
+    def __init__(self, cname, dname=None):
+        self.cname = cname      # the storage delegate: its load and decode run on each read, and encode and save on each write
+        self.dname = dname      # the field delegate of the field, if any: its get_value runs after the read, its set_value before the write
 
 
 FORCE_EXT = [None]          # the interpreter's synchronous read of external state, set when an interpreter is built

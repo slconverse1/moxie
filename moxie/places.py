@@ -174,7 +174,11 @@ class PlacesMixin:
                     value, err = yield from self.delegate_put(cur, name, value)
                     if err is not None:
                         raise Abort(f"the delegate of '{name}' rejected the value; it can fail, so write it with set_{name} and handle the Result")
-                    if f.storage_delegate is not None:
+                    if f.storage_delegate is not None and self.is_external(f.storage_delegate):
+                        cn = self.rtype_name(f.storage_delegate)     # the setter ran; now the value goes to its resource
+                        yield from self.ext_write(cn, value.vals[0])
+                        value = ExtV(cn, value.tname)
+                    elif f.storage_delegate is not None:
                         value = TupleV([(yield from self.storage_round(f, value.vals[0]))], value.names, value.tname)
                 elif f.storage_delegate is not None and self.is_external(f.storage_delegate):
                     cn = self.rtype_name(f.storage_delegate)
@@ -191,7 +195,12 @@ class PlacesMixin:
 
     def delegate_put(self, cur, name, value):
         """Run a write through a delegate field: returns the new delegate value and the `Err` the delegate's setter returned, if any."""
-        dv = cur.get(name)
+        raw = cur._vals[cur.names.index(name)]
+        if raw.__class__ is ExtV:                     # external state: the current value is loaded, and wrapped for the setter
+            dinfo = self.tuples.get(raw.dname)
+            dv = TupleV([(yield from self.ext_read(raw.cname))], dinfo.names if dinfo else ["value"], raw.dname)
+        else:
+            dv = cur.get(name)
         ms = self.methods_of(dv, "set_value")
         if not ms:
             return TupleV([value], dv.names, dv.tname), None

@@ -217,7 +217,11 @@ class DeclsMixin:
                         if isinstance(r, EnumV) and r.et is RESULT_T and r.case == "Err":
                             return r
                         dv = nd
-                    if f.storage_delegate is not None:             # the setter runs first, then the value is stored
+                    if f.storage_delegate is not None and self.is_external(f.storage_delegate):
+                        cn = self.rtype_name(f.storage_delegate)     # the setter ran; now the value goes to its resource
+                        yield from self.ext_write(cn, dv.vals[0])
+                        dv = ExtV(cn, dname)
+                    elif f.storage_delegate is not None:             # the setter runs first, then the value is stored
                         dv = TupleV([(yield from self.storage_round(f, dv.vals[0]))], dv.names, dv.tname)
                     v = dv
                 else:

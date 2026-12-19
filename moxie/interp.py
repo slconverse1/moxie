@@ -604,7 +604,13 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return (yield from self.apply(ms["decode"][0], [r]))
 
     def ext_read_sync(self, x):
-        return self.run_sync(self.ext_read(x.cname))
+        """The slot's value for an external field: the loaded value, wrapped in its field delegate when it has one, as a
+        stored delegate field's slot holds it. A field read then runs the delegate's getter, as for any delegate field."""
+        v = self.run_sync(self.ext_read(x.cname))
+        if x.dname is None:
+            return v
+        dinfo = self.tuples.get(x.dname)
+        return TupleV([v], dinfo.names if dinfo else ["value"], x.dname)
 
     def ext_write(self, cname, v):
         """A write to external state: `encode` gives the stored form, which `save` puts in its resource."""

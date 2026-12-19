@@ -753,7 +753,10 @@ class CallsMixin:
                 i = obj.names.index(name)
                 x = obj._vals[i]
                 if x.__class__ is ExtV:                  # external state: loaded on this read, and not kept
-                    return self.ext_read_sync(x)
+                    x = self.ext_read_sync(x)
+                    if x.__class__ is TupleV and x.tname == obj._vals[i].dname:
+                        return self.delegate_get_sync(x)
+                    return x
                 if x.__class__ is NeedV:                 # a lazy field: forced on this read only, and kept in its place
                     x = self.run_sync(self._force_need(x))
                     obj._vals[i] = x

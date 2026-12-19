@@ -558,6 +558,7 @@ class Effects:
             for d in ds:
                 self.check_def(d)
         self.check_contracts()
+        self.check_value_storage(self.prog)
         # the consumer checks inside bodies were produced during the walk; do one clean pass
         for name, ds in self.defs.items():
             for d in ds:
@@ -670,6 +671,25 @@ class Effects:
             for eff, (callee, ln, root) in acc.items():
                 if eff not in allowed:
                     self.diags.append((ln or d.line, f"'{d.name}' {eff} (calls '{root}'), which its declaration does not allow"))
+
+    def check_value_storage(self, n):
+        """`encode` and `decode` of a value storage delegate (`impl Storage[T, R] for Cell[K]`) must not use a resource such as
+        an atom: the value lives in the field, so a change made there would be invisible to it. Static storage delegates may."""
+        if n is None:
+            return
+        if n.__class__ is ImplDecl and n.iface.__class__ is TName and n.iface.path == ["Storage"] \
+                and n.target.__class__ is TName and n.target.groups:
+            for m in n.members or []:
+                if m.__class__ is FnDecl and m.name in ("encode", "decode") and m.body is not None:
+                    acc = self.run_def(m, Summary())
+                    for eff, (callee, ln, root) in acc.items():
+                        if eff == RESOURCE:
+                            self.diags.append((ln or m.line, f"`{m.name}` of a value storage delegate {eff} (calls '{root}'): "
+                                               f"its value is kept in the field, so it must not touch a resource; "
+                                               f"use a static storage delegate with `load` and `save` for external state"))
+            return
+        for ch in _children(n):
+            self.check_value_storage(ch)
 
     def check_contracts(self):
         for ds in self.defs.values():
