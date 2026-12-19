@@ -74,6 +74,7 @@ foo = w1(w2(fn(x Int) String
 - `w1` is the outermost decorator, so it runs first on entry and last on exit. This matches the order of Python's `@w1` above `@w2`.
 - The result is one binding, `foo`. No undecorated name exists in the module's scope, so a caller in the same module can't reach the undecorated function.
 - A decorator line can only sit before `fn`. It is an error before a `tuple`, `enum`, `interface`, or `impl`.
+- The `foo = ...` form is a description of the value, not the checker's view. For effect checking, the checker treats `foo` as a named function whose body is the original `fn`, with the decorators' effects added (section 5). So the desugaring must not lose that link: lowering it to a plain value binding would reopen the effect gap.
 
 **Self-calls (decided 2026-12-19).** The desugaring above makes `foo` refer to the wrapped result, while the body refers to `foo` as a self-call. The implementation binds `foo` before the body is compiled, so that a self-call resolves to the wrapped binding, by treating a decorated `fn` as implicitly forward-declared. This matches how `forward` works in the spec and reuses the existing forward-declaration check. Lowering the body into a separate function taking the wrapped name was considered and not chosen, because it needs a closure over the binding.
 
