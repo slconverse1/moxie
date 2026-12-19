@@ -72,7 +72,7 @@ def layout(t, decls, depth=0):
     if d.__class__ is TupleDecl:
         if d.tparams:
             return None
-        return _fields([LAZY_SLOT if getattr(f, "lazy", False) else f.type for f in d.fields], decls, depth)
+        return _fields([LAZY_SLOT if getattr(f, "lazy", False) else (getattr(f, "store", None) or f.type) for f in d.fields], decls, depth)
     if d.__class__ is EnumDecl and not d.tparams:
         best, al = 0, 1
         for cs in d.cases:

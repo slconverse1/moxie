@@ -1,0 +1,67 @@
+"""Storage delegates: `level Double by Percent` keeps a field's value in its stored form. A write or construction encodes the value
+and the value reads back decoded, so a stored value can round. `delegate as D by C` runs the field delegate's rule first, then
+stores the result, and D must hold only the stored value. Errors: `lazy` with `by`, a name that is not a storage delegate in
+this file, a storage delegate for another type, missing or non-static encode and decode, and a field delegate that holds more
+than the value. Run: python3 tests/run_storage.py"""
+import os, subprocess, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = []
+D = tempfile.mkdtemp(prefix="mxstorage")
+
+PCT = ("tuple Percent\n  hundredths Int16\n\nimpl Storage[Double, Int16] for Percent\n"
+       "  static fn encode(v Double) Int16\n    cast[Int16](round(v * 100.0))\n"
+       "  static fn decode(r Int16) Double\n    cast[Double](r) / 100.0\n\n")
+
+CLAMP = ("tuple Clamp\n  value Int\n\nimpl FieldHandler[Int] for Clamp\n  fn get_value(self) Int\n    value\n"
+         "  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\n\n"
+         "tuple Small\n  stored Int16\n\nimpl Storage[Int, Int16] for Small\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+         "  static fn decode(r Int16) Int\n    cast[Int](r)\n\n")
+
+
+def run(src, *flags):
+    p = os.path.join(D, "t.mx")
+    open(p, "w").write(src)
+    r = subprocess.run([sys.executable, "-m", "moxie", *flags, "run", p], capture_output=True, text=True, timeout=120,
+                       env=dict(os.environ, PYTHONPATH=ROOT))
+    return r.returncode, r.stdout + r.stderr
+
+
+CASES = [
+    ("a stored value reads back in its rounded form",
+     PCT + "tuple Meter deriving show\n  level Double by Percent\nm = Meter(level: 2.555)\nprintln(m)\n", 0, ["Meter(level: 2.56)"], []),
+    ("a write encodes, and the read decodes",
+     PCT + "tuple Meter deriving show\n  level Double by Percent\nm = Meter(level: 1.0)\nm.level = 1.2\nprintln(\"${m.level}\")\n", 0, ["1.2"], []),
+    ("a storage delegate with a field delegate: the setter runs first, then the value is stored",
+     CLAMP + "tuple Gauge\n  level Int delegate as Clamp by Small\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
+     0, ["100", "0"], []),
+    ("a lazy field cannot have a storage delegate",
+     PCT + "tuple Meter\n  lazy level Double by Percent\n", 2, [], ["is `lazy` and has a storage delegate"]),
+    ("a storage delegate must be declared in this file",
+     "tuple Meter\n  level Double by Percent\n", 2, [], ["is not a storage delegate in this file"]),
+    ("a storage delegate for another type is an error",
+     "tuple Percent\n  hundredths Int16\n\nimpl Storage[Int, Int16] for Percent\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n\ntuple Meter\n  level Double by Percent\n", 2, [], ["is for `Int`, but"]),
+    ("encode must be present",
+     "tuple Percent\n  hundredths Int16\n\nimpl Storage[Double, Int16] for Percent\n  static fn decode(r Int16) Double\n    cast[Double](r) / 100.0\n\n"
+     "tuple Meter\n  level Double by Percent\n", 2, [], ["needs `static fn encode"]),
+    ("encode must be static",
+     "tuple Percent\n  hundredths Int16\n\nimpl Storage[Double, Int16] for Percent\n  fn encode(v Double) Int16\n    cast[Int16](round(v * 100.0))\n"
+     "  static fn decode(r Int16) Double\n    cast[Double](r) / 100.0\n\ntuple Meter\n  level Double by Percent\n", 2, [], ["needs `static fn encode"]),
+    ("a field delegate with a storage delegate holds only the stored value",
+     "tuple Wide\n  value Int\n  extra Int\n\nimpl FieldHandler[Int] for Wide\n  fn get_value(self) Int\n    value\n"
+     "  fn set_value(ref self, new_value Int) Unit\n    value = new_value\n\n"
+     "tuple Small\n  stored Int16\n\nimpl Storage[Int, Int16] for Small\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n\ntuple Gauge\n  level Int delegate as Wide by Small\n",
+     2, [], ["must have one field, of the field's type"]),
+]
+
+for name, src, rc_want, outs, errs in CASES:
+    for flags in ((), ("--gc",)):
+        label = name + (" (gc)" if flags else "")
+        rc, out = run(src, *flags)
+        ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)
+        print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
+        if not ok:
+            fails.append(label)
+print(f"{len(fails)} failed" if fails else "all storage checks passed")
+sys.exit(1 if fails else 0)

@@ -78,7 +78,7 @@ CASES = [
     ("a lazy field with a delegate is clamped when it is read",
      "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value(self) Int\n    value\n"
      "  fn set_value(ref self, new_value Int) Unit\n    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value\n"
-     "tuple Gauge\n  lazy level Int delegate(Percent)\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
+     "tuple Gauge\n  lazy level Int delegate as Percent\ng = Gauge(level: 150)\nprintln(\"${g.level}\")\ng.level = -20\nprintln(\"${g.level}\")\n",
      0, ["100", "0"], []),
     ("an eager definition that reads a lazy binding through a forward name is refused",
      "forward y Int\nlazy x = y + 1\ny = x\nprintln(y)\n", 2, [], ["`x` reads the forward name `y` before its definition"]),
@@ -91,7 +91,7 @@ CASES = [
     ("a lazy field's delegate that rejects a value aborts when it is read",
      "tuple Percent\n  value Int\nimpl FieldHandler[Int] for Percent\n  fn get_value(self) Int\n    value\n"
      "  fn set_value(ref self, new_value Int) Result[Unit, Error]\n    if new_value < 0\n      fail(1, \"negative\")\n    else\n      value = new_value\n      Ok(())\n"
-     "tuple Gauge\n  lazy level Int delegate(Percent)\ng = Gauge(level: -1)\nprintln(\"ok\")\nprintln(\"${g.level}\")\n",
+     "tuple Gauge\n  lazy level Int delegate as Percent\ng = Gauge(level: -1)\nprintln(\"ok\")\nprintln(\"${g.level}\")\n",
      1, ["ok"], ["can't fail"]),
 ]
 for name, src, rc_want, outs, errs in CASES:

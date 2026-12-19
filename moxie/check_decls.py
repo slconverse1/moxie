@@ -37,6 +37,14 @@ def mentions_name(node, name, depth=0):
     return False
 
 
+
+def _ast_text(t):
+    """A type as written, for comparing two field types and for messages: `Int`, `Storage` args, `Map[String, Int]`."""
+    if t.__class__ is TName:
+        return ".".join(t.path) + "".join("[" + ", ".join(_ast_text(x) for x in g) + "]" for g in t.groups or [])
+    return "?" if t is None else type(t).__name__
+
+
 class DeclsMixin:
 
     def check_generatable(self, n):
@@ -323,8 +331,49 @@ class DeclsMixin:
         saved, self.tp_decl = self.tp_decl, {**self.tp_decl, **{t.name: t for t in (getattr(n, "tparams", None) or [])}}
         for f in n.fields or []:
             self.check_type_arity(getattr(f, "type", None), n.line)
+            if getattr(f, "storage_delegate", None) is not None:
+                self.check_storage_field(n, f)
         self.tp_decl = saved
         return None, None
+
+    def check_storage_field(self, n, f):
+        """A field `f T by C` (a storage delegate). `C` is a tuple of this file with `impl Storage[T, R] for C`, whose
+        `static fn encode(v T) R` and `static fn decode(r R) T` are present. R is the stored type, so f.store is set to it.
+        With a field delegate (`delegate as D by C`), D must hold only the value C stores: one field, of the field's type."""
+        where = f"field `{f.name}` of `{n.name}`"
+        if f.lazy:
+            self.err(n.line, f"{where} is `lazy` and has a storage delegate (`by`), which is not supported: a lazy field is computed on first read, and a storage delegate encodes at write")
+            return
+        c = f.storage_delegate
+        if c.__class__ is not TName or len(c.path) != 1 or c.groups:
+            self.err(n.line, f"{where}: `by` takes the name of a storage delegate declared in this file")
+            return
+        cname = c.path[0]
+        impl = next((st for st in getattr(self, "prog_stmts", None) or ()
+                     if st.__class__ is ImplDecl and st.iface.__class__ is TName and st.iface.path == ["Storage"]
+                     and st.target.__class__ is TName and st.target.path == [cname]), None)
+        if impl is None:
+            self.err(n.line, f"{where}: `{cname}` is not a storage delegate in this file: write `impl Storage[T, R] for {cname}`")
+            return
+        args = impl.iface.groups[0] if impl.iface.groups else []
+        if len(args) != 2:
+            self.err(impl.line, f"`impl Storage` takes two types, the field's type and the stored type: `impl Storage[T, R] for {cname}`")
+            return
+        if _ast_text(args[0]) != _ast_text(f.type):
+            self.err(impl.line, f"the storage delegate `{cname}` is for `{_ast_text(args[0])}`, but {where} has type `{_ast_text(f.type)}`")
+            return
+        fns = {m.name: m for m in impl.members or [] if m.__class__ is FnDecl}
+        for nm in ("encode", "decode"):
+            if nm not in fns or "static" not in (fns[nm].flags or ()):
+                self.err(impl.line, f"`impl Storage` for `{cname}` needs `static fn encode(v T) R` and `static fn decode(r R) T`")
+                return
+        f.store = args[1]
+        d = f.delegate
+        if d is not None:
+            info = self.tuples.get(d.path[-1]) if d.__class__ is TName and d.path else None
+            fl = getattr(info, "fields", None) or []
+            if len(fl) != 1 or _ast_text(fl[0].type) != _ast_text(f.type):
+                self.err(n.line, f"with `by`, the delegate `{d.path[-1]}` must have one field, of the field's type, because only that value is stored")
 
     def e_EnumDecl(self, n, sc):
         names = [c.name for c in n.cases or []]

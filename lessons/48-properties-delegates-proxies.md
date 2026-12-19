@@ -208,7 +208,7 @@ impl FieldHandler[Int] for Percent
   fn set_value(ref self, new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Gauge
-  level Int delegate(Percent)
+  level Int delegate as Percent
 g = Gauge(level: 150)
 println("${g.level}")
 g.level = -20
@@ -275,5 +275,5 @@ Mistakes: `proxy` in an `impl` with no `for`, naming a field that doesn't exist 
 - `property` adds accessors (`get`, `set`, `will_set`, `did_set`) to one field; `field` is the stored value inside them.
 - A setter that returns a `Result` makes `set_NAME` and a `Result` constructor.
 - `lazy` computes once; `static property` belongs to the type; properties can be watched through an Atom.
-- A delegate (`delegate(Percent)`) shares one rule across many fields.
+- A delegate (`delegate as Percent`) shares one rule across many fields.
 - `impl I for T proxy(field)` forwards the whole interface to a field except what you write.

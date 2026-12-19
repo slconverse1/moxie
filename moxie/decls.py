@@ -7,7 +7,7 @@ from .types_ import *   # noqa
 from .calls import LazyV, CaseV, RecvCell, USING
 
 
-PRELUDE_IFACES = {"Functor", "Applicative", "Monad", "Equatable", "Ordered", "FieldHandler", "From", "Show", "Read", "Hashable", "Addable", "Numeric", "Generatable"}
+PRELUDE_IFACES = {"Storage", "Functor", "Applicative", "Monad", "Equatable", "Ordered", "FieldHandler", "From", "Show", "Read", "Hashable", "Addable", "Numeric", "Generatable"}
 
 
 class DeclsMixin:
@@ -217,9 +217,14 @@ class DeclsMixin:
                         if isinstance(r, EnumV) and r.et is RESULT_T and r.case == "Err":
                             return r
                         dv = nd
+                    if f.storage_delegate is not None:             # the setter runs first, then the value is stored
+                        dv = TupleV([(yield from self.storage_round(f, dv.vals[0]))], dv.names, dv.tname)
                     v = dv
-                elif f.prop is not None and isinstance(f.prop.set, tuple):
-                    setters.append((f.name, v))       # a custom setter runs on a value passed at construction
+                else:
+                    if f.storage_delegate is not None:
+                        v = yield from self.storage_round(f, v)
+                    if f.prop is not None and isinstance(f.prop.set, tuple):
+                        setters.append((f.name, v))   # a custom setter runs on a value passed at construction
                 vals[j] = v
             bind(j)
         for j in range(nf):                           # a lazy default that names a later field sees its final value

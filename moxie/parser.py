@@ -1388,12 +1388,15 @@ class Parser(ExprParser):
             if self.at_op("="):
                 self.next()
                 default = self.parse_expr()
-            if self.at_name("delegate"):
+            if self.at_name("delegate"):             # `delegate as D`: a field delegate (its rule runs on each read and write)
                 self.next()
-                self.expect_op("(")
+                self.expect_name("as")
                 delegate = self.parse_type()
-                self.expect_op(")")
-            fields.append(FieldDecl(t.val, typ, default, delegate, lazy=flazy, line=t.line))
+            storage = None
+            if self.at_name("by"):                   # `by C`: a storage delegate (how the value is stored)
+                self.next()
+                storage = self.parse_type()
+            fields.append(FieldDecl(t.val, typ, default, delegate, lazy=flazy, line=t.line, storage_delegate=storage))
             self.eat_op(",")
             if inline and self.peek().kind in ("NL", "EOF"):
                 break

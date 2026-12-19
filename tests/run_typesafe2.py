@@ -281,7 +281,7 @@ impl FieldHandler[Int] for Percent
   fn set_value(ref self, new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Pct
-  level Int delegate(Percent)
+  level Int delegate as Percent
 g = Pct(level: 150)
 println("${g.level}")
 '''),
@@ -294,7 +294,7 @@ impl FieldHandler[Int] for Percent
   fn set_value(ref self, new_value Int) Unit
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Pct
-  level Int delegate(Percent)
+  level Int delegate as Percent
 p = Pct(level: 10)
 p.level = "x"
 '''),

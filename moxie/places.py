@@ -174,6 +174,10 @@ class PlacesMixin:
                     value, err = yield from self.delegate_put(cur, name, value)
                     if err is not None:
                         raise Abort(f"the delegate of '{name}' rejected the value; it can fail, so write it with set_{name} and handle the Result")
+                    if f.storage_delegate is not None:
+                        value = TupleV([(yield from self.storage_round(f, value.vals[0]))], value.names, value.tname)
+                elif f.storage_delegate is not None:
+                    value = yield from self.storage_round(f, value)
             return cur.replace(name, value)
         if k is EnumV:
             vals = list(cur.vals)

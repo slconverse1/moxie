@@ -146,7 +146,7 @@ def _defs():
         "FnDecl": "name tparams params ret locals body flags clauses alias guard contracts role override",   # override: an impl member written `override` (Kotlin rule)
         "FnGroup": "name clauses",
         "TupleDecl": "name tparams fields derivs positional vis invariants props",
-        "FieldDecl": "name type default delegate prop lazy",
+        "FieldDecl": "name type default delegate prop lazy storage_delegate store",
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set override",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",

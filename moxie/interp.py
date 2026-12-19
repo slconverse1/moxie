@@ -593,6 +593,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             nv.done = True
         return nv.value
 
+    def storage_round(self, f, v):
+        """A value of a storage delegate field as the field keeps it: encoded to the stored form, then decoded. The stored
+        form is what the layout sizes; decoding it gives back the value the field will read as."""
+        cname = self.rtype_name(f.storage_delegate)
+        ms = self.statics.get(cname, {})
+        r = yield from self.apply(ms["encode"][0], [v])
+        return (yield from self.apply(ms["decode"][0], [r]))
+
     def force_need_sync(self, nv):
         """Forces a thunk (a `lazy` field read from outside a generator), on the interpreter that is running."""
         return self.run_sync(self._force_need(nv))
