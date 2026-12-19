@@ -88,6 +88,24 @@ IMPORTED = [
 ]
 
 
+EXTERNAL = [
+    ("external state reads the resource on each read",
+     'cell = Atom(0)\n\ntuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    store = fn(_ Int) Int\n      cast[Int](r)\n    swap(cell, store)\n    ()\n\ntuple Hits deriving show\n  n Int by Counter\n\n' + "h = Hits(n: 5)\nnine = fn(_ Int) Int\n  9\nswap(cell, nine)\nprintln(h.n)\n", 0, ["9"], []),
+    ("a write to external state goes to its resource",
+     'cell = Atom(0)\n\ntuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    store = fn(_ Int) Int\n      cast[Int](r)\n    swap(cell, store)\n    ()\n\ntuple Hits deriving show\n  n Int by Counter\n\n' + "h = Hits(n: 5)\nh.n = 7\nprintln(@cell)\nprintln(h)\n", 0, ["7", "Hits(n: 7)"], []),
+    ("a pure function may not read external state",
+     'cell = Atom(0)\n\ntuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    store = fn(_ Int) Int\n      cast[Int](r)\n    swap(cell, store)\n    ()\n\ntuple Hits deriving show\n  n Int by Counter\n\n' + "pure fn peek(h Hits) Int\n  h.n\nprintln(peek(Hits(n: 1)))\n", 2, [], ["uses a resource"]),
+    ("external state needs load and save",
+     "tuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    0\n\n"
+     "tuple Hits\n  n Int by Counter\n", 2, [], ["needs `static fn load() R` and `static fn save"]),
+    ("a field delegate can't be combined with external state yet",
+     "cell = Atom(0)\n\nimpl FieldHandler[Int] for Clamp\n  fn get_value(self) Int\n    value\n  fn set_value(ref self, new_value Int) Unit\n    value = new_value\n"
+     "tuple Clamp\n  value Int\n\ntuple Counter\n\nimpl Storage[Int, Int16] for Counter\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+     "  static fn decode(r Int16) Int\n    cast[Int](r)\n  static fn load() Int16\n    cast[Int16](@cell)\n  static fn save(r Int16) Unit\n    ()\n\n"
+     "tuple Hits\n  n Int delegate as Clamp by Counter\n", 2, [], ["can't be combined with external state"]),
+]
+
 VALUE = [
     ("each stateful field gets its own instance, built from its literal",
      "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
@@ -136,6 +154,14 @@ def layout_case():
 
 
 for name, src, rc_want, outs, errs in CASES:
+    for flags in ((), ("--gc",)):
+        label = name + (" (gc)" if flags else "")
+        rc, out = run(src, *flags)
+        ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)
+        print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
+        if not ok:
+            fails.append(label)
+for name, src, rc_want, outs, errs in EXTERNAL:
     for flags in ((), ("--gc",)):
         label = name + (" (gc)" if flags else "")
         rc, out = run(src, *flags)

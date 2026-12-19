@@ -91,6 +91,23 @@ def _flat(v):
             yield from _flat(x)
 
 
+
+def _external_fields(prog):
+    """Names of the `by` fields whose storage delegate has a `load` member: external state, kept in a resource outside the tuple."""
+    loaders = set()
+    for st in prog.stmts:
+        if st.__class__ is ImplDecl and st.iface.__class__ is TName and st.iface.path[-1] == "Storage" \
+                and st.target.__class__ is TName and any(getattr(m, "name", None) == "load" for m in st.members or []):
+            loaders.add(st.target.path[-1])
+    out = set()
+    for st in prog.stmts:
+        if st.__class__ is TupleDecl:
+            for f in st.fields or []:
+                sd = getattr(f, "storage_delegate", None)
+                if sd is not None and sd.__class__ is TName and sd.path[-1] in loaders:
+                    out.add(f.name)
+    return out
+
 class Summary:
     def __init__(self):
         self.eff = {}            # effect -> (callee, line, root)
@@ -129,6 +146,7 @@ class Effects:
         self.callbacks = {}          # foreign fn name -> indices of its callback parameters
         self._collect(prog)
         self._collect_methods(prog, False)
+        self.by_resource = _external_fields(prog)   # field names whose storage delegate loads from a resource (external state)
         self._imports()
 
     def _collect_methods(self, n, in_impl):
@@ -475,6 +493,8 @@ class Effects:
                 self.diags.append((getattr(n, "line", 0), f"the initializer of a `lazy` binding must be pure, because it runs on the first read, whenever that is, but it {eff} (calls '{sub[eff][2]}')"))
         if c is Deref:
             acc.setdefault(RESOURCE, ("@", getattr(n, "line", 0), "@"))
+        if c is Field and n.name in self.by_resource:       # a field of external state reads or writes its resource
+            acc.setdefault(RESOURCE, (n.name, getattr(n, "line", 0), n.name))
         if c is SqlE:
             acc.setdefault(PARKS, ("query", getattr(n, "line", 0), "query"))
         if c is WaitE:

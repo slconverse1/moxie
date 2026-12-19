@@ -176,6 +176,10 @@ class PlacesMixin:
                         raise Abort(f"the delegate of '{name}' rejected the value; it can fail, so write it with set_{name} and handle the Result")
                     if f.storage_delegate is not None:
                         value = TupleV([(yield from self.storage_round(f, value.vals[0]))], value.names, value.tname)
+                elif f.storage_delegate is not None and self.is_external(f.storage_delegate):
+                    cn = self.rtype_name(f.storage_delegate)
+                    yield from self.ext_write(cn, value)         # external state: the value goes to its resource
+                    value = ExtV(cn)
                 elif f.storage_delegate is not None:
                     value = yield from self.storage_round(f, value)
             return cur.replace(name, value)

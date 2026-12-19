@@ -495,7 +495,8 @@ class Scheduler:
     def run_main(self, gen):
         I = self.I
         from . import values as _values
-        _values.FORCE_NEED[0] = I.force_need_sync      # the program that runs forces its own lazy fields (the checker's interpreter may have set it before)
+        _values.FORCE_NEED[0] = I.force_need_sync
+        _values.FORCE_EXT[0] = I.ext_read_sync      # the program that runs forces its own lazy fields (the checker's interpreter may have set it before)
         main = self.spawn(gen, "main", entry=True)
         I.cur_fiber = main
         while not main.done:

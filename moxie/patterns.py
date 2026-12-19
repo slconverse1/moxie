@@ -310,6 +310,8 @@ class PatternsMixin:
         """The value a pattern `q` gets for field `i`. A variable or `_` takes a `lazy` field's thunk unforced, so the field is read
         only if the name is; any other pattern inspects the value, so it forces the thunk, and keeps the value in its place."""
         x = vals[i]
+        if x.__class__ is ExtV:                          # external state: loaded here, and not kept in the slot
+            return FORCE_EXT[0](x)
         if x.__class__ is NeedV and q.__class__ not in (PBind, PWild):
             x = FORCE_NEED[0](x)
             vals[i] = x

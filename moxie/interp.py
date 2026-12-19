@@ -593,6 +593,25 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             nv.done = True
         return nv.value
 
+    def is_external(self, c):
+        """True when the storage delegate `c` keeps its value in a resource: it has a static `load`."""
+        return "load" in self.statics.get(self.rtype_name(c), {})
+
+    def ext_read(self, cname):
+        """A read of external state: `load` gets the stored form from its resource, and `decode` gives the value."""
+        ms = self.statics.get(cname, {})
+        r = yield from self.apply(ms["load"][0], [])
+        return (yield from self.apply(ms["decode"][0], [r]))
+
+    def ext_read_sync(self, x):
+        return self.run_sync(self.ext_read(x.cname))
+
+    def ext_write(self, cname, v):
+        """A write to external state: `encode` gives the stored form, which `save` puts in its resource."""
+        ms = self.statics.get(cname, {})
+        r = yield from self.apply(ms["encode"][0], [v])
+        yield from self.apply(ms["save"][0], [r])
+
     def storage_round(self, f, v):
         """A value of a storage delegate field as the field keeps it: encoded to the stored form, then decoded. The stored
         form is what the layout sizes; decoding it gives back the value the field will read as."""

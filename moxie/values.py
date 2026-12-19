@@ -285,6 +285,18 @@ class NeedV:
 FORCE_NEED = [None]         # the interpreter's synchronous forcing of a NeedV, set when an interpreter is built
 
 
+class ExtV:
+    """The slot of a field whose value lives outside the tuple (external state): a read loads it from its resource each time.
+    `cname` names the storage delegate, whose `load` and `decode` run on each read."""
+    __slots__ = ("cname",)
+
+    def __init__(self, cname):
+        self.cname = cname
+
+
+FORCE_EXT = [None]          # the interpreter's synchronous read of external state, set when an interpreter is built
+
+
 class TupleV:
     __slots__ = ("tname", "_vals", "names", "targs", "lazy")
 
@@ -300,6 +312,8 @@ class TupleV:
         """The field values. A `lazy` field still holding its thunk is forced here, and the value is kept in its place, so
         anything that reads every field (show, ==, a pattern) sees values. A read of one field forces only that field."""
         vs = self._vals
+        if any(x.__class__ is ExtV for x in vs):      # external state: read now, and not kept in its slot
+            return [FORCE_EXT[0](x) if x.__class__ is ExtV else (FORCE_NEED[0](x) if x.__class__ is NeedV else x) for x in vs]
         for i, x in enumerate(vs):
             if x.__class__ is NeedV:
                 vs[i] = FORCE_NEED[0](x)

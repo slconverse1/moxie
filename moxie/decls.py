@@ -221,7 +221,11 @@ class DeclsMixin:
                         dv = TupleV([(yield from self.storage_round(f, dv.vals[0]))], dv.names, dv.tname)
                     v = dv
                 else:
-                    if f.storage_delegate is not None:
+                    if f.storage_delegate is not None and self.is_external(f.storage_delegate):
+                        cn = self.rtype_name(f.storage_delegate)
+                        yield from self.ext_write(cn, v)          # external state: the value goes to its resource
+                        v = ExtV(cn)
+                    elif f.storage_delegate is not None:
                         v = yield from self.storage_round(f, v)
                     if f.prop is not None and isinstance(f.prop.set, tuple):
                         setters.append((f.name, v))   # a custom setter runs on a value passed at construction
