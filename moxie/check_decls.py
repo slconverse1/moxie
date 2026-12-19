@@ -347,6 +347,60 @@ class DeclsMixin:
             return None, name
         return self.package_program(imp.pkg), name
 
+    def check_stateful_storage_field(self, n, f):
+        """A field `f T by C["k"]`: `C` is a tuple with type parameters, one per literal, whose fields are those type parameters
+        in order, so each `by` field gets its own instance built from its literals. `impl Storage[T, R] for C[K]` gives the
+        instance `fn encode(self, v T) R` and `fn decode(self, r R) T`."""
+        where = f"field `{f.name}` of `{n.name}`"
+        c = f.storage_delegate
+        if len(c.groups) != 1:
+            self.err(n.line, f"{where}: a stateful storage delegate takes one list of type arguments, as in `{'.'.join(c.path)}[\"dark_mode\"]`")
+            return
+        args = c.groups[0]
+        if not args or any(a.__class__ is not TExpr or a.expr.__class__ is not StrLit or len(a.expr.parts) != 1 for a in args):
+            self.err(n.line, f"{where}: a stateful storage delegate takes string literals, as in `{'.'.join(c.path)}[\"dark_mode\"]`")
+            return
+        stmts, cname = self.stmts_for_name(c.path)
+        td = next((st for st in stmts or () if st.__class__ is TupleDecl and st.name == cname), None)
+        if td is None:
+            self.err(n.line, f"{where}: `{'.'.join(c.path)}` is not a storage delegate: write `tuple {cname}[K]` where it is declared")
+            return
+        if len(td.tparams or []) != len(args) or len(td.fields or []) != len(args):
+            self.err(n.line, f"{where}: `{cname}` takes {len(args)} type argument(s), one field for each, and has {len(td.tparams or [])} type parameter(s)")
+            return
+        tps = [t.name for t in td.tparams or []]
+        if any(fd.type.__class__ is not TName or fd.type.path != [tp] or fd.type.groups for fd, tp in zip(td.fields, tps)):
+            self.err(td.line, f"the fields of the stateful storage delegate `{cname}` must be its type parameters, in order")
+            return
+        impl = next((st for st in stmts or ()
+                     if st.__class__ is ImplDecl and st.iface.__class__ is TName and st.iface.path == ["Storage"]
+                     and st.target.__class__ is TName and st.target.path == [cname]), None)
+        if impl is None:
+            self.err(n.line, f"{where}: `{cname}` is not a storage delegate: write `impl Storage[T, R] for {cname}[K]` where it is declared")
+            return
+        ia = impl.iface.groups[0] if impl.iface.groups else []
+        if len(ia) != 2:
+            self.err(impl.line, f"`impl Storage` takes two types, the field's type and the stored type: `impl Storage[T, R] for {cname}[K]`")
+            return
+        if _ast_text(ia[0]) != _ast_text(f.type):
+            self.err(impl.line, f"the storage delegate `{cname}` is for `{_ast_text(ia[0])}`, but {where} has type `{_ast_text(f.type)}`")
+            return
+        fns = {m.name: m for m in impl.members or [] if m.__class__ is FnDecl}
+        for nm in ("encode", "decode"):
+            if nm not in fns or "static" in (fns[nm].flags or ()):
+                self.err(impl.line, f"a stateful storage delegate's `{cname}` needs `fn encode(self, v T) R` and `fn decode(self, r R) T`, not static")
+                return
+        f.store = ia[1]
+        if f.lazy:
+            self.err(n.line, f"{where} is `lazy` and has a storage delegate (`by`), which is not supported: a lazy field is computed on first read, and a storage delegate encodes at write")
+            return
+        if f.delegate is not None:
+            dstmts, dname = self.stmts_for_name(f.delegate.path) if f.delegate.__class__ is TName and f.delegate.path else (None, None)
+            info = next((st for st in dstmts or () if st.__class__ is TupleDecl and st.name == dname), None)
+            fl = getattr(info, "fields", None) or []
+            if len(fl) != 1 or _ast_text(fl[0].type) != _ast_text(f.type):
+                self.err(n.line, f"with `by`, the delegate `{'.'.join(f.delegate.path)}` must have one field, of the field's type, because only that value is stored")
+
     def check_storage_field(self, n, f):
         """A field `f T by C` (a storage delegate). `C` is a tuple of this file with `impl Storage[T, R] for C`, whose
         `static fn encode(v T) R` and `static fn decode(r R) T` are present. R is the stored type, so f.store is set to it.
@@ -356,8 +410,11 @@ class DeclsMixin:
             self.err(n.line, f"{where} is `lazy` and has a storage delegate (`by`), which is not supported: a lazy field is computed on first read, and a storage delegate encodes at write")
             return
         c = f.storage_delegate
-        if c.__class__ is not TName or not c.path or len(c.path) > 2 or c.groups:
+        if c.__class__ is not TName or not c.path or len(c.path) > 2:
             self.err(n.line, f"{where}: `by` takes the name of a storage delegate, or `pkg.Name` for one in an imported package")
+            return
+        if c.groups:                                    # `by Cell["dark_mode"]`: a stateful storage delegate
+            self.check_stateful_storage_field(n, f)
             return
         stmts, cname = self.stmts_for_name(c.path)
         impl = next((st for st in stmts or ()

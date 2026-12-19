@@ -87,6 +87,31 @@ IMPORTED = [
      "import lib\ntuple Meter\n  level Double by lib.Clamp\n", 2, [], ["is not a storage delegate"]),
 ]
 
+
+VALUE = [
+    ("each stateful field gets its own instance, built from its literal",
+     "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
+     "  fn decode(self, r Int16) Bool\n    if self.key == \"dark_mode\" then r == 1 else r == 2\n\n"
+     "tuple Settings deriving show\n  dark Bool by Cell[\"dark_mode\"]\n  mode Bool by Cell[\"mode\"]\n\n"
+     "println(Settings(dark: true, mode: true))\n", 0, ["Settings(dark: true, mode: false)"], []),
+    ("a stateful storage delegate round trips a value",
+     "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
+     "  fn decode(self, r Int16) Bool\n    r == 1\n\ntuple Settings deriving show\n  dark Bool by Cell[\"dark_mode\"]\n\n"
+     "println(Settings(dark: true))\n", 0, ["Settings(dark: true)"], []),
+    ("a stateful storage delegate takes string literals",
+     "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
+     "  fn decode(self, r Int16) Bool\n    r == 1\n\ntuple Settings\n  dark Bool by Cell[5]\n", 2, [], ["takes string literals"]),
+    ("a stateful storage delegate takes one type argument for each type parameter",
+     "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
+     "  fn decode(self, r Int16) Bool\n    r == 1\n\ntuple Settings\n  dark Bool by Cell[\"a\", \"b\"]\n", 2, [], ["type argument(s)"]),
+    ("a stateful storage delegate's fields must be its type parameters",
+     "tuple Cell[K]\n  key Int\n\nimpl Storage[Bool, Int16] for Cell[K]\n  fn encode(self, v Bool) Int16\n    if v then 1 else 0\n"
+     "  fn decode(self, r Int16) Bool\n    r == 1\n\ntuple Settings\n  dark Bool by Cell[\"a\"]\n", 2, [], ["must be its type parameters"]),
+    ("a stateful storage delegate's members take self, not static",
+     "tuple Cell[K]\n  key K\n\nimpl Storage[Bool, Int16] for Cell[K]\n  static fn encode(v Bool) Int16\n    1\n"
+     "  static fn decode(r Int16) Bool\n    r == 1\n\ntuple Settings\n  dark Bool by Cell[\"a\"]\n", 2, [], ["not static"]),
+]
+
 LAYOUT = """
 import sys
 sys.path.insert(0, %r)
@@ -111,6 +136,14 @@ def layout_case():
 
 
 for name, src, rc_want, outs, errs in CASES:
+    for flags in ((), ("--gc",)):
+        label = name + (" (gc)" if flags else "")
+        rc, out = run(src, *flags)
+        ok = rc == rc_want and all(o in out for o in outs) and all(e in out for e in errs)
+        print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f"  (rc {rc}) {out[-400:]!r}"))
+        if not ok:
+            fails.append(label)
+for name, src, rc_want, outs, errs in VALUE:
     for flags in ((), ("--gc",)):
         label = name + (" (gc)" if flags else "")
         rc, out = run(src, *flags)

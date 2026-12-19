@@ -596,7 +596,13 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     def storage_round(self, f, v):
         """A value of a storage delegate field as the field keeps it: encoded to the stored form, then decoded. The stored
         form is what the layout sizes; decoding it gives back the value the field will read as."""
-        cname = self.rtype_name(f.storage_delegate)
+        c = f.storage_delegate
+        cname = self.rtype_name(c)
+        if c.groups:                                  # a stateful storage delegate: its instance, built from the literals
+            info = self.tuples[cname]
+            inst = TupleV([a.expr.parts[0] for g in c.groups for a in g], info.names, cname)
+            r = yield from self.apply_method(self.methods_of(inst, "encode")[0], inst, [v])
+            return (yield from self.apply_method(self.methods_of(inst, "decode")[0], inst, [r]))
         ms = self.statics.get(cname, {})
         r = yield from self.apply(ms["encode"][0], [v])
         return (yield from self.apply(ms["decode"][0], [r]))
