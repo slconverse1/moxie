@@ -317,6 +317,62 @@ Because reading the field uses the atom, a `pure fn` may not read such a field. 
 
 A field delegate can combine with external state too, as in `delegate as Clamp` with `by Counter`. A write runs the field delegate's setter first, then `encode` and `save`. A read runs `load` and `decode` first, then the field delegate's getter. So the clamp applies to the value that reaches the atom, and reads return the clamped value.
 
+A database can hold the state too, but a storage delegate's `load` and `save` can't wait on it. A database call waits for the disk, and `load` and `save` must finish at once, so a call to the database from them stops the program. The usual pattern is to keep the value in an atom, which `load` and `save` use, and to move it to and from the database in the program's own code. Here the program reads the level when it starts and writes it back when it's done:
+
+```moxie
+conn = Connection.memory()?
+\sql(conn)
+  CREATE TABLE settings (name TEXT, level INTEGER)
+\sql(conn)
+  INSERT INTO settings VALUES ('volume', 4)
+
+fn read_level(c Connection) Result[(level Int), Error]
+  rows = sql(c)
+    SELECT level FROM settings WHERE name = 'volume'
+  rows? |> first()
+
+fn write_level(c Connection, level Int) Result[Unit, Error]
+  \sql(c)
+    UPDATE settings SET level = $level WHERE name = 'volume'
+  Ok(())
+
+cache = Atom(0)
+start_level = read_level(conn)?.level
+set_to = fn(_ Int) Int
+  start_level
+swap(cache, set_to)
+
+tuple Volume
+
+impl Storage[Int, Int] for Volume
+  static fn encode(v Int) Int
+    v
+  static fn decode(r Int) Int
+    r
+  static fn load() Int
+    @cache
+  static fn save(r Int) Unit
+    store = fn(_ Int) Int
+      r
+    swap(cache, store)
+    ()
+
+tuple Player
+  level Int by Volume
+
+p = Player(level: 7)
+println(p.level)
+p.level = 9
+\write_level(conn, @cache)?
+println(read_level(conn)?.level)
+```
+```output
+7
+9
+```
+
+The database is read once, at the start, and written once, at the end. Between those, the field's value lives in the atom, so the program sees its own writes right away.
+
 ## Proxies
 
 Sometimes a type should do everything another value does, except for a method or two. Writing a forwarding method for each of the rest is boilerplate, and it goes stale when the interface grows. A **proxy** gives the whole interface to a field and leaves you to write only what differs. Kotlin programmers know it as class delegation. It is not the same as a field delegate, which gives one field its reads and writes.
