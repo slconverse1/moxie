@@ -293,6 +293,8 @@ class Parser(ExprParser):
             while self.eat_op(","):
                 decs.append(self.parse_expr())
             self.skip_nl()
+            if self.peek().kind == "NAME" and self.peek().val == "decorate":
+                self.err("put all the decorators of a fn on one `decorate` line, as `decorate w1, w2`")
             s = self.parse_stmt_core(allow_decl)
             if s.__class__ is not FnDecl:
                 self.err("`decorate` goes on the line above a `fn` declaration", t)
@@ -1631,6 +1633,8 @@ class Parser(ExprParser):
                 while self.eat_op(","):
                     decs.append(self.parse_expr())
                 self.skip_nl()
+                if self.peek().kind == "NAME" and self.peek().val == "decorate":
+                    self.err("put all the decorators of a method on one `decorate` line, as `decorate w1, w2`")
                 d = self.try_decl()
                 if d is None or d.__class__ is not FnDecl:
                     self.err("`decorate` goes on the line above a `fn` declaration", t)

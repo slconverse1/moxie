@@ -105,6 +105,29 @@ Free style does not apply everywhere. A call with no arguments keeps its parenth
 
 Strict and free style are two ways to write the same program. Free style follows one rule, which we call the left-margin style, and it is our recommended version of free style. A keyword block starts at the left margin of the code it belongs to, and the code under it goes one level down. The left margin of an `fn` begins two spaces to the right of the column the `fn` begins in. So a reader sees the shape of the program along its left margin.
 
+Here the `fn` begins in column 0, so its keyword block, the `if`, starts at column 2:
+
+```moxie
+fn sign(n Int) String
+  if n < 0
+    "negative"
+  elif n == 0
+    "zero"
+  else
+    "positive"
+
+println(sign(-3))
+println(sign(0))
+println(sign(5))
+```
+**Output:**
+
+```
+negative
+zero
+positive
+```
+
 This is why `r =` has its block on the next line, with the keyword at the margin:
 
 ```moxie

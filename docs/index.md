@@ -157,6 +157,18 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all. Free style follows the left-margin style, which is our recommended version of free style: a keyword block starts at the margin of the code it belongs to, and the code under it goes one level down. The left margin of an `fn` begins two spaces to the right of the column the `fn` begins in. So a reader sees the shape of the program along its left margin. The [strict and free style lesson](learn/60-strict-and-free-style.html) covers this in full.
 
+Here the `fn` begins in column 0, so its keyword block, the `if`, starts at column 2:
+
+```moxie
+fn sign(n Int) String
+  if n < 0
+    "negative"
+  elif n == 0
+    "zero"
+  else
+    "positive"
+```
+
 ```
 fn area(w Int, h Int) Int
   w * h
@@ -449,6 +461,43 @@ println("${add5(10)} ${apply_curried(add_curried, 3, 4)}")
 Output: `15 7`. Read `make_adder(n Int) (Int) -> Int` in three pieces: the name and parameter `make_adder(n Int)`, then the return type `(Int) -> Int` (a function from `Int` to `Int`), then the body, whose last line is the function being returned. In `apply_curried`, the parameter `f` has the two-step type, so `f(a)` is itself a function and `f(a)(b)` calls it. `add_curried` fits `f`'s type exactly: it is classic [currying](fp.html#currying), written out by hand, which is what the prelude's `curry` does for you.
 
 </details>
+
+### Decorators
+
+A decorator takes a function and returns a function of the same type, so callers don't change. Put `decorate` on the line above a `fn`, and list its decorators on that one line. The first one listed is the outermost, so it runs first on entry and last on exit:
+
+```moxie
+fn log_calls(f (Int) -> Int) (Int) -> Int
+  inner = fn(x Int) Int
+    println("calling with ${x}")
+    result = f(x)
+    println("returned ${result}")
+    result
+  inner
+
+fn retry_with(n Int, f (Int) -> Int) (Int) -> Int
+  inner = fn(x Int) Int
+    println("attempts: ${n}")
+    f(x)
+  inner
+
+fn retry(n Int) ((Int) -> Int) -> (Int) -> Int
+  (f (Int) -> Int) -> retry_with(n, f)
+
+decorate log_calls, retry(2)
+fn double(x Int) Int
+  x * 2
+
+println(double(4))
+```
+```output
+calling with 4
+attempts: 2
+returned 8
+8
+```
+
+`retry(2)` is a decorator factory: a call that takes configuration and returns a decorator. It runs once, when the file loads, so the decorator is ready before the first call to `double`. A call that `double` makes to itself goes through the decorators too, and a decorator that only calls `trace` keeps a `pure fn` pure. Decorators work on top-level functions and on methods of concrete `impl` blocks. Generic functions can't be decorated yet.
 
 ## Call by value, reference, name, and need
 

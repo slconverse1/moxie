@@ -73,6 +73,10 @@ CASES = [
      "tuple Box[T]\n  v T\n\nfn id_dec(f (Box[Int], Int) -> Int) (Box[Int], Int) -> Int\n  f\n\nimpl Box[Int]\n"
      "  decorate id_dec\n  fn pick(self, k Int) Int\n    k\nprintln(1)\n", 2, [],
      ["only methods of a concrete `impl` for a named type can be decorated"]),
+    ("two decorate lines on one fn are refused", "fn a(x Int) Int\n  x\ndecorate a\ndecorate a\nfn b(x Int) Int\n  x\nprintln(b(1))\n",
+     2, [], ["put all the decorators of a fn on one `decorate` line"]),
+    ("a wrong decorator names the function, not its generated name", "fn wrong(x Int) Int\n  x\ndecorate wrong\nfn f(x Int) Int\n  x\n"
+     "println(f(1))\n", 2, [], ["`f` (decorated) is Int, not a function"]),
     ("decorate is still an ordinary name", "decorate = 3\nprintln(decorate + 1)\n", 0, ["4"], []),
 ]
 for name, src, rc_want, outs, errs in CASES:

@@ -221,9 +221,17 @@ def const_eval(e, env):
     return NOCONST
 
 
+_GENERATED = re.compile(r"`?(?<![\w~])([A-Za-z_]\w*)~(dec|raw)`?(?!\w)")
+
+
+def plain_decorator_names(msg):
+    """A message in the words of the program: the generated names of a decorated function (`f~dec`, `f~raw`) say what they are."""
+    return _GENERATED.sub(lambda m: f"`{m.group(1)}` (decorated)" if m.group(2) == "dec" else f"the body of `{m.group(1)}`", msg)
+
+
 class Diag:
     def __init__(self, line, msg, kind="error"):
-        self.line, self.msg, self.kind = line, msg, kind
+        self.line, self.msg, self.kind = line, plain_decorator_names(msg), kind
 
     def __str__(self):
         return f"line {self.line}: {self.kind}: {self.msg}"
