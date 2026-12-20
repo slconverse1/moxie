@@ -1,14 +1,14 @@
 ---
 layout: default
 learn: true
-title: "Properties, field delegates, and proxies · Moxie Mixer’s Guide"
+title: "Properties, field delegates, storage delegates, and proxies · Moxie Mixer’s Guide"
 ---
-# 73. Properties, field delegates, and proxies
+# 73. Properties, field delegates, storage delegates, and proxies
 
 In the Spec: [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}
 
-Three features let a field do more than hold a value. A *property* runs code when it is read or written. A *field delegate* adds the same behavior to many fields. A *proxy* hands a whole interface to a field, so a type does everything the field does except what you override.
+Four features let a field do more than hold a value. A *property* runs code when it is read or written. A *field delegate* adds the same behavior to many fields. A *storage delegate* changes where the field's value is kept. A *proxy* hands a whole interface to a field, so a type does everything the field does except what you override.
 
 ## Properties
 
@@ -342,6 +342,8 @@ println(h.n)
 ```
 
 Because reading the field uses the atom, a `pure fn` may not read such a field. A `lazy` field can't have a storage delegate either, because a lazy field is computed on its first read, and a storage delegate stores the value at write.
+
+A field delegate can combine with external state too, as in `delegate as Clamp` with `by Counter`. A write runs the field delegate's setter first, then `encode` and `save`. A read runs `load` and `decode` first, then the field delegate's getter. So the clamp applies to the value that reaches the atom, and reads return the clamped value.
 
 ## Proxies
 

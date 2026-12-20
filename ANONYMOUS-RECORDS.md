@@ -114,6 +114,6 @@ Rust traits do not hold data fields. Moxie keeps that: the data lives in the imp
 ## Next steps
 
 - Settle open questions 1 to 4.
-- Spec: the shape paragraph is in the interfaces section of `docs/spec.md` and `docs/gc/spec.md`. The anonymous tuple and conversion rules still need a spec entry in the declared tuples section.
+- Spec: the shape paragraph is in the interfaces section of `docs/spec.md`. The anonymous tuple and conversion rules still need a spec entry in the declared tuples section.
 - Tests: `tests/run_shapes.py` covers shapes. Still to write: inferred tuple conversion at a parameter, the ambiguous-fit error, a `when` narrowing arm, and a missing-field error (`tests/run_anonymous.py`).
 - Write a Mixer's Guide lesson once the behavior is in.

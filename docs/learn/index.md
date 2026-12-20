@@ -142,7 +142,7 @@ You don't need to know any functional programming. If you do, the lessons point 
 ## Fields, functions, and promises
 
 <ol class="lessons" start="73">
-<li><a href="48-properties-delegates-proxies.html">Properties, field delegates, and proxies</a></li>
+<li><a href="48-properties-delegates-proxies.html">Properties, field delegates, storage delegates, and proxies</a></li>
 <li><a href="49-refined-parameters.html">Refined parameters: proofs in the signature</a></li>
 <li><a href="55-contracts.html">Contracts: where and invariant</a></li>
 </ol>

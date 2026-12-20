@@ -70,7 +70,6 @@ Each step should pass the full suite before the next starts.
 ## Not in this note
 
 - Splitting `check.py` into modules. That's worth doing, but it's a separate change with its own churn.
-- Generating `docs/gc/spec.md` from `docs/spec.md`.
 - Changing any language rule. Everything here keeps the current meaning of programs.
 
 ## Status (2026-12-01)

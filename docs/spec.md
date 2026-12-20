@@ -624,7 +624,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 13. Interfaces and `impl` blocks {#s13}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, and proxies](learn/48-properties-delegates-proxies.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, storage delegates, and proxies](learn/48-properties-delegates-proxies.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
 <!-- /guide -->
 
 - **All methods live in `impl` blocks.** `impl` is a hard keyword. There is no `fn (Dog) speak()` receiver form; free functions stay `fn name(...)`.

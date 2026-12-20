@@ -184,6 +184,6 @@ The compiler and interpreter both need stages 1 to 3, and the tests go in `tests
 
 ## Status (2026-11-30)
 
-Stages 1 to 3 are in the checker, with tests in `tests/run_overloads.py`. Stage 4 is written: spec section 9e (`docs/spec.md` and `docs/gc/spec.md`, with the Generics line that said overloading was not in the language corrected), the Mixer's Guide lesson 78 (`lessons/78-multiple-dispatch.md`), and superpower 19 in both intros. The reference needs no change: no keyword or prelude function was added.
+Stages 1 to 3 are in the checker, with tests in `tests/run_overloads.py`. Stage 4 is written: spec section 9e (`docs/spec.md`, with the Generics line that said overloading was not in the language corrected), the Mixer's Guide lesson 78 (`lessons/78-multiple-dispatch.md`), and superpower 19 in the intro. The reference needs no change: no keyword or prelude function was added.
 
 `forward fn` declarations for overloads work: a `forward` line declares a method early, must match a definition's parameter and result types, and lets a function body call it before the definition. Top-level code still needs the method declared above it. Tests are in `tests/run_overloads.py`.

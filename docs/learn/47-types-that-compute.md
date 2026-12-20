@@ -138,4 +138,4 @@ Nothing special is written: there's no keyword, and a function with a print or o
 
 ---
 
-[← Existential types](73-existential-types.html) · [Contents](./) · [Properties, field delegates, and proxies →](48-properties-delegates-proxies.html)
+[← Existential types](73-existential-types.html) · [Contents](./) · [Properties, field delegates, storage delegates, and proxies →](48-properties-delegates-proxies.html)

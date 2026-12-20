@@ -167,4 +167,4 @@ Account(balance: 40, name: "ann")
 
 ---
 
-[← Properties, field delegates, and proxies](48-properties-delegates-proxies.html) · [Contents](./) · [Contracts: where and invariant →](55-contracts.html)
+[← Properties, field delegates, storage delegates, and proxies](48-properties-delegates-proxies.html) · [Contents](./) · [Contracts: where and invariant →](55-contracts.html)
