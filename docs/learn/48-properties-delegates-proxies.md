@@ -343,7 +343,60 @@ println(h.n)
 
 Because reading the field uses the atom, a `pure fn` may not read such a field. A `lazy` field can't have a storage delegate either, because a lazy field is computed on its first read, and a storage delegate stores the value at write.
 
-A field delegate can combine with external state too, as in `delegate as Clamp` with `by Counter`. A write runs the field delegate's setter first, then `encode` and `save`. A read runs `load` and `decode` first, then the field delegate's getter. So the clamp applies to the value that reaches the atom, and reads return the clamped value.
+A field delegate can combine with external state too, as in `delegate as Clamp` with `by Counter`. A write runs the field delegate's setter first, then `encode` and `save`. A read runs `load` and `decode` first, then the field delegate's getter. So the clamp applies to the value that reaches the atom, and reads return the clamped value. Here a `Gauge` clamps its level to 0 through 100, and the level lives in the atom:
+
+```moxie
+cell = Atom(0)
+
+tuple Clamp
+  value Int
+
+impl FieldHandler[Int] for Clamp
+  fn get_value(self) Int
+    value
+  fn set_value(ref self, new_value Int) Unit
+    value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
+
+tuple Counter
+
+impl Storage[Int, Int16] for Counter
+  static fn encode(v Int) Int16
+    cast[Int16](v)
+  static fn decode(r Int16) Int
+    cast[Int](r)
+  static fn load() Int16
+    cast[Int16](@cell)
+  static fn save(r Int16) Unit
+    store = fn(_ Int) Int
+      cast[Int](r)
+    swap(cell, store)
+    ()
+
+tuple Gauge deriving show
+  level Int delegate as Clamp by Counter
+
+g = Gauge(level: 150)
+println(g.level)
+println(@cell)
+g.level = -20
+println(g.level)
+println(@cell)
+set_to = fn(_ Int) Int
+  42
+swap(cell, set_to)
+println(g.level)
+```
+**Output:**
+
+```
+100
+100
+0
+0
+42
+```
+
+The clamp runs before the value reaches the atom, so the atom never holds 150 or -20. The last line shows that a change to the atom is seen by the next read.
 
 A database can hold the state too, but a storage delegate's `load` and `save` can't wait on it. A database call waits for the disk, and `load` and `save` must finish at once, so a call to the database from them stops the program. The usual pattern is to keep the value in an atom, which `load` and `save` use, and to move it to and from the database in the program's own code. Here the program reads the level when it starts and writes it back when it's done:
 
