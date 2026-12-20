@@ -19,10 +19,10 @@ impl[R] Monad[Reader[R, _]]
     Reader(inner: self.inner.fmap(f))
   static fn pure[A](a A) Reader[R, A]
     Reader(inner: ReaderT(run: (r R) -> Identity(value: a)))
-  fn ap[A, B](self Reader[R, (A) -> B], x Reader[R, A]) Reader[R, B]
-    self.flat_map((g) -> x.fmap(g))
   fn flat_map[A, B](self Reader[R, A], f (A) -> Reader[R, B]) Reader[R, B]
     Reader(inner: self.inner.flat_map((a) -> f(a).inner))
+  fn ap[A, B](self Reader[R, (A) -> B], x Reader[R, A]) Reader[R, B]
+    self.flat_map((g) -> x.fmap(g))
 
 /// The environment itself.
 export fn ask[R]() Reader[R, R]

@@ -90,10 +90,10 @@ fn prefix_of(name String) String
     seen = false
     for c in chars(name)
       if not seen
-        if c == ":"
+        if c == ':'
           seen = true
         else
-          out += c
+          out += "$c"
     if seen then out else ""
 
 /// The part of a name after its colon, or "" when there is no colon.
@@ -103,8 +103,8 @@ fn local_of(name String) String
     seen = false
     for c in chars(name)
       if seen
-        out += c
-      if c == ":"
+        out += "$c"
+      if c == ':'
         seen = true
     out
 
@@ -137,7 +137,7 @@ fn code_point(ent String) Int
         if c ~= "#"
           bad = true
       else
-        if idx == 1 and c == "x"
+        if idx == 1 and c == 'x'
           base = 16
         else
           d = digit_value(c, base)
@@ -180,7 +180,7 @@ fn decode_refs(s String) Result[String, Error]
     bad = ""
     for c in chars(s)
       if inside
-        if c == ";"
+        if c == ';'
           inside = false
           t = entity_text(ent)
           if t == ""
@@ -189,14 +189,14 @@ fn decode_refs(s String) Result[String, Error]
             out += t
           ent = ""
         else
-          ent += c
+          ent += "$c"
           if len(ent) > 12
             bad = "an entity is not closed"
       else
-        if c == "&"
+        if c == '&'
           inside = true
         else
-          out += c
+          out += "$c"
     if inside and bad == ""
       bad = "a bare & in text or an attribute"
     if bad == ""
@@ -390,7 +390,7 @@ fn trim_text(s String) String
     out = ""
     for c in chars(s)
       if c ~= " " and c ~= "\n" and c ~= "\t" and c ~= "\r"
-        out += c
+        out += "$c"
     out
 
 /// Reads an XML document: the declaration, comments and whitespace are skipped, and the root element is returned.

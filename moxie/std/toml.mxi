@@ -34,7 +34,7 @@ fn no_underscores(s String) String
     out = ""
     for c in chars(s)
       if c ~= "_"
-        out = out + c
+        out = out + "$c"
     out
 
 /// Splits `s` at each `sep` that is outside quotes and outside brackets and braces.
@@ -47,29 +47,29 @@ fn split_top(s String, sep String) List[String]
     esc = false
     for c in chars(s)
       if q ~= ""
-        cur = cur + c
+        cur = cur + "$c"
         if esc
           esc = false
         else
-          if q == "\"" and c == "\\"
+          if q == "\"" and c == '\\'
             esc = true
           else
-            if c == q
+            if "$c" == q
               q = ""
       else
-        if c == "\"" or c == "'"
-          q = c
-          cur = cur + c
+        if c == '"' or c == '\''
+          q = "$c"
+          cur = cur + "$c"
         else
-          if c == "[" or c == "{"
+          if c == '[' or c == '{'
             depth = depth + 1
-          if c == "]" or c == "}"
+          if c == ']' or c == '}'
             depth = depth - 1
-          if c == sep and depth == 0
+          if "$c" == sep and depth == 0
             parts = parts + List(cur)
             cur = ""
           else
-            cur = cur + c
+            cur = cur + "$c"
     parts + List(cur)
 
 /// The position of the first `=` that is outside quotes, or -1.
@@ -107,22 +107,22 @@ fn strip_comment(s String) String
     for c in chars(s)
       if not done
         if q ~= ""
-          out = out + c
+          out = out + "$c"
           if esc
             esc = false
           else
-            if q == "\"" and c == "\\"
+            if q == "\"" and c == '\\'
               esc = true
             else
-              if c == q
+              if "$c" == q
                 q = ""
         else
-          if c == "#"
+          if c == '#'
             done = true
           else
-            if c == "\"" or c == "'"
-              q = c
-            out = out + c
+            if c == '"' or c == '\''
+              q = "$c"
+            out = out + "$c"
     out
 
 /// The number of open brackets and braces in `s` that are not closed, outside quotes.
@@ -136,18 +136,18 @@ fn open_count(s String) Int
         if esc
           esc = false
         else
-          if q == "\"" and c == "\\"
+          if q == "\"" and c == '\\'
             esc = true
           else
-            if c == q
+            if "$c" == q
               q = ""
       else
-        if c == "\"" or c == "'"
-          q = c
+        if c == '"' or c == '\''
+          q = "$c"
         else
-          if c == "[" or c == "{"
+          if c == '[' or c == '{'
             d = d + 1
-          if c == "]" or c == "}"
+          if c == ']' or c == '}'
             d = d - 1
     d
 
@@ -159,27 +159,27 @@ fn unescape(s String) Result[String, Error]
     esc = false
     for c in chars(s)
       if esc
-        if c == "n"
+        if c == 'n'
           out = out + "\n"
         else
-          if c == "t"
+          if c == 't'
             out = out + "\t"
           else
-            if c == "r"
+            if c == 'r'
               out = out + "\r"
             else
-              if c == "\"" or c == "\\"
-                out = out + c
+              if c == '"' or c == '\\'
+                out = out + "$c"
               else
                 bad = true
         esc = false
       else
-        if c == "\\"
+        if c == '\\'
           esc = true
         else
-          if c == "\""
+          if c == '"'
             bad = true
-          out = out + c
+          out = out + "$c"
     if bad or esc
       Err(Error(code: 11, message: "a basic string has a bad escape or an unescaped quote"))
     else
@@ -222,11 +222,11 @@ fn lines_of(s String) List[String]
     out List[String] = List()
     cur = ""
     for c in chars(s)
-      if c == "\n"
+      if c == '\n'
         out = out + List(cur)
         cur = ""
       else
-        cur = cur + c
+        cur = cur + "$c"
     out + List(cur)
 
 forward fn value_of(t String) Result[json.Dyn, Error]
@@ -377,18 +377,18 @@ fn find_index(entries List[Entry], k String) Int
     found
 
 /// The table chain `path` ending in `v`: wrap(["a", "b"], v) is `a.b = v`, as a table.
-fn wrap(path List[String], v Dyn) Dyn
+fn wrap(path List[String], v json.Dyn) json.Dyn
   if len(path) == 1
     DMap(List(Entry(key: path(0), value: v)))
   else
     DMap(List(Entry(key: path(0), value: wrap(path(1..), v))))
 
-fn replace_value(entries List[Entry], idx Int, v Dyn) List[Entry]
+fn replace_value(entries List[Entry], idx Int, v json.Dyn) List[Entry]
   entries(..<idx) + List(Entry(key: entries(idx).key, value: v)) + entries(idx + 1..)
 
 /// Puts `v` at the dotted `path` inside `entries`, creating tables on the way. A key already set is an error,
 /// except that a table header (`header` true) may name a table that was created by an earlier dotted key.
-fn place(entries List[Entry], path List[String], v Dyn, header Bool) Result[List[Entry], Error]
+fn place(entries List[Entry], path List[String], v json.Dyn, header Bool) Result[List[Entry], Error]
   head = path(0)
   idx = find_index(entries, head)
   if len(path) == 1
@@ -490,19 +490,19 @@ fn quote(s String) String
   mutable
     out = "\""
     for c in chars(s)
-      if c == "\\"
+      if c == '\\'
         out = out + "\\\\"
       else
-        if c == "\""
+        if c == '"'
           out = out + "\\\""
         else
-          if c == "\n"
+          if c == '\n'
             out = out + "\\n"
           else
-            if c == "\t"
+            if c == '\t'
               out = out + "\\t"
             else
-              out = out + c
+              out = out + "$c"
     out + "\""
 
 fn key_text(k String) String
@@ -511,7 +511,7 @@ fn key_text(k String) String
   else
     quote(k)
 
-fn is_table(v Dyn) Bool
+fn is_table(v json.Dyn) Bool
   when v
     DMap(_) -> true
     _ -> false
@@ -526,7 +526,7 @@ fn join_text(parts List[String], sep String) String
     out
 
 /// A value written inline, as it appears on the right of `=`.
-fn inline_text(v Dyn) Result[String, Error]
+fn inline_text(v json.Dyn) Result[String, Error]
   when v
     DNull -> Err(Error(code: 16, message: "TOML has no null value"))
     DBool(b) ->
@@ -620,7 +620,7 @@ fn keys_text(path List[String]) List[String]
     out
 
 /// Makes TOML text from a `json.Dyn` table. Lists of tables are written as inline arrays of inline tables.
-export fn write(d Dyn) Result[String, Error]
+export fn write(d json.Dyn) Result[String, Error]
   when d
     DMap(es) -> write_table(es, List())
     _ -> Err(Error(code: 16, message: "only a table can be written as TOML"))

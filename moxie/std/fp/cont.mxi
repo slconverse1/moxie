@@ -19,10 +19,10 @@ impl[R] Monad[Cont[R, _]]
     Cont(inner: self.inner.fmap(f))
   static fn pure[A](a A) Cont[R, A]
     Cont(inner: ContT(run: (k (A) -> Identity[R]) -> k(a)))
-  fn ap[A, B](self Cont[R, (A) -> B], x Cont[R, A]) Cont[R, B]
-    self.flat_map((g) -> x.fmap(g))
   fn flat_map[A, B](self Cont[R, A], f (A) -> Cont[R, B]) Cont[R, B]
     Cont(inner: self.inner.flat_map((a) -> f(a).inner))
+  fn ap[A, B](self Cont[R, (A) -> B], x Cont[R, A]) Cont[R, B]
+    self.flat_map((g) -> x.fmap(g))
 
 /// Call `f` with the current continuation as an escape function: calling it abandons the rest of `f`.
 export fn call_cc[R, A, B](f ((A) -> Cont[R, B]) -> Cont[R, A]) Cont[R, A]

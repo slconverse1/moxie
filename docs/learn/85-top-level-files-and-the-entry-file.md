@@ -84,6 +84,8 @@ When a program starts, the runtime runs the top level of every file in the progr
 println("inner: module level")
 init
   println("inner: init")
+
+export fn greeting() String = "hi"
 ```
 **`outer.mxi`**
 
@@ -93,7 +95,7 @@ println("outer: module level")
 init
   println("outer: init")
 
-export fn hello() String = "hi"
+export fn hello() String = inner.greeting()
 ```
 ```moxie
 import outer

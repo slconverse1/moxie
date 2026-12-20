@@ -85,32 +85,35 @@ fn compress(pad Array[Byte], blk Int, hs List[UInt32]) List[UInt32]
       a = int_add(t1, t2, overflow: Overflow.Wrap)
     List(int_add(hs(0), a, overflow: Overflow.Wrap), int_add(hs(1), b, overflow: Overflow.Wrap), int_add(hs(2), c, overflow: Overflow.Wrap), int_add(hs(3), d, overflow: Overflow.Wrap), int_add(hs(4), e, overflow: Overflow.Wrap), int_add(hs(5), f, overflow: Overflow.Wrap), int_add(hs(6), g, overflow: Overflow.Wrap), int_add(hs(7), h, overflow: Overflow.Wrap))
 
+fn as_bytes(xs List[Byte]) Array[Byte]
+  Array(xs*)
+
 /// The SHA-256 digest of `bs`: 32 bytes.
 export fn sha256(bs Array[Byte]) Array[Byte]
   mutable
     total = padded_length(len(bs))
-    pad = (0..<total) |> map((i) -> padded_byte(bs, i)) |> collect()
+    pad = (0..<total) |> map((i) -> padded_byte(bs, i)) |> collect() |> as_bytes()
     hs List[UInt32] = initial_state() |> map((x) -> cast[UInt32](x)) |> collect()
     for blk in 0..<total / 64
       hs = compress(pad, blk, hs)
-    (0..<32) |> map((i) -> cast[Byte]((hs(i / 4) >> cast[UInt32](24 - 8 * (i % 4))) & 255)) |> collect()
+    (0..<32) |> map((i) -> cast[Byte]((hs(i / 4) >> cast[UInt32](24 - 8 * (i % 4))) & 255)) |> collect() |> as_bytes()
 
 /// The SHA-256 digest of the UTF-8 bytes of `text`, in lowercase hex.
 export fn sha256_hex(text String) String
   encoding.hex_encode(sha256(to_utf8(text)))
 
 fn concat(a Array[Byte], b Array[Byte]) Array[Byte]
-  (0..<len(a) + len(b)) |> map((i) -> if i < len(a) then a(i) else b(i - len(a))) |> collect()
+  (0..<len(a) + len(b)) |> map((i) -> if i < len(a) then a(i) else b(i - len(a))) |> collect() |> as_bytes()
 
 fn repeat_byte(n Int, b Byte) Array[Byte]
-  (0..<n) |> map((i) -> b) |> collect()
+  (0..<n) |> map((i) -> b) |> collect() |> as_bytes()
 
 /// HMAC-SHA-256 of `msg` under `key`: 32 bytes.
 export fn hmac_sha256(key Array[Byte], msg Array[Byte]) Array[Byte]
   k0 = if len(key) > 64 then sha256(key) else key
   k = concat(k0, repeat_byte(64 - len(k0), cast[Byte](0)))
-  ipad = (0..<64) |> map((i) -> k(i) ^ cast[Byte](54)) |> collect()
-  opad = (0..<64) |> map((i) -> k(i) ^ cast[Byte](92)) |> collect()
+  ipad = fmap((b) -> b ^ cast[Byte](54), k)
+  opad = fmap((b) -> b ^ cast[Byte](92), k)
   sha256(concat(opad, sha256(concat(ipad, msg))))
 
 /// HMAC-SHA-256 of the UTF-8 bytes of `msg` under the UTF-8 bytes of `key`, in lowercase hex.

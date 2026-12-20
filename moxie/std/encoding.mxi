@@ -161,7 +161,7 @@ fn hexval(b Byte) Int
   digit(text_of(one(b)))
 
 /// The byte of the escape `%XX` that starts at `i`, or -1 when there is no valid escape there.
-fn escape_at(raw Array[Byte], i Int) Int
+fn escape_at(raw List[Byte], i Int) Int
   when i + 2 < len(raw)
     true ->
       hi = hexval(raw(i + 1))

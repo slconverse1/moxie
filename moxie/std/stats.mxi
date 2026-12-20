@@ -185,7 +185,7 @@ export fn mean_absolute_error[N](actual Array[Double][N], predicted Array[Double
 /// > moving_average((1.0, 2.0, 3.0, 4.0), 2)
 /// List(1.5, 2.5, 3.5)
 export fn moving_average[N](xs Array[Double][N], window Int) List[Double]
-  xs |> windows(window) |> map((w) -> mean(w)) |> collect()
+  xs |> windows(window) |> map((w) -> sum(w) / cast[Double](len(w))) |> collect()
 
 /// Exponential smoothing: each new value pulls the running level toward itself by `alpha` (0.0 to 1.0). A big alpha follows
 /// the data closely, and a small one changes slowly. The level after the last value is also the forecast for the next one.

@@ -50,12 +50,15 @@ class FnsMixin:
         saved = (self.fn_ret, self.fn_tparams, self.loop_depth, self.exit_ctx, self.moved, self.tp_vars)
         self.tp_vars = {}
         saved_any, self.any_params = self.any_params, {}
-        saved_decl, self.tp_decl = self.tp_decl, {t.name: t for t in (n.tparams or [])}
+        saved_decl, self.tp_decl = self.tp_decl, {**getattr(self, "impl_tp_decl", {}), **{t.name: t for t in (n.tparams or [])}}
         impl_tps = getattr(self, "impl_tps", ())
         self.fn_tparams = tuple(t.name for t in (n.tparams or [])) + tuple(x for x in impl_tps if x not in {t.name for t in (n.tparams or [])})
         self.loop_depth, self.exit_ctx, self.moved = 0, False, {}
         for tp in n.tparams or []:
             inner.vars[tp.name] = Var(None, False, 0)
+        for nm in impl_tps:                       # an impl's type parameters are in scope in its members, as the function's are
+            if nm not in inner.vars:
+                inner.vars[nm] = Var(None, False, 0)
         for p in n.params or []:
             res = self.is_res_type(p.type)
             if p.name:

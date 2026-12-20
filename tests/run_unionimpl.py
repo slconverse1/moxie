@@ -10,17 +10,17 @@ export tuple Add[E] deriving show
 export interface Eval[E]
   fn eval(self, rec (E) -> Int) Int
 impl[E] Eval[E] for Lit
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     self.value
 impl[E] Eval[E] for Add[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) + rec(self.right)
 '''
 MUL = '''tuple Mul[E] deriving show
   left E
   right E
 impl[E] arith.Eval[E] for Mul[E]
-  fn eval(self, rec (E) -> Int) Int
+  override fn eval(self, rec (E) -> Int) Int
     rec(self.left) * rec(self.right)
 '''
 PRETTY = '''interface Pretty[E]

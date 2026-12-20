@@ -290,6 +290,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         for line, msg in sql_diags(prog, getattr(self, "manifest", None)):
             diags.append(Diag(line, msg))
         diags.extend(self.package_syntax_diags(prog, Diag))
+        diags.extend(self.package_check_diags(prog, Diag))
         if self.pkg_ceilings:
             diags.extend(self.package_diags(prog, Diag))
         diags.extend(self.native_diags(prog, Diag))
@@ -319,6 +320,37 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                     continue
                 except OSError:
                     continue
+                queue.append((pp, via or st.line))
+        return diags
+
+    def package_check_diags(self, prog, Diag):
+        """Each imported package's own code is type-checked before anything runs, as `moxie check` checks it: its
+        statements are checked together (its files share names), and an error is reported at the import line."""
+        from .check import check_program
+        from .packages import parse_package
+        checked = self.__dict__.setdefault("checked_pkgs", {})    # the checked program of each package, which the loader runs
+        diags, seen, queue = [], set(), [(prog, 0)]
+        while queue:
+            cur, via = queue.pop(0)
+            for st in cur.stmts:
+                if st.__class__ is not ImportDecl:
+                    continue
+                k = ".".join(st.pkg)
+                if k in seen:
+                    continue
+                seen.add(k)
+                found = self.find_package(st.pkg)
+                if found is None:
+                    continue
+                try:
+                    pp = parse_package(found[0])[1]
+                except (OSError, MoxieSyntaxError):
+                    continue                      # reported by package_syntax_diags
+                for d in check_program(pp, set(self.prelude.vars), self.search_dir):
+                    if d.kind != "error":
+                        continue                  # warnings are for `moxie check` on the package itself
+                    diags.append(Diag(via or st.line, f"package '{k}': line {d.line}: {d.msg}"))
+                checked[k] = pp                   # rewritten by the check (pack calls), so the loader runs this program
                 queue.append((pp, via or st.line))
         return diags
 

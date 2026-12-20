@@ -38,7 +38,7 @@ export fn enabled(lg Logger, level Level) Bool
   rank(level) >= rank(lg.threshold)
 
 /// Writes one message with its fields, when the level is at or above the threshold. Fields are (name, value) pairs, written in order.
-export fn emit(lg Logger, level Level, msg String, fields List[(String, String)])
+export fn emit(lg Logger, level Level, msg String, fields List[(String, String)]) Unit
   if enabled(lg, level)
     mutable
       line = label(level) + " " + lg.name + ": " + msg
@@ -47,17 +47,17 @@ export fn emit(lg Logger, level Level, msg String, fields List[(String, String)]
       eprintln(line)
 
 /// Writes a `Debug` message.
-export fn debug(lg Logger, msg String)
+export fn debug(lg Logger, msg String) Unit
   emit(lg, Debug, msg, List())
 
 /// Writes an `Info` message.
-export fn info(lg Logger, msg String)
+export fn info(lg Logger, msg String) Unit
   emit(lg, Info, msg, List())
 
 /// Writes a `Warn` message.
-export fn warn(lg Logger, msg String)
+export fn warn(lg Logger, msg String) Unit
   emit(lg, Warn, msg, List())
 
 /// Writes a `Severe` message.
-export fn severe(lg Logger, msg String)
+export fn severe(lg Logger, msg String) Unit
   emit(lg, Severe, msg, List())

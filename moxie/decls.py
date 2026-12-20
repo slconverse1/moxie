@@ -571,8 +571,12 @@ class DeclsMixin:
         from .interp import declared_names
         for prog in progs:                     # every file's declarations are known before any file runs
             self.mod_decls.setdefault(id(menv), set()).update(declared_names(prog.stmts))
-        for prog in progs:                     # the files share the package's names, in the manifest's order
-            self.run_sync(self.exec_stmts(prog.stmts, menv))
+        checked = self.__dict__.get("checked_pkgs", {}).get(key)
+        if checked is not None:                # checked before the program ran: run that program, with its pack copies
+            self.run_sync(self.exec_stmts(checked.stmts, menv))
+        else:                                  # not checked (`--no-check`): the files run as written
+            for prog in progs:                 # the files share the package's names, in the manifest's order
+                self.run_sync(self.exec_stmts(prog.stmts, menv))
         exp = self.exports.get(id(menv), set())
         pe = Env(None)
         pe.mod = pe

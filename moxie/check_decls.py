@@ -258,9 +258,12 @@ class DeclsMixin:
         self.impl_tps = tuple(t.name for t in (n.tparams or []))
         ed = self.enums.get(self.impl_ty) if n.target.__class__ is TName and len(n.target.path) == 1 else None
         self.impl_gadt = n.target if ed is not None and getattr(ed, "tparams", None) and any(getattr(c, "ret", None) is not None for c in ed.cases) else None
+        saved_itd = getattr(self, "impl_tp_decl", {})      # the impl's type parameters, with their bounds, for its members
+        self.impl_tp_decl = {t.name: t for t in (n.tparams or [])}
         try:
             return self._impl_members(n, sc)
         finally:
+            self.impl_tp_decl = saved_itd
             self.impl_ty = saved_impl
             self.impl_tps, self.impl_gadt = saved_g
             if self.in_derived is not None:

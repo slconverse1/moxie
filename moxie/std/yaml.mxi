@@ -10,25 +10,25 @@ tuple Line(indent Int, text String)
 /// How a flow collection's brackets balance: the open depth at the end, and the deepest point.
 tuple FlowScan(depth Int, deepest Int)
 
-forward fn int_value(t String) Dyn
-forward fn float_value(t String) Dyn
+forward fn int_value(t String) json.Dyn
+forward fn float_value(t String) json.Dyn
 forward fn replace_all(s String, from String, to String) String
   replace_text(s, from, to)
 
-forward fn flow_seq(inner String) Result[Dyn, Error]
-forward fn flow_map(inner String) Result[Dyn, Error]
+forward fn flow_seq(inner String) Result[json.Dyn, Error]
+forward fn flow_map(inner String) Result[json.Dyn, Error]
 forward fn key_of(t String) Result[String, Error]
 forward fn has_key(entries List[Entry], k String) Bool
 forward fn contains_text(s String, sub String) Bool
   len(s |> split(sub) |> collect()) > 1
 
 forward fn ends_colon(s String) Bool
-forward fn empty_coll(d Dyn) Bool
-forward fn flow_text(d Dyn) String
+forward fn empty_coll(d json.Dyn) Bool
+forward fn flow_text(d json.Dyn) String
 forward fn hex_value(c Char) Int
 forward fn is_radix(t String) Bool
-forward fn radix_value(t String) Dyn
-forward fn special_value(t String) Dyn
+forward fn radix_value(t String) json.Dyn
+forward fn special_value(t String) json.Dyn
 
 fn at(s String, i Int) String
   b = to_utf8(s)
@@ -176,7 +176,7 @@ fn is_float(t String) Bool
     ok and (dot >= 0 or e >= 0)
 
 /// The value of a plain (unquoted) scalar under the core schema.
-fn plain_value(t String) Dyn
+fn plain_value(t String) json.Dyn
   if t == "" or t == "~" or t == "null" or t == "Null" or t == "NULL"
     DNull
   else
@@ -216,7 +216,7 @@ fn looks_radix(t String) Bool
   len(t) >= 2 and at(t, 0) == "0" and (at(t, 1) == "x" or at(t, 1) == "o")
 
 /// The value of a hexadecimal or octal integer that `is_radix` accepted.
-fn radix_value(t String) Dyn
+fn radix_value(t String) json.Dyn
   base = if at(t, 1) == "x" then 16 else 8
   mutable
     n = 0
@@ -225,7 +225,7 @@ fn radix_value(t String) Dyn
     DInt(n)
 
 /// `.inf`, `-.inf`, `.nan` and their usual spellings; any other text stays text.
-fn special_value(t String) Dyn
+fn special_value(t String) json.Dyn
   when t
     ".inf" -> DFloat(Double.INF)
     ".Inf" -> DFloat(Double.INF)
@@ -242,14 +242,14 @@ fn special_value(t String) Dyn
     _ -> DText(t)
 
 /// The integer in `t` (which may start with `+`).
-fn int_value(t String) Dyn
+fn int_value(t String) json.Dyn
   body = if at(t, 0) == "+" then t(1..) else t
   when read[Int](body)
     Ok(n) -> DInt(n)
     Err(_) -> DText(t)
 
 /// The float in `t` (which may start with `+`).
-fn float_value(t String) Dyn
+fn float_value(t String) json.Dyn
   body = if at(t, 0) == "+" then t(1..) else t
   when read[Float](body)
     Ok(x) -> DFloat(x)
@@ -292,32 +292,32 @@ fn unescape_double(s String) Result[String, Error]
       else
         if esc
           esc = false
-          if c == "u"
+          if c == 'u'
             need = 4
             code = 0
           else
-            if c == "U"
+            if c == 'U'
               need = 8
               code = 0
             else
-              if c == "n"
+              if c == 'n'
                 out += "\n"
               else
-                if c == "t"
+                if c == 't'
                   out += "\t"
                 else
-                  if c == "r"
+                  if c == 'r'
                     out += "\r"
                   else
-                    if c == "\"" or c == "\\" or c == "/"
-                      out += c
+                    if c == '"' or c == '\\' or c == '/'
+                      out += "$c"
                     else
-                      failure = "an unknown escape in a string: \\" + c
+                      failure = "an unknown escape in a string: \\" + "$c"
         else
-          if c == "\\"
+          if c == '\\'
             esc = true
           else
-            out += c
+            out += "$c"
     if need > 0 and failure == ""
       failure = "a \\u escape is not complete"
     if failure ~= ""
@@ -330,7 +330,7 @@ fn reserved_start(c String) Bool
   c == "&" or c == "*" or c == "!" or c == "%" or c == "@" or c == "`" or c == "|" or c == ">"
 
 /// A scalar or flow collection, read from its text.
-fn scalar_of(t String) Result[Dyn, Error]
+fn scalar_of(t String) Result[json.Dyn, Error]
   if ends_with_quote(t, "\"")
     r = unescape_double(t(1..<len(t) - 1))
     when r
@@ -377,9 +377,9 @@ fn replace_all(s String, from String, to String) String
           i += 1
     out
 
-fn flow_seq(inner String) Result[Dyn, Error]
+fn flow_seq(inner String) Result[json.Dyn, Error]
   mutable
-    items List[Dyn] = List()
+    items List[json.Dyn] = List()
     failure = ""
     for part in split_top(inner, ",")
       if trim(part) ~= "" and failure == ""
@@ -391,7 +391,7 @@ fn flow_seq(inner String) Result[Dyn, Error]
     else
       Ok(DList(items))
 
-fn flow_map(inner String) Result[Dyn, Error]
+fn flow_map(inner String) Result[json.Dyn, Error]
   mutable
     entries List[Entry] = List()
     failure = ""
@@ -548,22 +548,22 @@ fn flow_scan(s String) FlowScan
         if esc
           esc = false
         else
-          if q == "\"" and c == "\\"
+          if q == "\"" and c == '\\'
             esc = true
           else
-            if c == q
+            if "$c" == q
               q = ""
       else
-        if (c == "\"" or c == "'") and (prev == "" or prev == "[" or prev == "{" or prev == "," or prev == ":" or prev == "-")
-          q = c
+        if (c == '"' or c == '\'') and (prev == "" or prev == "[" or prev == "{" or prev == "," or prev == ":" or prev == "-")
+          q = "$c"
         else
-          if c == "[" or c == "{"
+          if c == '[' or c == '{'
             depth += 1
             deepest = max(deepest, depth)
-          if c == "]" or c == "}"
+          if c == ']' or c == '}'
             depth -= 1
       if c ~= " "
-        prev = c
+        prev = "$c"
     FlowScan(depth: depth, deepest: deepest)
 
 /// The text of a flow collection that is still open at `t`, joined with the lines after it until its brackets close.
@@ -657,7 +657,7 @@ fn document_lines(text String) Result[List[Line], Error]
       else
         Ok(out)
 
-forward fn node(ls List[Line]) Result[Dyn, Error]
+forward fn node(ls List[Line]) Result[json.Dyn, Error]
 
 /// The lines from `i` on that are indented deeper than `base`, or that are sequence items at `base` when `items` is set.
 fn block_end(ls List[Line], i Int, base Int, items Bool) Int
@@ -673,10 +673,10 @@ fn block_end(ls List[Line], i Int, base Int, items Bool) Int
     j
 
 /// A block sequence: each item is `- value`, and the value's own lines are indented under it.
-fn sequence_of(ls List[Line]) Result[Dyn, Error]
+fn sequence_of(ls List[Line]) Result[json.Dyn, Error]
   base = ls(0).indent
   mutable
-    items List[Dyn] = List()
+    items List[json.Dyn] = List()
     i = 0
     failure = ""
     for k in 0..<len(ls)
@@ -684,7 +684,8 @@ fn sequence_of(ls List[Line]) Result[Dyn, Error]
         if ls(i).indent ~= base or not is_item(ls(i).text)
           failure = "a sequence item is expected here: " + ls(i).text
         else
-          rest = trim(ls(i).text(1..))
+          item = ls(i).text
+          rest = trim(item(1..))
           j = block_end(ls, i + 1, base, false)
           sub = ls(i + 1..<j)
           child = List(Line(indent: base + 2, text: rest)) + sub
@@ -703,7 +704,7 @@ fn sequence_of(ls List[Line]) Result[Dyn, Error]
       Ok(DList(items))
 
 /// A block mapping: `key: value`, and a key without a value has its block indented under it.
-fn mapping_of(ls List[Line]) Result[Dyn, Error]
+fn mapping_of(ls List[Line]) Result[json.Dyn, Error]
   base = ls(0).indent
   mutable
     entries List[Entry] = List()
@@ -758,7 +759,7 @@ fn has_key(entries List[Entry], k String) Bool
     found
 
 /// The value of a block of lines: a sequence, a mapping, or one scalar.
-fn node(ls List[Line]) Result[Dyn, Error]
+fn node(ls List[Line]) Result[json.Dyn, Error]
   if len(ls) == 0
     Ok(DNull)
   else
@@ -774,7 +775,7 @@ fn node(ls List[Line]) Result[Dyn, Error]
           Err(Error(code: 43, message: "a block must be a mapping or a sequence: " + ls(0).text))
 
 /// Reads YAML text into a `json.Dyn`. Errors name the line that is wrong.
-export fn parse(text String) Result[Dyn, Error]
+export fn parse(text String) Result[json.Dyn, Error]
   when document_lines(text)
     Ok(ls) -> node(ls)
     Err(e) -> Err(e)
@@ -803,19 +804,19 @@ fn quote_text(s String) String
   mutable
     out = "\""
     for c in chars(s)
-      if c == "\""
+      if c == '"'
         out += "\\\""
       else
-        if c == "\\"
+        if c == '\\'
           out += "\\\\"
         else
-          if c == "\n"
+          if c == '\n'
             out += "\\n"
           else
-            if c == "\t"
+            if c == '\t'
               out += "\\t"
             else
-              out += c
+              out += "$c"
     out + "\""
 
 fn text_of(s String) String
@@ -825,7 +826,7 @@ fn text_of(s String) String
     s
 
 /// A scalar as YAML text on one line.
-fn scalar_text(d Dyn) String
+fn scalar_text(d json.Dyn) String
   when d
     DNull -> "null"
     DBool(b) ->
@@ -852,14 +853,14 @@ fn scalar_text(d Dyn) String
     DText(s) -> text_of(s)
     _ -> ""
 
-fn is_scalar(d Dyn) Bool
+fn is_scalar(d json.Dyn) Bool
   when d
     DList(_) -> false
     DMap(_) -> false
     _ -> true
 
 /// A block of `d` at indentation `pad`, one line per entry or item.
-fn block(d Dyn, pad String) String
+fn block(d json.Dyn, pad String) String
   when d
     DMap(es) ->
       mutable
@@ -887,20 +888,20 @@ fn block(d Dyn, pad String) String
         out
     _ -> pad + scalar_text(d) + "\n"
 
-fn empty_coll(d Dyn) Bool
+fn empty_coll(d json.Dyn) Bool
   when d
     DList(xs) -> len(xs) == 0
     DMap(es) -> len(es) == 0
     _ -> false
 
 /// An empty collection in flow form.
-fn flow_text(d Dyn) String
+fn flow_text(d json.Dyn) String
   when d
     DMap(_) -> "{}"
     _ -> "[]"
 
 /// Writes a `json.Dyn` as YAML block text, two spaces per level. Strings are quoted when a plain scalar would read back as something else.
-export fn write(d Dyn) String
+export fn write(d json.Dyn) String
   when d
     DMap(es) -> block(d, "")
     DList(xs) -> block(d, "")

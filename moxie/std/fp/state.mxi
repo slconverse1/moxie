@@ -20,10 +20,10 @@ impl[S] Monad[State[S, _]]
     State(inner: self.inner.fmap(f))
   static fn pure[A](a A) State[S, A]
     State(inner: StateT(run: (s S) -> Identity(value: (a, s))))
-  fn ap[A, B](self State[S, (A) -> B], x State[S, A]) State[S, B]
-    self.flat_map((g) -> x.fmap(g))
   fn flat_map[A, B](self State[S, A], f (A) -> State[S, B]) State[S, B]
     State(inner: self.inner.flat_map((a) -> f(a).inner))
+  fn ap[A, B](self State[S, (A) -> B], x State[S, A]) State[S, B]
+    self.flat_map((g) -> x.fmap(g))
 
 /// The computation that returns the current state and leaves it unchanged.
 export fn get[S]() State[S, S]

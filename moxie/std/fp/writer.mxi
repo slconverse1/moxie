@@ -22,10 +22,10 @@ impl[W] Monad[Writer[W, _]]
     Writer(inner: self.inner.fmap(f))
   static fn pure[A](a A) Writer[W, A]
     writer(a, List())
-  fn ap[A, B](self Writer[W, (A) -> B], x Writer[W, A]) Writer[W, B]
-    self.flat_map((g) -> x.fmap(g))
   fn flat_map[A, B](self Writer[W, A], f (A) -> Writer[W, B]) Writer[W, B]
     Writer(inner: self.inner.flat_map((a) -> f(a).inner))
+  fn ap[A, B](self Writer[W, (A) -> B], x Writer[W, A]) Writer[W, B]
+    self.flat_map((g) -> x.fmap(g))
 
 /// Log one entry.
 export fn tell[W](entry W) Writer[W, Unit]
