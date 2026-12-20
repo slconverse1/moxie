@@ -1625,6 +1625,18 @@ class Parser(ExprParser):
                 # `static property max = 10` in an impl: parse_program moves it onto the tuple it belongs to
                 members.append(self.parse_property())
                 continue
+            if t.kind == "NAME" and t.val == "decorate" and not iface and self.peek(1).kind == "NAME" and not self.at_op("=", 1):
+                self.next()                                     # `decorate w1, w2` above a method of an impl
+                decs = [self.parse_expr()]
+                while self.eat_op(","):
+                    decs.append(self.parse_expr())
+                self.skip_nl()
+                d = self.try_decl()
+                if d is None or d.__class__ is not FnDecl:
+                    self.err("`decorate` goes on the line above a `fn` declaration", t)
+                d.decorators = decs
+                members.append(d)
+                continue
             if t.kind == "NAME" and t.val in ("fn", "static", "inline", "export", "internal", "fiber", "pure", "prints", "parks", "impure", "unsafe", "dynamic", "forward"):
                 d = self.try_decl()
                 if d is None:
@@ -1788,42 +1800,71 @@ def imported_failing_delegates(stmts, file):
 
 
 def expand_decorators(stmts, file=None):
-    """`decorate w1, w2` on a top-level fn becomes three declarations: `name~raw`, the body; `name~dec = w1(w2(name~raw))`,
-    the decorated function, built once when the file loads; and `name`, which calls `name~dec` with its own parameters. A
-    call to `name` inside the body calls the wrapper, so recursion is decorated too."""
+    """`decorate w1, w2` above a fn becomes declarations: `name~raw`, the body; `name~dec = w1(w2(name~raw))`, the decorated
+    function, built once when the file loads; and `name`, which calls `name~dec` with its own parameters. A call to `name`
+    inside the body calls the wrapper, so recursion is decorated too. A method in a concrete `impl` is the same, with
+    `Type.name~raw` as the function value, so `self` and `ref self` pass through the wrapper."""
     out = []
     for s in stmts:
-        decs = getattr(s, "decorators", None) if s.__class__ is FnDecl else None
-        if not decs:
+        if s.__class__ is ImplDecl and any(m.__class__ is FnDecl and getattr(m, 'decorators', None) for m in s.members or []):
+            if s.tparams or s.target.__class__ is not TName or s.target.groups or len(s.target.path) != 1:
+                _dec_fail(s.members[0], file, "only methods of a concrete `impl` for a named type can be decorated")
+            owner = s.target.path[0]
+            members, extra = [], []
+            for m in s.members:
+                if m.__class__ is FnDecl and getattr(m, 'decorators', None):
+                    raw_m, dec_s, wrap_m = _decorated_parts(m, file, owner)
+                    members += [raw_m, wrap_m]
+                    extra.append(dec_s)
+                else:
+                    members.append(m)
+            s.members = members
+            out.append(s)
+            out += extra
+            continue
+        if s.__class__ is not FnDecl or not getattr(s, "decorators", None):
             out.append(s)
             continue
-        ln = s.line
-
-        def fail(msg):
-            raise MoxieSyntaxError(f"`decorate` on `{s.name}`: {msg}", ln, 0, file)
-        if s.tparams:
-            fail("a generic function can't be decorated yet")
-        if s.label is not None:
-            fail("a labeled function can't be decorated")
-        raw_name, dec_name = f"{s.name}~raw", f"{s.name}~dec"
-        flags = set(s.flags or ()) - {"export", "internal"}
-        raw = FnDecl(raw_name, [], s.params, s.ret, s.locals, s.body, flags, None, None, s.guard, s.contracts, line=ln)
-        raw.decorators = decs                                 # the checker costs the wrapper as the body plus these
-        inner = Name(raw_name, line=ln)
-        for d in reversed(decs):                              # the first decorator listed is the outermost
-            inner = Call(d, [Arg(None, inner, None, line=ln)], None, line=ln)
-        dec = Assign(PBind(dec_name, line=ln), inner, None, "=", None, line=ln)
-        args = []
-        for prm in s.params or []:
-            if prm.mod not in (None, "ref") or prm.pack is not None or prm.default is not None or prm.name is None:
-                fail(f"a parameter `{prm.name}` with a default, a pack, or a modifier other than `ref` can't be passed through a decorator yet")
-            args.append(Arg(None, Name(prm.name, line=ln), prm.mod, line=ln))
-        body = Block([ExprStmt(Call(Name(dec_name, line=ln), args, None, line=ln), line=ln)], line=ln)
-        wrapper = FnDecl(s.name, [], s.params, s.ret, None, body, set(s.flags or ()), None, None, None, s.contracts, line=ln)
-        fwd_flags = (set(s.flags or ()) - {"pure", "impure", "prints", "parks", "tailrec", "inline", "fiber"}) | {"forward"}
-        fwd = FnDecl(s.name, [], s.params, s.ret, None, None, fwd_flags, None, None, None, [], line=ln)
-        out += [fwd, raw, dec, wrapper]        # the wrapper's name is declared first, so the body's self-calls resolve to it
+        out += _decorated_parts(s, file, None)
     return out
+
+
+def _dec_fail(s, file, msg):
+    raise MoxieSyntaxError(f"`decorate` on `{s.name}`: {msg}", s.line, 0, file)
+
+
+def _decorated_parts(s, file, owner):
+    """The raw body, the decorated binding (a top-level value), and the wrapper, for one decorated fn. For a method,
+    `owner` is the impl's type; the raw body is then a method of that type and the binding is the function `Owner.raw`."""
+    ln = s.line
+    if s.tparams:
+        _dec_fail(s, file, "a generic function can't be decorated yet")
+    if s.label is not None:
+        _dec_fail(s, file, "a labeled function can't be decorated")
+    prefix = f"{owner}~{s.name}" if owner else s.name
+    raw_name, dec_name = f"{prefix}~raw", f"{prefix}~dec"
+    visibility = {"export", "internal"}
+    flags = set(s.flags or ()) - visibility - {"override"}
+    raw = FnDecl(raw_name, [], s.params, s.ret, s.locals, s.body, flags, None, None, s.guard, s.contracts, line=ln)
+    raw.decorators = s.decorators                             # the checker costs the wrapper as the body plus these
+    target = Field(Name(owner, line=ln), raw_name, line=ln) if owner else Name(raw_name, line=ln)
+    inner = target
+    for d in reversed(s.decorators):                          # the first decorator listed is the outermost
+        inner = Call(d, [Arg(None, inner, None, line=ln)], None, line=ln)
+    dec = Assign(PBind(dec_name, line=ln), inner, None, "=", None, line=ln)
+    dec.dec_raw = raw
+    args = []
+    for prm in s.params or []:
+        if prm.mod not in (None, "ref") or prm.pack is not None or prm.default is not None or prm.name is None:
+            _dec_fail(s, file, f"a parameter `{prm.name}` with a default, a pack, or a modifier other than `ref` can't be passed through a decorator yet")
+        args.append(Arg(None, Name(prm.name, line=ln), prm.mod, line=ln))
+    body = Block([ExprStmt(Call(Name(dec_name, line=ln), args, None, line=ln), line=ln)], line=ln)
+    wrapper = FnDecl(s.name, [], s.params, s.ret, None, body, set(s.flags or ()), None, None, None, s.contracts, line=ln)
+    if owner:
+        return raw, dec, wrapper
+    fwd_flags = (set(s.flags or ()) - {"pure", "impure", "prints", "parks", "tailrec", "inline", "fiber"}) | {"forward"}
+    fwd = FnDecl(s.name, [], s.params, s.ret, None, None, fwd_flags, None, None, None, [], line=ln)
+    return [fwd, raw, dec, wrapper]        # the wrapper's name is declared first, so the body's self-calls resolve to it
 
 
 def expand_delegates(stmts, file=None):

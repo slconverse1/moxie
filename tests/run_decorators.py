@@ -53,6 +53,26 @@ CASES = [
      "fn retry_with(n Int, f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n    f(x)\n  inner\n"
      "fn retry(n Int) ((Int) -> Int) -> (Int) -> Int\n  println(\"factory ran\")\n  (f (Int) -> Int) -> retry_with(n, f)\n"
      "decorate retry(2)\nfn dbl(x Int) Int\n  x * 2\nprintln(dbl(1))\nprintln(dbl(2))\n", 0, ["factory ran\n2\n4"], []),
+    ("a decorated method is called through its decorator",
+     "tuple C\n  n Int\n\n" + LOG.replace("Int) -> Int", "C, Int) -> Int").replace("(x Int) Int", "(c C, x Int) Int")
+     .replace("f(x)", "f(c, x)") + "impl C\n  decorate log_calls\n  fn add(self, x Int) Int\n    self.n + x\nprintln(C(n: 10).add(5))\n",
+     0, ["in\nout\n15"], []),
+    ("a ref self method keeps its mutation through the wrapper",
+     "tuple C\n  n Int\n\nfn log_calls(f (ref C, Int) -> Unit) (ref C, Int) -> Unit\n  inner = fn(ref c C, x Int) Unit\n"
+     "    f(ref c, x)\n  inner\n\nimpl C\n  decorate log_calls\n  fn put(ref self, x Int) Unit\n    self.n = x\n"
+     "c = C(n: 1)\nref c.put(7)\nprintln(c.n)\n", 0, ["7"], []),
+    ("a self-call in a decorated method goes through the decorator",
+     "tuple C\n  n Int\n\nfn count_calls(f (C, Int) -> Int) (C, Int) -> Int\n  inner = fn(c C, k Int) Int\n"
+     "    println(\"call ${k}\")\n    f(c, k)\n  inner\n\nimpl C\n  decorate count_calls\n  fn down(self, k Int) Int\n"
+     "    if k <= 0\n      self.n\n    else\n      self.down(k - 1)\nprintln(C(n: 9).down(2))\n", 0, ["call 2\ncall 1\ncall 0\n9"], []),
+    ("a printing decorator on a pure method is an error",
+     "tuple C\n  n Int\n\nfn chatty(f (C) -> Int) (C) -> Int\n  inner = fn(c C) Int\n    println(\"hi\")\n    f(c)\n"
+     "  inner\n\nimpl C\n  decorate chatty\n  pure fn get(self) Int\n    self.n\nprintln(C(n: 2).get())\n", 2, [],
+     ["pure fn 'get' prints (calls 'println')"]),
+    ("a decorator on a method of a generic impl is refused",
+     "tuple Box[T]\n  v T\n\nfn id_dec(f (Box[Int], Int) -> Int) (Box[Int], Int) -> Int\n  f\n\nimpl Box[Int]\n"
+     "  decorate id_dec\n  fn pick(self, k Int) Int\n    k\nprintln(1)\n", 2, [],
+     ["only methods of a concrete `impl` for a named type can be decorated"]),
     ("decorate is still an ordinary name", "decorate = 3\nprintln(decorate + 1)\n", 0, ["4"], []),
 ]
 for name, src, rc_want, outs, errs in CASES:

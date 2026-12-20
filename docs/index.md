@@ -155,7 +155,7 @@ Assume this code lives in its own file. Notice the two-space moxie indentation. 
 
 ## Two styles to choose from
 
-Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all. Both styles follow the left-margin style: a keyword block starts at the margin of the code it belongs to, and the code under it goes one level down, so nothing is pushed toward the right edge. The [strict and free style lesson](learn/60-strict-and-free-style.html) covers this in full.
+Declarations, calls, and collections can be written in one of two styles. Strict style puts a list on one line, inside parentheses, with commas between the items. Free style has no parentheses and no commas: each item goes on its own line, indented under the name it belongs to, so the indentation does that job instead. Here is a nested call written in free style, with no parentheses at all. Free style follows the left-margin style, which is our recommended version of free style: a keyword block starts at the margin of the code it belongs to, and the code under it goes one level down. The left margin of an `fn` begins two spaces to the right of the column the `fn` begins in. So a reader sees the shape of the program along its left margin. The [strict and free style lesson](learn/60-strict-and-free-style.html) covers this in full.
 
 ```
 fn area(w Int, h Int) Int

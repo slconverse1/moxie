@@ -1,6 +1,6 @@
 # Proposal: decorators
 
-Status: **partly implemented (2026-12-20)**. Top-level functions and decorator factories work, with tests in `tests/run_decorators.py`. Not yet: methods in `impl` blocks (section 2 and 7). The design decisions were agreed in conversation on 2026-12-17, 2026-12-19 and 2026-12-20.
+Status: **implemented for top-level functions, decorator factories, and methods of concrete `impl` blocks (2026-12-20)**, with tests in `tests/run_decorators.py`. Not yet: generic functions and methods of generic `impl` blocks. The design decisions were agreed in conversation on 2026-12-17, 2026-12-19 and 2026-12-20.
 
 ## 1. The idea
 
