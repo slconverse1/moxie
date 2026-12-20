@@ -16,11 +16,12 @@ A decorator is written with the keyword `decorate` on the line above `fn`. The k
 
 ## 2. Decisions
 
-- **Scope.** `decorate` applies to top-level `fn` only in v1. Methods in an `impl` block are deferred, because the receiver has to pass through the wrapper.
+- **Scope.** `decorate` applies to named functions only: top-level `fn` declarations and concrete `impl` functions (methods of an `impl` for a type with no type parameters). Lambdas and anonymous `fn`s are not decorated. Generic `impl` members are out of scope for v1.
 - **Self-call.** The compiler treats a decorated `fn` as an implicit `forward fn`, declared early, so a self-call resolves to the wrapped binding. This reuses the existing `forward` mechanism, which checks that the signature matches the definition.
 - **Stacking.** The first decorator listed is the outermost: in `decorate w1, w2` it runs first on entry and last on exit.
 - **Keyword.** `decorate` is a **soft keyword**. It is special only on a line of its own before `fn`, and it stays a legal name everywhere else.
-- **Recursion.** A call inside a decorated function to its own name goes through the wrapper. The wrapped binding is in scope inside the body, so a self-call is decorated too.
+- **Recursion (decided 2026-12-20).** A self-call goes through the wrapper. The wrapped binding is in scope inside the body, so a recursive call is decorated too: `log_calls` logs every level of recursion.
+- **Pure functions (decided 2026-12-20).** A decorator whose only extra effect is `trace` keeps a pure function pure, so pure callers still compile. This is the rule in section 5a, and it applies to the decorator's own declared effects, not only to its use.
 - **Effects.** Effects are `fn` modifiers in Moxie (`prints`, `parks`, `impure`, and the rest of the list in the spec), not a `with` clause. A decorator that adds an effect changes the modifiers of the function it returns, and the checker enforces them the same way it does for any function.
 - **Variadic arguments.** Moxie's pack syntax is a `Ps*` type parameter and a `rest Ps*` parameter, as in forwarding parameters. The proposal's `..Args` is `Args*`, and its `..args` is a `args Args*` parameter, passed on as `f(args)`.
 
@@ -100,8 +101,20 @@ A decorator that prints with `println` is a different case. It adds `prints`, so
 
 ## 7. Settled and open questions
 
+**Settled (2026-12-20):**
+- Decorators apply to named functions only: top-level `fn` and concrete `impl` functions. Lambdas and anonymous `fn`s are not decorated.
+- Self-calls go through the wrapper, so recursion is decorated.
+- A decorator that adds only `trace` can wrap a pure function, and calls to the wrapped function from pure code stay pure.
+- The first decorator listed is the outermost: `decorate w2, w1` runs `w2` first on entry and last on exit, so `w2` wraps `w1`.
+- Decorator factories. Each name in a `decorate` list is a decorator or a call that returns one, such as `retry(3)`. The call runs once when the module loads. A decorator has type `(F) -> F`, where `F` is the decorated function's type. A bare factory name, such as `decorate retry`, is an error.
+- Anonymous `fn`s are bound to a name before use. A decorator that returns a function type is written as a named `fn`, because an anonymous `fn` cannot return a function type.
+- Concrete `impl` functions. `self` or `ref self` stays the first parameter of the wrapped method. The decorator sees the method as a function that takes the receiver first, so mutations through `ref self` pass through the wrapper. A function type can carry a `ref` parameter, so `(ref Counter) -> Unit` works, and a wrapper can pass `ref` arguments through (checked 2026-12-20).
+- Known checker bug, to fix before decorators: a function returned from a pack-parameter function, such as `(Ps*) -> R`, takes one argument, so variadic wrappers reject multi-argument calls.
+
+This supersedes the 2026-12-17 scope decision, which excluded methods, and the recursion note in section 2.
+
 **Settled (2026-12-17):**
-- Methods are out of scope for v1 (top-level `fn` only).
+- Methods are out of scope for v1 (top-level `fn` only). Superseded 2026-12-20: concrete impl functions are in scope.
 - A self-call binds through an implicit `forward fn`.
 - The first decorator listed is the outermost.
 - Effects: a decorator's modifiers must be a superset of the wrapped function's.
