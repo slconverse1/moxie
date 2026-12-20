@@ -14,7 +14,7 @@ HARD = {
 # Soft keywords: each is special in one position only and a legal name elsewhere. The Spec lists them (both dialects, 31 words);
 # tests/run_keywords.py checks that the lists agree.
 SOFT = {
-    "end", "eval", "mutable", "deriving", "delegate", "by", "decorate", "proxy", "closed", "canceled", "wait", "as", "type", "alias", "opaque",
+    "end", "eval", "mutable", "deriving", "delegate", "by", "decorate", "memo", "proxy", "closed", "canceled", "wait", "as", "type", "alias", "opaque",
     "union", "step", "seq", "init", "lazy", "foreign", "pure", "prints", "parks", "impure", "tailrec", "invariant", "unit",
     "update", "test", "where", "yield", "any",
 }

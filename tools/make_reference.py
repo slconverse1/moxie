@@ -65,6 +65,7 @@ SOFT = [
  ("mutable", "Opens a block in which names may be updated in place and cannot leak out.", "s3"),
  ("deriving", "In a tuple or enum header, asks for generated methods such as `show`, `eq`, `ord` or `read`.", "s7"),
  ("delegate", "After a field's type, `delegate as D` names a field delegate: a tuple that runs its getter and setter on each read and write of that field.", "s7"),
+ ("memo", "Before `type` on a type function, caches its results at compile time, as in `memo type Length[T] = when T ...`.", "s15"),
  ("decorate", "On the line above a `fn`, names the decorator functions that wrap it, as in `decorate log_calls`.", "s12"),
  ("by", "After a field's type, names a storage delegate that decides where the field's value is kept, as in `level Double by Percent`.", "s7"),
  ("proxy", "After the target of an `impl ... for`, forwards the impl to a field: `proxy(field)`.", "s13"),
