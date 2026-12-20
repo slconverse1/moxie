@@ -178,6 +178,16 @@ def layout_case():
         fails.append(label)
 
 
+CASES.append(("a storage field hashes, and a set or dict finds an equal value by it",
+    "tuple Small\n  stored Int16\n\nimpl Storage[Int, Int16] for Small\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+    "  static fn decode(r Int16) Int\n    cast[Int](r)\n\ntuple Gauge deriving show, eq, hash\n  level Int by Small\n\n"
+    "a = Gauge(level: 7)\nb = Gauge(level: 7)\nprintln(hash(a) == hash(b))\ns = Set[Gauge]() + a\nprintln(len(s))\n"
+    "println(s.contains(b))\nd = Dict[Gauge, String]() + (a, \"x\")\nprintln(d(b))\n", 0, ["true", "1", "Ok(\"x\")"], []))
+CASES.append(("a stored value that does not fit its stored type aborts, naming the value",
+    "tuple Small\n  stored Int16\n\nimpl Storage[Int, Int16] for Small\n  static fn encode(v Int) Int16\n    cast[Int16](v)\n"
+    "  static fn decode(r Int16) Int\n    cast[Int](r)\n\ntuple Gauge\n  level Int by Small\n\n"
+    "g = Gauge(level: 40000)\nprintln(g.level)\n", 1, [], ["40000 does not fit Int16"]))
+
 for name, src, rc_want, outs, errs in CASES:
     for flags in ((), ("--gc",)):
         label = name + (" (gc)" if flags else "")
