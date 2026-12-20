@@ -54,6 +54,7 @@ class Parser(ExprParser):
         if self.peek().kind != "EOF":
             self.err(f"unexpected {self.describe(self.peek())}")
         stmts = bind_constants(stmts)
+        stmts = expand_decorators(stmts, self.file)
         stmts = expand_delegates(stmts, self.file)
         stmts = expand_proxies(stmts, self.file)
         stmts = expand_dyn(stmts, self.file)
@@ -286,6 +287,17 @@ class Parser(ExprParser):
     def parse_stmt_core(self, allow_decl):
         t = self.peek()
         line = t.line
+        if t.kind == "NAME" and t.val == "decorate" and self.peek(1).kind == "NAME" and not self.at_op("=", 1):
+            self.next()                                         # `decorate w1, w2(3)`: the decorators of the fn on the next line
+            decs = [self.parse_expr()]
+            while self.eat_op(","):
+                decs.append(self.parse_expr())
+            self.skip_nl()
+            s = self.parse_stmt_core(allow_decl)
+            if s.__class__ is not FnDecl:
+                self.err("`decorate` goes on the line above a `fn` declaration", t)
+            s.decorators = decs
+            return s
         if self.at_bare_call():                 # `println` then its arguments, indented under it
             return ExprStmt(self.parse_bare_call(), line=line)
         if t.kind == "NAME" and t.val[:1].islower() and self.at_op(":", 1) and not self.peek(1).sp \
@@ -1772,6 +1784,45 @@ def imported_failing_delegates(stmts, file):
                 _DELEGATE_BUSY.difference_update(paths)
         except Exception:
             continue
+    return out
+
+
+def expand_decorators(stmts, file=None):
+    """`decorate w1, w2` on a top-level fn becomes three declarations: `name~raw`, the body; `name~dec = w1(w2(name~raw))`,
+    the decorated function, built once when the file loads; and `name`, which calls `name~dec` with its own parameters. A
+    call to `name` inside the body calls the wrapper, so recursion is decorated too."""
+    out = []
+    for s in stmts:
+        decs = getattr(s, "decorators", None) if s.__class__ is FnDecl else None
+        if not decs:
+            out.append(s)
+            continue
+        ln = s.line
+
+        def fail(msg):
+            raise MoxieSyntaxError(f"`decorate` on `{s.name}`: {msg}", ln, 0, file)
+        if s.tparams:
+            fail("a generic function can't be decorated yet")
+        if s.label is not None:
+            fail("a labeled function can't be decorated")
+        raw_name, dec_name = f"{s.name}~raw", f"{s.name}~dec"
+        flags = set(s.flags or ()) - {"export", "internal"}
+        raw = FnDecl(raw_name, [], s.params, s.ret, s.locals, s.body, flags, None, None, s.guard, s.contracts, line=ln)
+        raw.decorators = decs                                 # the checker costs the wrapper as the body plus these
+        inner = Name(raw_name, line=ln)
+        for d in reversed(decs):                              # the first decorator listed is the outermost
+            inner = Call(d, [Arg(None, inner, None, line=ln)], None, line=ln)
+        dec = Assign(PBind(dec_name, line=ln), inner, None, "=", None, line=ln)
+        args = []
+        for prm in s.params or []:
+            if prm.mod not in (None, "ref") or prm.pack is not None or prm.default is not None or prm.name is None:
+                fail(f"a parameter `{prm.name}` with a default, a pack, or a modifier other than `ref` can't be passed through a decorator yet")
+            args.append(Arg(None, Name(prm.name, line=ln), prm.mod, line=ln))
+        body = Block([ExprStmt(Call(Name(dec_name, line=ln), args, None, line=ln), line=ln)], line=ln)
+        wrapper = FnDecl(s.name, [], s.params, s.ret, None, body, set(s.flags or ()), None, None, None, s.contracts, line=ln)
+        fwd_flags = (set(s.flags or ()) - {"pure", "impure", "prints", "parks", "tailrec", "inline", "fiber"}) | {"forward"}
+        fwd = FnDecl(s.name, [], s.params, s.ret, None, None, fwd_flags, None, None, None, [], line=ln)
+        out += [fwd, raw, dec, wrapper]        # the wrapper's name is declared first, so the body's self-calls resolve to it
     return out
 
 

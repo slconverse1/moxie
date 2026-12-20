@@ -34,12 +34,24 @@ class PacksMixin:
                 return i
         return None
 
+    def pack_bind_index(self, fd):
+        """The index of the parameter whose function type binds a pack with no `rest` parameter (`f (Ps*) -> R`), or None."""
+        ptype = next((tp.name for tp in fd.tparams or [] if tp.pack), None)
+        if ptype is None or self.pack_index(fd) is not None:
+            return None
+        for j, p in enumerate(fd.params or []):
+            if self.pack_fn_type_mentions(p.type, ptype):
+                return j
+        return None
+
     def pack_fn_for_call(self, n, sc):
         f = n.fn
         if f.__class__ is not Name or sc.find(f.name) is not None:
             return None
         fd = self.pack_decl_named(f.name)
-        return fd if fd is not None and self.pack_index(fd) is not None else None
+        if fd is None:
+            return None
+        return fd if self.pack_index(fd) is not None or self.pack_bind_index(fd) is not None else None
 
     def pack_decl_named(self, name):
         """The one FnDecl a name refers to: the program's own, or else the Moxie-source prelude's (as `swap` is)."""
@@ -112,6 +124,8 @@ class PacksMixin:
     def specialise_pack_call(self, n, sc, fd):
         """Rewrite the call `n` to call a copy of `fd` made for its trailing arguments. False when the call is wrong, and
         the error is reported. The copy is checked later, with the program's other top-level functions."""
+        if self.pack_index(fd) is None:
+            return self.specialise_bound_call(n, sc, fd)
         pi = self.pack_index(fd)
         pname = fd.params[pi].name                        # the pack parameter's name, as the body uses it: `rest`
         ptype = next(tp.name for tp in fd.tparams or [] if tp.pack)     # the pack type parameter, as a function type names it: `Ps`
@@ -147,6 +161,57 @@ class PacksMixin:
                 return False
             items = [a.expr for a in trail]
         return self.tuple_pack(n, sc, fd, pi, pk, head, items)
+
+    def specialise_bound_call(self, n, sc, fd):
+        """A call to a function whose pack is bound by a function argument and has no `rest` parameter: the copy is
+        made for the parameter types of that argument. False when the call can't be bound; the ordinary check reports it."""
+        j = self.pack_bind_index(fd)
+        ptype = next(tp.name for tp in fd.tparams or [] if tp.pack)
+        if any(a.label is not None or a.mod is not None for a in n.args) or len(n.args) <= j:
+            return False
+        ft = self.ev(n.args[j].expr, sc)[0]
+        if ft.__class__ is not tuple or ft[0] != "fn":
+            return False
+        types = [] if tuple(ft[1]) == ("Unit",) else list(ft[1])
+        line = n.line
+        key = (fd.name, "bound", repr(types))
+        name = self.pack_specs.get(key)
+        if name is None:
+            count = self.pack_counts.get(fd.name, 0) + 1
+            if count > PACK_LIMIT:
+                self.err(line, f"`{fd.name}` is expanded more than {PACK_LIMIT} times: a call that makes its pack longer each time it calls itself never stops")
+                return False
+            self.pack_counts[fd.name] = count
+            name = f"{fd.name}~{len(self.pack_specs) + 1}"
+            self.pack_specs[key] = name
+            spec = copy.deepcopy(fd)
+            spec.name = name
+            spec.tparams = [tp for tp in spec.tparams or [] if not tp.pack]
+            for p in spec.params:
+                p.type = self.subst_pack_type(p.type, ptype, types, line)
+            spec.ret = self.subst_pack_type(spec.ret, ptype, types, line)
+            self.expand_inner_packs(spec.body, ptype, types, line)
+            self.fns[name] = [spec]
+            self.globals.add(name)
+            at = next((i for i, st in enumerate(self.prog_stmts) if st is fd), -1)
+            self.prog_stmts.insert(at + 1, spec)
+            self.ev(spec, self.top_scope)
+        n.fn = Name(name, line=line)
+        return True
+
+    def expand_inner_packs(self, body, ptype, types, line):
+        """In a copy made for `types`, an anonymous fn whose pack parameter has the pack type gets one parameter per type,
+        and a call inside it that forwards that pack as its last argument passes those parameters in order."""
+        found = []
+        _walk_nodes(body, lambda x: found.append(x) if x.__class__ is Lambda and any(
+            p.pack is not None and p.type.__class__ is TName and list(p.type.path) == [ptype] for p in x.params or []) else None)
+        for lam in found:
+            i = next(k for k, p in enumerate(lam.params) if p.pack is not None and p.type.__class__ is TName and list(p.type.path) == [ptype])
+            pname = lam.params[i].name
+            names = [f"{pname}_{k}" for k in range(len(types))]
+            lam.params = lam.params[:i] + [Param(None, nm, TResolved(t, line=line), None, None, False, None, None, None, None, line=line)
+                                          for nm, t in zip(names, types)] + lam.params[i + 1:]
+            _expand_forwards(lam.body, pname, names, line)
 
     def splice_pack(self, n, sc, fd, pi, pk, head, lead, last):
         """A call inside a copy that ends with the copy's own pack (`grow(f, 1, rest)`): the new pack is the leading
@@ -237,6 +302,7 @@ class PacksMixin:
                 else:
                     p.type = self.subst_pack_type(p.type, ptype, types, line)
             spec.ret = self.subst_pack_type(spec.ret, ptype, types, line)
+            self.expand_inner_packs(spec.body, ptype, types, line)
             self.forward_pack(spec.body, pname, mode)
             self.fns[name] = [spec]
             self.globals.add(name)
@@ -250,6 +316,21 @@ class PacksMixin:
         n.fn = Name(name, line=line)
         n.args = list(head) + tail_args
         return True
+
+
+def _expand_forwards(x, pname, names, line):
+    """Replace the forwarding of the pack `pname` (its last argument) by the parameters `names`, in order."""
+    if isinstance(x, (list, tuple)):
+        for y in x:
+            _expand_forwards(y, pname, names, line)
+        return
+    if not isinstance(x, N):
+        return
+    if x.__class__ is Call and x.args and x.args[-1].label is None and x.args[-1].mod is None \
+            and x.args[-1].expr.__class__ is Name and x.args[-1].expr.name == pname:
+        x.args = x.args[:-1] + [Arg(None, Name(nm, line=line), None, line=line) for nm in names]
+    for f in x._fields:
+        _expand_forwards(getattr(x, f, None), pname, names, line)
 
 
 def _is_site(x, pname):

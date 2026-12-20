@@ -59,7 +59,7 @@ def _make(name, fields):
             self.body_line = 0         # the physical line the block's first line is on
 
     extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
-        else ("unit_origin", "unit_used", "label") if name == "Block" else ("label",) if name == "FnDecl" else ()
+        else ("unit_origin", "unit_used", "label") if name == "Block" else ("label", "decorators") if name == "FnDecl" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls
 

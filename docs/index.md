@@ -1087,7 +1087,27 @@ Here's where each one shows up:
 
 - **Splatting:** `add(pair*)` spreads a tuple across a parameter list, and `total(100, values*)` spreads an array into a variadic. `(p*, y: 9)` spreads a tuple's fields into a new tuple, with later fields overriding earlier ones. In many cases you don't even need the `...`, because `add(pair)` already works when the shape matches.
 - **Gathering:** `numbers Int*` gathers any number of trailing arguments into one array (if GC is on, a `List`), and zero is fine. A pattern gathers too: in `Array(first, rest*)` the `rest` collects whatever the pattern didn't name.
-- **The limits:** If GC is off, the compiler has to know how many values it is spreading, so a `List` of unknown length can't be splatted into a call. A variadic has a single element type (use a union or a tuple when you need a mix), and a `rest` is a read-only view that can't be returned or stored. If GC is on, a `List` of any length can be splatted into a call, and a `rest` is an ordinary value.
+- **Forwarding:** a parameter `rest Ps*` takes any number of trailing arguments, each with its own type, and passing `rest` as the last argument of a call passes them on in order. `Ps*` in a function type stands for those types. A pack can also be bound by a function argument: a function that has no `rest` parameter but names `Ps*` in a function-typed parameter takes its pack from that argument, so `same(mul3)` below is a function of `mul3`'s parameters.
+
+```moxie
+fn apply[R, Ps*](f (Ps*) -> R, rest Ps*) R
+  f(rest)
+
+fn mul3(x Int, a Int, b Int) Int
+  x * a + b
+
+fn same[R, Ps*](f (Ps*) -> R) (Ps*) -> R
+  f
+
+println(apply(mul3, 2, 1, 3))
+println(same(mul3)(2, 1, 3))
+```
+```output
+5
+5
+```
+
+- **The limits:** If GC is off, the compiler has to know how many values it is spreading, so a `List` of unknown length can't be splatted into a call. A variadic has a single element type (use a union or a tuple when you need a mix), and a `rest*` pattern is a read-only view that can't be returned or stored. If GC is on, a `List` of any length can be splatted into a call, and a `rest*` pattern gives an ordinary value. A forwarding `rest` is neither: a pack can't be indexed, named, or used as a whole value, and it exists only to be forwarded.
 
 **The tradeoff for unification** is currying. If everything takes its arguments as a bundle, you don't get [partial application](fp.html#partial-application) for free the way Haskell does. Moxie's answer is the placeholder call (for example, `log("ERROR", _)`, covered in the Pipes section), plus `curry(f)` in the prelude, for a function with any number of parameters, when you want classic currying. `uncurry[n](g)` goes the other way, with the count in brackets and no limit; you rarely need it, because moxie's argument bundle already is a tuple and `f(a, b)` and `f(pair)` both work.
 

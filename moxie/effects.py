@@ -56,6 +56,20 @@ def _last(t):
     return p[-1] if p else None
 
 
+def _lambdas_in(x):
+    """Every lambda or anonymous fn inside `x`, outermost first."""
+    out = []
+    if isinstance(x, (list, tuple)):
+        for y in x:
+            out += _lambdas_in(y)
+    elif isinstance(x, N):
+        if x.__class__ is Lambda:
+            out.append(x)
+        for f in x._fields:
+            out += _lambdas_in(getattr(x, f, None))
+    return out
+
+
 def swap_family(name):
     """`swap`, `swap_vals`, `try_swap` and `try_swap_vals`, also under a copy's name (`swap~1`, made for a call with a pack)."""
     return name is not None and name.split("~")[0] in ("swap", "try_swap", "swap_vals", "try_swap_vals")
@@ -365,6 +379,23 @@ class Effects:
         else:
             self.walk(e, fnnames, acc, None)
 
+    def add_decorated(self, dec_name, line, acc):
+        """A call to a decorated function's wrapper value (`name~dec`) costs its body and each decorator's effects."""
+        raw = (self.defs.get(dec_name[:-4] + "~raw") or [None])[0]
+        if raw is None:
+            return
+        self.add_named(raw.name, line, acc)
+        todo = list(getattr(raw, "decorators", None) or [])
+        while todo:
+            d = todo.pop()
+            if d.__class__ is Call:
+                todo.append(d.fn)                             # a factory: its inner function is what runs on each call
+            elif d.__class__ is Name:
+                for decl in self.defs.get(d.name, []):       # the function it returns is an anonymous fn inside its body
+                    if decl.__class__ is FnDecl and decl.body is not None:
+                        for lam in _lambdas_in(decl.body):
+                            self.walk(lam.body, None, acc, None)
+
     def add_named(self, name, line, acc, fnnames=None):
         if name in self.defs:
             s = self.sum.get(name)
@@ -396,6 +427,8 @@ class Effects:
             self.walk(self.anon[name].body, fnnames, acc, summ)
         elif name in EXEMPT and name not in self.defs:
             pass
+        elif name is not None and name.endswith("~dec") and name not in self.defs:
+            self.add_decorated(name, line, acc)
         elif name in self.defs:
             self.add_named(name, line, acc)
             for d in self.defs[name]:

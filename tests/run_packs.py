@@ -53,6 +53,17 @@ CASES = [
      + MUL3 + "println(grow(mul3, 2, 1, 3))\n", 2, [], ["binds 4 pack arguments"]),
     ("a copy of a pack function that calls another", MUL3 + APPLY + "fn outer[R, Ps*](f (Ps*) -> R, rest Ps*) R\n  apply(f, rest)\n"
      + "println(outer(mul3, 2, 1, 3))\n", 0, ["5"], []),
+    ("a pack bound by a function argument", MUL3 + "fn same[R, Ps*](f (Ps*) -> R) (Ps*) -> R\n  f\n"
+     + "w = same(mul3)\nprintln(w(2, 1, 3))\nprintln(same(mul3)(2, 1, 3))\n", 0, ["5", "5"], []),
+    ("a function that takes no arguments binds an empty pack", "fn same[R, Ps*](f (Ps*) -> R) (Ps*) -> R\n  f\n"
+     "fn zero() Int\n  7\nprintln(same(zero)())\n", 0, ["7"], []),
+    ("a bound pack refuses a call with the wrong count", "fn same[R, Ps*](f (Ps*) -> R) (Ps*) -> R\n  f\n"
+     "fn one(a Int) Int\n  a\nw = same(one)\nprintln(w(2, 3))\n", 2, [], ["takes 1 argument, but 2 given"]),
+    ("an anonymous fn forwards its own pack", "fn log_calls[Ps*, R](f (Ps*) -> R) (Ps*) -> R\n  inner = fn(args Ps*) R\n"
+     "    println(\"Entering\")\n    result = f(args)\n    println(\"Exiting\")\n    result\n  inner\n"
+     + MUL3 + "wrapped = log_calls(mul3)\nprintln(wrapped(2, 1, 3))\n", 0, ["Entering", "Exiting", "5"], []),
+    ("an anonymous fn with an empty pack", "fn keep[R, Ps*](f (Ps*) -> R) (Ps*) -> R\n  inner = fn(args Ps*) R\n"
+     "    f(args)\n  inner\nfn zero() Int\n  9\nprintln(keep(zero)())\n", 0, ["9"], []),
     ("a pack forwarded to a two-parameter function", "fn two(a Int, b Int) Int\n  a * 10 + b\nfn show[Ps*](rest Ps*) Int\n"
      "  two(rest)\nprintln(show(1, 2))\n", 0, ["12"], []),
 ]

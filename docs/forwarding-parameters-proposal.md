@@ -53,6 +53,8 @@ fn apply[R, Ps*](f (Ps*) -> R, rest Ps*) R
 - **No other use.** A pack parameter can't be indexed, named, or used as a whole tuple value in this version. It exists to be forwarded.
 - **No named passing.** A pack is passed positionally. A caller who wants a named bundle passes a tuple to an ordinary parameter, which is then spread by its own forwarding call.
 - **Lambdas.** A lambda `(params) -> body` can't declare a pack in this version. An anonymous `fn` can. (Accepted.)
+- **Binding from an argument (added 2026-12-20).** A pack named only in a function-typed parameter, with no `rest` parameter, is bound by that argument's parameter types. The function returns or uses the pack through its own types.
+- **Nested packs (added 2026-12-20).** An anonymous `fn` may take a pack parameter. In a copy of a pack function, its pack becomes one parameter per type, and forwarding it as the last argument of a call passes them in order.
 
 ## 4. Typing
 

@@ -1,6 +1,6 @@
 # Proposal: decorators
 
-Status: **draft for discussion**. Nothing here is implemented. The design decisions below were agreed in conversation on 2026-12-17 and 2026-12-19; the rest is the proposed detail.
+Status: **partly implemented (2026-12-20)**. Top-level functions and decorator factories work, with tests in `tests/run_decorators.py`. Not yet: methods in `impl` blocks (section 2 and 7). The design decisions were agreed in conversation on 2026-12-17, 2026-12-19 and 2026-12-20.
 
 ## 1. The idea
 
@@ -89,6 +89,8 @@ foo = w1(w2(fn(x Int) String
 ## 5a. Debugging decorators
 
 A decorator that only writes a debugging message uses `trace`, which the spec exempts from effect inference (`trace(msg)` writes to the error stream and is removed in release builds). Its wrapper adds no effects, so the superset rule holds, and the wrapped function keeps its declared effects. A pure function decorated with a `trace`-only decorator stays pure, and pure callers still compile.
+
+The exempt set is `dbg` and `trace`, the names the checker exempts from effect inference (decided 2026-12-20). The assert family (`assert`, `assert_eq`, `assert_ne`, `debug_assert`) and aborts are already allowed in a `pure fn`, so a decorator needs no special rule for them. Output (`println`), parking, resources, files, sockets and SQL are not allowed in a decorator that wraps a pure function.
 
 A decorator that prints with `println` is a different case. It adds `prints`, so it can only decorate functions that are already allowed to print, as section 5 says.
 
