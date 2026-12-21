@@ -168,7 +168,7 @@ class TypesMixin:
         """A parameter of a written function type: an `any I` parameter is the checker's `any` type, so an argument of a concrete
         type that implements I fits it, and a function that takes only a concrete type does not fit it."""
         if t.__class__ is TAny:
-            return ("any", tuple(_tn(x) for x in [t.iface] + list(t.also or [])), "", tuple(self.any_keys(t)))
+            return ("any", tuple(_tn(x) for x in [t.iface] + list(t.also or [])), "", tuple(self.any_keys(t) or ()))
         return self.ty_of_type(t, depth + 1, keep, False)
 
     def _ty_of_type0(self, t, depth=0, keep=None, top=True):

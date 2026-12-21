@@ -157,6 +157,9 @@ def _arg_compat(x, y):
 # Types that a caller can both read and write through (an `Atom`) are invariant: the argument must fit both ways, so a `Cat` cell
 # is not an `any Animal` cell, where a `Dog` could be stored. A type with a parameter still in it keeps the one-way binding.
 INVARIANT_HEADS = ("Atom",)
+# A `ChanW[T]` sends: a sender of `Cat` may use a channel that takes any `Animal`, but not the reverse (contravariant).
+# A `ChanR[T]` receives: a receiver of any `Animal` may use a channel of `Cat`s (covariant), as before.
+CONTRAVARIANT_HEADS = ("ChanW",)
 
 
 def _invariant_arg(x, y):
@@ -243,6 +246,8 @@ def compatible(exp, act):
     if et == "app" and at == "app":
         if len(exp) > 3 and len(act) > 3 and size_conflict(exp[3], act[3]):
             return False
+        if exp[1] == act[1] and exp[1] in CONTRAVARIANT_HEADS:
+            return len(exp[2]) == len(act[2]) and all(_arg_compat(y, x) for x, y in zip(exp[2], act[2]))
         if exp[1] == act[1] and exp[1] in INVARIANT_HEADS:
             return len(exp[2]) == len(act[2]) and all(_invariant_arg(x, y) for x, y in zip(exp[2], act[2]))
         return exp[1] == act[1] and len(exp[2]) == len(act[2]) and all(_arg_compat(x, y) for x, y in zip(exp[2], act[2]))
@@ -431,6 +436,11 @@ def join(a, b):
         return "conflict"                         # `Int8` and `Int64` are two types, even though both compare as `Int`
     if b is None or a == b:
         return a
+    # an `any I` and a type that implements I share the `any I`: `write(ChanW[any Animal], Cat)` has T = any Animal
+    if a.__class__ is tuple and a[0] == "any" and compatible(a, b):
+        return a
+    if b.__class__ is tuple and b[0] == "any" and compatible(b, a):
+        return b
     if isinstance(a, str) and isinstance(b, str) and a in NUMERIC and b in NUMERIC:
         rank = {"Int": 0, "Float": 1, "Decimal": 2}
         return a if rank[a] >= rank[b] else b      # 1 and 2.5 for one T: the wider number
@@ -612,6 +622,10 @@ def match(pat, act, binds, strict=False):
             if act[1] == "Dict" and len(act[2]) == 2:       # a Dict is read as a sequence of (key, value) entries
                 return match(pat[2][0], ("tup", (act[2][0], act[2][1])), binds, strict)
             return act[1] in SEQ_HEADS and len(act[2]) == 1 and match(pat[2][0], act[2][0], binds, strict)
+        if pat[1] == act[1] and pat[1] == "ChanR" and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or compatible(x, y)) for x, y in zip(pat[2], act[2]))
+        if pat[1] == act[1] and pat[1] in CONTRAVARIANT_HEADS and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or compatible(y, x)) for x, y in zip(pat[2], act[2]))
         if pat[1] == act[1] and pat[1] in INVARIANT_HEADS and len(pat[2]) == len(act[2]):
             return all(match(x, y, binds, strict) and (params_in(x) or match(y, x, {}, strict)) for x, y in zip(pat[2], act[2]))
         return pat[1] == act[1] and len(pat[2]) == len(act[2]) and all(match(x, y, binds, strict) for x, y in zip(pat[2], act[2]))

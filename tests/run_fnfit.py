@@ -42,6 +42,21 @@ CASES = [
     ("an Atom of Cat is refused where it is read as an Atom of any Animal", ANIMALS +
      "fn read_it(c Atom[any Animal]) String\n  (@c).name()\n\ncat_cell = Atom[Cat](Cat(n: \"a\"))\nprintln(read_it(cat_cell))\n",
      2, [], ["expected `Atom[any Animal]`, found `Atom[Cat]`"]),
+    ("a ChanW of Cat is refused where a ChanW of any Animal is expected", ANIMALS +
+     "fn feed(c ChanW[any Animal]) Unit\n  ()\n\nrx, tx = Chan[Cat][2]()\nfeed(tx)\nprintln(\"sent\")\n",
+     2, [], ["expected `ChanW[any Animal]`, found `ChanW[Cat]`"]),
+    ("a ChanW of any Animal is accepted where a ChanW of Cat is expected", ANIMALS +
+     "fn feed(c ChanW[Cat]) Unit\n  \\write(c, Cat(n: \"a\"))\n\nrx, tx = Chan[any Animal][2]()\nfeed(tx)\nprintln(\"sent\")\n",
+     0, ["sent"], []),
+    ("a ChanR of any Animal is refused where a ChanR of Cat is expected", ANIMALS +
+     "fn take_cat(r ChanR[Cat]) Int\n  0\n\nrx, tx = Chan[any Animal][2]()\ntake_cat(rx)\nprintln(\"got\")\n",
+     2, [], ["expected `ChanR[Cat]`, found `ChanR[any Animal]`"]),
+    ("a ChanR of Cat is accepted where a ChanR of any Animal is expected", ANIMALS +
+     "fn take_wide(r ChanR[any Animal]) Int\n  0\n\nrx, tx = Chan[Cat][2]()\ntake_wide(rx)\nprintln(\"got\")\n",
+     0, ["got"], []),
+    ("a write of a Cat into a ChanW of any Animal runs", ANIMALS +
+     "fn send_cat(c ChanW[any Animal]) Unit\n  \\write(c, Cat(n: \"a\"))\n\nrx, tx = Chan[any Animal][2]()\nsend_cat(tx)\nprintln(\"sent\")\n",
+     0, ["sent"], []),
     ("a bound lambda with the right arity is fine", "fn apply1(f (Int) -> Int, b Int) Int\n  f(b)\n\n"
      "fn at(k Int) Int\n  lam = fn(b Int) Int\n    b + 1\n  apply1(lam, k)\n\nprintln(at(1))\n", 0, ["2"], []),
 ]

@@ -54,7 +54,7 @@ Java's `? super Cat` is the rule for parameters: the type that goes in must be a
 ## Proposal
 
 1. **Fix the hole.** Function-typed arguments must follow the rule above for parameters. The spec's "exactly" wording is correct for ordinary types and should say what it means for function types. Case 2 should be a compile error that names the parameter.
-2. **Check the result direction** the same way, with a test where a function returns a wider type than the caller expects. (Done: `tests/run_fnfit.py`.)
+2. **Check the result (producer) side** the same way, with a test where a function returns a wider type than the caller expects. (Done: `tests/run_fnfit.py`.)
 3. **Add tests** for both directions, and for a function stored in a tuple field, which the spec puts under concrete annotations (10e).
 4. **Do not add variance annotations** (`in`, `out`) to the language. The check is applied at the argument, so a user never writes it.
 
@@ -66,3 +66,9 @@ Java's `? super Cat` is the rule for parameters: the type that goes in must be a
 ## Related checker gap
 
 A lambda with the wrong number of parameters is accepted when it is passed to a function-typed parameter, and then aborts at run time with "missing argument". This is reproducible with a bound lambda (`lam = fn(b Int, j Int) Int`) passed to `fn apply1(f (Int) -> Int, b Int)`. A named function with the wrong arity is caught at compile time, so the gap is in the check for lambda arguments. It is the same kind of check as the hole above, and both should be fixed together.
+
+## Channels
+
+A producer hands values out and a consumer takes values in. A `ChanR` is a producer, so it is covariant. A `ChanW` is a consumer, so it is contravariant. The text below uses those words.
+
+`Chan[T][n]()` gives a receiving end `ChanR[T]` and a sending end `ChanW[T]`. The receiving end is covariant: a `ChanR` of `Cat`s fits where a `ChanR` of any `Animal`s is expected, because each value read is an `Animal`. The sending end is contravariant: a `ChanW` of any `Animal`s fits where a `ChanW` of `Cat`s is expected, because only `Cat`s are sent, but a `ChanW` of `Cat`s does not fit where a `ChanW` of any `Animal`s is expected, because a `Dog` could be sent into it. The checker follows these rules in `tys.py` (`CONTRAVARIANT_HEADS`, `match`, `compatible`). A repeated type parameter takes the `any` type when the other type fits it, so `write(ChanW[any Animal], Cat)` checks. Tests: `tests/run_fnfit.py`.
