@@ -39,6 +39,11 @@ CASES = [
     ("a decorator that prints makes a pure function an error",
      CHATTY + "decorate chatty\npure fn sq(x Int) Int\n  x * x\nprintln(sq(2))\n", 2, [],
      ["pure fn 'sq' prints (calls 'println')"]),
+    ("a printing decorator on a pure fn says what to write instead", CHATTY + "decorate chatty\npure fn sq(x Int) Int\n  x * x\nprintln(sq(2))\n",
+     2, [], ["a timing or printing version can't wrap a pure function, so use a decorator that does no timing or printing"]),
+    ("a timing decorator on a pure fn says what to write instead", "fn timed(f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n"
+     "    t0 = monotonic()\n    f(x)\n  inner\ndecorate timed\npure fn sq(x Int) Int\n  x * x\nprintln(sq(2))\n",
+     2, [], ["uses the system (calls 'monotonic')", "a timing or printing version can't wrap a pure function"]),
     ("a decorator on a generic function works",
      "fn id_dec(f (Int) -> Int) (Int) -> Int\n  f\ndecorate id_dec\nfn h[T](x T) T\n  x\nprintln(h(1))\n", 0, ["1"], []),
     ("decorate must come before a fn", "decorate log_calls\ntuple P\n  x Int\n", 2, [],
