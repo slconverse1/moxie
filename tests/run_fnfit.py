@@ -62,6 +62,12 @@ CASES = [
      "    Pred(test: (b B) -> self.test(f(b)))\n\nlong_text = Pred(test: (s String) -> s.len() > 3)\n"
      "by_len = long_text.contramap((n Int) -> \"${n}\")\nprintln(by_len.test(12345))\nprintln(by_len.test(2))\n",
      0, ["true", "false"], []),
+    ("an undefined interface in a List of any is an error", "crowd = List[any Voice][4]()\nprintln(crowd.len())\n",
+     2, [], ["unknown interface `Voice`"]),
+    ("an undefined interface in a parameter's any type is an error", "fn f(x any Voice) Int\n  0\nprintln(f(3))\n",
+     2, [], ["unknown interface `Voice`"]),
+    ("a defined interface in a List of any is fine", ANIMALS + "crowd = List[any Animal][2](Cat(n: \"a\"))\nprintln(crowd.len())\n",
+     0, ["1"], []),
     ("a bound lambda with the right arity is fine", "fn apply1(f (Int) -> Int, b Int) Int\n  f(b)\n\n"
      "fn at(k Int) Int\n  lam = fn(b Int) Int\n    b + 1\n  apply1(lam, k)\n\nprintln(at(1))\n", 0, ["2"], []),
 ]

@@ -168,6 +168,7 @@ class TypesMixin:
         """A parameter of a written function type: an `any I` parameter is the checker's `any` type, so an argument of a concrete
         type that implements I fits it, and a function that takes only a concrete type does not fit it."""
         if t.__class__ is TAny:
+            self.check_iface_names([t.iface] + list(t.also or []), t.line, "")
             return ("any", tuple(_tn(x) for x in [t.iface] + list(t.also or [])), "", tuple(self.any_keys(t) or ()))
         return self.ty_of_type(t, depth + 1, keep, False)
 
@@ -179,6 +180,9 @@ class TypesMixin:
         c = t.__class__
         if c is TUnit:
             return "Unit"
+        if c is TAny:                                         # the `any` type itself is not converted here, but its interfaces must exist
+            self.check_iface_names([t.iface] + list(t.also or []), t.line, "")
+            return None
         if c is TResolved:                                 # a type the checker has already worked out (a specialised pack function)
             return t.ty
         if c is TStatic:

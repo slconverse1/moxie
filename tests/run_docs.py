@@ -46,7 +46,7 @@ for page, gc in PAGES:
         used = "alone"; alone = out
         if rc != 0 and "// error" in src:
             tot["skip"] += 1; continue          # a deliberate compile error shown to the reader
-        if rc != 0 and not re.search(r"undefined (name|function)|unexpected indent|unknown type|no field|`proxy` needs the declaration", alone):
+        if rc != 0 and not re.search(r"undefined (name|function)|unexpected indent|unknown type|unknown interface|no field|`proxy` needs the declaration", alone):
             pass                                   # a real error: do not hide it behind context
         elif rc != 0:
             for k in (1, 2, 3, 5, 8, 13, 100):
@@ -54,7 +54,7 @@ for page, gc in PAGES:
                 if not pre: continue
                 rc, out = run_one(pre + "\n" + src, gc)
                 if rc == 0: used = "ctx"; break
-        if rc != 0 and re.search(r"undefined (name|function)|undefined function|unexpected indent|unknown type|no field|unexpected 'discount'", alone):
+        if rc != 0 and re.search(r"undefined (name|function)|undefined function|unexpected indent|unknown type|unknown interface|no field|unexpected 'discount'", alone):
             tot["frag"] += 1; continue              # shown without the definitions it relies on
         if rc != 0:
             tot["fail"] += 1; bad.append(f"{page}:{ln}  {alone.strip().splitlines()[-1][:110] if alone.strip() else rc}")
