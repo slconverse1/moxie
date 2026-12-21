@@ -111,14 +111,14 @@ A method in an `impl` block takes the same decorators. The receiver, `self`, pas
 tuple Counter
   n Int
 
-fn log_calls_io(f (Counter, Int) -> Int) (Counter, Int) -> Int
+fn log_calls(f (Counter, Int) -> Int) (Counter, Int) -> Int
   inner = fn(c Counter, k Int) Int
     println("adding ${k} to ${c.n}")
     f(c, k)
   inner
 
 impl Counter
-  decorate log_calls_io
+  decorate log_calls
   fn add(self, k Int) Int
     self.n + k
 

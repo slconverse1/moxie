@@ -75,8 +75,8 @@ CASES = [
      2, [], ["put all the decorators of a fn on one `decorate` line"]),
     ("a wrong decorator names the function, not its generated name", "fn wrong(x Int) Int\n  x\ndecorate wrong\nfn f(x Int) Int\n  x\n"
      "println(f(1))\n", 2, [], ["`f` (decorated) is Int, not a function"]),
-    ("a printing decorator works on a fn declared prints", "fn log_calls_io(f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n"
-     "    println(\"in\")\n    f(x)\n  inner\ndecorate log_calls_io\nprints fn io_fn(x Int) Int\n  x + 1\nprintln(io_fn(1))\n",
+    ("a printing decorator works on a fn declared prints", "fn log_calls(f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n"
+     "    println(\"in\")\n    f(x)\n  inner\ndecorate log_calls\nprints fn io_fn(x Int) Int\n  x + 1\nprintln(io_fn(1))\n",
      0, ["in\n2"], []),
     ("a decorator factory that takes an output function prints on a prints fn", "fn log_with(sink (String) -> Unit, f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n    sink(\"in\")\n    f(x)\n  inner\n\nfn sink_factory(sink (String) -> Unit) ((Int) -> Int) -> (Int) -> Int\n  (f (Int) -> Int) -> log_with(sink, f)\n\nprints fn out(s String) Unit\n  println(s)\ndecorate sink_factory(out)\nprints fn io_fn(x Int) Int\n  x + 1\nprintln(io_fn(1))\n", 0, ["in\n2"], []),
     ("the same factory on a pure fn is an error", "fn log_with(sink (String) -> Unit, f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n    sink(\"in\")\n    f(x)\n  inner\n\nfn sink_factory(sink (String) -> Unit) ((Int) -> Int) -> (Int) -> Int\n  (f (Int) -> Int) -> log_with(sink, f)\n\nprints fn out(s String) Unit\n  println(s)\ndecorate sink_factory(out)\npure fn p(x Int) Int\n  x + 1\nprintln(p(1))\n", 2, [], ["pure fn 'p' prints"]),
