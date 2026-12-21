@@ -57,6 +57,11 @@ CASES = [
     ("a write of a Cat into a ChanW of any Animal runs", ANIMALS +
      "fn send_cat(c ChanW[any Animal]) Unit\n  \\write(c, Cat(n: \"a\"))\n\nrx, tx = Chan[any Animal][2]()\nsend_cat(tx)\nprintln(\"sent\")\n",
      0, ["sent"], []),
+    ("the prelude's Contravariant needs no declaration", 
+     "tuple Pred[A]\n  test (A) -> Bool\n\nimpl Contravariant for Pred\n  override fn contramap[A, B](self Pred[A], f (B) -> A) Pred[B]\n"
+     "    Pred(test: (b B) -> self.test(f(b)))\n\nlong_text = Pred(test: (s String) -> s.len() > 3)\n"
+     "by_len = long_text.contramap((n Int) -> \"${n}\")\nprintln(by_len.test(12345))\nprintln(by_len.test(2))\n",
+     0, ["true", "false"], []),
     ("a bound lambda with the right arity is fine", "fn apply1(f (Int) -> Int, b Int) Int\n  f(b)\n\n"
      "fn at(k Int) Int\n  lam = fn(b Int) Int\n    b + 1\n  apply1(lam, k)\n\nprintln(at(1))\n", 0, ["2"], []),
 ]

@@ -63,12 +63,12 @@ Java's `? super Cat` is the rule for parameters: the type that goes in must be a
 - Should the parameter rule also apply to function values stored in tuples and collections, where the spec currently allows only plain functions in some positions?
 - Is there any other place where a concrete type fits a wider one (for example, a refined type inside an `any`)? The check should be written once, for all of them.
 
-## Related checker gap
-
-A lambda with the wrong number of parameters is accepted when it is passed to a function-typed parameter, and then aborts at run time with "missing argument". This is reproducible with a bound lambda (`lam = fn(b Int, j Int) Int`) passed to `fn apply1(f (Int) -> Int, b Int)`. A named function with the wrong arity is caught at compile time, so the gap is in the check for lambda arguments. It is the same kind of check as the hole above, and both should be fixed together.
-
 ## Channels
 
 A producer hands values out and a consumer takes values in. A `ChanR` is a producer, so it is covariant. A `ChanW` is a consumer, so it is contravariant. The text below uses those words.
 
 `Chan[T][n]()` gives a receiving end `ChanR[T]` and a sending end `ChanW[T]`. The receiving end is covariant: a `ChanR` of `Cat`s fits where a `ChanR` of any `Animal`s is expected, because each value read is an `Animal`. The sending end is contravariant: a `ChanW` of any `Animal`s fits where a `ChanW` of `Cat`s is expected, because only `Cat`s are sent, but a `ChanW` of `Cat`s does not fit where a `ChanW` of any `Animal`s is expected, because a `Dog` could be sent into it. The checker follows these rules in `tys.py` (`CONTRAVARIANT_HEADS`, `match`, `compatible`). A repeated type parameter takes the `any` type when the other type fits it, so `write(ChanW[any Animal], Cat)` checks. Tests: `tests/run_fnfit.py`.
+
+## Prelude
+
+`Contravariant[F[_]]`, with `contramap`, is a built-in interface like `Functor`, so a program can write `impl Contravariant for Pred` without declaring the interface. A program may still declare its own `Contravariant`. Tests: `tests/run_fnfit.py`. Not added: `Profunctor`, until a program needs it.

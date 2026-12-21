@@ -142,12 +142,9 @@ contramap :: (b -> a) -> Predicate a -> Predicate b
 contramap f (Predicate p) = Predicate (p . f)
 ```
 
-Moxie has the same idea as an interface over a type constructor. `Pred` consumes a test over a type, and `contramap` changes the type its input comes in as:
+Moxie has the same idea as an interface over a type constructor. The prelude defines `Contravariant[F[_]]` with `contramap`, just as it defines `Functor`. `Pred` consumes a test over a type, and `contramap` changes the type its input comes in as:
 
 ```moxie
-interface Contravariant[F[_]]
-  fn contramap[A, B](self F[A], f (B) -> A) F[B]
-
 tuple Pred[A]
   test (A) -> Bool
 

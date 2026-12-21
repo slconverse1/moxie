@@ -50,7 +50,8 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
         "interface Equatable\n  fn ==(self, other Self) Bool\n"
         "interface Ordered\n  fn <(self, other Self) Bool\n"
         "interface Addable\n  fn +(self, other Self) Self\n  static fn zero() Self\n"
-        "interface Numeric\n  fn -(self, other Self) Self\n  fn *(self, other Self) Self\n  fn /(self, other Self) Self\n  static fn one() Self\n")
+        "interface Numeric\n  fn -(self, other Self) Self\n  fn *(self, other Self) Self\n  fn /(self, other Self) Self\n  static fn one() Self\n"
+        "interface Contravariant[F[_]]\n  fn contramap[A, B](self F[A], f (B) -> A) F[B]\n")
     INTW = {"Int8": (True, 8), "Int16": (True, 16), "Int32": (True, 32), "Int64": (True, 64), "Int": (True, 64),
             "UInt8": (False, 8), "UInt16": (False, 16), "UInt32": (False, 32), "UInt64": (False, 64)}
     SUFFIX_TYPE = {"u8": "UInt8", "u16": "UInt16", "u32": "UInt32", "u64": "UInt64", "i8": "Int8", "i16": "Int16", "i32": "Int32", "i64": "Int64"}
