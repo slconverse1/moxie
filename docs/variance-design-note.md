@@ -1,6 +1,6 @@
 # Variance in Moxie functions: design note
 
-Status: the checker fix is in (2026-12-20): function values fit function-typed parameters by the rule below, and a function of another arity does not fit. Tests: `tests/run_fnfit.py`. The change is not committed yet. The spec says variance is not in the language (`docs/spec.md`, "Not in the language"), but a function argument is checked against its parameter type today, and that check has a hole, described below.
+Status: the checker follows the rule below for function values (2026-12-20). A function value fits a function-typed parameter when its parameters accept the expected ones (contravariant) and its result fits the expected result (covariant); a function of another arity does not fit. An `Atom` is invariant, so `Atom[Cat]` does not fit `Atom[any Animal]`. An `any I` type written inside another type (`Atom[any Animal]`, a function's result) is the checker's `any` type. Tests: `tests/run_fnfit.py`. The change is not committed yet. The spec says variance is not in the language (`docs/spec.md`, "Not in the language"); the rules above are how the checker treats the function and `Atom` cases that the spec's "exactly" wording covers.
 
 ## The question
 
@@ -54,7 +54,7 @@ Java's `? super Cat` is the rule for parameters: the type that goes in must be a
 ## Proposal
 
 1. **Fix the hole.** Function-typed arguments must follow the rule above for parameters. The spec's "exactly" wording is correct for ordinary types and should say what it means for function types. Case 2 should be a compile error that names the parameter.
-2. **Check the result direction** the same way, with a test where a function returns a wider type than the caller expects.
+2. **Check the result direction** the same way, with a test where a function returns a wider type than the caller expects. (Done: `tests/run_fnfit.py`.)
 3. **Add tests** for both directions, and for a function stored in a tuple field, which the spec puts under concrete annotations (10e).
 4. **Do not add variance annotations** (`in`, `out`) to the language. The check is applied at the argument, so a user never writes it.
 

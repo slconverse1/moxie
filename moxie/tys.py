@@ -154,6 +154,17 @@ def _arg_compat(x, y):
     return compatible(x, y)
 
 
+# Types that a caller can both read and write through (an `Atom`) are invariant: the argument must fit both ways, so a `Cat` cell
+# is not an `any Animal` cell, where a `Dog` could be stored. A type with a parameter still in it keeps the one-way binding.
+INVARIANT_HEADS = ("Atom",)
+
+
+def _invariant_arg(x, y):
+    if params_in(x) or params_in(y):
+        return _arg_compat(x, y)
+    return _arg_compat(x, y) and _arg_compat(y, x)
+
+
 class Sized(str):
     """The checker type of a sized integer (`Int8`, `UInt16`, ...).  It compares and hashes as `Int`, so every rule that treats integers alike
     still does, while `.wt` keeps the written width through generics, collections, results and inference; the width rules (Spec 3) read it."""
@@ -232,6 +243,8 @@ def compatible(exp, act):
     if et == "app" and at == "app":
         if len(exp) > 3 and len(act) > 3 and size_conflict(exp[3], act[3]):
             return False
+        if exp[1] == act[1] and exp[1] in INVARIANT_HEADS:
+            return len(exp[2]) == len(act[2]) and all(_invariant_arg(x, y) for x, y in zip(exp[2], act[2]))
         return exp[1] == act[1] and len(exp[2]) == len(act[2]) and all(_arg_compat(x, y) for x, y in zip(exp[2], act[2]))
     if et == "rowtup" and ROW_FIT is not None and at in ("tup", "named", "app"):
         return ROW_FIT(exp, act) is None            # an open tuple type takes any tuple that has its fields
@@ -599,13 +612,18 @@ def match(pat, act, binds, strict=False):
             if act[1] == "Dict" and len(act[2]) == 2:       # a Dict is read as a sequence of (key, value) entries
                 return match(pat[2][0], ("tup", (act[2][0], act[2][1])), binds, strict)
             return act[1] in SEQ_HEADS and len(act[2]) == 1 and match(pat[2][0], act[2][0], binds, strict)
+        if pat[1] == act[1] and pat[1] in INVARIANT_HEADS and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or match(y, x, {}, strict)) for x, y in zip(pat[2], act[2]))
         return pat[1] == act[1] and len(pat[2]) == len(act[2]) and all(match(x, y, binds, strict) for x, y in zip(pat[2], act[2]))
     if pt == "fn":
         if at != "fn":
             return False
         if len(pat[1]) != len(act[1]):
             return False
-        return all(match(x, y, binds, strict) for x, y in zip(pat[1], act[1])) and match(pat[2], act[2], binds, strict)
+        # parameters go the other way (contravariance): the given function's parameter must accept the expected one. A pattern
+        # parameter that is a type variable binds from the argument as before.
+        params_ok = all(match(x, y, binds, strict) if params_in(x) else match(y, x, {}, strict) for x, y in zip(pat[1], act[1]))
+        return params_ok and match(pat[2], act[2], binds, strict)
     if pt == "tup":
         return at == "tup" and len(pat[1]) == len(act[1]) and all(match(x, y, binds, strict) for x, y in zip(pat[1], act[1]))
     if strict and isinstance(pat, str) and isinstance(act, str):

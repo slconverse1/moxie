@@ -497,7 +497,7 @@ returned 8
 8
 ```
 
-`retry(2)` is a decorator factory: a call that takes configuration and returns a decorator. It runs once, when the file loads, so the decorator is ready before the first call to `double`. A call that `double` makes to itself goes through the decorators too, and a decorator that only calls `trace` keeps a `pure fn` pure. Decorators work on top-level functions and on methods of concrete `impl` blocks. Generic functions can't be decorated yet.
+`retry(2)` is a decorator factory: a call that takes configuration and returns a decorator. It runs once, when the file loads, so the decorator is ready before the first call to `double`. A call that `double` makes to itself goes through the decorators too, and a decorator that only calls `trace` keeps a `pure fn` pure. Decorators work on top-level functions, generic functions, and methods of `impl` blocks, including generic ones. A generic function's decorators run on each call.
 
 ## Call by value, reference, name, and need
 

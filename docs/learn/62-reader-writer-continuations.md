@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Reader, writer, and continuations · Moxie Mixer’s Guide"
 ---
-# 67. Reader, writer, and continuations
+# 69. Reader, writer, and continuations
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

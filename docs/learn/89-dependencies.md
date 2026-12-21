@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Dependencies · Moxie Mixer’s Guide"
 ---
-# 82. Dependencies
+# 84. Dependencies
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5)
 {: .specref}

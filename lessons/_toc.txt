@@ -18,6 +18,7 @@
 10-recursion-and-clauses
 11-generics
 70-call-by-value-reference-name-and-need
+92-decorators
 # Data
 12-tuples
 13-enums
@@ -73,6 +74,7 @@
 # Functional programming
 36-purity-and-composition
 37-functors-and-monads
+93-variance
 84-comprehensions
 38-for-comprehensions
 72-iterators-and-generators

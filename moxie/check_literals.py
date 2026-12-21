@@ -352,8 +352,8 @@ class LiteralsMixin:
                or getattr(p, "type", None) is None for p in ps):
             return None
         keep = {tp.name for tp in d.tparams or []} or None          # a generic function's own type parameters stay parameters
-        pts = tuple(self.ty_of_type(p.type, 0, keep, False) for p in ps) or ("Unit",)      # `() -> T` is written with one Unit parameter, as in the signature table
-        ret = self.ty_of_type(d.ret, 0, keep, False)
+        pts = tuple(self.fn_param_ty(p.type, 0, keep) for p in ps) or ("Unit",)      # `() -> T` is written with one Unit parameter, as in the signature table
+        ret = self.fn_param_ty(d.ret, 0, keep)          # an `any I` result is the checker's `any` type, as an `any I` parameter is
         if ret is None:
             return None
         return ("fn", pts, ret)

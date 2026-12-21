@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Comprehensions · Moxie Mixer’s Guide"
 ---
-# 59. Comprehensions
+# 61. Comprehensions
 
 In the Spec: [Pipelines and streams](../spec.html#s14)
 {: .specref}
@@ -76,4 +76,4 @@ The block form also works with monads, so one `for` block can chain `Result` or 
 
 ---
 
-[← Mapping, sequencing, and combining: functors, applicatives, and monads](37-functors-and-monads.html) · [Contents](./) · [`for` blocks: chaining `Result` and `Option` →](38-for-comprehensions.html)
+[← Variance](93-variance.html) · [Contents](./) · [`for` blocks: chaining `Result` and `Option` →](38-for-comprehensions.html)

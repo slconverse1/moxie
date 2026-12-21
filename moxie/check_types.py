@@ -918,7 +918,8 @@ class TypesMixin:
                 return None
         else:
             return None
-        args = tuple(self.ty_of_type(x, depth + 1, keep, False) for x in first)
+        # an `any I` argument, as in `Atom[any Animal]`, is the checker's `any` type; a plain `any` local or parameter is handled elsewhere
+        args = tuple(self.fn_param_ty(x, depth, keep) if x.__class__ is TAny else self.ty_of_type(x, depth + 1, keep, False) for x in first)
         if n == "Array" and len(g) > 1 and g[1]:
             axes = g[1] if isinstance(g[1], list) else [g[1]]
             if len(axes) >= 2:                     # every axis keeps its size, so each can bind its own parameter
@@ -1207,7 +1208,7 @@ class TypesMixin:
         if exp.__class__ is tuple and exp[0] == "app" and exp[1] == "Stream" and len(exp[2]) == 1 and self.collection_elem(act) is not None:
             if tys.compatible(exp[2][0], self.collection_elem(act)[0]):
                 return                  # every collection is a pipeline source, so it can be passed where a `Stream[T]` is declared
-        if exp.__class__ is tuple and exp[0] in ("app", "fn", "tup", "param", "rigid") or act.__class__ is tuple and act[0] in ("app", "fn", "tup", "param", "rigid"):
+        if exp.__class__ is tuple and exp[0] in ("app", "fn", "tup", "param", "rigid", "any") or act.__class__ is tuple and act[0] in ("app", "fn", "tup", "param", "rigid", "any"):
             if tys.compatible(exp, act):
                 return
         self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`" + self.layout_hint(exp, act))

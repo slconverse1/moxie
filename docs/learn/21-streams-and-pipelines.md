@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Pipelines and streams · Moxie Mixer’s Guide"
 ---
-# 32. Pipelines and streams
+# 33. Pipelines and streams
 
 In the Spec: [Pipelines and streams](../spec.html#s14), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}

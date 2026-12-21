@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Calling C · Moxie Mixer’s Guide"
 ---
-# 77. Calling C
+# 79. Calling C
 
 In the Spec: [Foreign functions and `moxie bindgen`](../spec.html#s21a)
 {: .specref}

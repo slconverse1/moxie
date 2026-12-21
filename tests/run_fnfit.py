@@ -23,6 +23,25 @@ CASES = [
     ("a generic callee refuses a bound lambda of the wrong arity", "tuple Box[T]\n  v T\n\nfn apply1[T](f (Box[T]) -> T, b Box[T]) T\n"
      "  f(b)\n\nfn at[T](b Box[T]) T\n  lam = fn(c Box[T], j Int) T\n    c.v\n  apply1(lam, b)\n\nprintln(at(Box(v: 5)))\n",
      2, [], ["another number of parameters"]),
+    ("a function returning any Animal is refused where a Cat is expected", ANIMALS +
+     "fn make_animal() any Animal\n  Cat(n: \"Tom\")\n\nfn need_cat(f () -> Cat) String\n  f().n\n\n"
+     "println(need_cat(make_animal))\n", 2, [], ["expected `() -> Cat`, found `() -> any Animal`"]),
+    ("a function returning a Cat fits where any Animal is expected", ANIMALS +
+     "fn make_cat() Cat\n  Cat(n: \"Tom\")\n\nfn show(f () -> any Animal) String\n  f().name()\n\n"
+     "println(show(make_cat))\n", 0, ["Tom"], []),
+    ("a function that returns a Dog as any Animal runs", ANIMALS +
+     "fn make_animal() any Animal\n  Dog(bark: \"woof\")\n\nfn show(f () -> any Animal) String\n  f().name()\n\n"
+     "println(show(make_animal))\n", 0, ["woof"], []),
+    ("an Atom of Cat is refused where an Atom of any Animal is expected", ANIMALS +
+     "fn to_dog(_ any Animal) any Animal\n  Dog(bark: \"woof\")\n\nfn put_dog(c Atom[any Animal]) Int\n  swap(c, to_dog)\n  0\n\n"
+     "cat_cell = Atom[Cat](Cat(n: \"a\"))\nput_dog(cat_cell)\nprintln((@cat_cell).name())\n",
+     2, [], ["expected `Atom[any Animal]`, found `Atom[Cat]`"]),
+    ("an Atom of any Animal is passed where it is expected", ANIMALS +
+     "fn to_dog(_ any Animal) any Animal\n  Dog(bark: \"woof\")\n\nfn put_dog(c Atom[any Animal]) Int\n  swap(c, to_dog)\n  0\n\n"
+     "cell = Atom[any Animal](Cat(n: \"a\"))\nput_dog(cell)\nprintln((@cell).name())\n", 0, ["woof"], []),
+    ("an Atom of Cat is refused where it is read as an Atom of any Animal", ANIMALS +
+     "fn read_it(c Atom[any Animal]) String\n  (@c).name()\n\ncat_cell = Atom[Cat](Cat(n: \"a\"))\nprintln(read_it(cat_cell))\n",
+     2, [], ["expected `Atom[any Animal]`, found `Atom[Cat]`"]),
     ("a bound lambda with the right arity is fine", "fn apply1(f (Int) -> Int, b Int) Int\n  f(b)\n\n"
      "fn at(k Int) Int\n  lam = fn(b Int) Int\n    b + 1\n  apply1(lam, k)\n\nprintln(at(1))\n", 0, ["2"], []),
 ]
