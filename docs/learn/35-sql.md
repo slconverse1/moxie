@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Databases with SQLite · Moxie Mixer’s Guide"
 ---
-# 51. Databases with SQLite
+# 52. Databases with SQLite
 
 In the Spec: [Database access](../spec.html#s23), [Permissions](../spec.html#s21d)
 {: .specref}

@@ -348,6 +348,7 @@ class SetupMixin:
         tys.REDUCER = self.reduce_tapp
         tys.SOURCE_ELEM = self.source_elem
         tys.ROW_FIT = self.row_fit
+        tys.ANY_FIT = lambda exp, act: self.implements_all(act, exp[3] if len(exp) > 3 else exp[1])
         tys.UNFOLD = self.unfold
         tys.CALLER = self.type_call
         tys.IMPLEMENTS = self.implements

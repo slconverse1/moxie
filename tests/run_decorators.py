@@ -39,9 +39,8 @@ CASES = [
     ("a decorator that prints makes a pure function an error",
      CHATTY + "decorate chatty\npure fn sq(x Int) Int\n  x * x\nprintln(sq(2))\n", 2, [],
      ["pure fn 'sq' prints (calls 'println')"]),
-    ("a decorator on a generic function is refused",
-     "fn id_dec(f (Int) -> Int) (Int) -> Int\n  f\ndecorate id_dec\nfn h[T](x T) T\n  x\nprintln(h(1))\n", 2, [],
-     ["a generic function can't be decorated yet"]),
+    ("a decorator on a generic function works",
+     "fn id_dec(f (Int) -> Int) (Int) -> Int\n  f\ndecorate id_dec\nfn h[T](x T) T\n  x\nprintln(h(1))\n", 0, ["1"], []),
     ("decorate must come before a fn", "decorate log_calls\ntuple P\n  x Int\n", 2, [],
      ["`decorate` goes on the line above a `fn` declaration"]),
     ("a decorator factory is called once, when the file loads",
@@ -69,14 +68,18 @@ CASES = [
      "tuple C\n  n Int\n\nfn chatty(f (C) -> Int) (C) -> Int\n  inner = fn(c C) Int\n    println(\"hi\")\n    f(c)\n"
      "  inner\n\nimpl C\n  decorate chatty\n  pure fn get(self) Int\n    self.n\nprintln(C(n: 2).get())\n", 2, [],
      ["pure fn 'get' prints (calls 'println')"]),
-    ("a decorator on a method of a generic impl is refused",
+    ("a decorator on a method of an impl for a generic type works",
      "tuple Box[T]\n  v T\n\nfn id_dec(f (Box[Int], Int) -> Int) (Box[Int], Int) -> Int\n  f\n\nimpl Box[Int]\n"
-     "  decorate id_dec\n  fn pick(self, k Int) Int\n    k\nprintln(1)\n", 2, [],
-     ["only methods of a concrete `impl` for a named type can be decorated"]),
+     "  decorate id_dec\n  fn pick(self, k Int) Int\n    k\nprintln(Box(v: 1).pick(7))\n", 0, ["7"], []),
     ("two decorate lines on one fn are refused", "fn a(x Int) Int\n  x\ndecorate a\ndecorate a\nfn b(x Int) Int\n  x\nprintln(b(1))\n",
      2, [], ["put all the decorators of a fn on one `decorate` line"]),
     ("a wrong decorator names the function, not its generated name", "fn wrong(x Int) Int\n  x\ndecorate wrong\nfn f(x Int) Int\n  x\n"
      "println(f(1))\n", 2, [], ["`f` (decorated) is Int, not a function"]),
+    ("a printing decorator works on a fn declared prints", "fn log_calls(f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n"
+     "    println(\"in\")\n    f(x)\n  inner\ndecorate log_calls\nprints fn io_fn(x Int) Int\n  x + 1\nprintln(io_fn(1))\n",
+     0, ["in\n2"], []),
+    ("a decorator factory that takes an output function prints on a prints fn", "fn log_with(sink (String) -> Unit, f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n    sink(\"in\")\n    f(x)\n  inner\n\nfn sink_factory(sink (String) -> Unit) ((Int) -> Int) -> (Int) -> Int\n  (f (Int) -> Int) -> log_with(sink, f)\n\nprints fn out(s String) Unit\n  println(s)\ndecorate sink_factory(out)\nprints fn io_fn(x Int) Int\n  x + 1\nprintln(io_fn(1))\n", 0, ["in\n2"], []),
+    ("the same factory on a pure fn is an error", "fn log_with(sink (String) -> Unit, f (Int) -> Int) (Int) -> Int\n  inner = fn(x Int) Int\n    sink(\"in\")\n    f(x)\n  inner\n\nfn sink_factory(sink (String) -> Unit) ((Int) -> Int) -> (Int) -> Int\n  (f (Int) -> Int) -> log_with(sink, f)\n\nprints fn out(s String) Unit\n  println(s)\ndecorate sink_factory(out)\npure fn p(x Int) Int\n  x + 1\nprintln(p(1))\n", 2, [], ["pure fn 'p' prints"]),
     ("decorate is still an ordinary name", "decorate = 3\nprintln(decorate + 1)\n", 0, ["4"], []),
 ]
 for name, src, rc_want, outs, errs in CASES:

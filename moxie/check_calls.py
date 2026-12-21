@@ -1292,6 +1292,9 @@ class CallsMixin:
                 self.lam_expect = tys.subst(pt, binds) if pt[0] == "fn" else None          # an overloaded name takes its method from it
             r = self.ev(a.expr, asc) if hasattr(a, "expr") else (None, None)
             self.lam_expect = None
+            if pt is not None and pt.__class__ is tuple and pt[0] == "fn" and hasattr(a, "expr") and a.expr.__class__ is Name \
+                    and r[0].__class__ is tuple and r[0][0] == "fn" and tys.arity_clash(pt, r[0]):
+                self.err(n.line, f"mismatched types: expected `{tshow(pt)}`, found `{tshow(r[0])}`: a function of another number of parameters does not fit")
             if r[0] is None and hasattr(a, "expr") and a.expr.__class__ is Name and fn.__class__ is Name and fn.name in self.overloads \
                     and asc.find(a.expr.name) in self.any_vars:
                 r = (self.any_vars[asc.find(a.expr.name)], r[1])      # a parameter of type `any I` passed to an overloaded name: its members decide
@@ -1447,14 +1450,14 @@ class CallsMixin:
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and not fn.groups[0][0].groups \
                 and (fn.groups[0][0].path[-1] in INTS or fn.groups[0][0].path[-1] in self.aliases):
             self.ev(args[0].expr, sc) if hasattr(args[0], "expr") else None
-            el = self.ty_of_type(fn.groups[0][0], 0, None, False)      # `try_cast[T](x)` is a `Result[T, Error]`
+            el = self.fn_param_ty(fn.groups[0][0], 0, None)      # `try_cast[T](x)` is a `Result[T, Error]`
             if el is not None:
                 return ("app", "Result", (el, ("named", "Error"))), None
         if fn.__class__ is GenApp and fn.base.__class__ is Name and fn.base.name == "Atom" and (len(args) == 1 or len(args) == 2 and getattr(args[1], "label", None) == "valid") and n.trailing is None \
                 and "Atom" not in self.fns and "Atom" not in self.tuples and "Atom" not in self.aliases \
                 and len(fn.groups or []) == 1 and len(fn.groups[0]) == 1 and not extra_bad(args[:1]):
             self.ev(fn, sc)                             # `Atom[Int](0)` is an Atom[Int], and 0 must be an Int
-            el = self.ty_of_type(fn.groups[0][0], 0, None, False)
+            el = self.fn_param_ty(fn.groups[0][0], 0, None)      # `any I` is the checker's any type
             self.compat(el, ats[0][0], ats[0][1], n.line)
             self.check_atom_valid(args, ats, n)
             return ("app", "Atom", (el,)), None
@@ -1466,14 +1469,14 @@ class CallsMixin:
                 and not any(x in self.fns or x in self.tuples or x in self.aliases or x in self.enums for x in (fn.base.name,) + ends[fn.base.name]) \
                 and 1 <= len(fn.groups or []) <= 2 and len(fn.groups[0]) == 1:
             self.ev(fn, sc)                             # `Chan[Int][4]()` is (ChanR[Int], ChanW[Int]); `Future[Int]()` is (FutureR[Int], FutureW[Int])
-            el = self.ty_of_type(fn.groups[0][0], 0, None, False)
+            el = self.fn_param_ty(fn.groups[0][0], 0, None)      # `any I` is the checker's any type
             rd, wr = ends[fn.base.name]
             return ("tup", (("app", rd, (el,)), ("app", wr, (el,)))), None
         if fn.__class__ is GenApp and fn.base.__class__ is Name and fn.base.name in ("List", "Array", "Set") and not args \
                 and n.trailing is None and len(fn.groups or []) == 1 and len(fn.groups[0]) == 1 \
                 and not any(fn.base.name in d for d in (self.fns, self.tuples, self.aliases, self.enums)) and sc.find(fn.base.name) is None:
             self.ev(fn, sc)                             # `List[Int]()` is an empty `List[Int]`
-            el = self.ty_of_type(fn.groups[0][0], 0, None, False)
+            el = self.fn_param_ty(fn.groups[0][0], 0, None)      # `any I` is the checker's any type
             if el is not None and not self.has_unsettled(el):
                 return ("app", fn.base.name, (el,)), None
             return None, None

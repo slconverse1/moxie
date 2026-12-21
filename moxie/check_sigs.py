@@ -249,6 +249,12 @@ class SigsMixin:
             return ats, cands[0][2]               # every overload that fits gives the same type (`contains` is a Bool)
         if not cands and over:
             ft = full(None)
+            if len(over) == 1:
+                for pt, t in zip(over[0][1], ft):          # a function of another arity bound to a name, passed where one of another arity is expected
+                    if t is not None and t.__class__ is tuple and t[0] == "fn" and pt.__class__ is tuple and pt[0] == "fn" \
+                            and tys.arity_clash(pt, t):
+                        self.err(n.line, f"mismatched types: expected `{tshow(pt)}`, found `{tshow(t)}`: a function of another number of parameters does not fit")
+                        return ats, None
             if getattr(n.fn, "name", None) == "len" and any(t is not None and (t[0] == "tup" or t[0] == "named" and t[1] in self.tuples)
                                                            for t in ft if t.__class__ is tuple):
                 return ats, "Int"                 # `len` of a tuple counts its fields

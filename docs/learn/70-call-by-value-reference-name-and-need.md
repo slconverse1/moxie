@@ -267,4 +267,4 @@ A lazy field that reads itself behaves the same way: `tuple T(lazy s Int = s + 1
 
 ---
 
-[← Generic functions](11-generics.html) · [Contents](./) · [Tuples →](12-tuples.html)
+[← Generic functions](11-generics.html) · [Contents](./) · [Decorators →](92-decorators.html)

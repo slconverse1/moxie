@@ -7,7 +7,7 @@ from .types_ import *   # noqa
 from .calls import LazyV, CaseV, RecvCell, USING
 
 
-PRELUDE_IFACES = {"Storage", "Functor", "Applicative", "Monad", "Equatable", "Ordered", "FieldHandler", "From", "Show", "Read", "Hashable", "Addable", "Numeric", "Generatable"}
+PRELUDE_IFACES = {"Storage", "Functor", "Contravariant", "Applicative", "Monad", "Equatable", "Ordered", "FieldHandler", "From", "Show", "Read", "Hashable", "Addable", "Numeric", "Generatable"}
 
 
 class DeclsMixin:

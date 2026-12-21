@@ -1803,23 +1803,51 @@ def imported_failing_delegates(stmts, file):
     return out
 
 
+def _type_var_names(t, declared):
+    """The bare names in a type's arguments that are type variables of the impl (`Box[T]` has `T`): not a built-in type, and not
+    a type the file declares."""
+    from .check_base import BASIC_TYPE_NAMES
+    out = []
+    for g in getattr(t, "groups", None) or []:
+        for a in g:
+            if a.__class__ is TName and len(a.path) == 1 and not a.groups:
+                nm = a.path[0]
+                if nm not in BASIC_TYPE_NAMES and nm not in declared and nm not in out:
+                    out.append(nm)
+            elif a.__class__ is TName:
+                for nm in _type_var_names(a, declared):
+                    if nm not in out:
+                        out.append(nm)
+    return out
+
+
 def expand_decorators(stmts, file=None):
     """`decorate w1, w2` above a fn becomes declarations: `name~raw`, the body; `name~dec = w1(w2(name~raw))`, the decorated
     function, built once when the file loads; and `name`, which calls `name~dec` with its own parameters. A call to `name`
     inside the body calls the wrapper, so recursion is decorated too. A method in a concrete `impl` is the same, with
-    `Type.name~raw` as the function value, so `self` and `ref self` pass through the wrapper."""
+    `Type.name~raw` as the function value, so `self` and `ref self` pass through the wrapper. A generic fn keeps its type
+    parameters: its decorated copy is a generic fn that applies the decorators on each call. A method of a generic `impl`
+    (or a method with its own type parameters) is decorated inside its impl: the raw body, then the decorated copy as a
+    method that applies the decorators to it, then the wrapper, in that order."""
     out = []
+    declared = {st.name for st in stmts if st.__class__ in (TupleDecl, EnumDecl, AliasDecl, IfaceDecl) and getattr(st, "name", None)}
     for s in stmts:
         if s.__class__ is ImplDecl and any(m.__class__ is FnDecl and getattr(m, 'decorators', None) for m in s.members or []):
-            if s.tparams or s.target.__class__ is not TName or s.target.groups or len(s.target.path) != 1:
-                _dec_fail(s.members[0], file, "only methods of a concrete `impl` for a named type can be decorated")
+            if s.target.__class__ is not TName or len(s.target.path) != 1:
+                _dec_fail(s.members[0], file, "only methods of a named type can be decorated")
             owner = s.target.path[0]
+            generic_impl = bool(s.tparams or s.target.groups or _type_var_names(s.target, declared))
             members, extra = [], []
             for m in s.members:
                 if m.__class__ is FnDecl and getattr(m, 'decorators', None):
-                    raw_m, dec_s, wrap_m = _decorated_parts(m, file, owner)
-                    members += [raw_m, wrap_m]
-                    extra.append(dec_s)
+                    if generic_impl or m.tparams:
+                        if s.iface is not None:
+                            _dec_fail(m, file, "a method of an interface impl can't be decorated when the impl is generic or the method is generic yet")
+                        members += _generic_method_parts(m, file, owner, s.target)
+                    else:
+                        raw_m, dec_s, wrap_m = _decorated_parts(m, file, owner)
+                        members += [raw_m, wrap_m]
+                        extra.append(dec_s)
                 else:
                     members.append(m)
             s.members = members
@@ -1833,6 +1861,53 @@ def expand_decorators(stmts, file=None):
     return out
 
 
+def _generic_method_parts(m, file, owner, target):
+    """A decorated method of a generic impl, or a method with its own type parameters: `Type~m~raw` (the body), `Type~m~dec`
+    (the decorators applied to a lambda that calls the raw body, with the receiver and the parameters), and `m` (calls the
+    decorated copy). They are members of the same impl, in that order, so each one is declared before its use."""
+    import copy
+    ln = m.line
+    if m.label is not None:
+        _dec_fail(m, file, "a labeled function can't be decorated")
+    if not m.params or m.params[0].name != "self":
+        _dec_fail(m, file, "a method that is decorated, and is generic, must take `self` as its first parameter")
+    for prm in m.params[1:]:
+        if prm.mod not in (None, "ref") or prm.pack is not None or prm.default is not None or prm.name is None:
+            _dec_fail(m, file, f"a parameter `{prm.name}` with a default, a pack, or a modifier other than `ref` can't be passed through a decorator yet")
+    prefix = f"{owner}~{m.name}"
+    raw_name, dec_name = f"{prefix}~raw", f"{prefix}~dec"
+    visibility = {"export", "internal"}
+    flags = set(m.flags or ()) - visibility - {"override"}
+    own = list(m.tparams or [])
+    recv_mod = m.params[0].mod
+    raw = FnDecl(raw_name, own, m.params, m.ret, m.locals, m.body, flags, None, None, m.guard, m.contracts, line=ln)
+    raw.decorators = m.decorators
+    rest = m.params[1:]
+    # the lambda that the decorators wrap: it takes the receiver and the arguments, and calls the raw body
+    lam_params = [Param(name="recv_", type=copy.deepcopy(target), mod=recv_mod, line=ln)]
+    lam_args = [Arg(None, Name("recv_", line=ln), recv_mod, line=ln)]
+    for i, prm in enumerate(rest):
+        lam_params.append(Param(name=f"arg{i}", type=copy.deepcopy(prm.type), mod=prm.mod, line=ln))
+        lam_args.append(Arg(None, Name(f"arg{i}", line=ln), prm.mod, line=ln))
+    lam = Lambda(lam_params, Block([ExprStmt(Call(Field(Name(owner, line=ln), raw_name, line=ln), lam_args, None, line=ln), line=ln)], line=ln),
+                 None, None, m.ret, line=ln)
+    lam_name = f"{prefix}~lam"
+    inner = Name(lam_name, line=ln)
+    for d in reversed(m.decorators):                          # the first decorator listed is the outermost
+        inner = Call(d, [Arg(None, inner, None, line=ln)], None, line=ln)
+    dec_args = [Arg(None, Name("self", line=ln), recv_mod, line=ln)]
+    dec_args += [Arg(None, Name(p.name, line=ln), p.mod, line=ln) for p in rest]
+    dec_body = Block([Assign(PBind(lam_name, line=ln), lam, None, "=", None, line=ln),
+                      ExprStmt(Call(inner, dec_args, None, line=ln), line=ln)], line=ln)
+    dec_flags = {f for f in ("self_recv", "ref_self") if f in m.flags}
+    dec = FnDecl(dec_name, own, m.params, m.ret, None, dec_body, dec_flags, None, None, None, [], line=ln)
+    wrap_args = [Arg(None, Name("self", line=ln), recv_mod, line=ln)]
+    wrap_args += [Arg(None, Name(p.name, line=ln), p.mod, line=ln) for p in rest]
+    body = Block([ExprStmt(Call(Field(Name(owner, line=ln), dec_name, line=ln), wrap_args, None, line=ln), line=ln)], line=ln)
+    wrapper = FnDecl(m.name, own, m.params, m.ret, None, body, set(m.flags or ()), None, None, None, m.contracts, line=ln)
+    return [raw, dec, wrapper]
+
+
 def _dec_fail(s, file, msg):
     raise MoxieSyntaxError(f"`decorate` on `{s.name}`: {msg}", s.line, 0, file)
 
@@ -1841,33 +1916,40 @@ def _decorated_parts(s, file, owner):
     """The raw body, the decorated binding (a top-level value), and the wrapper, for one decorated fn. For a method,
     `owner` is the impl's type; the raw body is then a method of that type and the binding is the function `Owner.raw`."""
     ln = s.line
-    if s.tparams:
-        _dec_fail(s, file, "a generic function can't be decorated yet")
+    if s.tparams and owner:
+        _dec_fail(s, file, "a generic method can't be decorated yet")
     if s.label is not None:
         _dec_fail(s, file, "a labeled function can't be decorated")
     prefix = f"{owner}~{s.name}" if owner else s.name
     raw_name, dec_name = f"{prefix}~raw", f"{prefix}~dec"
     visibility = {"export", "internal"}
     flags = set(s.flags or ()) - visibility - {"override"}
-    raw = FnDecl(raw_name, [], s.params, s.ret, s.locals, s.body, flags, None, None, s.guard, s.contracts, line=ln)
+    tps = list(s.tparams or [])                               # a generic fn's decorated copy is generic too
+    raw = FnDecl(raw_name, tps, s.params, s.ret, s.locals, s.body, flags, None, None, s.guard, s.contracts, line=ln)
     raw.decorators = s.decorators                             # the checker costs the wrapper as the body plus these
     target = Field(Name(owner, line=ln), raw_name, line=ln) if owner else Name(raw_name, line=ln)
     inner = target
     for d in reversed(s.decorators):                          # the first decorator listed is the outermost
         inner = Call(d, [Arg(None, inner, None, line=ln)], None, line=ln)
-    dec = Assign(PBind(dec_name, line=ln), inner, None, "=", None, line=ln)
-    dec.dec_raw = raw
     args = []
     for prm in s.params or []:
         if prm.mod not in (None, "ref") or prm.pack is not None or prm.default is not None or prm.name is None:
             _dec_fail(s, file, f"a parameter `{prm.name}` with a default, a pack, or a modifier other than `ref` can't be passed through a decorator yet")
         args.append(Arg(None, Name(prm.name, line=ln), prm.mod, line=ln))
+    if tps:
+        # a generic copy cannot be a value of a type that mentions T, so it is a function that applies the decorators to the raw
+        # body on each call; the wrapper calls it, so the decorators (and their effects) are costed as for a plain fn
+        gbody = Block([ExprStmt(Call(inner, args, None, line=ln), line=ln)], line=ln)
+        dec = FnDecl(dec_name, tps, s.params, s.ret, None, gbody, set(), None, None, None, [], line=ln)
+    else:
+        dec = Assign(PBind(dec_name, line=ln), inner, None, "=", None, line=ln)
+        dec.dec_raw = raw
     body = Block([ExprStmt(Call(Name(dec_name, line=ln), args, None, line=ln), line=ln)], line=ln)
-    wrapper = FnDecl(s.name, [], s.params, s.ret, None, body, set(s.flags or ()), None, None, None, s.contracts, line=ln)
+    wrapper = FnDecl(s.name, tps, s.params, s.ret, None, body, set(s.flags or ()), None, None, None, s.contracts, line=ln)
     if owner:
         return raw, dec, wrapper
     fwd_flags = (set(s.flags or ()) - {"pure", "impure", "prints", "parks", "tailrec", "inline", "fiber"}) | {"forward"}
-    fwd = FnDecl(s.name, [], s.params, s.ret, None, None, fwd_flags, None, None, None, [], line=ln)
+    fwd = FnDecl(s.name, tps, s.params, s.ret, None, None, fwd_flags, None, None, None, [], line=ln)
     return [fwd, raw, dec, wrapper]        # the wrapper's name is declared first, so the body's self-calls resolve to it
 
 

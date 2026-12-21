@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Doubly-linked lists and zippers · Moxie Mixer’s Guide"
 ---
-# 24. Doubly-linked lists and zippers
+# 25. Doubly-linked lists and zippers
 
 In the Spec: [Collections](../spec.html#s8)
 {: .specref}

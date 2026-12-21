@@ -164,6 +164,13 @@ class TypesMixin:
             return self.dual_ty(r[2][0])               # `session.Peer[Client]` is the type of the other end of `Client`
         return r
 
+    def fn_param_ty(self, t, depth, keep):
+        """A parameter of a written function type: an `any I` parameter is the checker's `any` type, so an argument of a concrete
+        type that implements I fits it, and a function that takes only a concrete type does not fit it."""
+        if t.__class__ is TAny:
+            return ("any", tuple(_tn(x) for x in [t.iface] + list(t.also or [])), "", tuple(self.any_keys(t) or ()))
+        return self.ty_of_type(t, depth + 1, keep, False)
+
     def _ty_of_type0(self, t, depth=0, keep=None, top=True):
         """The checker's type for a written type.  `keep` names type parameters to return as ("param", n) (a callee's own);
         the enclosing function's parameters show only inside an application, so a bare `T` stays unknown."""
@@ -181,7 +188,7 @@ class TypesMixin:
         if c is TBound:
             return ("bound", ("pvar", t.name), (t.iface,) + tuple(t.also or []))
         if c is TFn:
-            ps = tuple(self.ty_of_type(p[1] if isinstance(p, tuple) else p, depth + 1, keep, False) for p in (t.params or []))
+            ps = tuple(self.fn_param_ty(p[1] if isinstance(p, tuple) else p, depth, keep) for p in (t.params or []))
             ft = ("fn", ps, self.ty_of_type(t.ret, depth + 1, keep, False) if t.ret is not None else "Unit")
             if t.caps is not None:           # `(Int) -> Int with (Int)`: a closure type, by the types it captures
                 ft += (tuple(sorted(tys.show(self.ty_of_type(x, depth + 1, keep, False)) for x in t.caps)),)
@@ -911,7 +918,8 @@ class TypesMixin:
                 return None
         else:
             return None
-        args = tuple(self.ty_of_type(x, depth + 1, keep, False) for x in first)
+        # an `any I` argument, as in `Atom[any Animal]`, is the checker's `any` type; a plain `any` local or parameter is handled elsewhere
+        args = tuple(self.fn_param_ty(x, depth, keep) if x.__class__ is TAny else self.ty_of_type(x, depth + 1, keep, False) for x in first)
         if n == "Array" and len(g) > 1 and g[1]:
             axes = g[1] if isinstance(g[1], list) else [g[1]]
             if len(axes) >= 2:                     # every axis keeps its size, so each can bind its own parameter
@@ -1160,6 +1168,9 @@ class TypesMixin:
                     and all(len(f[1]) == len(exp[1]) for f in act[2]):
                 self.err(line, f"mismatched types: expected `{tshow(exp)}`, but no form of `{act[1]}` has that type")
             return
+        if exp.__class__ is tuple and act.__class__ is tuple and exp[0] == "fn" and act[0] == "fn" and tys.arity_clash(exp, act):
+            self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`: a function of another number of parameters does not fit")
+            return
         if exp.__class__ is tuple and act.__class__ is tuple and exp[0] == "fn" and act[0] == "fn" and tys.params_in(act) \
                 and len(exp[1]) == len(act[1]) and not tys.params_in(exp):
             if tys.match(act, exp, {}):               # a generic function: its type parameters must stand for one type each
@@ -1197,7 +1208,7 @@ class TypesMixin:
         if exp.__class__ is tuple and exp[0] == "app" and exp[1] == "Stream" and len(exp[2]) == 1 and self.collection_elem(act) is not None:
             if tys.compatible(exp[2][0], self.collection_elem(act)[0]):
                 return                  # every collection is a pipeline source, so it can be passed where a `Stream[T]` is declared
-        if exp.__class__ is tuple and exp[0] in ("app", "fn", "tup", "param", "rigid") or act.__class__ is tuple and act[0] in ("app", "fn", "tup", "param", "rigid"):
+        if exp.__class__ is tuple and exp[0] in ("app", "fn", "tup", "param", "rigid", "any") or act.__class__ is tuple and act[0] in ("app", "fn", "tup", "param", "rigid", "any"):
             if tys.compatible(exp, act):
                 return
         self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`" + self.layout_hint(exp, act))

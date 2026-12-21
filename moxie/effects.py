@@ -155,6 +155,8 @@ class Effects:
         self.sum = {}            # name -> Summary
         self.diags = []
         self.anon = {}
+        self.locals = frozenset()
+        self.cur_body = None
         self.where = {}
         self.bounds = {}
         self.callbacks = {}          # foreign fn name -> indices of its callback parameters
@@ -243,7 +245,7 @@ class Effects:
             return []
         return [(s, f.name) for s in self._subs() if f.name in s.methods]
 
-    def add_pkg(self, sub, nm, args, fnnames, acc, line, is_method):
+    def add_pkg(self, sub, nm, args, fnnames, acc, line, is_method, summ=None):
         s = sub.sum.get(nm)
         if not s:
             return
@@ -253,7 +255,7 @@ class Effects:
         for idx in s.param_calls:
             off = idx - (1 if is_method and ds and ds[0].params and getattr(ds[0].params[0], "name", None) == "self" else 0)
             if 0 <= off < len(args):
-                self.arg_effects(args[off], fnnames, acc)
+                self.arg_effects(args[off], fnnames, acc, summ)
 
     def _collect(self, n, ctx="top"):
         c = n.__class__
@@ -361,9 +363,13 @@ class Effects:
             return nm, m
         return None, False
 
-    def arg_effects(self, e, fnnames, acc):
-        """Effects of running the function value `e` (a lambda, a function name, or a partial call)."""
+    def arg_effects(self, e, fnnames, acc, summ=None):
+        """Effects of running the function value `e` (a lambda, a function name, or a partial call). A parameter of the function
+        being summarised (`summ`) that is passed on is a call the summary must answer for: its caller's argument runs."""
         c = e.__class__
+        if c is Name and summ is not None and fnnames is not None and e.name in fnnames:
+            summ.param_calls.add(fnnames.index(e.name))
+            return
         if c is Lambda:
             self.walk(e.body, fnnames, acc, None)
         elif c is Name and e.name in self.anon and e.name not in self.defs:
@@ -379,6 +385,136 @@ class Effects:
         else:
             self.walk(e, fnnames, acc, None)
 
+    def _value_sources(self, name):
+        """The expressions a function-valued name is bound to: every `name = E` in the body being checked and at top level.
+        None when the name has a binding this check cannot follow (a pattern, a parameter of a lambda)."""
+        out = []
+        roots = [self.prog.stmts] + ([self.cur_body] if getattr(self, "cur_body", None) is not None else [])
+        stack = [r for r in roots]
+        found = False
+        while stack:
+            n = stack.pop()
+            if isinstance(n, (list, tuple)):
+                stack.extend(n)
+                continue
+            if not isinstance(n, N):
+                continue
+            if n.__class__ is Assign and n.targets.__class__ is PBind and n.targets.name == name:
+                out.append(n.value)
+                found = True
+                stack.append(n.value)                # the value may hold more bindings; the target itself is not one
+                continue
+            if n.__class__ in (PBind, PAs, PTyped) and getattr(n, "name", None) == name:
+                return None                          # bound by a pattern or a parameter: its value is not known here
+            stack.extend(_children(n))
+        return out if found else None
+
+    def _value_sources_cached(self, name):
+        cache = self.__dict__.setdefault("_src_cache", {})
+        key = (name, id(getattr(self, "cur_body", None)))
+        if key not in cache:
+            cache[key] = self._value_sources(name)
+        return cache[key]
+
+    def add_value(self, name, line, acc):
+        """A call to a name that holds a function value (`h = make()`, `g = lib.make()`) runs the function it is bound to. The
+        functions a value can come from are the anonymous fns inside the function that made it; a value of unknown origin is
+        assumed to be any anonymous fn of the program (sound, if coarse)."""
+        guard = getattr(self, "_valuing", None)
+        if guard is None:
+            guard = self._valuing = set()
+        if name in guard:
+            return
+        guard.add(name)
+        try:
+            srcs = self._value_sources_cached(name)
+            if srcs is None:
+                self._add_all_lambdas(line, acc)
+                return
+            for e in srcs:
+                self._add_source(e, line, acc)
+        finally:
+            guard.discard(name)
+
+    def _add_source(self, e, line, acc):
+        c = e.__class__
+        if c is Lambda:
+            self.walk(e.body, None, acc, None)
+        elif c is Name:
+            if e.name in self.defs:
+                self.add_named(e.name, line, acc)
+            elif e.name in self.imported:
+                sub, orig = self.imported[e.name]
+                self.add_pkg(sub, orig, [], None, acc, line, False)
+            else:
+                self.arg_effects(e, None, acc)
+        elif c is Call:
+            target = self.pk(e.fn)
+            if target is not None:
+                sub, nm = target
+                self._add_body_lambdas(sub, nm, line, acc)
+            else:
+                name, _m = self.callee_name(e.fn)
+                if name is not None and name in self.defs:
+                    self._add_body_lambdas(self, name, line, acc)
+                else:
+                    self._add_all_lambdas(line, acc)
+                    return
+            for a in e.args or []:                   # a function passed in may be the one returned
+                if a.expr is not None and a.expr.__class__ in (Lambda, Name):
+                    self.arg_effects(a.expr, None, acc)
+        else:
+            self._add_all_lambdas(line, acc)
+
+    def _add_body_lambdas(self, owner, nm, line, acc):
+        """The effects of the anonymous fns inside function `nm` of analysis `owner` (computed once per function)."""
+        cache = self.__dict__.setdefault("_body_lam", {})
+        key = (id(owner), nm)
+        if key not in cache:
+            cache[key] = {}                          # set first: a lambda that calls back into this function must not recurse
+            cache[key] = self._body_lambda_effects(owner, nm)
+        for eff, w in cache[key].items():
+            acc.setdefault(eff, (nm, line, w[2]))
+
+    def _body_lambda_effects(self, owner, nm):
+        out = {}
+        for decl in owner.defs.get(nm) or []:
+            if decl.__class__ is FnDecl and decl.body is not None:
+                for lam in _lambdas_in(decl.body):
+                    sub_acc = {}
+                    saved = (owner.anon, getattr(owner, "locals", frozenset()))
+                    owner.anon, owner.locals = {}, local_names(decl)
+                    try:
+                        owner.walk(lam.body, None, sub_acc, None)
+                    finally:
+                        owner.anon, owner.locals = saved
+                    for eff, w in sub_acc.items():
+                        out.setdefault(eff, (nm, 0, w[2]))
+        return out
+
+    def _add_all_lambdas(self, line, acc):
+        """The effects of every anonymous fn of the program, computed once (the same for every unknown value)."""
+        if getattr(self, "_all_lam", None) is None:
+            self._all_lam = {}                       # set first: a lambda that calls an unknown value must not recurse
+            for lam in _lambdas_in(self.prog.stmts):
+                sub_acc = {}
+                saved = (self.anon, self.locals)
+                self.anon, self.locals = {}, frozenset()
+                try:
+                    self.walk(lam.body, None, sub_acc, None)
+                finally:
+                    self.anon, self.locals = saved
+                for eff, w in sub_acc.items():
+                    self._all_lam.setdefault(eff, ("a function value", 0, w[2]))
+        for eff, w in self._all_lam.items():
+            acc.setdefault(eff, (w[0], line, w[2]))
+
+    def _is_top_value(self, name):
+        if not hasattr(self, "_top_names"):
+            self._top_names = {st.targets.name for st in self.prog.stmts
+                               if st.__class__ is Assign and st.targets.__class__ is PBind}
+        return name in self._top_names
+
     def add_decorated(self, dec_name, line, acc):
         """A call to a decorated function's wrapper value (`name~dec`) costs its body and each decorator's effects."""
         raw = (self.defs.get(dec_name[:-4] + "~raw") or [None])[0]
@@ -390,6 +526,9 @@ class Effects:
             d = todo.pop()
             if d.__class__ is Call:
                 todo.append(d.fn)                             # a factory: its inner function is what runs on each call
+                for a in d.args or []:                        # a function passed to the factory runs inside the decorator
+                    if getattr(a, "expr", None).__class__ is Name:
+                        self.add_named(a.expr.name, line, acc)
             elif d.__class__ is Name:
                 for decl in self.defs.get(d.name, []):       # the function it returns is an anonymous fn inside its body
                     if decl.__class__ is FnDecl and decl.body is not None:
@@ -417,7 +556,7 @@ class Effects:
         line = getattr(call, "line", 0)
         definite = self.pk(fn)
         if definite is not None:
-            self.add_pkg(definite[0], definite[1], args, fnnames, acc, line, is_method)
+            self.add_pkg(definite[0], definite[1], args, fnnames, acc, line, is_method, summ)
         elif name is None:
             self.walk(fn, fnnames, acc, summ)
         elif not is_method and fnnames is not None and name in fnnames:
@@ -427,8 +566,8 @@ class Effects:
             self.walk(self.anon[name].body, fnnames, acc, summ)
         elif name in EXEMPT and name not in self.defs:
             pass
-        elif name is not None and name.endswith("~dec") and name not in self.defs:
-            self.add_decorated(name, line, acc)
+        elif name is not None and name.endswith("~dec") and (name not in self.defs or self.defs.get(name[:-4] + "~raw")):
+            self.add_decorated(name, line, acc)     # a generic decorated fn's copy is a FnDecl, so it is costed the same way
         elif name in self.defs:
             self.add_named(name, line, acc)
             for d in self.defs[name]:
@@ -437,8 +576,11 @@ class Effects:
                     for idx in s.param_calls:
                         off = idx - (1 if is_method and d.params and getattr(d.params[0], "name", None) == "self" else 0)
                         if 0 <= off < len(args):
-                            self.arg_effects(args[off], fnnames, acc)
+                            self.arg_effects(args[off], fnnames, acc, summ)
                     break
+        elif not is_method and name not in self.BUILT and name not in self.defs and name not in self.imported \
+                and (name in self.locals or self._is_top_value(name)):
+            self.add_value(name, line, acc)            # a function value bound to a name: run what it may be
         elif name in self.BUILT:
             if not (name == "read" and fn.__class__ is GenApp):     # read[T](text) parses, it does not park
                 acc.setdefault(self.BUILT[name], (name, line, name))
@@ -543,6 +685,7 @@ class Effects:
         acc = {}
         self.anon = {}
         saved, self.locals = getattr(self, "locals", frozenset()), local_names(d)
+        saved_body, self.cur_body = getattr(self, "cur_body", None), d.body
         try:
             if d.body is not None:
                 self.walk(d.body, fnnames, acc, summ)
@@ -550,6 +693,7 @@ class Effects:
                 self.walk(d.guard, fnnames, acc, summ)
         finally:
             self.locals = saved
+            self.cur_body = saved_body
         return acc
 
     # ---------------------------------------------------------------- solving
@@ -681,7 +825,7 @@ class Effects:
         acc = self.run_def(d, Summary())
         if dec is not None:
             if dec == "some":
-                if not acc:
+                if not acc and not getattr(d, "decorators", None):     # a decorated body's effects come from its decorators too
                     self.diags.append((d.line, f"fn '{d.name}' is declared impure but has no effect"))
             else:
                 for eff, (callee, ln, root) in acc.items():
@@ -694,7 +838,7 @@ class Effects:
                                            if dec else (f"the `get` of the lazy property `{d.name[6:]}` must be pure, because it runs on the first read, whenever that is, but it {eff} (calls '{root}')"
                                                         if d.role in ("getter", "static_getter") else f"pure fn '{d.name}' {eff} (calls '{root}')")))
                 for eff in dec:
-                    if eff not in acc:
+                    if eff not in acc and not getattr(d, "decorators", None):     # a decorated body's effects come from its decorators
                         self.diags.append((d.line, f"fn '{d.name}' is declared {eff} but never does"))
         ctx = self.where.get(id(d))
         key = (ctx[1] if isinstance(ctx, tuple) else None, d.name)

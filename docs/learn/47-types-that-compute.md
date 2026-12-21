@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Types that compute · Moxie Mixer’s Guide"
 ---
-# 72. Types that compute
+# 74. Types that compute
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7), [`dynamic fn` and `unsafe fn`](../spec.html#s10f)
 {: .specref}

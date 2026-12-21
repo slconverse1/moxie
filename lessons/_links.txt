@@ -79,6 +79,7 @@ the-rest-of-moxie: 66-the-rest-of-moxie.html
 side-effects-and-referential-transparency: 68-side-effects-and-referential-transparency.html
 eager-and-lazy-evaluation: 69-eager-and-lazy-evaluation.html
 call-by-value-reference-name-and-need: 70-call-by-value-reference-name-and-need.html
+decorators: 92-decorators.html
 the-pyramid-of-doom: 71-the-pyramid-of-doom.html
 iterators-and-generators: 72-iterators-and-generators.html
 existential-types: 73-existential-types.html
@@ -96,3 +97,4 @@ schemas-from-samples: 30a-schemas-from-samples.html
 typed-rows: 35a-typed-rows.html
 combinatorics-and-combinators: 88-combinatorics-and-combinators.html
 unit-parameters: 91-unit-parameters.html
+variance: 93-variance.html

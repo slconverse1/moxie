@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Mapping, sequencing, and combining: functors, applicatives, and monads · Moxie Mixer’s Guide"
 ---
-# 58. Mapping, sequencing, and combining: functors, applicatives, and monads
+# 59. Mapping, sequencing, and combining: functors, applicatives, and monads
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}
@@ -241,4 +241,4 @@ The checks run one after another. When each one is slow, `par_map_all(f, c1, c2,
 
 ---
 
-[← Values, purity, and composing functions](36-purity-and-composition.html) · [Contents](./) · [Comprehensions →](84-comprehensions.html)
+[← Values, purity, and composing functions](36-purity-and-composition.html) · [Contents](./) · [Variance →](93-variance.html)

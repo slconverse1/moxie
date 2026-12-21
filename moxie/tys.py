@@ -50,6 +50,8 @@ def show(t):
     tag = t[0]
     if tag == "named":
         return t[1]
+    if tag == "any":
+        return "any " + " + ".join(t[1])
     if tag == "qty":
         return f"{'Double' if t[1] == 'Float' else 'Int'}[{show_dims(t[2])}]"
     if tag == "bounded":
@@ -152,6 +154,20 @@ def _arg_compat(x, y):
     return compatible(x, y)
 
 
+# Types that a caller can both read and write through (an `Atom`) are invariant: the argument must fit both ways, so a `Cat` cell
+# is not an `any Animal` cell, where a `Dog` could be stored. A type with a parameter still in it keeps the one-way binding.
+INVARIANT_HEADS = ("Atom",)
+# A `ChanW[T]` sends: a sender of `Cat` may use a channel that takes any `Animal`, but not the reverse (contravariant).
+# A `ChanR[T]` receives: a receiver of any `Animal` may use a channel of `Cat`s (covariant), as before.
+CONTRAVARIANT_HEADS = ("ChanW",)
+
+
+def _invariant_arg(x, y):
+    if params_in(x) or params_in(y):
+        return _arg_compat(x, y)
+    return _arg_compat(x, y) and _arg_compat(y, x)
+
+
 class Sized(str):
     """The checker type of a sized integer (`Int8`, `UInt16`, ...).  It compares and hashes as `Int`, so every rule that treats integers alike
     still does, while `.wt` keeps the written width through generics, collections, results and inference; the width rules (Spec 3) read it."""
@@ -172,6 +188,40 @@ def twt(t):
 
 
 INT_NAMES = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"}
+
+
+UNKNOWN_TAGS = ("rigid", "param", "pvar", "appv", "tapp", "hid", "bounded", "lit", "slit")
+
+
+def _has_unknown(t):
+    """Whether a type has a part the checker does not know (None), or a type variable or a literal, anywhere in it."""
+    if t is None:
+        return True
+    if isinstance(t, tuple):
+        if t and isinstance(t[0], str) and t[0] in UNKNOWN_TAGS:
+            return True
+        return any(_has_unknown(x) for x in t)
+    return False
+
+
+def _bare_unknown(p):
+    """A parameter type the checker cannot see: unknown (None), or a type variable on its own (a tuple unpacked into `A`)."""
+    return p is None or (isinstance(p, tuple) and bool(p) and p[0] in ("rigid", "param", "pvar"))
+
+
+def arity_clash(exp, act):
+    """Whether two function types have different numbers of parameters that the checker can be sure of. A callback's `UserData`
+    (unknown) and a bare type variable that takes a tuple (`(A) -> R` with `A` a pair) are not a clash; a compound type such as
+    `Box[T]` has a known shape, so a function of another arity is one."""
+    if fn_arity(exp) == fn_arity(act):
+        return False
+    return not any(_bare_unknown(p) for p in tuple(exp[1]) + tuple(act[1]))
+
+
+def fn_arity(f):
+    """The number of parameters of a function type. A function with no parameters is typed with one `Unit` parameter."""
+    ps = f[1]
+    return 0 if tuple(ps) == ("Unit",) else len(ps)
 
 
 def compatible(exp, act):
@@ -196,17 +246,31 @@ def compatible(exp, act):
     if et == "app" and at == "app":
         if len(exp) > 3 and len(act) > 3 and size_conflict(exp[3], act[3]):
             return False
+        if exp[1] == act[1] and exp[1] in CONTRAVARIANT_HEADS:
+            return len(exp[2]) == len(act[2]) and all(_arg_compat(y, x) for x, y in zip(exp[2], act[2]))
+        if exp[1] == act[1] and exp[1] in INVARIANT_HEADS:
+            return len(exp[2]) == len(act[2]) and all(_invariant_arg(x, y) for x, y in zip(exp[2], act[2]))
         return exp[1] == act[1] and len(exp[2]) == len(act[2]) and all(_arg_compat(x, y) for x, y in zip(exp[2], act[2]))
     if et == "rowtup" and ROW_FIT is not None and at in ("tup", "named", "app"):
         return ROW_FIT(exp, act) is None            # an open tuple type takes any tuple that has its fields
     if at == "rowtup" and ROW_FIT is not None and et in ("tup", "named", "app"):
         return ROW_FIT(act, exp) is None
+    if et == "any" or at == "any":
+        # an `any I` type in a function's parameter: a value of any type that implements I fits it; a value of an `any` type fits
+        # it when it implements at least the interfaces it needs
+        if et == "any" and at == "any":
+            need = set(exp[3] if len(exp) > 3 else exp[1])
+            return need <= set(act[3] if len(act) > 3 else act[1])
+        if et == "any":
+            return bool(ANY_FIT(exp, act)) if ANY_FIT is not None else False
+        return False
     if et == "fn" and at == "fn":
-        if len(exp[1]) != len(act[1]):
-            return True      # arities differ legitimately (callbacks, tuple unpacking)
+        if fn_arity(exp) != fn_arity(act):
+            return not arity_clash(exp, act)     # a function of another arity does not fit: a call would pass or miss an argument
         if len(exp) > 3 and len(act) > 3 and exp[3] is not None and act[3] is not None and exp[3] != act[3]:
             return False     # closures that capture different kinds of values are different types
-        return all(compatible(x, y) for x, y in zip(exp[1], act[1])) and compatible(exp[2], act[2])
+        # parameters go the other way: the expected parameter must fit the given function's parameter (contravariance)
+        return all(compatible(y, x) for x, y in zip(exp[1], act[1])) and compatible(exp[2], act[2])
     if (et == "tup" and at in ("named", "app")) or (at == "tup" and et in ("named", "app")):
         return True          # a tuple literal may stand for a declared tuple: its fields are checked where it is built
     if et == "tup" and at == "tup":
@@ -329,6 +393,7 @@ def subst_partial(t, binds):
 IMPLEMENTS = None        # set by the checker: (type, interface name) -> True / False / None
 CALLER = None            # set by the checker: (function name, argument values) -> ("lit", n) / ("slit", s) / ("bool", b), or None
 UNFOLD = None           # set by the checker: a declared tuple type -> the same as a labeled ("tup", ...), or None
+ANY_FIT = None         # set by the checker: does a concrete type implement an `any` type's interfaces (True/False)
 ROW_FIT = None         # set by the checker: the error text when a tuple does not fit an open tuple type, else None
 SOURCE_ELEM = None      # set by the checker: a user type with `to_stream()` -> its element type, or None
 REDUCER = None          # set by the checker: (name, args) -> the reduced type, or a symbolic ("tapp", name, args)
@@ -371,6 +436,11 @@ def join(a, b):
         return "conflict"                         # `Int8` and `Int64` are two types, even though both compare as `Int`
     if b is None or a == b:
         return a
+    # an `any I` and a type that implements I share the `any I`: `write(ChanW[any Animal], Cat)` has T = any Animal
+    if a.__class__ is tuple and a[0] == "any" and compatible(a, b):
+        return a
+    if b.__class__ is tuple and b[0] == "any" and compatible(b, a):
+        return b
     if isinstance(a, str) and isinstance(b, str) and a in NUMERIC and b in NUMERIC:
         rank = {"Int": 0, "Float": 1, "Decimal": 2}
         return a if rank[a] >= rank[b] else b      # 1 and 2.5 for one T: the wider number
@@ -552,13 +622,22 @@ def match(pat, act, binds, strict=False):
             if act[1] == "Dict" and len(act[2]) == 2:       # a Dict is read as a sequence of (key, value) entries
                 return match(pat[2][0], ("tup", (act[2][0], act[2][1])), binds, strict)
             return act[1] in SEQ_HEADS and len(act[2]) == 1 and match(pat[2][0], act[2][0], binds, strict)
+        if pat[1] == act[1] and pat[1] == "ChanR" and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or compatible(x, y)) for x, y in zip(pat[2], act[2]))
+        if pat[1] == act[1] and pat[1] in CONTRAVARIANT_HEADS and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or compatible(y, x)) for x, y in zip(pat[2], act[2]))
+        if pat[1] == act[1] and pat[1] in INVARIANT_HEADS and len(pat[2]) == len(act[2]):
+            return all(match(x, y, binds, strict) and (params_in(x) or match(y, x, {}, strict)) for x, y in zip(pat[2], act[2]))
         return pat[1] == act[1] and len(pat[2]) == len(act[2]) and all(match(x, y, binds, strict) for x, y in zip(pat[2], act[2]))
     if pt == "fn":
         if at != "fn":
             return False
         if len(pat[1]) != len(act[1]):
             return False
-        return all(match(x, y, binds, strict) for x, y in zip(pat[1], act[1])) and match(pat[2], act[2], binds, strict)
+        # parameters go the other way (contravariance): the given function's parameter must accept the expected one. A pattern
+        # parameter that is a type variable binds from the argument as before.
+        params_ok = all(match(x, y, binds, strict) if params_in(x) else match(y, x, {}, strict) for x, y in zip(pat[1], act[1]))
+        return params_ok and match(pat[2], act[2], binds, strict)
     if pt == "tup":
         return at == "tup" and len(pat[1]) == len(act[1]) and all(match(x, y, binds, strict) for x, y in zip(pat[1], act[1]))
     if strict and isinstance(pat, str) and isinstance(act, str):
