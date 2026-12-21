@@ -26,7 +26,7 @@ SYSTEM = "uses the system"     # the clock, random numbers, exit, signals, and f
 def _is_decorated_wrapper(d):
     """True for the name a `decorate` line produces: its body is one call to the decorated copy, `name~dec`."""
     body = getattr(d, "body", None)
-    if body is None or len(body.stmts) != 1:
+    if body is None or body.__class__.__name__ != "Block" or len(body.stmts) != 1:
         return False
     c = getattr(body.stmts[0], "e", None)
     return c.__class__.__name__ == "Call" and c.fn.__class__.__name__ == "Name" and c.fn.name.endswith("~dec")
