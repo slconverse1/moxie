@@ -318,7 +318,7 @@ class CallsMixin:
         """`fmt(template, args...)` (a `String`) and `try_fmt(template, args...)` (a `Result[String, Error]`).  With a literal
         template the field count and each spec are checked against the arguments at compile time.  `fmt` needs a literal
         template, because it can't fail; `try_fmt` takes any template and reports a bad one at run time."""
-        from .core import fmt_parse
+        from .core import fmt_parse, SPEC_RE
         name = n.fn.name
         line = getattr(n, "line", 0) or self.cur_line
         tys = [self.ev(a.expr, sc)[0] for a in n.args]
@@ -343,8 +343,12 @@ class CallsMixin:
                 else:
                     for (_, spec), t in zip(fields, tys[1:]):
                         mt = re.search(r"([dxXobfeE%n])$", spec or "")
-                        if mt and t in ("String", "Bool", "Char"):
+                        if spec and not SPEC_RE.match(spec):
+                            self.err(line, f"bad format spec `{spec}` in this `{name}` template")
+                        elif mt and t in ("String", "Bool", "Char"):
                             self.err(line, f"the format type `{mt.group(1)}` needs a number, but this is a `{t}`")
+                        elif mt and mt.group(1) in "dxXob" and t in ("Float", "Double", "Decimal"):
+                            self.err(line, f"the format type `{mt.group(1)}` needs an integer, but this is a `{t}`")
         if name == "fmt":
             return "String", None
         return ("app", "Result", ("String", ("named", "Error"))), set()

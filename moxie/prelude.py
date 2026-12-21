@@ -443,7 +443,7 @@ def b_fmt(I, a, kw, ta):
     """`fmt(template, args...)`: the same as `try_fmt`, for a literal template the compiler has already checked, so it gives the text itself."""
     r = b_try_fmt(I, a, kw, ta)
     if not is_ok(r):
-        raise Abort("fmt: " + str(r.vals[0]))
+        raise Abort("fmt: " + str(r.vals[0].vals[1]))
     return r.vals[0]
 
 
