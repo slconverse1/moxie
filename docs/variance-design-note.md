@@ -1,6 +1,6 @@
 # Variance in Moxie functions: design note
 
-Status: discussion, 2026-12-20. No language change is proposed yet. The spec says variance is not in the language (`docs/spec.md`, "Not in the language"), but a function argument is checked against its parameter type today, and that check has a hole, described below.
+Status: the checker fix is in (2026-12-20): function values fit function-typed parameters by the rule below, and a function of another arity does not fit. Tests: `tests/run_fnfit.py`. The change is not committed yet. The spec says variance is not in the language (`docs/spec.md`, "Not in the language"), but a function argument is checked against its parameter type today, and that check has a hole, described below.
 
 ## The question
 

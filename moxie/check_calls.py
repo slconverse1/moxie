@@ -1292,6 +1292,9 @@ class CallsMixin:
                 self.lam_expect = tys.subst(pt, binds) if pt[0] == "fn" else None          # an overloaded name takes its method from it
             r = self.ev(a.expr, asc) if hasattr(a, "expr") else (None, None)
             self.lam_expect = None
+            if pt is not None and pt.__class__ is tuple and pt[0] == "fn" and hasattr(a, "expr") and a.expr.__class__ is Name \
+                    and r[0].__class__ is tuple and r[0][0] == "fn" and tys.arity_clash(pt, r[0]):
+                self.err(n.line, f"mismatched types: expected `{tshow(pt)}`, found `{tshow(r[0])}`: a function of another number of parameters does not fit")
             if r[0] is None and hasattr(a, "expr") and a.expr.__class__ is Name and fn.__class__ is Name and fn.name in self.overloads \
                     and asc.find(a.expr.name) in self.any_vars:
                 r = (self.any_vars[asc.find(a.expr.name)], r[1])      # a parameter of type `any I` passed to an overloaded name: its members decide

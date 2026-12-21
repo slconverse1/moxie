@@ -50,6 +50,8 @@ def show(t):
     tag = t[0]
     if tag == "named":
         return t[1]
+    if tag == "any":
+        return "any " + " + ".join(t[1])
     if tag == "qty":
         return f"{'Double' if t[1] == 'Float' else 'Int'}[{show_dims(t[2])}]"
     if tag == "bounded":
@@ -174,6 +176,40 @@ def twt(t):
 INT_NAMES = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"}
 
 
+UNKNOWN_TAGS = ("rigid", "param", "pvar", "appv", "tapp", "hid", "bounded", "lit", "slit")
+
+
+def _has_unknown(t):
+    """Whether a type has a part the checker does not know (None), or a type variable or a literal, anywhere in it."""
+    if t is None:
+        return True
+    if isinstance(t, tuple):
+        if t and isinstance(t[0], str) and t[0] in UNKNOWN_TAGS:
+            return True
+        return any(_has_unknown(x) for x in t)
+    return False
+
+
+def _bare_unknown(p):
+    """A parameter type the checker cannot see: unknown (None), or a type variable on its own (a tuple unpacked into `A`)."""
+    return p is None or (isinstance(p, tuple) and bool(p) and p[0] in ("rigid", "param", "pvar"))
+
+
+def arity_clash(exp, act):
+    """Whether two function types have different numbers of parameters that the checker can be sure of. A callback's `UserData`
+    (unknown) and a bare type variable that takes a tuple (`(A) -> R` with `A` a pair) are not a clash; a compound type such as
+    `Box[T]` has a known shape, so a function of another arity is one."""
+    if fn_arity(exp) == fn_arity(act):
+        return False
+    return not any(_bare_unknown(p) for p in tuple(exp[1]) + tuple(act[1]))
+
+
+def fn_arity(f):
+    """The number of parameters of a function type. A function with no parameters is typed with one `Unit` parameter."""
+    ps = f[1]
+    return 0 if tuple(ps) == ("Unit",) else len(ps)
+
+
 def compatible(exp, act):
     """Could a value of type `act` be used where `exp` is expected?  Lenient on numbers (the checker's top-level rules own the
     strict integer checks) and on anything unknown."""
@@ -201,12 +237,22 @@ def compatible(exp, act):
         return ROW_FIT(exp, act) is None            # an open tuple type takes any tuple that has its fields
     if at == "rowtup" and ROW_FIT is not None and et in ("tup", "named", "app"):
         return ROW_FIT(act, exp) is None
+    if et == "any" or at == "any":
+        # an `any I` type in a function's parameter: a value of any type that implements I fits it; a value of an `any` type fits
+        # it when it implements at least the interfaces it needs
+        if et == "any" and at == "any":
+            need = set(exp[3] if len(exp) > 3 else exp[1])
+            return need <= set(act[3] if len(act) > 3 else act[1])
+        if et == "any":
+            return bool(ANY_FIT(exp, act)) if ANY_FIT is not None else False
+        return False
     if et == "fn" and at == "fn":
-        if len(exp[1]) != len(act[1]):
-            return True      # arities differ legitimately (callbacks, tuple unpacking)
+        if fn_arity(exp) != fn_arity(act):
+            return not arity_clash(exp, act)     # a function of another arity does not fit: a call would pass or miss an argument
         if len(exp) > 3 and len(act) > 3 and exp[3] is not None and act[3] is not None and exp[3] != act[3]:
             return False     # closures that capture different kinds of values are different types
-        return all(compatible(x, y) for x, y in zip(exp[1], act[1])) and compatible(exp[2], act[2])
+        # parameters go the other way: the expected parameter must fit the given function's parameter (contravariance)
+        return all(compatible(y, x) for x, y in zip(exp[1], act[1])) and compatible(exp[2], act[2])
     if (et == "tup" and at in ("named", "app")) or (at == "tup" and et in ("named", "app")):
         return True          # a tuple literal may stand for a declared tuple: its fields are checked where it is built
     if et == "tup" and at == "tup":
@@ -329,6 +375,7 @@ def subst_partial(t, binds):
 IMPLEMENTS = None        # set by the checker: (type, interface name) -> True / False / None
 CALLER = None            # set by the checker: (function name, argument values) -> ("lit", n) / ("slit", s) / ("bool", b), or None
 UNFOLD = None           # set by the checker: a declared tuple type -> the same as a labeled ("tup", ...), or None
+ANY_FIT = None         # set by the checker: does a concrete type implement an `any` type's interfaces (True/False)
 ROW_FIT = None         # set by the checker: the error text when a tuple does not fit an open tuple type, else None
 SOURCE_ELEM = None      # set by the checker: a user type with `to_stream()` -> its element type, or None
 REDUCER = None          # set by the checker: (name, args) -> the reduced type, or a symbolic ("tapp", name, args)
