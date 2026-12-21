@@ -77,7 +77,7 @@ def _space_line(text, toks):
             return text                     # columns do not line up with the text; leave the line alone
         v = t.val
         if i > 0 and toks[i - 1].kind == "NAME" and toks[i - 1].val == "fn":
-            if v == "(":
+            if v == "(" and i > 1 and toks[i - 2].kind == "NAME" and toks[i - 2].val == "go":
                 want(gap_before(p), " ")    # an inline fiber is always written `go fn (`
             continue                        # fn +(other: Money) names an operator; leave it as written
         if False:
@@ -95,7 +95,8 @@ def _space_line(text, toks):
             value_end = (pv.kind in ("INT", "FLOAT", "DEC", "STR", "CHAR", "DUR", "BYTES", "BCHAR")
                          or (pv.kind == "NAME" and pv.val not in KEYWORDS)
                          or (pv.kind == "OP" and pv.val in (")", "]", "}")))
-            if value_end:
+            spread = v == "*" and toks[i + 1].kind == "OP" and toks[i + 1].val in (",", ")", "]", "}")   # `p*` spreads
+            if value_end and not spread:
                 want(gap_before(p), " ")
                 want(gap_after(e), " ")
     for s in sorted(edits, reverse=True):
@@ -144,9 +145,12 @@ def _once(src, file, spacing=True):
                 st.append((t.line, t.val))
             elif t.val in CLOSES and st:
                 st.pop()
+    prev_code = None
     for ln in codes:
         info = lx.info[ln]
         lead = len(lines[ln - 1]) - len(lines[ln - 1].lstrip(" "))
+        after_row = lead > 0 and prev_code is not None and lines[prev_code - 1].rstrip().endswith(";")   # a grid row: the next row lines up with it
+        prev_code = ln
         nm_before[ln] = dict(nm)
         if info["cont"]:
             new = lead + d0
@@ -157,6 +161,9 @@ def _once(src, file, spacing=True):
                 first = by_line[ln][0]
                 closes = first.kind == "OP" and first.val in CLOSES
                 new = new_of[po[0]] + (0 if closes else 2)
+        elif after_row:
+            new = prev_new
+            d0 = new - lead
         else:
             ind = info["indent"]
             new = nm[ind] if ind in nm else prev_new + 2
@@ -323,8 +330,41 @@ def _break(text, marks, indent):
     return lines
 
 
+_BIN_OPS = {"+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||", "|>", "++", "<>", "~>"}
+
+
+def _op_split(text, indent):
+    """Lines for `text` broken after every top-level binary operator, in left-margin style: an assignment's name and
+    `=` stand on their own line, and the expression after them follows at the same margin, each operator ending its
+    line. None when there is no such operator or a line is still too long."""
+    m = re.match(r"([A-Za-z_]\w* =) (.*)$", text)
+    head, cur = ([" " * indent + m.group(1)], m.group(2)) if m else ([], text)
+    depth, cuts = 0, []
+    for t in Lexer(cur, "x").tokenize():
+        if t.kind != "OP":
+            continue
+        if t.val in ("(", "[", "{"):
+            depth += 1
+        elif t.val in (")", "]", "}"):
+            depth -= 1
+        elif depth == 0 and t.val in _BIN_OPS and t.col - 1 > 0:
+            cuts.append((t.col - 1, t.val))
+    if not cuts:
+        return None
+    lines, start = list(head), 0
+    for p, op in cuts:
+        lines.append(" " * indent + cur[start:p].strip() + " " + op)
+        start = p + len(op)
+    lines.append(" " * indent + cur[start:].strip())
+    if any(len(x) > WIDTH for x in lines):
+        return None
+    return lines
+
+
 def _wrap(src, file):
-    """Break the lines that are longer than WIDTH (one bracket group at a time, one item to a line)."""
+    """Break the lines that are longer than WIDTH. A line is broken one bracket group at a time, one item to a line, or
+    after a top-level operator. A break is kept only when the program is the same afterwards; otherwise the line is left
+    as it is."""
     lx = Lexer(src, file)
     lx.tokenize()
     marks = {}
@@ -334,15 +374,23 @@ def _wrap(src, file):
     interior = set()
     for a, b in lx.spans:
         interior.update(range(a, b + 1))
-    out = []
-    for ln, text in enumerate(src.split("\n"), 1):
+    lines = src.split("\n")
+    base = _ast(src, file)
+    for ln in range(len(lines), 0, -1):
+        text = lines[ln - 1]
         if (len(text) <= WIDTH or ln in interior or ln not in lx.info or ln not in marks or "//" in text or "/*" in text
                 or text.rstrip().endswith("\\")):
-            out.append(text)
             continue
         indent = len(text) - len(text.lstrip(" "))
-        out.extend(_break(text.rstrip(), marks[ln], indent))
-    return "\n".join(out)
+        cands = [_break(text.rstrip(), marks[ln], indent), _op_split(text.strip(), indent)]
+        for cand in cands:
+            if not cand or cand == [text]:
+                continue
+            trial = lines[:ln - 1] + cand + lines[ln:]
+            if _ast("\n".join(trial), file) == base:
+                lines = trial
+                break
+    return "\n".join(lines)
 
 
 BLANK_KEYWORDS = ("do", "mutable", "eval", "daemon", "test")   # keyword blocks that can stand alone on a line
@@ -351,12 +399,13 @@ BLANK_KEYWORDS = ("do", "mutable", "eval", "daemon", "test")   # keyword blocks 
 _ELSE_HEAD = re.compile(r"(^|=\s*|\|>\s*)(when|seq)(\s|$)")
 
 
-_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*)$")
+_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*|(?:List|Set|Dict|Array)\b[^()]*)$")
 
 
 def _split_block_starts(text, file):
-    """`name = when ...` and `name = select` put the keyword on its own line, at the same indent as the name, so the
-    block starts at the margin of the statement it belongs to: `name =` on one line, `when ...` under it."""
+    """`name = when ...`, `name = select`, and a free-style `name = List`, `Set`, `Dict` or `Array` put the keyword on its
+    own line, at the same indent as the name, so the block starts at the margin of the statement it belongs to:
+    `name =` on one line, `when ...` or `List` under it, with the items under that."""
     lines = text.split("\n")
     lx = Lexer(text, file)
     lx.tokenize()
@@ -469,6 +518,13 @@ def _blank_lines(text, file):
                 (stripped.endswith(" =") and re.match(r"(when|select|seq)\b", lines[nx].strip()))
                 or (stripped.endswith(" |>") and re.match(r"seq\b", lines[nx].strip()))):
             positions.add(i)                                  # a block that starts on the next line (`r =` over `when`, `a = x |>` over `seq`) gets a blank before its statement
+        grid_rows = re.match(r"[a-z_]\w* Array\[.*\]\[[^\]]*,[^\]]*\] =$", stripped) is not None and nx < n and indent(nx) > indent(i)
+        if stripped in ("List", "Set", "Dict", "Array") or grid_rows or (stripped == "(" and pv >= 0 and lines[pv].strip().endswith(" =")):
+            end = block_end(i)                                    # a free-style literal: a blank line after it
+            if stripped == "(":
+                end = next((k for k in range(i + 1, n) if lines[k].strip() == ")" and indent(k) == indent(i)), end)
+            if end + 1 < n and not blank(end + 1) and indent(end + 1) <= indent(i):
+                positions.add(end + 1)
         if stripped in BLANK_KEYWORDS:
             parent = None
             for j in range(i - 1, -1, -1):
@@ -586,6 +642,38 @@ def _files(args):
             yield a
 
 
+def _recover(src, file, limit=3):
+    """Syntax errors in a file that does not parse, one per top-level declaration, up to `limit`. The file is split
+    where a top-level statement starts, and each part is parsed alone, so an error in one declaration does not hide
+    the errors in the others. Within one declaration only the first error is reported. A `decorate` line stays with
+    the `fn` below it."""
+    lines = src.split("\n")
+    try:
+        toks = Lexer(src, file).tokenize()
+    except MoxieSyntaxError as e:
+        return [e]
+    starts = []
+    for t in toks:
+        if t.col == 1 and t.kind == "NAME":
+            if not starts or starts[-1] != t.line:
+                starts.append(t.line)
+    merged = []
+    for ln in starts:
+        if merged and merged[-1] + 1 == ln and lines[merged[-1] - 1].lstrip().startswith("decorate "):
+            continue
+        merged.append(ln)
+    bounds = merged + [len(lines) + 1]
+    errs = []
+    for a, b in zip(bounds, bounds[1:]):
+        if len(errs) == limit:
+            break
+        try:
+            parse_program("\n" * (a - 1) + "\n".join(lines[a - 1:b - 1]), file)   # blank lines keep the file's line numbers
+        except MoxieSyntaxError as e:
+            errs.append(e)
+    return errs
+
+
 def fmt_main(argv, out=sys.stdout, err=sys.stderr):
     check = "--check" in argv
     to_stdout = "--stdout" in argv
@@ -602,7 +690,16 @@ def fmt_main(argv, out=sys.stdout, err=sys.stderr):
             failed += 1
             continue
         try:
+            parse_program(src, os.path.basename(path))   # a file that does not parse is left as it is
             new = format_source(src, os.path.basename(path))
+        except MoxieSyntaxError as e:
+            errs = _recover(src, os.path.basename(path)) or [e]
+            for x in errs:
+                err.write(f"{path}: not formatted: {x}\n")
+            if len(errs) == 3:
+                err.write(f"{path}: stopped after 3 errors\n")
+            failed += 1
+            continue
         except FmtError as e:
             err.write(f"{path}: not formatted: {e}\n")
             failed += 1

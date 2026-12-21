@@ -289,7 +289,7 @@ class BlocksMixin:
     def check_marr(self, n):
         """`g: Array[Int][2, 3] = (1, 2 ; 3, 4)`: the literal's shape must be the declared one, and its rows equally long."""
         a, v = n.ann, n.value
-        if v.__class__ is not MArr or a.__class__ is not TName or a.path != ["Array"] or len(a.groups or []) != 2:
+        if a.__class__ is not TName or a.path != ["Array"] or len(a.groups or []) != 2:
             return
         dims = []
         for g in a.groups[1]:
@@ -297,6 +297,17 @@ class BlocksMixin:
             if not isinstance(d, int):
                 return
             dims.append(d)
+        flat = None                                     # one row of cells, with no `;`, has the shape of a 1-d array
+        if v.__class__ is TupleE:
+            flat = len(v.items)
+        elif v.__class__ is Call and v.fn.__class__ is Name and v.fn.name == "Array" and "Array" not in self.fns:
+            flat = len(v.args)
+        if flat is not None and len(dims) >= 2:
+            fmt = lambda xs: "[" + ", ".join(str(x) for x in xs) + "]"
+            self.err(n.line, f"the declared shape {fmt(dims)} does not match this literal, whose shape is {fmt([flat])}")
+            return
+        if v.__class__ is not MArr:
+            return
         cols = {len(cells) for cells, _lv in v.rows}
         if len(cols) != 1:
             self.err(n.line, "the rows of this Array literal have different lengths (" + ", ".join(str(c) for c in sorted(cols)) + " cells)")

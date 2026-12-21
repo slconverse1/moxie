@@ -90,5 +90,46 @@ from moxie.fmt import _comments
 msg = '// a  b\nfn f() Int\n    /* x\n         y */\n    1  // t,u=1\n// end\n'
 check("every comment survives, in order", _comments(format_source(msg), "x"), _comments(msg, "x"))
 check("comments are listed", _comments(msg, "x"), ["// a  b", "/* x\ny */", "// t,u=1", "// end"])
+import io, tempfile
+for name, bad in (("a missing parameter list", "fn f( Int\n  1\n"), ("a dangling operator", "fn f() Int\n  1 +\n")):
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "bad.mxi")
+    open(path, "w").write(bad)
+    err = io.StringIO()
+    rc = fmt_main([path], io.StringIO(), err)
+    check(f"the command refuses {name} and leaves the file alone", (rc, open(path).read()), (2, bad))
+    check(f"the command names {name}", "not formatted" in err.getvalue(), True)
+for name, bad, want in (
+    ("an unclosed parenthesis points at its opener", "fn f() Int\n  y = (1 + 2\n  y\n", "'(' on line 2 is never closed"),
+    ("a list literal gets the list hint", "fn f() Int\n  x = [1, 2\n  x\n", "square brackets are not a list"),
+):
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "bad.mxi")
+    open(path, "w").write(bad)
+    err = io.StringIO()
+    rc = fmt_main([path], io.StringIO(), err)
+    check(f"the command says: {name}", (rc, want in err.getvalue()), (2, True))
+from moxie.fmt import _recover
+from moxie.lexer import MoxieSyntaxError as _MSE
+def _errs(src):
+    return [(e.line, e.msg) for e in _recover(src, "t.mxi")]
+check("recovery reports one error per declaration", _errs("fn a() Int\n  (1\n\nfn b() Int\n  2\n\nfn c() Int\n  [1\n  x\n"),
+      [(2, "'(' on line 2 is never closed: expected ')' before a dedent"),
+       (8, "square brackets are not a list: write `List(1, 2)` for a list, or `[Int](x)` to convert a value")])
+check("recovery stops after three errors", len(_errs("".join(f"fn f{i}() Int\n  (1\n\n" for i in range(5)))), 3)
+check("recovery keeps a decorate line with its fn", _errs("fn log(f (Int) -> Int) (Int) -> Int\n  f\n\ndecorate log\nfn g() Int\n  (1\n"),
+      [(6, "'(' on line 6 is never closed: expected ')' before a dedent")])
+check("recovery on a good file reports nothing", _errs("fn a() Int\n  1\n\nfn b() Int\n  2\n"), [])
+LOPS = "x = f(1, 2) + f(3, 4) + f(5, 6) + f(7, 8) + f(9, 10) + f(11, 12) + f(13, 14) + f(15, 16)\n"
+check("a long line of calls breaks after each operator, at the margin",
+      format_source("fn f(a Int) Int\n  a\n\n" + LOPS),
+      "fn f(a Int) Int\n  a\n\nx =\nf(1, 2) +\nf(3, 4) +\nf(5, 6) +\nf(7, 8) +\nf(9, 10) +\nf(11, 12) +\nf(13, 14) +\nf(15, 16)\n")
+check("a postfix spread stays unspaced", format_source("tuple P deriving show\n  x Int\n  y Int\np = P(3, 4)\nq = P(p*, y: 9)\n"),
+      "tuple P deriving show\n  x Int\n  y Int\np = P(3, 4)\nq = P(p*, y: 9)\n")
+check("a lambda written fn(x Int) keeps no space", format_source("fn main() Unit\n  inner = fn(x Int) Int\n    x\n"), "fn main() Unit\n  inner = fn(x Int) Int\n    x\n")
+check("a free-style list gets a blank line after it", format_source("xs = List\n  1\n  2\nprintln(xs)\n"), "xs =\nList\n  1\n  2\n\nprintln(xs)\n")
+check("a parenthesized literal gets one blank after its close", format_source("n Array[Int] =\n(\n  1\n  2\n)\nprintln(n)\n"), "n Array[Int] =\n(\n  1\n  2\n)\n\nprintln(n)\n")
+check("a free-style grid keeps its rows at one indent and a blank line after", format_source("grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\nprintln(grid(1, 2))\n"),
+      "grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\n\nprintln(grid(1, 2))\n")
 print(f"fmt: {total - fails} / {total}" if fails else "fmt: all passed")
 sys.exit(1 if fails else 0)

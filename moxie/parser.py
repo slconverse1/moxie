@@ -542,6 +542,8 @@ class Parser(ExprParser):
             self.next()                                # the `=`
         if op == "=" and self.at_bin_layout():                 # `r = Bin` then its items, indented under it
             value = self.parse_bin_build_free()
+        elif op == "=" and self.at_array_rows(ann):            # `grid Array[Int][2, 3] =` then one row a line, indented under it
+            value = self.parse_array_rows()
         elif op == "=" and self.at_bare_call():                # `r =` then the arguments, indented under the name
             value = self.parse_bare_call()
         else:
