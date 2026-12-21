@@ -132,10 +132,12 @@ This is why `r =` has its block on the next line, with the keyword at the margin
 
 ```moxie
 n = 2
+
 r =
 when n
   1 -> 2
 else 3
+
 println(r)
 ```
 **Output:**

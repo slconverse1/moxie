@@ -1,6 +1,6 @@
 # Proposal: decorators
 
-Status: **implemented for top-level functions, decorator factories, and methods of concrete `impl` blocks (2026-12-20)**, with tests in `tests/run_decorators.py`. Not yet: generic functions and methods of generic `impl` blocks. The design decisions were agreed in conversation on 2026-12-17, 2026-12-19 and 2026-12-20.
+Status: **implemented for top-level functions, generic functions, decorator factories, methods of `impl` blocks, methods of generic `impl` blocks, and methods with their own type parameters (2026-12-20)**, with tests in `tests/run_decorators.py`, `tests/run_generic_decorators.py`, and `tests/run_decorator_pkgs.py`. Generic functions and generic methods are decorated per call (see below). The design decisions were agreed in conversation on 2026-12-17, 2026-12-19 and 2026-12-20.
 
 ## 1. The idea
 
@@ -137,3 +137,7 @@ This supersedes the 2026-12-17 scope decision, which excluded methods, and the r
 ## 8. Keyword count
 
 Once `decorate` is added, the soft keyword count goes from 33 to 34. The count was 32 before `by` was added, so 33 is the current count, not 32. The spec's "Soft keywords" line, `moxie/pbase.py`, and the generator's `SOFT` list in `tools/make_reference.py` all need the new entry. `tests/run_keywords.py` checks that they agree. The reference (`docs/reference.md`, `docs/ref/`) is regenerated after the keyword count is final.
+
+## Generic functions (2026-12-20)
+
+A generic fn (`decorate w` above `fn id[T](x T) T`) is decorated too. The raw body and the wrapper keep the type parameters. The decorated binding cannot be a value whose type mentions `T`, so it is a generic function `id~dec[T]` whose body applies the decorators to the raw body and calls the result. The wrapper calls `id~dec`, and the effect checker costs it as for a plain fn. Consequence: a decorator factory runs on each call of a generic fn, not once at load. A method of a generic `impl`, or a method with its own type parameters, is decorated inside its impl: the raw body, then a method `Type~m~dec` that applies the decorators to a lambda calling the raw body, then the wrapper. A method of an interface impl whose impl or method is generic is still refused.
