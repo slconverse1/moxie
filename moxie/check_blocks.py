@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
+    Var,
     RES_MAKERS,
     RES_TYPES,
     SESS,
@@ -63,6 +64,11 @@ class BlocksMixin:
                 self.tail_ctx.setdefault(id(st.e), (inner, {}))          # a tail that is a name is looked up where the block bound it
             if k == len(stmts) - 1 and st.__class__ is ExprStmt and self.rf_is_exit(st.e):
                 self.rf_exit(st.e, inner)
+            if st.__class__ is FnDecl and st.body is not None and getattr(self, "cur_fn", None) is not None and st.name not in inner.vars:
+                pts = [self.ty_of_type(q.type) if q.type is not None and not st.tparams else None for q in st.params or []]
+                rty = self.ty_of_type(st.ret) if st.ret is not None and not st.tparams else None
+                fty = ("fn", tuple(pts), rty) if pts and all(t in self.SCAL for t in pts) and (rty is None or rty in self.SCAL) else None
+                inner.vars[st.name] = Var(fty, False, self.loop_depth)       # a named function inside a function is a local: its name is in scope from its line on, and in its own body; its scalar parameters are checked at each call
             last = self.ev(st, inner)
             if self.last_loop_lost:
                 lost = {**lost, **self.last_loop_lost}

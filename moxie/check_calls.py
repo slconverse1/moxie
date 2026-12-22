@@ -147,7 +147,7 @@ class CallsMixin:
             if pt in self.SCAL:
                 at = self.ev(a.expr, sc)[0]
                 if at in self.SCAL and at != pt and not ({at, pt} <= {"Int", "Float", "Decimal"} and at == "Int"):
-                    self.err(n.line, f"`{n.fn.name}` takes a `{tshow(pt)}` here, but `{tshow(at)}` given")
+                    self.err(n.line, f"`{n.fn.name}` takes `{tshow(pt)}` here, but `{tshow(at)}` given")
         lam = self.lam_node.get(v)
         if lam is not None and lam.params and len(lam.params) == len(args) and any(p.type is None and p.name for p in lam.params):
             self.recheck_lambda(n, sc, lam, args)

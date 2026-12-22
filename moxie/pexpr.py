@@ -982,30 +982,28 @@ class ExprParser(PBase):
         return self.bin_build_finish(spec, args, bitrun, line)
 
     def at_array_rows(self, ann):
-        """A binding of a 2-d or higher Array type whose value starts on the next line with a row, not with `(`."""
-        return ann.__class__ is TName and ann.path == ["Array"] and len(ann.groups or []) == 2 \
-            and len(ann.groups[1]) >= 2 and self.peek().line > self.toks[self.p - 1].line \
-            and not self.at_op("(") and self.peek().kind not in ("DEDENT", "EOF") and self.row_has_semicolon()
+        """An Array binding whose value starts on the next line, indented: one value (or row) to a line under the `=`.
+        A 2-d or higher binding needs a `;` on its first row. A 1-d binding takes each indented line as its values; the
+        `Array` keyword and `fill(...)` keep their own forms."""
+        if not (ann.__class__ is TName and ann.path == ["Array"] and len(ann.groups or []) in (0, 1, 2)):
+            return False                                   # `numbers Array =`: no element type, the values say it
+        if len(ann.groups or []) == 2 and len(ann.groups[1]) < 1:
+            return False
+        if self.peek().line <= self.toks[self.p - 1].line or self.at_op("(") or self.peek().kind in ("DEDENT", "EOF"):
+            return False
+        if not ann.groups or len(ann.groups) == 1 or len(ann.groups[1]) == 1:
+            if self.peek().col == 1:
+                return False
+            if self.at_name("Array") and self.peek(1).kind == "NL":
+                return False
+            return not (self.at_name("fill") and self.peek(1).kind == "OP" and self.peek(1).val == "(")
+        return self.row_has_semicolon()
 
-    def row_has_semicolon(self):
-        """A `;` at the top level of the line the value starts on: the row separator of a grid."""
-        depth, line, i = 0, self.peek().line, self.p
-        while i < len(self.toks) and self.toks[i].line == line and self.toks[i].kind not in ("NL", "EOF"):
-            t = self.toks[i]
-            if t.kind == "OP":
-                if t.val in ("(", "[", "{"):
-                    depth += 1
-                elif t.val in (")", "]", "}"):
-                    depth -= 1
-                elif t.val == ";" and depth == 0:
-                    return True
-            i += 1
-        return False
-
-    def parse_array_rows(self):
-        """Free style, a grid: one row to a line under the `=`, its cells separated by commas, and `;` at the end of every
-        row but the last. The same rows as the parenthesized form `( 1, 2 ; 3, 4 )`. A row starts on a line indented past
-        the margin, and the first token at the margin ends the grid."""
+    def parse_array_rows(self, ndims=2):
+        """Free style, an array: one row to a line under the `=`, indented two spaces, its cells separated by commas, and
+        `;` at the end of every row but the last. A 2-d grid keeps its rows; a 1-d array is its values, one line each,
+        as the parenthesized list would be. A row starts on a line indented past the margin, and the first token at the
+        margin ends the array."""
         line = self.peek().line
         rows = []
         while True:
@@ -1024,7 +1022,29 @@ class ExprParser(PBase):
         if self.peek().kind == "NL":
             self.next()
         self.expect_dedent()
+        if ndims == 1:
+            return TupleE([c for cells, _ in rows for c in cells], line=line)
         return MArr(rows, line=line)
+
+    def row_has_semicolon(self):
+        """A `;` at the top level of the line the value starts on: the row separator of a grid."""
+        depth, line, i = 0, self.peek().line, self.p
+        while i < len(self.toks) and self.toks[i].line == line and self.toks[i].kind not in ("NL", "EOF"):
+            t = self.toks[i]
+            if t.kind == "OP":
+                if t.val in ("(", "[", "{"):
+                    depth += 1
+                elif t.val in (")", "]", "}"):
+                    depth -= 1
+                elif t.val == ";" and depth == 0:
+                    return True
+            i += 1
+        return False
+
+    def at_keyword_rows(self, word):
+        """`word` alone on the line after the `=`, with its indented values under it (`tuple`, or `Array` for a grid)."""
+        t = self.peek()
+        return t.val == word and t.kind not in ("OP", "STR", "BYTES") and self.nl_indent_at(1)
 
     def at_bin_layout(self):
         """`Bin` alone on its line with an indented layout under it."""

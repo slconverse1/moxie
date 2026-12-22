@@ -12,6 +12,15 @@ EFFMODS = ("union", "memo", "opaque", "pure", "tailrec", "prints", "parks", "imp
 EXPORT_LINE_STOP = {"fn", "static", "override", "export", "internal", "dynamic", "inline", "fiber", "pure", "prints", "parks",
                     "impure", "unsafe", "forward", "property", "lazy", "type"}
 MODS = {"opaque", "union", "memo", "unsafe", "dynamic", "export", "internal", "inline", "forward", "fiber", "static", "pure", "tailrec", "prints", "parks", "impure", "pattern"}
+def dims_only_array(ann):
+    """`Array[2, 3]` or `Array[3]`: the element type left out (the values give it), so the group holds only the sizes.
+    It is the same type as `Array[Int][2, 3]`, written with the element group empty."""
+    if ann.__class__ is TName and ann.path == ["Array"] and ann.groups and len(ann.groups) == 1 and ann.groups[0] \
+            and all(g.__class__ is TExpr for g in ann.groups[0]):
+        return TName(["Array"], [[], ann.groups[0]], line=ann.line)
+    return ann
+
+
 DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
 
 
@@ -526,6 +535,7 @@ class Parser(ExprParser):
                 ann = self.parse_type()
             elif self.type_follows() and not self.at_op("=") and not self.at_op(","):
                 ann = self.parse_type()
+            ann = dims_only_array(ann)
             if self.eat_op(","):
                 continue
             break
@@ -542,8 +552,15 @@ class Parser(ExprParser):
             self.next()                                # the `=`
         if op == "=" and self.at_bin_layout():                 # `r = Bin` then its items, indented under it
             value = self.parse_bin_build_free()
+        elif op == "=" and self.at_keyword_rows("tuple"):      # `pair =` then `tuple`, its values two spaces under it
+            self.next()
+            value = self.parse_array_rows(1)
+        elif (op == "=" and ann.__class__ is TName and ann.path == ["Array"] and len(ann.groups or []) == 2
+              and len(ann.groups[1]) >= 2 and self.at_keyword_rows("Array")):   # `grid Array[Int][2, 3] =` then `Array`, then the rows
+            self.next()
+            value = self.parse_array_rows(2)
         elif op == "=" and self.at_array_rows(ann):            # `grid Array[Int][2, 3] =` then one row a line, indented under it
-            value = self.parse_array_rows()
+            value = self.parse_array_rows(len(ann.groups[1]) if ann.groups and len(ann.groups) == 2 else 1)
         elif op == "=" and self.at_bare_call():                # `r =` then the arguments, indented under the name
             value = self.parse_bare_call()
         else:

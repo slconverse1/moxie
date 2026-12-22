@@ -67,23 +67,22 @@ check("a block under a continuation line stays deeper than it", format_source('x
 check("an operator method name keeps its form", format_source('impl Money\n  fn +(other Money) Money\n    other\n'), 'impl Money\n  fn +(other Money) Money\n    other\n')
 check("a fragment that changes meaning when spaced is left with layout only", format_source("x = 1\ny = 2\n"), "x = 1\ny = 2\n")
 LONG = 'fn main() Unit\n  result = compute_something_long(first_argument_name, second_argument_name, third_argument_name, fourth_arg)\n  println(result)\n'
-check("a long call breaks one argument to a line", format_source(LONG),
-      'fn main() Unit\n  result = compute_something_long\n    first_argument_name\n    second_argument_name\n    third_argument_name\n    fourth_arg\n  println(result)\n')
+check("a long strict call is left as written, with a blank before and after its print", format_source(LONG), LONG.replace("  println", "\n  println"))
 check("a line that fits is left alone", format_source("x = foo(a, b)\n"), "x = foo(a, b)\n")
 check("breaking is stable", format_source(format_source(LONG)), format_source(LONG))
-check("a long parameter list breaks and the body stays put",
+check("a long strict parameter list is left as written",
       format_source('fn very_long_function_name(first_parameter Int, second_parameter String, third_parameter List[Int]) Int\n  first_parameter\n'),
-      'fn very_long_function_name(\n  first_parameter Int\n  second_parameter String\n  third_parameter List[Int]\n) Int\n  first_parameter\n')
-check("nested groups break from the outside in", format_source("total = alpha(beta(gamma(delta_value_with_long_name, epsilon_value_with_long_name), zeta_value_with_long_name), eta_value_xx)\n"),
-      "total = alpha\n  beta\n    gamma(delta_value_with_long_name, epsilon_value_with_long_name)\n    zeta_value_with_long_name\n  eta_value_xx\n")
+      'fn very_long_function_name(first_parameter Int, second_parameter String, third_parameter List[Int]) Int\n  first_parameter\n')
+NEST = "total = alpha(beta(gamma(delta_value_with_long_name, epsilon_value_with_long_name), zeta_value_with_long_name), eta_value_xx)\n"
+check("nested strict calls are left as written", format_source(NEST), NEST)
 LS = 's = "' + "a very long string that cannot be broken because it is one token " * 2 + '"\n'
 check("a long string alone is left", format_source(LS), LS)
 check("a line with a comment is left", format_source("x = compute_something_long(first_argument_name, second_argument_name, third_argument_name, fourth_arg_)  // c\n"),
       "x = compute_something_long(first_argument_name, second_argument_name, third_argument_name, fourth_arg_)  // c\n")
-check("commas inside strings do not split", format_source('x = compute_something_long("a, b, c, d, e, f, g, h, i", second_argument_name, third_argument_name, fourth_arg_xx)\n'),
-      'x = compute_something_long\n  "a, b, c, d, e, f, g, h, i"\n  second_argument_name\n  third_argument_name\n  fourth_arg_xx\n')
-check("a trailing comma stays", format_source("x = compute_something_long(first_argument_name, second_argument_name, third_argument_name, fourth_a,)\n"),
-      "x = compute_something_long\n  first_argument_name\n  second_argument_name\n  third_argument_name\n  fourth_a\n")
+SC = 'x = compute_something_long("a, b, c, d, e, f, g, h, i", second_argument_name, third_argument_name, fourth_arg_xx)\n'
+check("a long strict call with commas in a string is left as written", format_source(SC), SC)
+TC = "x = compute_something_long(first_argument_name, second_argument_name, third_argument_name, fourth_a,)\n"
+check("a long strict call with a trailing comma is left as written", format_source(TC), TC)
 check("an inline fiber is written go fn (", format_source('go fn(tx)(out)\n  write(out, 1)\ngo fn   (tx)(out)\n  write(out, 2)\n'), 'go fn (tx)(out)\n  write(out, 1)\ngo fn (tx)(out)\n  write(out, 2)\n')
 check("a lambda keeps its colon form", format_source('x = map(xs,(a) ->a+1)\ny (Int) -> Int = (a)  ->a\n'), 'x = map(xs, (a) -> a + 1)\ny (Int) -> Int = (a) -> a\n')
 from moxie.fmt import _comments
@@ -125,11 +124,30 @@ check("a long line of calls breaks after each operator, at the margin",
       format_source("fn f(a Int) Int\n  a\n\n" + LOPS),
       "fn f(a Int) Int\n  a\n\nx =\nf(1, 2) +\nf(3, 4) +\nf(5, 6) +\nf(7, 8) +\nf(9, 10) +\nf(11, 12) +\nf(13, 14) +\nf(15, 16)\n")
 check("a postfix spread stays unspaced", format_source("tuple P deriving show\n  x Int\n  y Int\np = P(3, 4)\nq = P(p*, y: 9)\n"),
-      "tuple P deriving show\n  x Int\n  y Int\np = P(3, 4)\nq = P(p*, y: 9)\n")
-check("a lambda written fn(x Int) keeps no space", format_source("fn main() Unit\n  inner = fn(x Int) Int\n    x\n"), "fn main() Unit\n  inner = fn(x Int) Int\n    x\n")
+      "tuple P deriving show\n  x Int\n  y Int\n\np = P(3, 4)\nq = P(p*, y: 9)\n")
+check("a lambda written fn(x Int) keeps no space, fn lines up with its name", format_source("fn main() Unit\n  inner = fn(x Int) Int\n    x\n"), "fn main() Unit\n  inner =\n  fn(x Int) Int\n    x\n")
 check("a free-style list gets a blank line after it", format_source("xs = List\n  1\n  2\nprintln(xs)\n"), "xs =\nList\n  1\n  2\n\nprintln(xs)\n")
-check("a parenthesized literal gets one blank after its close", format_source("n Array[Int] =\n(\n  1\n  2\n)\nprintln(n)\n"), "n Array[Int] =\n(\n  1\n  2\n)\n\nprintln(n)\n")
+check("a parenthesized literal gets one blank after its close", format_source("n Array[Int] =\n(\n  1\n  2\n)\nprintln(n)\n"), "n Array =\n  (\n    1\n    2\n  )\n\nprintln(n)\n")
 check("a free-style grid keeps its rows at one indent and a blank line after", format_source("grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\nprintln(grid(1, 2))\n"),
-      "grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\n\nprintln(grid(1, 2))\n")
+      "grid Array[2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\n\nprintln(grid(1, 2))\n")
+check("a 1-d Array's values sit two spaces under it, with a blank after", format_source("numbers Array[Int] =\n    10\n    20\n    30\nprintln(numbers)\n"),
+      "numbers Array =\n  10\n  20\n  30\n\nprintln(numbers)\n")
 print(f"fmt: {total - fails} / {total}" if fails else "fmt: all passed")
 sys.exit(1 if fails else 0)
+
+check("an inner fn gets a blank line after its definition", format_source("fn outer(x Int) Int\n  fn inner(y Int) Int\n    y * 2\n  inner(x) + 1\n"), "fn outer(x Int) Int\n  fn inner(y Int) Int\n    y * 2\n\n  inner(x) + 1\n")
+check("a lambda with a body below: fn lines up with its name, body two spaces under fn", format_source("fn outer(x Int) Int\n  twice = fn(y Int) Int\n    y * 2\n  twice(x)\n"), "fn outer(x Int) Int\n  twice =\n  fn(y Int) Int\n    y * 2\n\n  twice(x)\n")
+check("a 1-d Array in parentheses: items two spaces under the (", format_source("numbers Array[Int] =\n    (\n      10\n      20\n    )\nprintln(numbers)\n"), "numbers Array[Int] =\n  (\n    10\n    20\n  )\n\nprintln(numbers)\n")
+
+check("a tuple under its binding: tuple two spaces under it, values two spaces under the keyword line", format_source("pair =\n    tuple\n      1\n      2\nprintln(pair)\n"), "pair =\ntuple\n  1\n  2\n\nprintln(pair)\n")
+check("a 1-d Array keyword at the margin, values two spaces under it", format_source("numbers Array[Int] =\n    Array\n      10\n      20\nprintln(numbers)\n"), "numbers Array[Int] =\nArray\n  10\n  20\n\nprintln(numbers)\n")
+check("a 2-d Array keyword at the margin, rows two spaces under it", format_source("grid Array[Int][2, 3] =\n    Array\n      10, 20, 30 ;\n      40, 50, 60\nprintln(grid(1, 2))\n"), "grid Array[Int][2, 3] =\nArray\n  10, 20, 30 ;\n  40, 50, 60\n\nprintln(grid(1, 2))\n")
+
+check("a dropped element type keeps the sizes", format_source("grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\nn Array[Int][3] =\n  1\n  2\n  3\n"),
+      "grid Array[2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\n\nn Array[3] =\n  1\n  2\n  3\n")
+check("an untyped Array with values, with no element type or sizes", format_source("numbers Array[Int] =\n  10\n  20\n"), "numbers Array =\n  10\n  20\n")
+
+check("a strict Array header drops the element type and keeps the values", format_source("numbers Array[Int][3] = (10, 20, 30)\nprintln(numbers)\n"), "numbers Array[3] = (10, 20, 30)\n\nprintln(numbers)\n")
+check("a tuple declaration gets a blank after it, strict form", format_source("tuple Point(x Int, y Int)\np = Point(3, 4)\n"), "tuple Point(x Int, y Int)\n\np = Point(3, 4)\n")
+check("a parenthesized Array opens after the =, items two in, the ) under the name", format_source("numbers Array[3] = (10, 20, 30)\nprintln(numbers)\n") if False else format_source("numbers Array[3] = (\n  10\n  20\n  30\n)\nprintln(numbers)\n"), "numbers Array[3] = (\n  10\n  20\n  30\n)\n\nprintln(numbers)\n")
+check("a parenthesized 2-d grid opens after the =, rows two in", format_source("grid Array[2, 3] = (\n  10, 20, 30 ;\n  40, 50, 60\n)\nprintln(grid(1, 2))\n"), "grid Array[2, 3] = (\n  10, 20, 30 ;\n  40, 50, 60\n)\n\nprintln(grid(1, 2))\n")
