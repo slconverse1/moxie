@@ -752,10 +752,15 @@ def _blank_lines(text, file):
                     positions.add(en + 1)
         if re.match(r"print(ln)?\b", stripped) and i not in interior:
             end = block_end(i)
-            if pv >= 0 and indent(pv) >= indent(i) and not blank(i - 1):
-                positions.add(i)                                  # a print statement: a blank line before it, among its siblings
-            if end + 1 < n and indent(end + 1) <= indent(i):
-                positions.add(end + 1)                            # and one after it
+            after_ = end + 1
+            while after_ < n and blank(after_):
+                after_ += 1
+            prev_print = pv >= 0 and indent(pv) == indent(i) and re.match(r"print(ln)?\b", lines[pv].strip()) is not None
+            next_print = after_ < n and indent(after_) == indent(i) and re.match(r"print(ln)?\b", lines[after_].strip()) is not None
+            if pv >= 0 and indent(pv) >= indent(i) and not blank(i - 1) and not prev_print:
+                positions.add(i)                                  # a print statement: a blank before the first of a run of prints
+            if end + 1 < n and indent(end + 1) <= indent(i) and not next_print:
+                positions.add(end + 1)                            # and a blank after the last of the run
         if re.match(r"(export\s+|internal\s+)?tuple\s+[A-Z]", stripped) and i not in interior:
             end = block_end(i)                                    # a tuple declaration, strict or with its fields under it: a blank line after
             if end + 1 < n and not blank(end + 1) and indent(end + 1) <= indent(i):
@@ -783,7 +788,49 @@ def _ast(src, file):
         return None
 
 
+def _drop_int_elements(src, file):
+    """`Array[Int](...)` where the checker finds every element an Int: the `[Int]` is noise, so it goes. The checker only
+    records the calls it is sure of; anything else keeps what is written."""
+    from .check_base import ELEM_INT
+    from .ast import Call, GenApp, Name, TName
+    from .interp import Interp
+    try:
+        prog = parse_program(src, file)
+    except Exception:
+        return src
+    ELEM_INT.clear()
+    try:
+        Interp(search_dir=".").static_check(prog)          # the same checker a run uses, with the prelude's names
+    except Exception:
+        ELEM_INT.clear()
+        return src
+    lines = set()
+
+    def walk(x):
+        if isinstance(x, (list, tuple)):
+            for y in x:
+                walk(y)
+            return
+        if not hasattr(x, "_fields"):
+            return
+        if x.__class__ is Call and id(x) in ELEM_INT and x.fn.__class__ is GenApp and x.fn.base.__class__ is Name \
+                and x.fn.base.name == "Array" and x.fn.groups and x.fn.groups[0] and len(x.fn.groups[0]) == 1 \
+                and x.fn.groups[0][0].__class__ is TName and x.fn.groups[0][0].path == ["Int"]:
+            lines.add(x.line)
+        for f in x._fields:
+            walk(getattr(x, f, None))
+
+    walk(prog.stmts if hasattr(prog, "stmts") else prog)
+    ELEM_INT.clear()
+    out = src.split("\n")
+    for ln in lines:
+        if 1 <= ln <= len(out) and out[ln - 1].count("Array[Int]") == 1:
+            out[ln - 1] = out[ln - 1].replace("Array[Int]", "Array")
+    return "\n".join(out)
+
+
 def format_source(src, file="<input>"):
+    src = _drop_int_elements(src, file)
     try:
         use = True
         a = _once(src, file)

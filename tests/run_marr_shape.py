@@ -10,6 +10,9 @@ def run(src):
     return r.returncode, r.stdout + r.stderr
 
 CASES = [
+    ("a shaped constructor keeps its shape", 'g = Array[Int][2, 3]((10, 20, 30, 40, 50, 60))\nprintln(g(1, 2))\n', 0, "60"),
+    ("a shaped constructor without the element type keeps its shape", 'g = Array[2, 3](10, 20, 30, 40, 50, 60)\nprintln(g(1, 2))\n', 0, "60"),
+    ("a shaped constructor with the wrong count aborts", 'g = Array[Int][2, 2](1, 2, 3)\nprintln(g)\n', 1, "needs 4 elements"),
     ("a single row for a 2-d shape is a compile error", 'grid Array[Int][2, 3] = (10, 20)\nprintln(grid(0, 0))\n', 2,
      "the declared shape [2, 3] does not match this literal, whose shape is [2]"),
     ("the keyword form of one value a line is a compile error", 'grid Array[Int][2, 3] =\nArray\n  10\n  20\nprintln(grid(0, 0))\n', 2,

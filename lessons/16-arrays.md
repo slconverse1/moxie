@@ -192,7 +192,10 @@ println(block)
 ```output
 Array(40, 50, 60)
 Array(20, 50)
-Array(20, 30, 50, 60)
+Array(
+   20,  30
+   50,  60
+)
 ```
 
 A grid of three dimensions separates the layers with `;;`, and slices the same way.

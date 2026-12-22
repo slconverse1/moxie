@@ -477,6 +477,12 @@ def show(v, interp=None):
     if t is ListV:
         return "List(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is ArrayV:
+        if v.shape is not None and len(v.shape) == 2 and v.shape[0] * v.shape[1] == len(v.items):
+            # a grid: one row to a line, each column right-aligned to its widest value
+            cols, rows = v.shape[1], [[show(x, interp) for x in v.items[r * v.shape[1]:(r + 1) * v.shape[1]]] for r in range(v.shape[0])]
+            width = [max(len(rows[r][c]) for r in range(len(rows))) for c in range(cols)]
+            body = ["   " + ",  ".join(rows[r][c].rjust(width[c]) for c in range(cols)) for r in range(len(rows))]
+            return "\n".join(["Array("] + body + [")"])
         return "Array(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is SetV:
         return "Set(" + ", ".join(show(x, interp) for x in v.items) + ")"

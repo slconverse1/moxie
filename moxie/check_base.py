@@ -50,6 +50,7 @@ def _tn(x):
 
 NOCONST = object()
 NOANY = object()
+ELEM_INT = set()         # ids of the `Array(...)` calls whose elements the checker found to be Int (the formatter drops a written `[Int]` there)
 CT = [None]            # the compile-time evaluator of the program being checked (cteval.CtEval)
 
 
