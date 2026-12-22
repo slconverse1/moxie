@@ -593,7 +593,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     def ev_Name(self, n, env, hint=None):
         name = n.name
-        v = env.lookup(name, self)
+        v = env.lookup("DLList" if n.dl else name, self)
         if v is MISSING:
             return self._name_missing(n, env, hint)
         if v.__class__ is LazyV:

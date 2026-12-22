@@ -548,6 +548,11 @@ class FactsMixin:
                 if clash:
                     self.err(n.line, (f"cannot add a `{tshow(other)}` to a `{tshow(a)}`" if op == "+" else f"cannot apply `{op}` to a `{tshow(a)}` and a `{tshow(other)}`") + f": its elements are `{tshow(el)}`")
                     return None, None
+            if op == "+" and a.__class__ is tuple and a[0] == "app" and a[1] == "List" and b.__class__ is tuple and b[0] == "app" \
+                    and b[1] == "List" and len(a[2]) == 1 and len(b[2]) == 1:
+                el = tys.join(a[2][0], b[2][0])       # List + List is a List of their elements; a DLList operand gives a plain List
+                if el is not None and el != "conflict":
+                    return ("app", "List", (el,)), None
             for u, v in ((a, b), (b, a)):
                 un = n.l if u is a else n.r
                 if u.__class__ is tuple and u[0] in ("fn", "overloads") and not sc.open and un.__class__ is Name and sc.find(un.name) is None \

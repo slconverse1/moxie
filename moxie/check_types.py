@@ -244,7 +244,7 @@ class TypesMixin:
             return None                                 # written in a program it is already an error, so leave it unknown
         app = self.app_type(t, n, depth, keep)
         if app is not None:
-            return app
+            return tys.dl_tag(app) if getattr(t, "dl", False) else app
         if n in INTS or n in ("Double", "Float"):
             q = self.qty_from_groups(t, n, keep)
             if q is not None:
@@ -1130,7 +1130,7 @@ class TypesMixin:
         """Report a mismatch between an expected and an actual type."""
         if getattr(self, "tp_eq", None):
             exp, act = self.apply_eq(exp), self.apply_eq(act)
-        if exp is None or act is None or exp == act:
+        if exp is None or act is None or (exp == act and not tys.dl_refused(exp, act)):
             return
         if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and self.has_bound(exp[1], act):
             return                      # `U Has[Lit]`: a `Lit` is a `U`, since every language holding `U` holds `Lit`

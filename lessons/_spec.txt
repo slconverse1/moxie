@@ -20,7 +20,6 @@
 14-missing-and-failed: s0, s16, s7
 15-lists: s8, s3
 16-arrays: s8, s3
-90-doubly-linked-lists-and-zippers: s8
 56-mutable-blocks: s8
 17-dicts-and-sets: s8, s11
 18-types-of-types: s7

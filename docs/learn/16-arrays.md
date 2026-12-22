@@ -362,4 +362,4 @@ Use a `List` when the number of elements isn't known up front or changes as the 
 
 ---
 
-[← Lists](15-lists.html) · [Contents](./) · [Doubly-linked lists and zippers →](90-doubly-linked-lists-and-zippers.html)
+[← Lists](15-lists.html) · [Contents](./) · [In-place algorithms: `mutable` blocks →](56-mutable-blocks.html)

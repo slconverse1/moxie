@@ -1898,6 +1898,12 @@ def _coll_ctor(kind):
             if len(items) > cap:
                 raise Abort(f"List literal has {len(items)} elements but capacity is {cap}")
             return ListV(items, cap)
+        if kind == "DLList":
+            if cap is None:
+                cap = len(items)
+            if len(items) > cap:
+                raise Abort(f"DLList literal has {len(items)} elements but capacity is {cap}")
+            return DLListV.of(items, cap)                    # the first element is the focus
         dims = [I.const_of(x, I.module_env) for x in groups[-1]] if groups and groups[-1] else []
         if dims and all(isinstance(d, int) for d in dims):
             if math.prod(dims) != len(items):
@@ -1907,8 +1913,82 @@ def _coll_ctor(kind):
     return ctor
 
 
-for _k in ("List", "Array", "Set", "Dict"):
+for _k in ("List", "Array", "Set", "Dict", "DLList"):
     REG[_k] = (_coll_ctor(_k), "first", False)
+
+
+# ---- focus operations on a DLList. Each returns a new DLList; a move past an end, or a focus read on an empty DLList, is an Err.
+
+def _dl(name, x):
+    if not isinstance(x, DLListV):
+        raise Abort(f"`{name}` takes a DLList")
+    return x
+
+
+@bi("move_left")
+def b_move_left(I, a, kw, ta):
+    d = _dl("move_left", a[0])
+    if not d.before:
+        return err_reserved("OUT_OF_RANGE", "already at the left end")
+    return Ok(DLListV(d.before[1:], d.before[0], [d.focus] + list(d.after), True, d.cap))
+
+
+@bi("move_right")
+def b_move_right(I, a, kw, ta):
+    d = _dl("move_right", a[0])
+    if not d.after:
+        return err_reserved("OUT_OF_RANGE", "already at the right end")
+    return Ok(DLListV([d.focus] + list(d.before), d.after[0], list(d.after[1:]), True, d.cap))
+
+
+@bi("focus")
+def b_focus(I, a, kw, ta):
+    d = _dl("focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    return Ok(d.focus)
+
+
+@bi("replace_focus")
+def b_replace_focus(I, a, kw, ta):
+    d = _dl("replace_focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    return Ok(DLListV(d.before, a[1], d.after, True, d.cap))
+
+
+@bi("insert_before")
+def b_insert_before(I, a, kw, ta):
+    d = _dl("insert_before", a[0])
+    if len(d.items) >= d.cap:
+        return err_reserved("NO_SLOT", "DLList is full")
+    if not d.has_focus:
+        return Ok(DLListV([], a[1], [], True, d.cap))         # the new element is the focus of an empty DLList
+    return Ok(DLListV([a[1]] + list(d.before), d.focus, list(d.after), True, d.cap))
+
+
+@bi("insert_after")
+def b_insert_after(I, a, kw, ta):
+    d = _dl("insert_after", a[0])
+    if len(d.items) >= d.cap:
+        return err_reserved("NO_SLOT", "DLList is full")
+    if not d.has_focus:
+        return Ok(DLListV([], a[1], [], True, d.cap))
+    return Ok(DLListV(list(d.before), d.focus, [a[1]] + list(d.after), True, d.cap))
+
+
+@bi("remove_focus")
+def b_remove_focus(I, a, kw, ta):
+    d = _dl("remove_focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    if d.after:                                               # the focus moves to the right neighbour
+        new = DLListV(list(d.before), d.after[0], list(d.after[1:]), True, d.cap)
+    elif d.before:                                            # or, at the right end, to the left neighbour
+        new = DLListV(list(d.before[1:]), d.before[0], [], True, d.cap)
+    else:
+        new = DLListV([], None, [], False, d.cap)
+    return Ok(TupleV([d.focus, new]))                          # the removed element, and the DLList without it
 
 
 @bi("Range")

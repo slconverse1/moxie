@@ -92,7 +92,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 Moxie is a software project undertaken by me, Steve Converse (language design), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (language design, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
-Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint, and with GC-off the no-collector constraint, shape moxie’s design and are especially informative), and its promises should be kept in a real programming language.
+Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint and the GC-off no-collector constraint are especially informative), and its promises should be kept in a real programming language.
 
 In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. In the repo you’ll also find the Moxie Spec, the reference interpreter, and a set of sample programs.
 

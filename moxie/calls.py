@@ -422,7 +422,7 @@ class CallsMixin:
         targs = None
         callee = None
         if c is Name:
-            callee = env.lookup(fnn.name, self)
+            callee = env.lookup("DLList" if fnn.dl else fnn.name, self)
             if callee is MISSING:
                 cs = self.resolve_case(fnn.name, hint)
                 if cs is None:
@@ -608,7 +608,7 @@ class CallsMixin:
             f = self.prelude.lookup(name)
         if f is MISSING:
             # field of a result-wrapped tuple etc.
-            raise Abort(f"no method or function '{name}' for {type_name(obj)}", line)
+            raise Abort(f"no method or function '{name}' for {shown_type_name(obj)}", line)
         return f, obj, True
 
     def type_member(self, t, name, line):
@@ -803,7 +803,7 @@ class CallsMixin:
         ms = self.methods_of(obj, name)
         if ms:
             return self.run_sync(self.apply_method(ms[0], obj, []))
-        raise Abort(f"{type_name(obj)} has no field '{name}'", line)
+        raise Abort(f"{shown_type_name(obj)} has no field '{name}'", line)
 
     def delegate_get_sync(self, dv):
         ms = self.methods_of(dv, "get_value")
@@ -855,7 +855,7 @@ class CallsMixin:
             return self.field_get(coll, key, line)
         if k is ArrayV and coll.shape is not None:
             return self.multi_index(coll, args, line)
-        if k is ListV or k is ArrayV or k is RingV:
+        if k is ListV or k is DLListV or k is ArrayV or k is RingV:
             i = args[0]
             if isinstance(i, RangeV):
                 if i.explicit and i.step != 1:
@@ -863,7 +863,7 @@ class CallsMixin:
                 s, e = self.slice_bounds(i, len(coll.items), line)
                 return self.new_seq_like(coll, coll.items[s:e])
             if not isinstance(i, int):
-                raise Abort(f"cannot index with {type_name(i)}", line)
+                raise Abort(f"cannot index with {shown_type_name(i)}", line)
             if i < 0 or i >= len(coll.items):
                 raise Abort(f"index {i} out of range (length {len(coll.items)})", line)
             return coll.items[i]
@@ -885,7 +885,7 @@ class CallsMixin:
             return INT_CLASSES["Byte"](b[i])
         if k is SetV:
             return norm_key(args[0]) in coll.items
-        raise Abort(f"cannot index {type_name(coll)}", line)
+        raise Abort(f"cannot index {shown_type_name(coll)}", line)
 
     def new_seq_like(self, like, items):
         if like.kind == "List":
@@ -973,9 +973,9 @@ class CallsMixin:
             return self.apply(f.base, pos, named, refspec, env, f.targs, spreads, line, hint)
         if k is PathV:
             return Done(self.path_get(f, pos[0]))
-        if k in (ListV, ArrayV, RingV, DictV, str, TupleV):
+        if k in (ListV, DLListV, ArrayV, RingV, DictV, str, TupleV):
             return Done(self.index_get(f, pos, line))
-        raise Abort(f"{type_name(f)} is not callable", line)
+        raise Abort(f"{shown_type_name(f)} is not callable", line)
 
     def call_compose(self, f, pos, named):
         v = yield from self.apply(f.fns[0], pos, named)

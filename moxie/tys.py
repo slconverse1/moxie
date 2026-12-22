@@ -42,6 +42,27 @@ def show_dims(dims):
     return top if not den else top + "/" + ("*".join(den) if len(den) == 1 else "(" + "*".join(den) + ")")
 
 
+class DLHead(str):
+    """The head of a DLList type. It equals "List" in every comparison, so a DLList fits wherever a List is expected and
+    every List check treats it as one; only the printer reads the mark and shows `DLList`."""
+
+
+DL_HEAD = DLHead("List")
+
+
+def dl_refused(exp, act):
+    """A plain List where a DLList is declared: a DLList has a focus, and a List has none, so the List does not stand in."""
+    return exp.__class__ is tuple and act.__class__ is tuple and exp[0] == act[0] == "app" \
+        and exp[1].__class__ is DLHead and act[1].__class__ is not DLHead and act[1] == "List"
+
+
+def dl_tag(t):
+    """The same type as `t` with its List head marked as a DLList (`t` unchanged when it is not a List)."""
+    if t.__class__ is tuple and t[0] == "app" and t[1] == "List":
+        return ("app", DL_HEAD) + t[2:]
+    return t
+
+
 def show(t):
     if t is None:
         return "?"
@@ -63,7 +84,8 @@ def show(t):
     if tag == "app" and t[1] == "Collection" and len(t[2]) == 1:      # the library's name for any collection; not a type a program writes
         return "{List, Array, Set, Dict, Ring, Stream, String, a range} of " + show(t[2][0])
     if tag == "app":
-        return f"{t[1]}[{', '.join(show(a) for a in t[2])}]" + (f"[{show_size(t[3])}]" if len(t) > 3 and t[3] is not None else "")
+        head = "DLList" if t[1].__class__ is DLHead else t[1]
+        return f"{head}[{', '.join(show(a) for a in t[2])}]" + (f"[{show_size(t[3])}]" if len(t) > 3 and t[3] is not None else "")
     if tag == "fn":
         ps = "" if tuple(t[1]) == ("Unit",) else ", ".join(show(p) for p in t[1])       # a function of no parameters is written `() -> T`
         cp = f" with ({', '.join(t[3])})" if len(t) > 3 and t[3] else ""
@@ -227,6 +249,8 @@ def fn_arity(f):
 def compatible(exp, act):
     """Could a value of type `act` be used where `exp` is expected?  Lenient on numbers (the checker's top-level rules own the
     strict integer checks) and on anything unknown."""
+    if dl_refused(exp, act):
+        return False
     if is_wild(exp) or is_wild(act) or exp == act:
         return True
     if (exp.__class__ is tuple and exp[0] in ("rigid", "tapp", "hid")) or (act.__class__ is tuple and act[0] in ("rigid", "tapp", "hid")):
@@ -504,6 +528,8 @@ def unify(pat, act, binds):
     clash.  A parameter bound twice must agree (`join`)."""
     if pat is None or act is None:
         return None
+    if dl_refused(pat, act):
+        return (pat, act)
     if pat.__class__ is tuple and pat[0] == "qty":
         return _unify_qty(pat, act, binds)
     if pat.__class__ is tuple and pat[0] == "param":
@@ -592,6 +618,8 @@ def match(pat, act, binds, strict=False):
     `Collection[T]` in a pattern is any source of T."""
     if pat is None or act is None:
         return True
+    if dl_refused(pat, act):
+        return False
     pt = pat[0] if pat.__class__ is tuple else None
     at = act[0] if act.__class__ is tuple else None
     if pt == "param":

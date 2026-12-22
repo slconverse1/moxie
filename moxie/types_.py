@@ -259,6 +259,13 @@ class TypesMixin:
             raise Abort(f"fill(value) needs a size written on the declaration: `{name}[Int][5]`")
         if name == "Array" and isinstance(v, ArrayV) and v.shape is not None:
             return v
+        if name == "List" and isinstance(v, DLListV):
+            # a DLList stays a DLList: the focus and both sides are kept, with each element coerced to the declared type
+            if elem_t is None or isinstance(elem_t, THole):
+                return v
+            f = lambda x: self.coerce(x, elem_t, env)
+            return DLListV([f(x) for x in v.before], f(v.focus) if v.has_focus else None,
+                           [f(x) for x in v.after], v.has_focus, v.cap)
         items = None
         if isinstance(v, TupleV):
             items = list(v.vals)

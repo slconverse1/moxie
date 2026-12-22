@@ -24,7 +24,6 @@ enums: 13-enums.html
 missing-and-failed: 14-missing-and-failed.html
 lists: 15-lists.html
 arrays: 16-arrays.html
-doubly-linked-lists-and-zippers: 90-doubly-linked-lists-and-zippers.html
 mutable-blocks: 56-mutable-blocks.html
 dicts-and-sets: 17-dicts-and-sets.html
 types-of-types: 18-types-of-types.html

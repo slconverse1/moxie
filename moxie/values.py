@@ -484,6 +484,33 @@ class ListV(Collection):
     kind = "List"
 
 
+class DLListV(ListV):
+    """A doubly-linked list, a List built as two lists around a focus. `before` holds the elements left of the focus,
+    nearest first; `after` holds those right of it. An empty DLList has no focus. Its `items` is the whole sequence,
+    built on each read, so every List operation reads it the same way it reads a List."""
+    __slots__ = ("before", "after", "focus", "has_focus")
+    kind = "List"
+
+    def __init__(self, before, focus, after, has_focus, cap):
+        self.before = before
+        self.focus = focus
+        self.after = after
+        self.has_focus = has_focus
+        self.cap = cap
+        self.tag = None
+
+    @classmethod
+    def of(cls, items, cap=None):
+        """A DLList of `items`, the first one the focus."""
+        if not items:
+            return cls([], None, [], False, 0 if cap is None else cap)
+        return cls([], items[0], list(items[1:]), True, len(items) if cap is None else cap)
+
+    @property
+    def items(self):
+        return list(reversed(self.before)) + ([self.focus] if self.has_focus else []) + list(self.after)
+
+
 class RingV(Collection):
     """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item."""
     __slots__ = ()

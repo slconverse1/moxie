@@ -1,8 +1,7 @@
 # Lists
 
-A `List` holds a sequence of values of one type. It is the collection you will use most.
-
-## Making a list
+A `List` holds a sequence of values of one type. It is the collection you will use most. Moxie has two ways to build one, `List(...)` and `DLList(...)`, and the second gives the list a focus.
+## Two constructors
 
 `List(...)` builds one. The elements must all have the same type, and the compiler works out the list's type from them:
 
@@ -32,6 +31,22 @@ false
 ```
 
 `primes` is a `List[Int]` and `names` is a `List[String]`. A list that mixes types is a compile error; the [lesson on unions]({{L:types-of-types}}) shows how to say "an `Int` or a `String`" on purpose.
+
+`DLList(...)` builds the other kind of list. It takes the same arguments in the same forms, and it is a `List`:
+
+```moxie
+xs = DLList(1, 2, 3, 4)
+println(xs)
+println(xs(2))
+```
+```output
+List(1, 2, 3, 4)
+3
+```
+
+A `DLList` is a `List`. A function that takes a `List` takes a `DLList`, and every List operation in this lesson works on it. What sets it apart is the *focus*: the element the list is standing on. A `List` has no focus, and a `DLList` has one, which is the first element when it is built. The focus gets its own section below.
+
+A list in most languages is one thing. Moxie has two constructors that build the same kind of value, and the `DLList` is what sets Moxie's lists apart from the lists of most other languages: a position that is always there, to step from and edit at.
 
 ## Reading elements
 
@@ -70,6 +85,123 @@ Ok(10)
 Ok(30)
 Err(Error(code: 4, message: "empty"))
 ```
+
+## The focus of a DLList
+
+A doubly-linked list is a chain of nodes where each node points to the one before it and the one after it. From any node you can step either way, and you can insert or remove at the place you are standing without searching from the start. A Moxie value is never changed in place, so a node can't be re-linked the usual way. Moxie's `DLList` keeps the elements to the left of a *focus* (the element you're on) and the elements to the right, and every operation gives back a new `DLList`. The old one is still there to go back to.
+
+### Reading the focus
+
+The first element is the focus when a `DLList` is built. `focus` reads it, and it returns a `Result` because an empty `DLList` has no focus:
+
+```moxie
+fn show_focus(r Result[Int, Error]) String
+  when r
+    Ok(a) -> "focus ${a}"
+    Err(e) -> "failed: ${e.message}"
+
+println(show_focus(focus(DLList(1, 2, 3, 4))))
+println(show_focus(focus(DLList[Int][2]())))
+```
+```output
+focus 1
+failed: the DLList is empty, so it has no focus
+```
+
+### Moving
+
+A move can fail at an end of the list, so each one returns a `Result`. `move_right` makes the element on the right the focus, and `move_left` makes the element on the left the focus:
+
+```moxie
+fn show_focus(r Result[Int, Error]) String
+  when r
+    Ok(a) -> "focus ${a}"
+    Err(e) -> "failed: ${e.message}"
+
+fn show_moved(r Result[DLList[Int], Error]) String
+  when r
+    Ok(a) -> show_focus(focus(a))
+    Err(e) -> "failed: ${e.message}"
+
+fn three_right(xs DLList[Int]) Result[DLList[Int], Error]
+  when move_right(xs)
+    Ok(a) -> when move_right(a)
+      Ok(b) -> move_right(b)
+      Err(e) -> Err(e)
+    Err(e) -> Err(e)
+
+xs = DLList[Int][4](1, 2, 3)
+println(show_moved(move_right(xs)))
+println(show_moved(move_left(xs)))
+println(show_moved(three_right(xs)))
+```
+```output
+focus 2
+failed: already at the left end
+failed: already at the right end
+```
+
+The third line moves right three times from the first element. There are only two elements to the right of it, so the third move fails, as the end should. Moves change only the focus. The elements stay in the same order, so `move_right(xs)` still prints as `List(1, 2, 3)`.
+
+### Editing at the focus
+
+`replace_focus` puts a new value in the focus's place. `insert_before` and `insert_after` add an element on either side of the focus, and the focus stays on the same element. `remove_focus` takes the focused element out and gives it back with the rest. The focus moves to the element on its right if there is one, and otherwise to the one on its left:
+
+```moxie
+xs = DLList[Int][5](1, 2, 3)
+
+when replace_focus(xs, 10)
+  Ok(a) -> println(a)
+  Err(e) -> println(e.message)
+
+when insert_before(xs, 0)
+  Ok(a) -> println(a)
+  Err(e) -> println(e.message)
+
+when insert_after(xs, 7)
+  Ok(a) -> println(a)
+  Err(e) -> println(e.message)
+
+when remove_focus(xs)
+  Ok(t) -> println(t)
+  Err(e) -> println(e.message)
+```
+```output
+List(10, 2, 3)
+List(0, 1, 2, 3)
+List(1, 7, 2, 3)
+(1, List(2, 3))
+```
+
+The old `xs` is still `List(1, 2, 3)` after each edit, because each operation gives back a new `DLList`.
+
+Each of these needs room for one more element. A `DLList` built from a literal is full at its own length, so `insert_before` and `insert_after` fail on `DLList(1, 2, 3)`. That is the same as a `List` literal, and it is why these examples write the capacity with `[5]`.
+
+### Walking to the end
+
+Because a move reports failure at the end, a recursive function can keep moving until it stops:
+
+```moxie
+fn to_end(xs DLList[Int]) DLList[Int]
+  when move_right(xs)
+    Ok(next) -> to_end(next)
+    Err(_) -> xs
+
+end = to_end(DLList(1, 2, 3, 4))
+println(end)
+when focus(end)
+  Ok(a) -> println(a)
+  Err(e) -> println(e.message)
+```
+```output
+List(1, 2, 3, 4)
+4
+```
+
+### The cost
+
+Moxie's lists are never changed in place, so a move or an edit builds a new list of the side it touches, and costs as much as that side is long. Reading the whole sequence, for example by indexing, joins the two sides into one list first. A `DLList` suits a list whose old positions must stay valid, such as an undo history or an editor's selection, and a list of modest size. For a long sequence read by position, a `List` is the better fit.
+
 
 ## Lists never change
 

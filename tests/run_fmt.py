@@ -127,6 +127,9 @@ check("a postfix spread stays unspaced", format_source("tuple P deriving show\n 
       "tuple P deriving show\n  x Int\n  y Int\n\np = P(3, 4)\nq = P(p*, y: 9)\n")
 check("a lambda written fn(x Int) keeps no space, fn lines up with its name", format_source("fn main() Unit\n  inner = fn(x Int) Int\n    x\n"), "fn main() Unit\n  inner =\n  fn(x Int) Int\n    x\n")
 check("a free-style list gets a blank line after it", format_source("xs = List\n  1\n  2\nprintln(xs)\n"), "xs =\nList\n  1\n  2\n\nprintln(xs)\n")
+check("a free-style DLList is laid out like a List", format_source("xs = DLList\n  1\n  2\nprintln(xs)\n"), "xs =\nDLList\n  1\n  2\n\nprintln(xs)\n")
+check("a free-style DLList with a capacity is laid out like a List", format_source("xs = DLList[Int][8]\n  1\n  2\nprintln(xs)\n"), "xs =\nDLList[Int][8]\n  1\n  2\n\nprintln(xs)\n")
+check("a strict DLList call is left in strict form", format_source("xs = DLList(1, 2)\nprintln(focus(xs))\n"), "xs = DLList(1, 2)\n\nprintln(focus(xs))\n")
 check("a parenthesized literal gets one blank after its close", format_source("n Array[Int] =\n(\n  1\n  2\n)\nprintln(n)\n"), "n Array =\n  (\n    1\n    2\n  )\n\nprintln(n)\n")
 check("a free-style grid keeps its rows at one indent and a blank line after", format_source("grid Array[Int][2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\nprintln(grid(1, 2))\n"),
       "grid Array[2, 3] =\n  10, 20, 30 ;\n  40, 50, 60\n\nprintln(grid(1, 2))\n")

@@ -395,7 +395,8 @@ class SigsMixin:
             return ("app", "Result", (t, None) if name == "Ok" else (None, t)), None
         if name in ("List", "Array", "Set") and not extra and name not in self.fns and name not in self.tuples \
                 and name not in self.aliases and args and n.trailing is None:
-            return self.collection_ctor(name, args, ats, n), None
+            r = self.collection_ctor(name, args, ats, n)
+            return (tys.dl_tag(r) if getattr(n.fn, "dl", False) else r), None
         if name == "Dict" and not extra and name not in self.fns and name not in self.tuples and name not in self.aliases \
                 and args and n.trailing is None:
             return self.dict_ctor(args, ats, n), None

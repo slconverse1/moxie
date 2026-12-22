@@ -46,6 +46,8 @@ def _make(name, fields):
             self.partial = False     # made by a call with `_` (takes the callee's effects)
             self.fiber = False       # the body of an inline `go fn (...)`
             self.free = False        # a step of an `eval impure` block: it may have effects
+        if name in ("Name", "TName"):
+            self.dl = False            # a `DLList` written in the source, renamed to `List` by the parser so the checker reads it as a List
         if name == "Block":
             self.unit_origin = {}      # the file's exported unit names -> the package path that exports each (set by parse_program)
             self.unit_used = set()     # the unit names the file writes in quantities and conversions
@@ -58,7 +60,7 @@ def _make(name, fields):
             self.param_src = None      # for a rewritten pipe block: each parameter's position in the pipe text
             self.body_line = 0         # the physical line the block's first line is on
 
-    extra = ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
+    extra = ("dl",) if name in ("Name", "TName") else ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
         else ("unit_origin", "unit_used", "label") if name == "Block" else ("label", "decorators") if name == "FnDecl" else ("dec_raw",) if name == "Assign" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls

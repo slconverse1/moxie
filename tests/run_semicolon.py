@@ -6,7 +6,7 @@ CASES = [
     ("two bindings on a line", 'a = 1; b = 2\nprintln(a + b)\n', 0, "3"),
     ("in a function body", 'fn f(v Int) Int\n  w = v * 2; w + 1\nprintln(f(4))\n', 0, "9"),
     ("trailing semicolon", 'a = 1;\nprintln(a)\n', 0, "1"),
-    ("shaped array still works", 'm = (1, 2; 3, 4)\nprintln(m)\n', 0, "Array(1, 2, 3, 4)"),
+    ("shaped array still works", 'm = (1, 2; 3, 4)\nprintln(m)\n', 0, "Array(\n   1,  2\n   3,  4\n)"),
     ("not after then", 'x = 2\nif x > 1 then println("a"); println("b")\n', 1, "unexpected ';'"),
     ("not after do", 'for false do println("a"); println("b")\n', 1, "unexpected ';'"),
     ("not in a lambda", 'f = (x) -> y = x + 1; y * 2\nprintln(f(3))\n', 1, "unexpected ';'"),

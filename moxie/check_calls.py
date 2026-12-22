@@ -39,6 +39,13 @@ def _Checker():
     return Checker
 
 
+def dl_callee(fn):
+    """True when a call's function is the name DLList, bare or with its type arguments."""
+    if fn.__class__ is GenApp:
+        fn = fn.base
+    return fn.__class__ is Name and getattr(fn, "dl", False)
+
+
 class CallsMixin:
 
     def e_Call(self, n, sc, *a, **k):
@@ -59,6 +66,8 @@ class CallsMixin:
             v = const_eval(n, {})
             if v is not NOCONST and isinstance(v, int) == (r[0] == "Int"):
                 return r[0], v          # `6 / abs(0)` is a division by a constant zero
+        if r.__class__ is tuple and len(r) == 2 and r[0] is not None and dl_callee(n.fn):
+            return tys.dl_tag(r[0]), r[1]           # `DLList(...)` and `DLList[Int](...)` make a DLList, not a List
         return r
 
     def e_Call_main(self, n, sc, *a, **k):
