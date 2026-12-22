@@ -696,7 +696,7 @@ class ExprParser(PBase):
         if close_tok.kind == "OP" and close_tok.val == ")" and close_tok.line != open_tok.line:
             raise MoxieSyntaxError("a call that runs over several lines has no brackets: write the arguments on indented "
                                    "lines under the name", open_tok.line, open_tok.col, self.file)
-        self.expect_op(")", "to close the argument list")
+        self.expect_closed(")", open_tok, "to close the argument list")
         self.no_trailing, self.stop_bol = save
         return args
 
@@ -981,6 +981,71 @@ class ExprParser(PBase):
         self.expect_dedent()
         return self.bin_build_finish(spec, args, bitrun, line)
 
+    def at_array_rows(self, ann):
+        """An Array binding whose value starts on the next line, indented: one value (or row) to a line under the `=`.
+        A 2-d or higher binding needs a `;` on its first row. A 1-d binding takes each indented line as its values; the
+        `Array` keyword and `fill(...)` keep their own forms."""
+        if not (ann.__class__ is TName and ann.path == ["Array"] and len(ann.groups or []) in (0, 1, 2)):
+            return False                                   # `numbers Array =`: no element type, the values say it
+        if len(ann.groups or []) == 2 and len(ann.groups[1]) < 1:
+            return False
+        if self.peek().line <= self.toks[self.p - 1].line or self.at_op("(") or self.peek().kind in ("DEDENT", "EOF"):
+            return False
+        if not ann.groups or len(ann.groups) == 1 or len(ann.groups[1]) == 1:
+            if self.peek().col == 1:
+                return False
+            if self.at_name("Array") and self.peek(1).kind == "NL":
+                return False
+            return not (self.at_name("fill") and self.peek(1).kind == "OP" and self.peek(1).val == "(")
+        return self.row_has_semicolon()
+
+    def parse_array_rows(self, ndims=2):
+        """Free style, an array: one row to a line under the `=`, indented two spaces, its cells separated by commas, and
+        `;` at the end of every row but the last. A 2-d grid keeps its rows; a 1-d array is its values, one line each,
+        as the parenthesized list would be. A row starts on a line indented past the margin, and the first token at the
+        margin ends the array."""
+        line = self.peek().line
+        rows = []
+        while True:
+            t = self.peek()
+            if t.kind in ("NL", "INDENT"):
+                self.next()
+                continue
+            if t.kind in ("DEDENT", "EOF") or (t.col == 1 and rows):
+                break
+            cells = []
+            while True:
+                cells.append((None, self.parse_expr(), False))
+                if not self.eat_op(","):
+                    break
+            rows.append((cells, 1 if self.eat_op(";") else 0))
+        if self.peek().kind == "NL":
+            self.next()
+        self.expect_dedent()
+        if ndims == 1:
+            return TupleE([c for cells, _ in rows for c in cells], line=line)
+        return MArr(rows, line=line)
+
+    def row_has_semicolon(self):
+        """A `;` at the top level of the line the value starts on: the row separator of a grid."""
+        depth, line, i = 0, self.peek().line, self.p
+        while i < len(self.toks) and self.toks[i].line == line and self.toks[i].kind not in ("NL", "EOF"):
+            t = self.toks[i]
+            if t.kind == "OP":
+                if t.val in ("(", "[", "{"):
+                    depth += 1
+                elif t.val in (")", "]", "}"):
+                    depth -= 1
+                elif t.val == ";" and depth == 0:
+                    return True
+            i += 1
+        return False
+
+    def at_keyword_rows(self, word):
+        """`word` alone on the line after the `=`, with its indented values under it (`tuple`, or `Array` for a grid)."""
+        t = self.peek()
+        return t.val == word and t.kind not in ("OP", "STR", "BYTES") and self.nl_indent_at(1)
+
     def at_bin_layout(self):
         """`Bin` alone on its line with an indented layout under it."""
         return self.at_name("Bin") and self.nl_indent_at(1)
@@ -1039,7 +1104,10 @@ class ExprParser(PBase):
         line = t.line
         if k == "OP" and t.val == "[":                   # `[Int](x)` is `cast[Int](x)` (Spec 3)
             self.next()
-            tys = [self.parse_type()]
+            try:
+                tys = [self.parse_type()]
+            except MoxieSyntaxError:
+                self.err("square brackets are not a list: write `List(1, 2)` for a list, or `[Int](x)` to convert a value", t)
             while self.eat_op(":"):                        # `[A : B : C](x)`: first C, then B, then A
                 tys.append(self.parse_type())
             self.expect_op("]", "to close the conversion type")
@@ -1412,7 +1480,7 @@ class ExprParser(PBase):
                 continue
             break
         self.skip_nl()
-        self.expect_op(")", "to close the parentheses")
+        self.expect_closed(")", t, "to close the parentheses")
         self.no_trailing, self.stop_bol = save
         if one_marker and (len(cur) != 1 or multi):
             self.err("`(:` marks a one-item tuple: write `(:40)`", t)

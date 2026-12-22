@@ -191,6 +191,22 @@ println(grid(0, 0))
 
 `Array[Int][2, 3]` is two rows of three columns. A literal with the wrong number of cells is a compile error, and an index outside the shape is too.
 
+In free style the parentheses go. Each row is written on its own line, indented two spaces under the binding, and a `;` ends every row but the last:
+
+```moxie
+grid Array[Int][2, 3] =
+  10, 20, 30 ;
+  40, 50, 60
+println(grid(1, 2))
+println(grid(0, 0))
+```
+**Output:**
+
+```
+60
+10
+```
+
 Slicing a grid: a bare number picks one row or column and drops that dimension, a range keeps the dimension, and `..` means the whole axis:
 
 ```moxie
@@ -210,7 +226,10 @@ println(block)
 ```
 Array(40, 50, 60)
 Array(20, 50)
-Array(20, 30, 50, 60)
+Array(
+   20,  30
+   50,  60
+)
 ```
 
 A grid of three dimensions separates the layers with `;;`, and slices the same way.

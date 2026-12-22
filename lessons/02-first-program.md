@@ -95,7 +95,7 @@ If the interpreter finds a mistake it tells you which line, and the program does
 println("hi"
 ```
 ```error
-syntax error: expected ')' to close the argument list
+syntax error: '(' on line 1 is never closed: expected ')' before end of file
 ```
 
 The message is the reference interpreter's. Reading it is a skill worth building early: it names the line and column, and says what it expected to find.

@@ -21,6 +21,15 @@ from .ast import *   # noqa
 
 PARKS, PRINTS = "parks", "prints"
 SYSTEM = "uses the system"     # the clock, random numbers, exit, signals, and facts about the host
+
+
+def _is_decorated_wrapper(d):
+    """True for the name a `decorate` line produces: its body is one call to the decorated copy, `name~dec`."""
+    body = getattr(d, "body", None)
+    if body is None or body.__class__.__name__ != "Block" or len(body.stmts) != 1:
+        return False
+    c = getattr(body.stmts[0], "e", None)
+    return c.__class__.__name__ == "Call" and c.fn.__class__.__name__ == "Name" and c.fn.name.endswith("~dec")
 SYSTEM_CALLS = ("to_local", "now", "monotonic", "random", "random_int", "random_bytes", "exit", "signals", "cwd", "home_dir",
                 "temp_dir", "hostname", "os_name", "is_terminal", "terminal_size", "raw_terminal", "watch")
 BUILTIN = {"println": PRINTS, "print": PRINTS, "eprintln": PRINTS, "eprint": PRINTS,
@@ -833,6 +842,9 @@ class Effects:
                         who = "pure " if not dec else ""
                         if eff in (SYSTEM, RESOURCE) and dec:
                             self.diags.append((ln or d.line, f"fn '{d.name}' {eff} (calls '{root}'), so it must be declared impure"))
+                            continue
+                        if not dec and eff in ("prints", SYSTEM) and _is_decorated_wrapper(d):
+                            self.diags.append((ln or d.line, f"pure fn '{d.name}' {eff} (calls '{root}'): a timing or printing version can't wrap a pure function, so use a decorator that does no timing or printing"))
                             continue
                         self.diags.append((ln or d.line, f"{who}fn '{d.name}' {eff} (calls '{root}'), but it is not declared {eff}"
                                            if dec else (f"the `get` of the lazy property `{d.name[6:]}` must be pure, because it runs on the first read, whenever that is, but it {eff} (calls '{root}')"

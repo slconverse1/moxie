@@ -443,7 +443,7 @@ def b_fmt(I, a, kw, ta):
     """`fmt(template, args...)`: the same as `try_fmt`, for a literal template the compiler has already checked, so it gives the text itself."""
     r = b_try_fmt(I, a, kw, ta)
     if not is_ok(r):
-        raise Abort("fmt: " + str(r.vals[0]))
+        raise Abort("fmt: " + str(r.vals[0].vals[1]))
     return r.vals[0]
 
 
@@ -1875,6 +1875,12 @@ def _coll_ctor(kind):
                 r = I.coerce_coll(r, TName(["Dict"], [groups[0]]), "Dict", I.module_env)
             return r
         items = list(a)
+        dims0 = [I.const_of(x, I.module_env) for x in groups[-1]] if kind == "Array" and groups and groups[-1] else []
+        if dims0 and all(isinstance(d, int) for d in dims0) and len(a) == 1:
+            if isinstance(a[0], TupleV):                     # `Array[2, 3]((10, 20, ...))`: the one tuple is the cells
+                items = list(a[0].vals)
+            elif isinstance(a[0], ArrayV):                   # `Array[2, 3](grid)`: its cells, in order
+                items = list(a[0].items)
         et = groups[0][0] if groups and groups[0] else None
         if et is not None and not isinstance(et, THole):
             items = [I.coerce(x, et, I.module_env) for x in items]
@@ -1892,6 +1898,11 @@ def _coll_ctor(kind):
             if len(items) > cap:
                 raise Abort(f"List literal has {len(items)} elements but capacity is {cap}")
             return ListV(items, cap)
+        dims = [I.const_of(x, I.module_env) for x in groups[-1]] if groups and groups[-1] else []
+        if dims and all(isinstance(d, int) for d in dims):
+            if math.prod(dims) != len(items):
+                raise Abort(f"Array of shape {tuple(dims)} needs {math.prod(dims)} elements but {len(items)} given")
+            return ArrayV(items, len(items), shape=dims)     # `Array[Int][2, 3](...)`: the shape is kept
         return ArrayV(items, cap if cap is not None else len(items))
     return ctor
 

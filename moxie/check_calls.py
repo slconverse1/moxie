@@ -147,7 +147,7 @@ class CallsMixin:
             if pt in self.SCAL:
                 at = self.ev(a.expr, sc)[0]
                 if at in self.SCAL and at != pt and not ({at, pt} <= {"Int", "Float", "Decimal"} and at == "Int"):
-                    self.err(n.line, f"`{n.fn.name}` takes a `{tshow(pt)}` here, but `{tshow(at)}` given")
+                    self.err(n.line, f"`{n.fn.name}` takes `{tshow(pt)}` here, but `{tshow(at)}` given")
         lam = self.lam_node.get(v)
         if lam is not None and lam.params and len(lam.params) == len(args) and any(p.type is None and p.name for p in lam.params):
             self.recheck_lambda(n, sc, lam, args)
@@ -318,7 +318,7 @@ class CallsMixin:
         """`fmt(template, args...)` (a `String`) and `try_fmt(template, args...)` (a `Result[String, Error]`).  With a literal
         template the field count and each spec are checked against the arguments at compile time.  `fmt` needs a literal
         template, because it can't fail; `try_fmt` takes any template and reports a bad one at run time."""
-        from .core import fmt_parse
+        from .core import fmt_parse, SPEC_RE
         name = n.fn.name
         line = getattr(n, "line", 0) or self.cur_line
         tys = [self.ev(a.expr, sc)[0] for a in n.args]
@@ -343,8 +343,12 @@ class CallsMixin:
                 else:
                     for (_, spec), t in zip(fields, tys[1:]):
                         mt = re.search(r"([dxXobfeE%n])$", spec or "")
-                        if mt and t in ("String", "Bool", "Char"):
+                        if spec and not SPEC_RE.match(spec):
+                            self.err(line, f"bad format spec `{spec}` in this `{name}` template")
+                        elif mt and t in ("String", "Bool", "Char"):
                             self.err(line, f"the format type `{mt.group(1)}` needs a number, but this is a `{t}`")
+                        elif mt and mt.group(1) in "dxXob" and t in ("Float", "Double", "Decimal"):
+                            self.err(line, f"the format type `{mt.group(1)}` needs an integer, but this is a `{t}`")
         if name == "fmt":
             return "String", None
         return ("app", "Result", ("String", ("named", "Error"))), set()
@@ -674,6 +678,31 @@ class CallsMixin:
                                  "a copy is compiled for each type, so this could never finish. Use a recursive data type instead")
                 return
 
+    def int_cells(self, args, sc):
+        """Every argument is an Int, or a single tuple of arguments (`Array[Int][2, 3]((10, 20, ...))`) whose cells are."""
+        cells = []
+        for a in args:
+            if getattr(a, "label", None) or getattr(a, "mod", None) or not hasattr(a, "expr"):
+                return False
+            if len(args) == 1 and a.expr.__class__ is TupleE:
+                cells = [i[1] for i in a.expr.items if i[0] is None and not i[2]]
+                if len(cells) != len(a.expr.items):
+                    return False
+            else:
+                cells.append(a.expr)
+        return bool(cells) and all(self.is_int_arg(c, sc) for c in cells)
+
+    def is_int_arg(self, e, sc):
+        """An argument whose type is Int: an unsuffixed integer literal (or its negation), or a name bound to an Int."""
+        if e.__class__ is Unary and e.e.__class__ is IntLit:
+            e = e.e
+        if e.__class__ is IntLit:
+            return not e.suffix
+        if e.__class__ is Name:
+            v = sc.find(e.name)
+            return v is not None and v.ty == "Int"
+        return self.quick_ty(e, sc) == "Int"
+
     def _e_Call(self, n, sc, extra=0):
         if extra:
             self.piped_ty_of[id(n)] = self.pipe_ty          # the piped argument's type, kept for an overloaded name (call_known)
@@ -734,6 +763,10 @@ class CallsMixin:
             decl = tuple(self.ty_of_type(g) for g in f.groups[0])             # `Dict[String, Int][10](...)`: the written types are the type
             if None not in decl:
                 r = (("app", f.base.name, decl), None)
+                if f.base.name == "Array" and decl == ("Int",) and n.args and n.trailing is None and not extra \
+                        and self.int_cells(n.args, sc):
+                    from .check_base import ELEM_INT
+                    ELEM_INT.add(id(n))                       # every element is an Int: the formatter may drop the written `[Int]`
         if f.__class__ is Name and f.name in self.BOUND_FNS and f.name not in self.fns and sc.find(f.name) is None:
             self.check_value_bound(n, f, sc, pipe0)
         if f.__class__ is Name and f.name in ("Set", "put") and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
@@ -1566,6 +1599,9 @@ class CallsMixin:
                 self.mixed_lits[id(n)] = (n.line, bad)
                 return ("app", name, (None,))
         if name == "Array":
+            if n is not None and el == "Int":
+                from .check_base import ELEM_INT
+                ELEM_INT.add(id(n))
             return ("app", name, (el,), len(ats))
         return ("app", name, (el,))
 

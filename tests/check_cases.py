@@ -89,4 +89,7 @@ CASES = [
 ('shape bound: the prelude note names a same-named function', 'shape Firsty[T]\n  fn first(self) T\nfn head[T Firsty](x T) T = x.first()\nprintln(head(List(4, 5)))\n', 'prelude has a `first` function'),
 ('ok: a built-in scalar matches a Show-like shape', 'shape Showy\n  fn show(self) String\nfn tell[T Showy](x T) String = x.show()\nprintln(tell("ace"))\nprintln(tell(7))\nprintln(tell(true))\n', None),
 ('fmt is a function, not a method', 'price = 120\ns = "ace"\nprintln(s + price.fmt())\n', '`fmt` is a function, not a method'),
+("ok: a named inner function is in scope in its block", 'fn outer(x Int) Int\n  fn inner(y Int) Int\n    y * 2\n  inner(x) + 1\nprintln(outer(3))\n', None),
+("ok: a named inner function can call itself", 'fn outer(n Int) Int\n  fn fact(k Int) Int\n    if k <= 1\n      1\n    else\n      k * fact(k - 1)\n  fact(n)\nprintln(outer(5))\n', None),
+("inner function: a wrong scalar argument is a compile error", 'fn outer(x Int) Int\n  fn inner(y Int) Int\n    y * 2\n  inner("a")\nprintln(outer(3))\n', "`inner` takes `Int` here, but `String` given"),
 ]

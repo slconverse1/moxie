@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
+    Var,
     RES_MAKERS,
     RES_TYPES,
     SESS,
@@ -63,6 +64,11 @@ class BlocksMixin:
                 self.tail_ctx.setdefault(id(st.e), (inner, {}))          # a tail that is a name is looked up where the block bound it
             if k == len(stmts) - 1 and st.__class__ is ExprStmt and self.rf_is_exit(st.e):
                 self.rf_exit(st.e, inner)
+            if st.__class__ is FnDecl and st.body is not None and getattr(self, "cur_fn", None) is not None and st.name not in inner.vars:
+                pts = [self.ty_of_type(q.type) if q.type is not None and not st.tparams else None for q in st.params or []]
+                rty = self.ty_of_type(st.ret) if st.ret is not None and not st.tparams else None
+                fty = ("fn", tuple(pts), rty) if pts and all(t in self.SCAL for t in pts) and (rty is None or rty in self.SCAL) else None
+                inner.vars[st.name] = Var(fty, False, self.loop_depth)       # a named function inside a function is a local: its name is in scope from its line on, and in its own body; its scalar parameters are checked at each call
             last = self.ev(st, inner)
             if self.last_loop_lost:
                 lost = {**lost, **self.last_loop_lost}
@@ -289,7 +295,7 @@ class BlocksMixin:
     def check_marr(self, n):
         """`g: Array[Int][2, 3] = (1, 2 ; 3, 4)`: the literal's shape must be the declared one, and its rows equally long."""
         a, v = n.ann, n.value
-        if v.__class__ is not MArr or a.__class__ is not TName or a.path != ["Array"] or len(a.groups or []) != 2:
+        if a.__class__ is not TName or a.path != ["Array"] or len(a.groups or []) != 2:
             return
         dims = []
         for g in a.groups[1]:
@@ -297,6 +303,17 @@ class BlocksMixin:
             if not isinstance(d, int):
                 return
             dims.append(d)
+        flat = None                                     # one row of cells, with no `;`, has the shape of a 1-d array
+        if v.__class__ is TupleE:
+            flat = len(v.items)
+        elif v.__class__ is Call and v.fn.__class__ is Name and v.fn.name == "Array" and "Array" not in self.fns:
+            flat = len(v.args)
+        if flat is not None and len(dims) >= 2:
+            fmt = lambda xs: "[" + ", ".join(str(x) for x in xs) + "]"
+            self.err(n.line, f"the declared shape {fmt(dims)} does not match this literal, whose shape is {fmt([flat])}")
+            return
+        if v.__class__ is not MArr:
+            return
         cols = {len(cells) for cells, _lv in v.rows}
         if len(cols) != 1:
             self.err(n.line, "the rows of this Array literal have different lengths (" + ", ".join(str(c) for c in sorted(cols)) + " cells)")

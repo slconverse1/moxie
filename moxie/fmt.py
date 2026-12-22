@@ -77,7 +77,7 @@ def _space_line(text, toks):
             return text                     # columns do not line up with the text; leave the line alone
         v = t.val
         if i > 0 and toks[i - 1].kind == "NAME" and toks[i - 1].val == "fn":
-            if v == "(":
+            if v == "(" and i > 1 and toks[i - 2].kind == "NAME" and toks[i - 2].val == "go":
                 want(gap_before(p), " ")    # an inline fiber is always written `go fn (`
             continue                        # fn +(other: Money) names an operator; leave it as written
         if False:
@@ -95,7 +95,8 @@ def _space_line(text, toks):
             value_end = (pv.kind in ("INT", "FLOAT", "DEC", "STR", "CHAR", "DUR", "BYTES", "BCHAR")
                          or (pv.kind == "NAME" and pv.val not in KEYWORDS)
                          or (pv.kind == "OP" and pv.val in (")", "]", "}")))
-            if value_end:
+            spread = v == "*" and toks[i + 1].kind == "OP" and toks[i + 1].val in (",", ")", "]", "}")   # `p*` spreads
+            if value_end and not spread:
                 want(gap_before(p), " ")
                 want(gap_after(e), " ")
     for s in sorted(edits, reverse=True):
@@ -144,9 +145,45 @@ def _once(src, file, spacing=True):
                 st.append((t.line, t.val))
             elif t.val in CLOSES and st:
                 st.pop()
+    prev_code = None
+    rows_of = None
+    paren_ln = None                                           # a `(` under an Array header: its items sit two spaces under the `(`
     for ln in codes:
         info = lx.info[ln]
         lead = len(lines[ln - 1]) - len(lines[ln - 1].lstrip(" "))
+        after_row = lead > 0 and prev_code is not None and lines[prev_code - 1].rstrip().endswith(";")   # a grid row: the next row lines up with it
+        header_prev, prev_code = prev_code, ln
+        if lines[ln - 1].strip() in ("tuple", "Array") and header_prev is not None and lines[header_prev - 1].rstrip().endswith(" =") and header_prev in new_of:
+            new = new_of[header_prev]                         # `name =` then `tuple` or `Array` at the margin of the name; its values two spaces under the keyword
+            new_of[ln] = new
+            d0 = new - lead
+            prev_new = new
+            rows_of = ln
+            continue
+        if paren_ln is not None:
+            closing = lines[ln - 1].strip() == ")" and lead == paren_lead
+            new = new_of[paren_ln] if closing else new_of[paren_ln] + 2
+            if closing:
+                paren_ln = None
+            new_of[ln] = new
+            d0 = new - lead
+            prev_new = new
+            continue
+        if rows_of is not None and header_prev == rows_of and lines[ln - 1].strip() == "(":
+            paren_ln, paren_lead = ln, lead
+            new = new_of[rows_of] + 2
+            new_of[ln] = new
+            d0 = new - lead
+            prev_new = new
+            rows_of = None
+            continue
+        if rows_of is not None and (lead > len(lines[rows_of - 1]) - len(lines[rows_of - 1].lstrip(" ")) or (header_prev == rows_of and not lines[ln - 1].lstrip().startswith("("))):
+            new = new_of[rows_of] + 2                         # a value of an Array, two spaces under its binding
+            d0 = new - lead
+            new_of[ln] = new
+            prev_new = new
+            continue
+        rows_of = None
         nm_before[ln] = dict(nm)
         if info["cont"]:
             new = lead + d0
@@ -157,6 +194,9 @@ def _once(src, file, spacing=True):
                 first = by_line[ln][0]
                 closes = first.kind == "OP" and first.val in CLOSES
                 new = new_of[po[0]] + (0 if closes else 2)
+        elif after_row:
+            new = prev_new
+            d0 = new - lead
         else:
             ind = info["indent"]
             new = nm[ind] if ind in nm else prev_new + 2
@@ -164,6 +204,8 @@ def _once(src, file, spacing=True):
             nm = {o: (nm[o] if o in nm else new) for o in info["after"]}
         new_of[ln] = new
         prev_new = new
+        if ARRAY_HEADER.match(lines[ln - 1].strip()):
+            rows_of = ln                                      # `name Array[...] =`: its values follow, two spaces under it
     out = []                      # (text, protected)
     stmt_delta = span_delta = 0
     for ln, text in enumerate(lines, 1):
@@ -323,8 +365,41 @@ def _break(text, marks, indent):
     return lines
 
 
+_BIN_OPS = {"+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||", "|>", "++", "<>", "~>"}
+
+
+def _op_split(text, indent):
+    """Lines for `text` broken after every top-level binary operator, in left-margin style: an assignment's name and
+    `=` stand on their own line, and the expression after them follows at the same margin, each operator ending its
+    line. None when there is no such operator or a line is still too long."""
+    m = re.match(r"([A-Za-z_]\w* =) (.*)$", text)
+    head, cur = ([" " * indent + m.group(1)], m.group(2)) if m else ([], text)
+    depth, cuts = 0, []
+    for t in Lexer(cur, "x").tokenize():
+        if t.kind != "OP":
+            continue
+        if t.val in ("(", "[", "{"):
+            depth += 1
+        elif t.val in (")", "]", "}"):
+            depth -= 1
+        elif depth == 0 and t.val in _BIN_OPS and t.col - 1 > 0:
+            cuts.append((t.col - 1, t.val))
+    if not cuts:
+        return None
+    lines, start = list(head), 0
+    for p, op in cuts:
+        lines.append(" " * indent + cur[start:p].strip() + " " + op)
+        start = p + len(op)
+    lines.append(" " * indent + cur[start:].strip())
+    if any(len(x) > WIDTH for x in lines):
+        return None
+    return lines
+
+
 def _wrap(src, file):
-    """Break the lines that are longer than WIDTH (one bracket group at a time, one item to a line)."""
+    """Break the lines that are longer than WIDTH. A line is broken one bracket group at a time, one item to a line, or
+    after a top-level operator. A break is kept only when the program is the same afterwards; otherwise the line is left
+    as it is."""
     lx = Lexer(src, file)
     lx.tokenize()
     marks = {}
@@ -334,15 +409,23 @@ def _wrap(src, file):
     interior = set()
     for a, b in lx.spans:
         interior.update(range(a, b + 1))
-    out = []
-    for ln, text in enumerate(src.split("\n"), 1):
+    lines = src.split("\n")
+    base = _ast(src, file)
+    for ln in range(len(lines), 0, -1):
+        text = lines[ln - 1]
         if (len(text) <= WIDTH or ln in interior or ln not in lx.info or ln not in marks or "//" in text or "/*" in text
                 or text.rstrip().endswith("\\")):
-            out.append(text)
             continue
         indent = len(text) - len(text.lstrip(" "))
-        out.extend(_break(text.rstrip(), marks[ln], indent))
-    return "\n".join(out)
+        cands = [_op_split(text.strip(), indent)]   # strict style is never changed: a long call with brackets is not made free style
+        for cand in cands:
+            if not cand or cand == [text]:
+                continue
+            trial = lines[:ln - 1] + cand + lines[ln:]
+            if _ast("\n".join(trial), file) == base:
+                lines = trial
+                break
+    return "\n".join(lines)
 
 
 BLANK_KEYWORDS = ("do", "mutable", "eval", "daemon", "test")   # keyword blocks that can stand alone on a line
@@ -351,12 +434,54 @@ BLANK_KEYWORDS = ("do", "mutable", "eval", "daemon", "test")   # keyword blocks 
 _ELSE_HEAD = re.compile(r"(^|=\s*|\|>\s*)(when|seq)(\s|$)")
 
 
-_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*)$")
+ARRAY_HEADER = re.compile(r"[a-z_]\w* Array(\[.*\])? =$")          # a binding of an Array type whose values follow on the next lines
+
+
+_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*|(?:List|Set|Dict|Array|Bin|tuple)\b[^()]*)$")
+
+
+def _array_keywords(text, file):
+    """`name Array[Int] =` (or `name Array =`) with its values under it: the brackets around the element type are
+    dropped, and the `Array` keyword line under it is dropped too, since the binding's type says it is an Array."""
+    lines = text.split("\n")
+    lx = Lexer(text, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+    out = []
+    skip = set()
+    for i, line in enumerate(lines):
+        if i in skip:
+            continue
+        m = _ARRAY_BIND.match(line)
+        if m and i not in interior:
+            rest = m.group(3) or ""
+            em = _ELEM.match(rest)
+            if em:
+                rest = rest[em.end():]                    # the element type goes: the values give it
+            out.append(f"{m.group(1)}{m.group(2)} Array{rest} ={m.group(4)}")
+            k = i + 1
+            while k < len(lines) and lines[k].strip() == "":
+                k += 1
+            if k < len(lines) and lines[k].strip() == "Array":
+                skip.add(k)
+            continue
+        if line.strip() in ("Array",) and i not in interior and out and out[-1].rstrip().endswith(" =") \
+                and ARRAY_HEADER.match(out[-1].strip()) is not None:
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
+_ARRAY_BIND = re.compile(r"^(\s*)([a-z_]\w*) Array((?:\[[^\]]*\])*) =(.*)$")       # `name Array[Int][dims] =`, `name Array[dims] = (...)`, `name Array =`
+_ELEM = re.compile(r"\[(Int|Float|Bool|String)\]")
 
 
 def _split_block_starts(text, file):
-    """`name = when ...` and `name = select` put the keyword on its own line, at the same indent as the name, so the
-    block starts at the margin of the statement it belongs to: `name =` on one line, `when ...` under it."""
+    """`name = when ...`, `name = select`, and a free-style `name = List`, `Set`, `Dict` or `Array` put the keyword on its
+    own line, at the same indent as the name, so the block starts at the margin of the statement it belongs to:
+    `name =` on one line, `when ...` or `List` under it, with the items under that."""
     lines = text.split("\n")
     lx = Lexer(text, file)
     lx.tokenize()
@@ -366,12 +491,99 @@ def _split_block_starts(text, file):
     out = []
     for i, line in enumerate(lines):
         m = _BLOCK_START.match(line)
+        f = _FN_VALUE.match(line)
         if m and i not in interior:
             out.append(f"{m.group(1)}{m.group(2)} =")
             out.append(f"{m.group(1)}{m.group(3)}")
+        elif f and i not in interior and "=" not in f.group(3) and _body_below(lines, i):
+            out.append(f"{f.group(1)}{f.group(2)} =")            # `twice = fn(y Int) Int` with its body below: fn lines up with twice
+            out.append(f"{f.group(1)}{f.group(3)}")
         else:
             out.append(line)
     return "\n".join(out)
+
+
+_FN_VALUE = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*(fn\b.*)$")
+
+
+def _body_below(lines, i):
+    """Line i is followed (after any blank lines) by a line indented further in."""
+    ind = len(lines[i]) - len(lines[i].lstrip(" "))
+    k = i + 1
+    while k < len(lines) and lines[k].strip() == "":
+        k += 1
+    return k < len(lines) and len(lines[k]) - len(lines[k].lstrip(" ")) > ind
+
+
+_PAREN_OPEN = re.compile(r"^(\s*)([a-z_]\w*)( Array(?:\[[^\]]*\])*)? = \(\s*$")
+
+
+def _split_paren_open(text, file):
+    """`numbers Array[3] = (` and `pair = (`: the `(` stays on the line with `=`, the items sit two spaces in from the
+    name, and the `)` sits under the name."""
+    lines = text.split("\n")
+    lx = Lexer(text, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+    out = list(lines)
+    for i, line in enumerate(lines):
+        m = _PAREN_OPEN.match(line)
+        if not m or i in interior:
+            continue
+        ind = len(m.group(1))
+        k = next((k for k in range(i + 1, len(lines)) if lines[k].strip() == ")" and len(lines[k]) - len(lines[k].lstrip(" ")) <= ind), None)
+        if k is None:
+            continue
+        inner = [q for q in range(i + 1, k) if lines[q].strip()]
+        base = min((len(lines[q]) - len(lines[q].lstrip(" ")) for q in inner), default=ind + 2)
+        shift = (ind + 2) - base
+        for q in inner:
+            out[q] = " " * (len(lines[q]) - len(lines[q].lstrip(" ")) + shift) + lines[q].lstrip(" ")
+        out[k] = " " * ind + ")"
+        out[i] = f"{m.group(1)}{m.group(2)}{m.group(3) or ''} = ("
+    return "\n".join(out)
+
+
+def _paren_blocks(text, file):
+    """`name =` over a `(` line: the parenthesized items sit two spaces under the `(`, and the `(` and `)` two spaces
+    under the name. The layout only moves lines, so the program is unchanged; the caller checks that."""
+    lines = text.split("\n")
+    n = len(lines)
+    lx = Lexer(text, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+
+    def ind(k):
+        return len(lines[k]) - len(lines[k].lstrip(" "))
+
+    out = list(lines)
+    for i in range(n - 1):
+        if i in interior or not _PAREN_HEAD.match(lines[i]):
+            continue
+        j = i + 1
+        while j < n and lines[j].strip() == "":
+            j += 1
+        if j >= n or lines[j].strip() != "(":
+            continue
+        close = next((k for k in range(j + 1, n) if lines[k].strip() == ")" and ind(k) == ind(j)), None)
+        if close is None:
+            continue
+        target = ind(i) + 2                                  # the `(` and `)`
+        inner = [k for k in range(j + 1, close) if lines[k].strip()]
+        base = min((ind(k) for k in inner), default=target)
+        shift_in = (target + 2) - base                       # the items: two spaces under the `(`, relative order kept
+        out[j] = " " * target + lines[j].strip()
+        out[close] = " " * target + lines[close].strip()
+        for k in inner:
+            out[k] = " " * (ind(k) + shift_in) + lines[k].lstrip(" ")
+    return "\n".join(out)
+
+
+_PAREN_HEAD = re.compile(r"^\s*[a-z_]\w*(?: Array\[.*\])? =\s*$")
 
 
 def _blank_lines(text, file):
@@ -469,6 +681,14 @@ def _blank_lines(text, file):
                 (stripped.endswith(" =") and re.match(r"(when|select|seq)\b", lines[nx].strip()))
                 or (stripped.endswith(" |>") and re.match(r"seq\b", lines[nx].strip()))):
             positions.add(i)                                  # a block that starts on the next line (`r =` over `when`, `a = x |>` over `seq`) gets a blank before its statement
+        grid_rows = ARRAY_HEADER.match(stripped) is not None and nx < n and indent(nx) > indent(i)
+        bin_value = stripped == "Bin" and pv >= 0 and lines[pv].strip().endswith(" =")   # `Bin` under `x =`, not a pattern
+        if stripped in ("List", "Set", "Dict", "Array", "tuple") or bin_value or grid_rows or (stripped == "(" and pv >= 0 and lines[pv].strip().endswith(" =")):
+            end = block_end(i)                                    # a free-style literal: a blank line after it
+            if stripped == "(":
+                end = next((k for k in range(i + 1, n) if lines[k].strip() == ")" and indent(k) == indent(i)), end)
+            if end + 1 < n and not blank(end + 1) and indent(end + 1) <= indent(i):
+                positions.add(end + 1)
         if stripped in BLANK_KEYWORDS:
             parent = None
             for j in range(i - 1, -1, -1):
@@ -517,21 +737,39 @@ def _blank_lines(text, file):
             while pv2 > 0 and blank(pv2):
                 pv2 -= 1
             continued = pv2 >= 0 and lines[pv2].strip().endswith(" =")   # `name =` over this `select`: the blank goes before `name =`
+            one_case = len(children(i)) == 1                      # a select with one case: no blank lines around that case
             if has_else:
                 if not continued:
                     positions.add(i)                              # a `select` with an `else` lined up with it gets a blank line before
-                positions.add(nx)                                 # and the `else` case is set off by a blank, like every case
+                if not one_case:
+                    positions.add(nx)                             # and the `else` case is set off by a blank, like every case
                 after = stmt_end(nx) + 1                          # and one after the else
                 if after < n and not blank(after) and indent(after) <= indent(i):
                     positions.add(after)
-            for st, en in children(i):                            # every case, the `else` case included, is set off by blanks
-                positions.add(st)
-                positions.add(en + 1)
-        elif indent(i) == 0 and stripped.startswith("fn ") and block_end(i) > i:
+            if not one_case:
+                for st, en in children(i):                        # every case, the `else` case included, is set off by blanks
+                    positions.add(st)
+                    positions.add(en + 1)
+        if re.match(r"print(ln)?\b", stripped) and i not in interior:
             end = block_end(i)
-            after = end + 1                                       # a top-level function is followed by a blank line before other code
-            multi = any(not blank(j) and indent(j) == 0 for j in range(i + 1, end + 1))   # a signature that breaks onto lines of its own
-            if after < n and not multi and not blank(after) and indent(after) == 0 and not lines[after].lstrip().startswith((")", "]", "}")) and not re.match(r"(fn|export|forward|tuple|enum|impl|interface|type|import|using|mutable|test)\b|//|#", lines[after].strip()):
+            after_ = end + 1
+            while after_ < n and blank(after_):
+                after_ += 1
+            prev_print = pv >= 0 and indent(pv) == indent(i) and re.match(r"print(ln)?\b", lines[pv].strip()) is not None
+            next_print = after_ < n and indent(after_) == indent(i) and re.match(r"print(ln)?\b", lines[after_].strip()) is not None
+            if pv >= 0 and indent(pv) >= indent(i) and not blank(i - 1) and not prev_print:
+                positions.add(i)                                  # a print statement: a blank before the first of a run of prints
+            if end + 1 < n and indent(end + 1) <= indent(i) and not next_print:
+                positions.add(end + 1)                            # and a blank after the last of the run
+        if re.match(r"(export\s+|internal\s+)?tuple\s+[A-Z]", stripped) and i not in interior:
+            end = block_end(i)                                    # a tuple declaration, strict or with its fields under it: a blank line after
+            if end + 1 < n and not blank(end + 1) and indent(end + 1) <= indent(i):
+                positions.add(end + 1)
+        if stripped.startswith(("fn ", "fn(")) and block_end(i) > i:
+            end = block_end(i)
+            after = end + 1                                       # a function definition is followed by a blank line before other code
+            multi = any(not blank(j) and indent(j) == indent(i) for j in range(i + 1, end + 1))   # a signature that breaks onto lines of its own
+            if after < n and not multi and not blank(after) and indent(after) <= indent(i) and not lines[after].lstrip().startswith((")", "]", "}")) and not re.match(r"(fn|export|forward|tuple|enum|impl|interface|type|import|using|mutable|test|else|elif)\b|\|>|//|#", lines[after].strip()):
                 positions.add(after)
     out = list(lines)
     for p in sorted(positions, reverse=True):
@@ -550,7 +788,49 @@ def _ast(src, file):
         return None
 
 
+def _drop_int_elements(src, file):
+    """`Array[Int](...)` where the checker finds every element an Int: the `[Int]` is noise, so it goes. The checker only
+    records the calls it is sure of; anything else keeps what is written."""
+    from .check_base import ELEM_INT
+    from .ast import Call, GenApp, Name, TName
+    from .interp import Interp
+    try:
+        prog = parse_program(src, file)
+    except Exception:
+        return src
+    ELEM_INT.clear()
+    try:
+        Interp(search_dir=".").static_check(prog)          # the same checker a run uses, with the prelude's names
+    except Exception:
+        ELEM_INT.clear()
+        return src
+    lines = set()
+
+    def walk(x):
+        if isinstance(x, (list, tuple)):
+            for y in x:
+                walk(y)
+            return
+        if not hasattr(x, "_fields"):
+            return
+        if x.__class__ is Call and id(x) in ELEM_INT and x.fn.__class__ is GenApp and x.fn.base.__class__ is Name \
+                and x.fn.base.name == "Array" and x.fn.groups and x.fn.groups[0] and len(x.fn.groups[0]) == 1 \
+                and x.fn.groups[0][0].__class__ is TName and x.fn.groups[0][0].path == ["Int"]:
+            lines.add(x.line)
+        for f in x._fields:
+            walk(getattr(x, f, None))
+
+    walk(prog.stmts if hasattr(prog, "stmts") else prog)
+    ELEM_INT.clear()
+    out = src.split("\n")
+    for ln in lines:
+        if 1 <= ln <= len(out) and out[ln - 1].count("Array[Int]") == 1:
+            out[ln - 1] = out[ln - 1].replace("Array[Int]", "Array")
+    return "\n".join(out)
+
+
 def format_source(src, file="<input>"):
+    src = _drop_int_elements(src, file)
     try:
         use = True
         a = _once(src, file)
@@ -561,9 +841,13 @@ def format_source(src, file="<input>"):
         a = _wrap(a, file)
         if before is not None and _ast(a, file) != before:
             raise FmtError("breaking long lines changed the program")
+        p = _paren_blocks(_split_paren_open(a, file), file)
+        if _ast(p, file) == _ast(a, file):
+            a = p
+        a = _array_keywords(a, file)
         a = _split_block_starts(a, file)
         a = _blank_lines(a, file)
-        if _tokens(a, file) != _tokens(src, file):
+        if _tokens(a, file) != _tokens(_array_keywords(src, file), file):     # the Array brackets and keyword are the one allowed change
             raise FmtError("the formatted text does not lex to the same tokens")
         if _comments(a, file) != _comments(src, file):
             raise FmtError("the formatted text does not keep every comment")
@@ -586,6 +870,38 @@ def _files(args):
             yield a
 
 
+def _recover(src, file, limit=3):
+    """Syntax errors in a file that does not parse, one per top-level declaration, up to `limit`. The file is split
+    where a top-level statement starts, and each part is parsed alone, so an error in one declaration does not hide
+    the errors in the others. Within one declaration only the first error is reported. A `decorate` line stays with
+    the `fn` below it."""
+    lines = src.split("\n")
+    try:
+        toks = Lexer(src, file).tokenize()
+    except MoxieSyntaxError as e:
+        return [e]
+    starts = []
+    for t in toks:
+        if t.col == 1 and t.kind == "NAME":
+            if not starts or starts[-1] != t.line:
+                starts.append(t.line)
+    merged = []
+    for ln in starts:
+        if merged and merged[-1] + 1 == ln and lines[merged[-1] - 1].lstrip().startswith("decorate "):
+            continue
+        merged.append(ln)
+    bounds = merged + [len(lines) + 1]
+    errs = []
+    for a, b in zip(bounds, bounds[1:]):
+        if len(errs) == limit:
+            break
+        try:
+            parse_program("\n" * (a - 1) + "\n".join(lines[a - 1:b - 1]), file)   # blank lines keep the file's line numbers
+        except MoxieSyntaxError as e:
+            errs.append(e)
+    return errs
+
+
 def fmt_main(argv, out=sys.stdout, err=sys.stderr):
     check = "--check" in argv
     to_stdout = "--stdout" in argv
@@ -602,7 +918,16 @@ def fmt_main(argv, out=sys.stdout, err=sys.stderr):
             failed += 1
             continue
         try:
+            parse_program(src, os.path.basename(path))   # a file that does not parse is left as it is
             new = format_source(src, os.path.basename(path))
+        except MoxieSyntaxError as e:
+            errs = _recover(src, os.path.basename(path)) or [e]
+            for x in errs:
+                err.write(f"{path}: not formatted: {x}\n")
+            if len(errs) == 3:
+                err.write(f"{path}: stopped after 3 errors\n")
+            failed += 1
+            continue
         except FmtError as e:
             err.write(f"{path}: not formatted: {e}\n")
             failed += 1

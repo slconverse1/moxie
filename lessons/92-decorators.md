@@ -181,6 +181,8 @@ println(twice(3))
 12
 ```
 
+A decorator's effects are fixed when it is written, so a decorator sometimes needs two versions. One `log_calls` covers every function declared `prints`. To log a `pure fn`, you need a different decorator that does no printing. The exception is `dbg` and `trace`, which a `pure fn` may use.
+
 ## The rules
 
 - A decorator applies to a named function: a top-level `fn`, a function that is generic, or a method of an `impl` block.

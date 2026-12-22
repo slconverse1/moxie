@@ -97,6 +97,15 @@ class PBase:
             return self.next()
         self.err(f"expected '{v}'" + (f" {what}" if what else "") + f" but found {self.describe(t)}")
 
+    def expect_closed(self, v, opener, what=None):
+        """Like expect_op, but when the group ends (a dedent, the end of a line, or the end of the file) before its
+        closing `v`, the error points at the opener, which is where the missing bracket belongs."""
+        t = self.peek()
+        if t.kind in ("NL", "DEDENT", "EOF") and not (t.kind == "OP" and t.val == v):
+            raise MoxieSyntaxError(f"'{opener.val}' on line {opener.line} is never closed: expected '{v}' before "
+                                   f"{self.describe(t)}", opener.line, opener.col, self.file)
+        return self.expect_op(v, what)
+
     def expect_name(self, v):
         t = self.peek()
         if t.kind == "NAME" and t.val == v:
