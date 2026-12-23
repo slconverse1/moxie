@@ -1083,8 +1083,10 @@ class CallsMixin:
             self.bind_receiver_targs(c, env, pos[0])
         env.func = FnCtx(getattr(node, "name", "<lambda>"), getattr(node, "ret", None), c)
         # inferred tuple unpack
-        nreal = len([p for p in params if p.mod != "using" and not p.variadic])
-        if len(pos) == 1 and isinstance(pos[0], TupleV) and nreal >= 2 and not named:
+        # only a single tuple argument can unpack, so the count of real parameters is taken only then
+        if len(pos) == 1 and pos[0].__class__ is TupleV and not named \
+                and sum(1 for p in params if p.mod != "using" and not p.variadic) >= 2:
+            nreal = sum(1 for p in params if p.mod != "using" and not p.variadic)
             tv = pos[0]
             if len(tv.vals) == nreal or (len(tv.vals) >= nreal and any(p.variadic for p in params)):
                 if tv.names and all(n in [p.name for p in params] for n in tv.names):
