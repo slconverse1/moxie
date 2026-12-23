@@ -27,6 +27,7 @@ FOR_SKIP = object()      # a failed `if` line in `for:`: the List item is skippe
 
 
 class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
+    depth = 0                                       # nesting of user function calls; set per call in run_bound
     def __init__(self, out=None, err=None, search_dir=None, test_mode=False, inp=None):
         self.inp = inp if inp is not None else sys.stdin
         self.out = out if out is not None else sys.stdout

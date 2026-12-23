@@ -1323,7 +1323,7 @@ class CallsMixin:
                         raise Abort(f"precondition failed in {node.name}: {text} (caller bug)", line)
         if self.heap_limit is not None:
             heap.tick(self)
-        depth = self.depth = getattr(self, "depth", 0) + 1
+        depth = self.depth = self.depth + 1          # Interp.depth is 0 until the first call
         try:
             if node.__class__ is FnDecl and node.ret is not None:
                 hint = node.ret
@@ -1343,9 +1343,11 @@ class CallsMixin:
         finally:
             self.depth = depth - 1
         if node.__class__ is FnDecl and node.ret is not None:
-            v = self.coerce(v, node.ret, c.env)
+            if not self.no_convert(v, node.ret):      # the result already has the declared type: no coerce call
+                v = self.coerce(v, node.ret, c.env)
         elif node.__class__ is Lambda and node.ret is not None:
-            v = self.coerce(v, node.ret, c.env)
+            if not self.no_convert(v, node.ret):
+                v = self.coerce(v, node.ret, c.env)
         if contracts:
             cenv2 = cenv0.child()
             cenv2.vars["result"] = v
