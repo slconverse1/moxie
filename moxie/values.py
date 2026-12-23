@@ -482,7 +482,7 @@ class ArrayV(Collection):
 class ListV(Collection):
     """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
     type then returns the list as it is. The list is never changed, so the mark stays true."""
-    __slots__ = ("conf",)
+    __slots__ = ("conf", "tmark")
     kind = "List"
 
 
