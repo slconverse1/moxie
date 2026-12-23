@@ -335,6 +335,26 @@ class CallsMixin:
             out.append(v)
         return out
 
+    def plain_args(self, n, env, params):
+        """The argument values of a call whose arguments are all bound plain names with no label, modifier or trailing
+        lambda, or None when any of them is something else (the general path then evaluates them).
+        Same result as eval_args for these calls: a bound name gives its value whatever the parameter type. A callee
+        with a lazy, ref or using parameter, or a lazy field, takes the general path, which passes thunks and references."""
+        if n.trailing is not None or UTAGS:
+            return None
+        if params is not None and any(p.__class__ is not Param or p.mod for p in params):
+            return None
+        pos = []
+        for a in n.args:
+            e = a.expr
+            if a.mod is not None or a.label is not None or e.__class__ is not Name or e.dl:
+                return None
+            v = env.lookup(e.name, self)
+            if v is MISSING or v.__class__ in QUICK_SKIP:
+                return None
+            pos.append(v)
+        return pos
+
     def eval_args(self, n, env, params, hint_params=None):
         pos = []
         named = {}
@@ -479,7 +499,11 @@ class CallsMixin:
             params = [LazyParam(f.name, f.lazy) for f in callee.info.fields]     # a lazy field's argument is taken unevaluated, as `lazy` parameters are
         elif k is CaseV and any(callee.ci.lazy):
             params = [LazyParam(nm, lz) for nm, lz in zip(callee.ci.fields, callee.ci.lazy)]
-        pos, named, refspec, spreads = yield from self.eval_args(n, env, params)
+        plain = self.plain_args(n, env, params)
+        if plain is not None:
+            pos, named, refspec, spreads = plain, {}, {}, []     # every argument is a bound plain name: no argument generator
+        else:
+            pos, named, refspec, spreads = yield from self.eval_args(n, env, params)
         if has_self and k is Builtin and getattr(callee, "pre", None) == "last":
             pos.append(selfv)
             has_self = False
