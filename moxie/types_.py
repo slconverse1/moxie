@@ -113,6 +113,34 @@ class TypesMixin:
             return self.coerce(v, t.inner, env)
         return v
 
+    def no_convert(self, v, t):
+        """True when `coerce(v, t)` is certain to return `v` unchanged, so binding can skip the call.
+        Only the plain cases are recognised; anything else returns False and the full `coerce` runs.
+        tests/run_coerce_fast.py checks that every case answered True really is returned as the same object."""
+        if t.__class__ is not TName or len(t.path) != 1:
+            return False
+        name = t.path[0]
+        if name in self.aliases:
+            return False
+        if t.groups:
+            # a scalar-element List already carrying its element type needs no rebuild
+            if name == "List" and t.groups[0] and len(t.groups[0]) == 1 and isinstance(v, (ListV, DLListV)):
+                g = t.groups[0][0]
+                if isinstance(g, TName) and not g.groups and len(g.path) == 1 \
+                        and g.path[0] in ("Int", "Float", "String", "Bool", "Char"):
+                    return getattr(v, "conf", None) == g.path[0]
+            return False
+        c = v.__class__
+        if name == "Int":
+            return c is int                 # not bool, not a FixedInt; an unbounded Int is never narrowed
+        if name == "Float":
+            return c is F32                 # a plain Python float would be widened to F32, so it is not skipped
+        if name == "String":
+            return c is str
+        if name == "Bool":
+            return c is bool
+        return False
+
     def coerce_union(self, v, inner, env):
         """An anonymous tuple at a union parameter converts to the one member whose fields it has exactly (the checker has already
         rejected a tuple that fits none or several: tests/run_anonymous.py). Any other value is returned unchanged."""
@@ -172,6 +200,8 @@ class TypesMixin:
                 return float(v)
             return v
         if name == "Float":
+            if v.__class__ is F32:
+                return v
             if isinstance(v, (int, float)) and not isinstance(v, bool):
                 return F32.of(float(v))
             return v
@@ -221,6 +251,12 @@ class TypesMixin:
         groups = t.groups
         elem_t = None
         caps = None
+        conf = None                     # the scalar element type, when the element type is one of these: remembered on the list
+        if name == "List" and groups and groups[0] and isinstance(groups[0][0], TName) and not groups[0][0].groups \
+                and len(groups[0][0].path) == 1 and groups[0][0].path[0] in ("Int", "Float", "String", "Bool", "Char"):
+            conf = groups[0][0].path[0]
+            if isinstance(v, (ListV, DLListV)) and getattr(v, "conf", None) == conf:
+                return v                # already has this element type: no rebuild
         if name == "Dict":
             kt = vt = None
             if groups and len(groups[0]) >= 2:
@@ -264,8 +300,10 @@ class TypesMixin:
             if elem_t is None or isinstance(elem_t, THole):
                 return v
             f = lambda x: self.coerce(x, elem_t, env)
-            return DLListV([f(x) for x in v.before], f(v.focus) if v.has_focus else None,
-                           [f(x) for x in v.after], v.has_focus, v.cap)
+            r = DLListV([f(x) for x in v.before], f(v.focus) if v.has_focus else None,
+                        [f(x) for x in v.after], v.has_focus, v.cap)
+            r.conf = conf
+            return r
         items = None
         if isinstance(v, TupleV):
             items = list(v.vals)
@@ -283,7 +321,9 @@ class TypesMixin:
             cap = caps if isinstance(caps, int) else len(items)
             if len(items) > cap:
                 raise Abort(f"list literal has {len(items)} elements but capacity is {cap}")
-            return ListV(items, cap)
+            r = ListV(items, cap)
+            r.conf = conf
+            return r
         if name == "Set":
             d = {}
             for x in items:

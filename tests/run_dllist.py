@@ -46,6 +46,7 @@ CASES = [
     ("List plus List is typed, so an Int declaration is refused", 'y Int = List(1, 2) + List(3)\n', 2, "expected `Int`, found `List[Int]`"),
     ("List plus List of another element type is refused", 'm = List(1) + List("a")\n', 2, "cannot add a `String` to a `List[Int]`"),
     ("a DLList keeps its focus through a List-typed parameter", 'fn walk(xs DLList[Int]) DLList[Int]\n  when move_right(xs)\n    Ok(next) -> walk(next)\n    Err(_) -> xs\n\nprintln(walk(DLList(1, 2, 3)))\n', 0, "List(1, 2, 3)"),
+    ("an Int put into a Float DLList is stored as a Float", 'fn fl(xs DLList[Float]) DLList[Float]\n  xs\n\nxs = fl(DLList[Float][4](1.5, 2.5))\nwhen insert_before(xs, 3)\n  Ok(a) -> println(a)\n  Err(e) -> println(e.message)\n', 0, "List(3.0, 1.5, 2.5)"),
     ("the focus operations refuse a plain List", 'println(focus(List(1, 2)))\n', 2, "can't take"),
 ]
 

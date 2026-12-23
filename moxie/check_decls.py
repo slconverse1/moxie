@@ -514,6 +514,10 @@ class DeclsMixin:
 
     def e_GenApp(self, n, sc):
         self.ev(n.base, sc)
+        if n.base.__class__ is Name and sc.find(n.base.name) is not None and n.base.name not in self.tp_decl:
+            # `xs[0]` parses as a type application; a variable takes no type arguments, so it is an index written wrongly
+            self.err(n.line, f"`{n.base.name}[...]` indexes with parentheses in moxie: write `{n.base.name}(0)` or `{n.base.name}(1, 2)`; "
+                             f"square brackets are for type arguments")
         if n.base.__class__ is Name and n.base.name == "Chan" and "Chan" not in self.fns and "Chan" not in self.tuples \
                 and len(n.groups or []) == 2 and len(n.groups[1]) == 1 and n.groups[1][0].__class__ is TName and len(n.groups[1][0].path) == 1:
             cap = n.groups[1][0].path[0]

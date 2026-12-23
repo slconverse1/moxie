@@ -480,24 +480,63 @@ class ArrayV(Collection):
 
 
 class ListV(Collection):
-    __slots__ = ()
+    """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
+    type then returns the list as it is. The list is never changed, so the mark stays true."""
+    __slots__ = ("conf",)
     kind = "List"
+
+
+class DLCell:
+    """One element of a DLList side. Cells are never changed, so two DLLists can share the cells they have in common."""
+    __slots__ = ("head", "tail")
+
+    def __init__(self, head, tail):
+        self.head = head
+        self.tail = tail
+
+
+def _cells_from(lst):
+    """A chain of cells holding `lst`, nearest first, so the first element is the head."""
+    c = None
+    for x in reversed(lst):
+        c = DLCell(x, c)
+    return c
+
+
+def _list_from(c):
+    out = []
+    while c is not None:
+        out.append(c.head)
+        c = c.tail
+    return out
 
 
 class DLListV(ListV):
-    """A doubly-linked list, a List built as two lists around a focus. `before` holds the elements left of the focus,
-    nearest first; `after` holds those right of it. An empty DLList has no focus. Its `items` is the whole sequence,
-    built on each read, so every List operation reads it the same way it reads a List."""
-    __slots__ = ("before", "after", "focus", "has_focus")
+    """A doubly-linked list, a List built as two sides around a focus. `bchain` holds the elements left of the focus, nearest
+    first; `achain` those right of it. Both are chains of DLCells, so a move or an insert at the focus changes one cell and
+    shares the rest with the DLList it came from. An empty DLList has no focus. Its `items` is the whole sequence, built on
+    each read, so every List operation reads it the same way it reads a List."""
+    __slots__ = ("bchain", "nb", "focus", "has_focus", "achain", "na")
     kind = "List"
 
     def __init__(self, before, focus, after, has_focus, cap):
-        self.before = before
+        self.bchain = _cells_from(before)
+        self.nb = len(before)
         self.focus = focus
-        self.after = after
         self.has_focus = has_focus
+        self.achain = _cells_from(after)
+        self.na = len(after)
         self.cap = cap
         self.tag = None
+        self.conf = None
+
+    @classmethod
+    def build(cls, bchain, nb, focus, has_focus, achain, na, cap, conf=None):
+        """A DLList from its chains, without copying them. `conf` is the element type it is known to have (see ListV)."""
+        o = cls.__new__(cls)
+        o.bchain, o.nb, o.focus, o.has_focus = bchain, nb, focus, has_focus
+        o.achain, o.na, o.cap, o.tag, o.conf = achain, na, cap, None, conf
+        return o
 
     @classmethod
     def of(cls, items, cap=None):
@@ -507,8 +546,39 @@ class DLListV(ListV):
         return cls([], items[0], list(items[1:]), True, len(items) if cap is None else cap)
 
     @property
+    def before(self):
+        return _list_from(self.bchain)
+
+    @property
+    def after(self):
+        return _list_from(self.achain)
+
+    @property
+    def count(self):
+        """How many elements the DLList holds, without building its items."""
+        return self.nb + self.na + (1 if self.has_focus else 0)
+
+    @property
     def items(self):
-        return list(reversed(self.before)) + ([self.focus] if self.has_focus else []) + list(self.after)
+        return list(reversed(_list_from(self.bchain))) + ([self.focus] if self.has_focus else []) + _list_from(self.achain)
+
+    def __len__(self):
+        return self.count
+
+    def at(self, i):
+        """The element at position `i` (0 for the first), counted from the left end, without building `items`. The walk is as
+        long as the distance from the focus, not the whole list. The caller checks the range."""
+        if i < self.nb:                                   # left of the focus: the nearest element is at nb - 1
+            c = self.bchain
+            for _ in range(self.nb - 1 - i):
+                c = c.tail
+            return c.head
+        if self.has_focus and i == self.nb:
+            return self.focus
+        c = self.achain
+        for _ in range(i - self.nb - (1 if self.has_focus else 0)):
+            c = c.tail
+        return c.head
 
 
 class RingV(Collection):

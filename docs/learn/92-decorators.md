@@ -133,7 +133,7 @@ adding 5 to 10
 
 ## Generic functions
 
-A generic function can be decorated as well. Its decorators are applied on each call, so a factory in a generic decorator runs on each call. The decorator itself can be generic:
+A generic function can be decorated as well. Its decorators are applied on each call, so a factory in a generic decorator runs on each call. (How type parameters work is covered in the [lesson on generic functions](11-generics.html).) The decorator itself can be generic:
 
 ```moxie
 fn log_any[T](f (T) -> T) (T) -> T

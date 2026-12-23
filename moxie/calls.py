@@ -855,6 +855,11 @@ class CallsMixin:
             return self.field_get(coll, key, line)
         if k is ArrayV and coll.shape is not None:
             return self.multi_index(coll, args, line)
+        if k is DLListV and args and isinstance(args[0], int):
+            i = args[0]
+            if i < 0 or i >= coll.count:
+                raise Abort(f"index {i} out of range (length {coll.count})", line)
+            return coll.at(i)                             # walks from the focus: no copy of the whole list
         if k is ListV or k is DLListV or k is ArrayV or k is RingV:
             i = args[0]
             if isinstance(i, RangeV):
@@ -1167,7 +1172,7 @@ class CallsMixin:
                 if not strict and v.__class__ is not LazyV and p.mod != "lazy":
                     if not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
                         return None
-                if v.__class__ is not LazyV:
+                if v.__class__ is not LazyV and not self.no_convert(v, p.type):
                     v = self.coerce(v, p.type, c.env)
                     if strict and node.__class__ is FnDecl and p.mod != "lazy" \
                             and not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
