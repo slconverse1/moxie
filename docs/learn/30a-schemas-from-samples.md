@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Types from sample files · Moxie Mixer’s Guide"
 ---
-# 50. Types from sample files
+# 49. Types from sample files
 
 In the Spec: [JSON and data from outside (the `json` package)](../spec.html#s26c), [Errors and Results](../spec.html#s16)
 {: .specref}

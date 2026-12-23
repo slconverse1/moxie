@@ -2592,12 +2592,37 @@ def expand_modifier_blocks(toks):
     return out
 
 
+def mark_dllists(root):
+    """A `DLList` written in the source is a List to the checker: every Name or TName `DLList` is renamed `List` and
+    flagged `dl`, so the runtime builds a DLList where the program names one."""
+    from .ast import N
+    seen = set()
+    stack = [root]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, (list, tuple)):
+            stack.extend(x)
+            continue
+        if not isinstance(x, N) or id(x) in seen:
+            continue
+        seen.add(id(x))
+        if x.__class__.__name__ in ("Name", "TName"):
+            if x.__class__.__name__ == "Name" and x.name == "DLList":
+                x.name, x.dl = "List", True
+            elif x.__class__.__name__ == "TName" and x.path == ["DLList"]:
+                x.path, x.dl = ["List"], True
+        for f in getattr(x, "_fields", ()):
+            stack.append(getattr(x, f, None))
+    return root
+
+
 def parse_program(src, file="<input>"):
     from . import pexpr
     pexpr.CAST_STYLE.pop(file, None)
     toks = expand_modifier_blocks(tokenize(src, file))
     p = Parser(toks, file)
     prog = apply_refined_aliases(p.parse_module(), file)
+    mark_dllists(prog)
     prog.unit_origin = p.unit_origin
     prog.unit_used = p.unit_used
     return prog

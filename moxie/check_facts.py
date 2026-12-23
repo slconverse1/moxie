@@ -543,11 +543,21 @@ class FactsMixin:
                 el, num = a[2][0], {"Int", "Float", "Decimal"}
                 other = b[2][0] if b.__class__ is tuple and b[0] == "app" and b[1] in ("List", "Array", "Set", "Ring", "Stream") and len(b[2]) == 1 else b
                 decl = lambda t: t.__class__ is tuple and t[0] == "named" and t[1] in self.tuples and t[1] not in self.aliases
-                clash = (el in self.SCAL and other in self.SCAL and el != other and not (el in num and other in num and "Decimal" not in (el, other))) \
+                clash = (el in self.SCAL and other in self.SCAL and el != other) \
                     or (decl(el) and other in self.SCAL) or (el in self.SCAL and decl(other)) or (decl(el) and decl(other) and el != other)
                 if clash:
-                    self.err(n.line, (f"cannot add a `{tshow(other)}` to a `{tshow(a)}`" if op == "+" else f"cannot apply `{op}` to a `{tshow(a)}` and a `{tshow(other)}`") + f": its elements are `{tshow(el)}`")
+                    self.err(n.line, (f"cannot add a `{tshow(other)}` to a `{tshow(a)}`" if op == "+" else f"cannot apply `{op}` to a `{tshow(a)}` and a `{tshow(other)}`") + f": its elements are `{tshow(el)}`; an `Int` and a `Double` don't mix silently, so convert on purpose (`cast`)" if el in ("Int",) and other in ("Float","Double") or el in ("Float","Double") and other == "Int" else (f"cannot add a `{tshow(other)}` to a `{tshow(a)}`" if op == "+" else f"cannot apply `{op}` to a `{tshow(a)}` and a `{tshow(other)}`") + f": its elements are `{tshow(el)}`")
                     return None, None
+            if op == "+" and a.__class__ is tuple and a[0] == "app" and a[1] == "List" and b.__class__ is tuple and b[0] == "app" \
+                    and b[1] == "List" and len(a[2]) == 1 and len(b[2]) == 1:
+                el = tys.join(a[2][0], b[2][0])       # List + List is a List of their elements; a DLList operand gives a plain List
+                if el is not None and el != "conflict":
+                    return ("app", "List", (el,)), None
+            if op == "+" and a.__class__ is tuple and a[0] == "app" and a[1] == "Array" and b.__class__ is tuple and b[0] == "app" \
+                    and b[1] == "Array" and len(a[2]) == 1 and len(b[2]) == 1:
+                el = tys.join(a[2][0], b[2][0])       # Array + Array is an Array of their elements; the length is the sum, so the result has no fixed length
+                if el is not None and el != "conflict":
+                    return ("app", "Array", (el,)), None
             for u, v in ((a, b), (b, a)):
                 un = n.l if u is a else n.r
                 if u.__class__ is tuple and u[0] in ("fn", "overloads") and not sc.open and un.__class__ is Name and sc.find(un.name) is None \

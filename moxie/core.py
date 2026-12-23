@@ -85,6 +85,11 @@ class ProgramExit(Exception):
 
 
 # ---------------------------------------------------------------- type names
+def shown_type_name(v):
+    """The name of a value's type for an error message: a DLList is named as one. Dispatch uses type_name."""
+    return "DLList" if type(v) is DLListV else type_name(v)
+
+
 def type_name(v):
     t = type(v)
     if t is int:
@@ -105,8 +110,8 @@ def type_name(v):
         return v.tname or "Tuple"
     if t is EnumV:
         return v.et.name
-    if t is ListV:
-        return "List"
+    if t is ListV or t is DLListV:
+        return "List"              # dispatch: a DLList takes the List methods and interfaces; messages name it with shown_type_name
     if t is ArrayV:
         return "Array"
     if t is SetV:
@@ -474,7 +479,7 @@ def show(v, interp=None):
             return f"{v.et.name}.{v.case}"
         inner = ", ".join(show(x, interp) for x in v.vals)
         return f"{v.et.name}.{v.case}({inner})"
-    if t is ListV:
+    if t is ListV or t is DLListV:
         return "List(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is ArrayV:
         if v.shape is not None and len(v.shape) == 2 and v.shape[0] * v.shape[1] == len(v.items):

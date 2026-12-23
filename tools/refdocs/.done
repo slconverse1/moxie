@@ -1,3 +1,10 @@
+move_left
+move_right
+focus
+replace_focus
+insert_before
+insert_after
+remove_focus
 map
 fmap
 filter

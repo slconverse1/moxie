@@ -43,6 +43,7 @@ This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude fun
 <li><a href="#cat-calendar">Calendar</a></li>
 <li><a href="#cat-collections">Collections</a></li>
 <li><a href="#cat-concurrency">Concurrency</a></li>
+<li><a href="#cat-doubly-linked-lists">Doubly-linked lists</a></li>
 <li><a href="#cat-files-and-paths">Files and paths</a></li>
 <li><a href="#cat-functions-and-combinators">Functions and combinators</a></li>
 <li><a href="#cat-input-and-output">Input and output</a></li>
@@ -58,14 +59,14 @@ This is part of the [Moxie Spec](spec.html). Every keyword, type and prelude fun
 <li><a href="#data-types">Data types</a></li>
 <li><a href="#prelude">Prelude</a>: every name the prelude provides
 <ol type="a">
-<li><a href="#pre-functions">Functions</a> (260)</li>
+<li><a href="#pre-functions">Functions</a> (267)</li>
 <li><a href="#pre-types">Types</a> (44)</li>
 <li><a href="#pre-cases">Cases</a> (2)</li>
 <li><a href="#pre-constants">Constants</a> (4)</li>
 <li><a href="#pre-error-codes">Error codes</a> (13)</li>
 <li><a href="#pre-tuples-and-enums">Tuples and enums</a> (17)</li>
 <li><a href="#pre-values">Values</a> (5)</li>
-<li><a href="#pre-other-functions">Other functions</a> (48)</li>
+<li><a href="#pre-other-functions">Other functions</a> (49)</li>
 <li><a href="#prelude-notes">Notes on prelude names</a></li>
 </ol></li>
 <li><a href="#libraries">Libraries</a>: Functional programming, a folder of packages</li>
@@ -345,6 +346,8 @@ fn fmap[T, U](f (T) -&gt; U, r Result[T, Error]) Result[U, Error]</code><br><br>
 <dd><code class="sig">fn fmt(template String, args...) String</code><br><br>Fills a template of <code>{}</code> slots with values. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/fmt.html">Full description</a></dd>
 <dt id="kw-fn"><code>fn</code> <span class="tag">hard keyword</span></dt>
 <dd>Declares a function, <code>fn name(params) Result = body</code>, or a function value. <a href="spec.html#s10">Functions</a></dd>
+<dt id="fn-focus"><a href="ref/focus.html"><code>focus</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn focus[T](xs DLList[T]) Result[T, Error]</code><br><br>The element the focus is on, or an Err for an empty DLList. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/focus.html">Full description</a></dd>
 <dt id="fn-fold_all"><a href="ref/fold_all.html"><code>fold_all</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn fold_all[T Monoid](xs Collection[T]) T</code><br><br>Combines the items of a collection with their Monoid. <a href="spec.html#s8">Collections</a> <a href="ref/fold_all.html">Full description</a></dd>
 <dt id="fn-fold_map"><a href="ref/fold_map.html"><code>fold_map</code></a> <span class="tag">function</span></dt>
@@ -433,6 +436,10 @@ fn indices(s String) Range</code><br><br>The range of valid positions. <a href="
 <dd>Opens an initializer block that runs when its package loads. <a href="spec.html#s5">Packages, modules, imports, exports, linking</a></dd>
 <dt id="kw-inline"><code>inline</code> <span class="tag">hard keyword</span></dt>
 <dd><code>inline fn</code> marks a helper that is expanded where it is called; a helper that returns a stream must be one. <a href="spec.html#s14">Pipelines and streams</a></dd>
+<dt id="fn-insert_after"><a href="ref/insert_after.html"><code>insert_after</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn insert_after[T](xs DLList[T], v T) Result[DLList[T], Error]</code><br><br>A new DLList with an element added just right of the focus. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/insert_after.html">Full description</a></dd>
+<dt id="fn-insert_before"><a href="ref/insert_before.html"><code>insert_before</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn insert_before[T](xs DLList[T], v T) Result[DLList[T], Error]</code><br><br>A new DLList with an element added just left of the focus. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/insert_before.html">Full description</a></dd>
 <dt id="ty-Int"><code>Int</code> <span class="tag">type</span></dt>
 <dd>A whole number of the native width, signed; <code>Int[0..100]</code> restricts it to a range.</dd>
 <dt id="ty-Int16"><code>Int16</code> <span class="tag">type</span></dt>
@@ -581,6 +588,10 @@ fn min[T Ordered](xs Collection[T]) Result[T, Error]</code><br><br>The smaller o
 <dd><code class="sig">fn monotonic() Duration</code><br><br>A steadily increasing clock, for measuring. <a href="spec.html#s21e">The system: clock, random numbers, exit, signals, and the host</a> <a href="ref/monotonic.html">Full description</a><br><span class="eff">Effect: uses the system</span></dd>
 <dt id="kw-move"><code>move</code> <span class="tag">hard keyword</span></dt>
 <dd>Passes a resource to a new owner, so the old name can no longer use it. <a href="spec.html#s21">Resources, pools, packages</a></dd>
+<dt id="fn-move_left"><a href="ref/move_left.html"><code>move_left</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn move_left[T](xs DLList[T]) Result[DLList[T], Error]</code><br><br>A new DLList with the focus one element to the left, or an Err at the left end. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/move_left.html">Full description</a></dd>
+<dt id="fn-move_right"><a href="ref/move_right.html"><code>move_right</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn move_right[T](xs DLList[T]) Result[DLList[T], Error]</code><br><br>A new DLList with the focus one element to the right, or an Err at the right end. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/move_right.html">Full description</a></dd>
 <dt id="kw-mutable"><code>mutable</code> <span class="tag">soft keyword</span></dt>
 <dd>Opens a block in which names may be updated in place and cannot leak out. <a href="spec.html#s3">Memory model: S-space, T-space, resets, and the heap</a></dd>
 </dl>
@@ -747,12 +758,16 @@ fn remove_at[T](xs Array[T], i Int) Array[T]</code><br><br>A copy without the it
 <dd><code class="sig">fn remove_dir(p String) Result[Unit, Error]</code><br><br>Deletes an empty directory. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/remove_dir.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
 <dt id="fn-remove_file"><a href="ref/remove_file.html"><code>remove_file</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn remove_file(p String) Result[Unit, Error]</code><br><br>Deletes a file; a directory gives IO_ERROR. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/remove_file.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
+<dt id="fn-remove_focus"><a href="ref/remove_focus.html"><code>remove_focus</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn remove_focus[T](xs DLList[T]) Result[(T, DLList[T]), Error]</code><br><br>The removed element and the DLList without it. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/remove_focus.html">Full description</a></dd>
 <dt id="fn-rename_path"><a href="ref/rename_path.html"><code>rename_path</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn rename_path(a String, b String) Result[Unit, Error]</code><br><br>Moves a file or directory and replaces a file at the target. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/rename_path.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
 <dt id="fn-repeat"><a href="ref/repeat.html"><code>repeat</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn repeat[T](x T) Stream[T]</code><br><br>One value, forever. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/repeat.html">Full description</a></dd>
 <dt id="fn-replace"><a href="ref/replace.html"><code>replace</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn replace[T, P, V](x T, path P, v V) T</code><br><br>A copy with the value at a data path replaced. <a href="spec.html#s8">Collections</a> <a href="ref/replace.html">Full description</a></dd>
+<dt id="fn-replace_focus"><a href="ref/replace_focus.html"><code>replace_focus</code></a> <span class="tag">function</span></dt>
+<dd><code class="sig">fn replace_focus[T](xs DLList[T], v T) Result[DLList[T], Error]</code><br><br>A new DLList with the focused element replaced. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/replace_focus.html">Full description</a></dd>
 <dt id="fn-replace_text"><a href="ref/replace_text.html"><code>replace_text</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn replace_text(s String, from String, to String) String</code><br><br>Replaces every occurrence of one piece of text with another. <a href="spec.html#s6">Scalars, numbers, text, ranges, and units of measure</a> <a href="ref/replace_text.html">Full description</a></dd>
 <dt id="fn-reset"><a href="ref/reset.html"><code>reset</code></a> <span class="tag">function</span></dt>
@@ -1042,6 +1057,10 @@ The prelude functions grouped by what they do. Each name links to its entry in t
 
 <p class="topic"><a href="#fn-after"><code>after</code></a>, <a href="#fn-arm"><code>arm</code></a>, <a href="#fn-arm_every"><code>arm_every</code></a>, <a href="#fn-cancel"><code>cancel</code></a>, <a href="#fn-close"><code>close</code></a>, <a href="#fn-compare_and_set"><code>compare_and_set</code></a>, <a href="#fn-disarm"><code>disarm</code></a>, <a href="#fn-get_validator"><code>get_validator</code></a>, <a href="#fn-par_map"><code>par_map</code></a>, <a href="#fn-par_traverse"><code>par_traverse</code></a>, <a href="#fn-race"><code>race</code></a>, <a href="#fn-read"><code>read</code></a>, <a href="#fn-reject"><code>reject</code></a>, <a href="#fn-reset"><code>reset</code></a>, <a href="#fn-reset_vals"><code>reset_vals</code></a>, <a href="#fn-resolve"><code>resolve</code></a>, <a href="#fn-retry"><code>retry</code></a>, <a href="#fn-set_validator"><code>set_validator</code></a>, <a href="#fn-sleep"><code>sleep</code></a>, <a href="#fn-swap"><code>swap</code></a>, <a href="#fn-swap_vals"><code>swap_vals</code></a>, <a href="#fn-try_reset"><code>try_reset</code></a>, <a href="#fn-try_swap"><code>try_swap</code></a>, <a href="#fn-unset_validator"><code>unset_validator</code></a>, <a href="#fn-with_timeout"><code>with_timeout</code></a>, <a href="#fn-write"><code>write</code></a></p>
 
+### Doubly-linked lists {#cat-doubly-linked-lists}
+
+<p class="topic"><a href="#fn-focus"><code>focus</code></a>, <a href="#fn-insert_after"><code>insert_after</code></a>, <a href="#fn-insert_before"><code>insert_before</code></a>, <a href="#fn-move_left"><code>move_left</code></a>, <a href="#fn-move_right"><code>move_right</code></a>, <a href="#fn-remove_focus"><code>remove_focus</code></a>, <a href="#fn-replace_focus"><code>replace_focus</code></a></p>
+
 ### Files and paths {#cat-files-and-paths}
 
 <p class="topic"><a href="#fn-cwd"><code>cwd</code></a>, <a href="#fn-file_info"><code>file_info</code></a>, <a href="#fn-home_dir"><code>home_dir</code></a>, <a href="#fn-list_dir"><code>list_dir</code></a>, <a href="#fn-make_dir"><code>make_dir</code></a>, <a href="#fn-path_exists"><code>path_exists</code></a>, <a href="#fn-path_ext"><code>path_ext</code></a>, <a href="#fn-path_join"><code>path_join</code></a>, <a href="#fn-path_name"><code>path_name</code></a>, <a href="#fn-path_parent"><code>path_parent</code></a>, <a href="#fn-path_stem"><code>path_stem</code></a>, <a href="#fn-read_file"><code>read_file</code></a>, <a href="#fn-remove_dir"><code>remove_dir</code></a>, <a href="#fn-remove_file"><code>remove_file</code></a>, <a href="#fn-rename_path"><code>rename_path</code></a>, <a href="#fn-temp_dir"><code>temp_dir</code></a>, <a href="#fn-write_file"><code>write_file</code></a></p>
@@ -1130,9 +1149,9 @@ Every type and keyword literal, grouped by what it is for. Each name links to it
 
 Every name the prelude provides, in small groups, each A to Z. Functions and types link to their entries; the other names link to the spec section that describes them.
 
-### Functions (260) {#pre-functions}
+### Functions (267) {#pre-functions}
 
-The prelude functions are listed by category: <a href="#cat-calendar">Calendar</a>, <a href="#cat-collections">Collections</a>, <a href="#cat-concurrency">Concurrency</a>, <a href="#cat-files-and-paths">Files and paths</a>, <a href="#cat-functions-and-combinators">Functions and combinators</a>, <a href="#cat-input-and-output">Input and output</a>, <a href="#cat-numbers">Numbers</a>, <a href="#cat-results-and-options">Results and options</a>, <a href="#cat-sockets-and-programs">Sockets and programs</a>, <a href="#cat-streams-and-sequences">Streams and sequences</a>, <a href="#cat-testing-and-debugging">Testing and debugging</a>, <a href="#cat-text">Text</a>, <a href="#cat-time">Time</a>, <a href="#cat-values-and-types">Values and types</a>.
+The prelude functions are listed by category: <a href="#cat-calendar">Calendar</a>, <a href="#cat-collections">Collections</a>, <a href="#cat-concurrency">Concurrency</a>, <a href="#cat-doubly-linked-lists">Doubly-linked lists</a>, <a href="#cat-files-and-paths">Files and paths</a>, <a href="#cat-functions-and-combinators">Functions and combinators</a>, <a href="#cat-input-and-output">Input and output</a>, <a href="#cat-numbers">Numbers</a>, <a href="#cat-results-and-options">Results and options</a>, <a href="#cat-sockets-and-programs">Sockets and programs</a>, <a href="#cat-streams-and-sequences">Streams and sequences</a>, <a href="#cat-testing-and-debugging">Testing and debugging</a>, <a href="#cat-text">Text</a>, <a href="#cat-time">Time</a>, <a href="#cat-values-and-types">Values and types</a>.
 
 ### Types (44) {#pre-types}
 
@@ -1158,9 +1177,9 @@ The prelude functions are listed by category: <a href="#cat-calendar">Calendar</
 
 <p class="topic"><a href="spec.html#s0"><code>args</code></a>, <a href="spec.html#s0"><code>env</code></a>, <a href="spec.html#s21b"><code>stderr</code></a>, <a href="spec.html#s21b"><code>stdin</code></a>, <a href="spec.html#s21b"><code>stdout</code></a></p>
 
-### Other functions (48) {#pre-other-functions}
+### Other functions (49) {#pre-other-functions}
 
-<p class="topic"><a href="spec.html#s21e"><code>child_stdin</code></a>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <a href="spec.html#s14"><code>concat</code></a>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <a href="#pn-copy"><code>copy</code></a>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <a href="spec.html#s21e"><code>exit</code></a>, <a href="spec.html#s8"><code>fill</code></a>, <a href="spec.html#s1"><code>flat_map</code></a>, <a href="spec.html#s21c"><code>from_utf8</code></a>, <a href="spec.html#s17"><code>is_canceled</code></a>, <a href="spec.html#s8"><code>is_disjoint</code></a>, <a href="spec.html#s16"><code>is_none</code></a>, <a href="spec.html#s16"><code>is_some</code></a>, <a href="spec.html#s8"><code>is_subset</code></a>, <a href="spec.html#s8"><code>is_superset</code></a>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <a href="spec.html#s6"><code>magnitude</code></a>, <a href="spec.html#s21c"><code>make_fifo</code></a>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <a href="spec.html#s7"><code>off_change</code></a>, <a href="spec.html#s7"><code>on_change</code></a>, <a href="spec.html#s21"><code>open_file</code></a>, <code>Overflow</code>, <a href="spec.html#s8"><code>put</code></a>, <a href="spec.html#s6"><code>reveal</code></a>, <a href="#pn-sample"><code>sample</code></a>, <a href="spec.html#s27"><code>secret</code></a>, <a href="spec.html#s21e"><code>seeded</code></a>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <a href="spec.html#s21c"><code>to_utf8</code></a>, <a href="spec.html#s10"><code>transaction</code></a>, <a href="spec.html#s18"><code>try_swap_vals</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <a href="spec.html#s9"><code>without</code></a></p>
+<p class="topic"><a href="spec.html#s21e"><code>child_stdin</code></a>, <a href="spec.html#s21e"><code>child_stdout</code></a>, <a href="spec.html#s1"><code>clone</code></a>, <a href="spec.html#s14"><code>concat</code></a>, <a href="spec.html#s21c"><code>connect_unix</code></a>, <a href="#pn-copy"><code>copy</code></a>, <a href="spec.html#s21a"><code>cstr</code></a>, <a href="spec.html#s12"><code>curry</code></a>, <code>DLList</code>, <a href="spec.html#s21e"><code>exit</code></a>, <a href="spec.html#s8"><code>fill</code></a>, <a href="spec.html#s1"><code>flat_map</code></a>, <a href="spec.html#s21c"><code>from_utf8</code></a>, <a href="spec.html#s17"><code>is_canceled</code></a>, <a href="spec.html#s8"><code>is_disjoint</code></a>, <a href="spec.html#s16"><code>is_none</code></a>, <a href="spec.html#s16"><code>is_some</code></a>, <a href="spec.html#s8"><code>is_subset</code></a>, <a href="spec.html#s8"><code>is_superset</code></a>, <a href="spec.html#s21e"><code>is_terminal</code></a>, <a href="spec.html#s5"><code>limit</code></a>, <a href="spec.html#s21c"><code>listen_unix</code></a>, <a href="spec.html#s21e"><code>lookup_host</code></a>, <a href="spec.html#s6"><code>magnitude</code></a>, <a href="spec.html#s21c"><code>make_fifo</code></a>, <a href="spec.html#s21e"><code>make_temp_dir</code></a>, <a href="spec.html#s21e"><code>make_temp_file</code></a>, <a href="spec.html#s11"><code>merge</code></a>, <a href="spec.html#s11"><code>merge_with</code></a>, <a href="spec.html#s7"><code>off_change</code></a>, <a href="spec.html#s7"><code>on_change</code></a>, <a href="spec.html#s21"><code>open_file</code></a>, <code>Overflow</code>, <a href="spec.html#s8"><code>put</code></a>, <a href="spec.html#s6"><code>reveal</code></a>, <a href="#pn-sample"><code>sample</code></a>, <a href="spec.html#s27"><code>secret</code></a>, <a href="spec.html#s21e"><code>seeded</code></a>, <a href="spec.html#s21c"><code>signals</code></a>, <a href="spec.html#s2"><code>step</code></a>, <a href="spec.html#s21e"><code>terminal_size</code></a>, <a href="spec.html#s21c"><code>to_utf8</code></a>, <a href="spec.html#s10"><code>transaction</code></a>, <a href="spec.html#s18"><code>try_swap_vals</code></a>, <a href="spec.html#s12"><code>uncurry</code></a>, <a href="spec.html#s0"><code>unfold</code></a>, <a href="spec.html#s2"><code>union</code></a>, <a href="spec.html#s21c"><code>watch</code></a>, <a href="spec.html#s9"><code>without</code></a></p>
 
 ## Notes on prelude names {#prelude-notes}
 

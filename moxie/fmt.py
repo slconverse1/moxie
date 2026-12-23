@@ -437,7 +437,7 @@ _ELSE_HEAD = re.compile(r"(^|=\s*|\|>\s*)(when|seq)(\s|$)")
 ARRAY_HEADER = re.compile(r"[a-z_]\w* Array(\[.*\])? =$")          # a binding of an Array type whose values follow on the next lines
 
 
-_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*|(?:List|Set|Dict|Array|Bin|tuple)\b[^()]*)$")
+_BLOCK_START = re.compile(r"^(\s*)([a-z_]\w*)\s*=\s*((?:when|select)\b.*|(?:DLList|List|Set|Dict|Array|Bin|tuple)\b[^()]*)$")
 
 
 def _array_keywords(text, file):
@@ -481,7 +481,7 @@ _ELEM = re.compile(r"\[(Int|Float|Bool|String)\]")
 def _split_block_starts(text, file):
     """`name = when ...`, `name = select`, and a free-style `name = List`, `Set`, `Dict` or `Array` put the keyword on its
     own line, at the same indent as the name, so the block starts at the margin of the statement it belongs to:
-    `name =` on one line, `when ...` or `List` under it, with the items under that."""
+    `name =` on one line, `when ...` or `List` (or `DLList`) under it, with the items under that."""
     lines = text.split("\n")
     lx = Lexer(text, file)
     lx.tokenize()
@@ -683,7 +683,7 @@ def _blank_lines(text, file):
             positions.add(i)                                  # a block that starts on the next line (`r =` over `when`, `a = x |>` over `seq`) gets a blank before its statement
         grid_rows = ARRAY_HEADER.match(stripped) is not None and nx < n and indent(nx) > indent(i)
         bin_value = stripped == "Bin" and pv >= 0 and lines[pv].strip().endswith(" =")   # `Bin` under `x =`, not a pattern
-        if stripped in ("List", "Set", "Dict", "Array", "tuple") or bin_value or grid_rows or (stripped == "(" and pv >= 0 and lines[pv].strip().endswith(" =")):
+        if stripped in ("DLList", "List", "Set", "Dict", "Array", "tuple") or bin_value or grid_rows or (stripped == "(" and pv >= 0 and lines[pv].strip().endswith(" =")):
             end = block_end(i)                                    # a free-style literal: a blank line after it
             if stripped == "(":
                 end = next((k for k in range(i + 1, n) if lines[k].strip() == ")" and indent(k) == indent(i)), end)

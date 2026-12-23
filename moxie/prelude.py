@@ -1898,6 +1898,12 @@ def _coll_ctor(kind):
             if len(items) > cap:
                 raise Abort(f"List literal has {len(items)} elements but capacity is {cap}")
             return ListV(items, cap)
+        if kind == "DLList":
+            if cap is None:
+                cap = len(items)
+            if len(items) > cap:
+                raise Abort(f"DLList literal has {len(items)} elements but capacity is {cap}")
+            return DLListV.of(items, cap)                    # the first element is the focus
         dims = [I.const_of(x, I.module_env) for x in groups[-1]] if groups and groups[-1] else []
         if dims and all(isinstance(d, int) for d in dims):
             if math.prod(dims) != len(items):
@@ -1907,8 +1913,90 @@ def _coll_ctor(kind):
     return ctor
 
 
-for _k in ("List", "Array", "Set", "Dict"):
+for _k in ("List", "Array", "Set", "Dict", "DLList"):
     REG[_k] = (_coll_ctor(_k), "first", False)
+
+
+# ---- focus operations on a DLList. Each returns a new DLList; a move past an end, or a focus read on an empty DLList, is an Err.
+
+def _dl(name, x):
+    if not isinstance(x, DLListV):
+        raise Abort(f"`{name}` takes a DLList")
+    return x
+
+
+@bi("move_left")
+def b_move_left(I, a, kw, ta):
+    d = _dl("move_left", a[0])
+    if d.bchain is None:
+        return err_reserved("OUT_OF_RANGE", "already at the left end")
+    # the focus goes to the right side, and the nearest left element becomes the focus
+    return Ok(DLListV.build(d.bchain.tail, d.nb - 1, d.bchain.head, True, DLCell(d.focus, d.achain), d.na + 1, d.cap, d.conf))
+
+
+@bi("move_right")
+def b_move_right(I, a, kw, ta):
+    d = _dl("move_right", a[0])
+    if d.achain is None:
+        return err_reserved("OUT_OF_RANGE", "already at the right end")
+    return Ok(DLListV.build(DLCell(d.focus, d.bchain), d.nb + 1, d.achain.head, True, d.achain.tail, d.na - 1, d.cap, d.conf))
+
+
+@bi("focus")
+def b_focus(I, a, kw, ta):
+    d = _dl("focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    return Ok(d.focus)
+
+
+def _dl_elem(I, d, v):
+    """A value put into a DLList takes the element type the DLList is marked with, so the mark stays true."""
+    if d.conf is None:
+        return v
+    return I.coerce(v, TName([d.conf], [], line=0), I.module_env)
+
+
+@bi("replace_focus")
+def b_replace_focus(I, a, kw, ta):
+    d = _dl("replace_focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    return Ok(DLListV.build(d.bchain, d.nb, _dl_elem(I, d, a[1]), True, d.achain, d.na, d.cap, d.conf))
+
+
+@bi("insert_before")
+def b_insert_before(I, a, kw, ta):
+    d = _dl("insert_before", a[0])
+    if d.count >= d.cap:
+        return err_reserved("NO_SLOT", "DLList is full")
+    if not d.has_focus:
+        return Ok(DLListV.build(None, 0, _dl_elem(I, d, a[1]), True, None, 0, d.cap, d.conf))    # the new element is the focus of an empty DLList
+    return Ok(DLListV.build(DLCell(_dl_elem(I, d, a[1]), d.bchain), d.nb + 1, d.focus, True, d.achain, d.na, d.cap, d.conf))
+
+
+@bi("insert_after")
+def b_insert_after(I, a, kw, ta):
+    d = _dl("insert_after", a[0])
+    if d.count >= d.cap:
+        return err_reserved("NO_SLOT", "DLList is full")
+    if not d.has_focus:
+        return Ok(DLListV.build(None, 0, _dl_elem(I, d, a[1]), True, None, 0, d.cap, d.conf))
+    return Ok(DLListV.build(d.bchain, d.nb, d.focus, True, DLCell(_dl_elem(I, d, a[1]), d.achain), d.na + 1, d.cap, d.conf))
+
+
+@bi("remove_focus")
+def b_remove_focus(I, a, kw, ta):
+    d = _dl("remove_focus", a[0])
+    if not d.has_focus:
+        return err_reserved("MISSING", "the DLList is empty, so it has no focus")
+    if d.achain is not None:                                  # the focus moves to the right neighbour
+        new = DLListV.build(d.bchain, d.nb, d.achain.head, True, d.achain.tail, d.na - 1, d.cap, d.conf)
+    elif d.bchain is not None:                                # or, at the right end, to the left neighbour
+        new = DLListV.build(d.bchain.tail, d.nb - 1, d.bchain.head, True, None, 0, d.cap, d.conf)
+    else:
+        new = DLListV.build(None, 0, None, False, None, 0, d.cap)
+    return Ok(TupleV([d.focus, new]))                          # the removed element, and the DLList without it                          # the removed element, and the DLList without it
 
 
 @bi("Range")

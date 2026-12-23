@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Data science · Moxie Mixer’s Guide"
 ---
-# 56. Data science
+# 55. Data science
 
 In the Spec: [Statistics and prediction (the `stats` package)](../spec.html#s26a)
 {: .specref}

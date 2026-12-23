@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Modularity and encapsulation without classes · Moxie Mixer’s Guide"
 ---
-# 87. Modularity and encapsulation without classes
+# 86. Modularity and encapsulation without classes
 
 In the Spec: [Packages, modules, imports, exports, linking](../spec.html#s5)
 {: .specref}

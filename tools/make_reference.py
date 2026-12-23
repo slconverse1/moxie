@@ -146,6 +146,15 @@ TYPES = [
 
 # ---- functions: group -> (spec section, [(name, description)])
 FUNCS = [
+ ("Doubly-linked lists", "s14", [
+  ("move_left", "A new DLList with the focus one element to the left, or an Err at the left end."),
+  ("move_right", "A new DLList with the focus one element to the right, or an Err at the right end."),
+  ("focus", "The element the focus is on, or an Err for an empty DLList."),
+  ("replace_focus", "A new DLList with the focused element replaced."),
+  ("insert_before", "A new DLList with an element added just left of the focus."),
+  ("insert_after", "A new DLList with an element added just right of the focus."),
+  ("remove_focus", "The removed element and the DLList without it."),
+ ]),
  ("Streams and sequences", "s14", [
   ("map", "Applies a function to each item (`Result` and `Option` too: it changes the value inside)."),
   ("fmap", "Like `map`, but a List stays a List and an Array an Array."),
