@@ -7,7 +7,7 @@ from .core import *   # noqa
 from .types_ import *   # noqa
 from .lexer import MoxieSyntaxError, tokenize
 from .perms import PLATFORMS
-from .calls import CallsMixin, LazyV, NeedV, SLOT, USING, RecvCell, END
+from .calls import CallsMixin, LazyV, NeedV, SLOT, USING, RecvCell, END, QUICK_SKIP
 from .decls import DeclsMixin
 from . import heap
 from .patterns import PatternsMixin
@@ -871,8 +871,28 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return (yield from self.ev(n.r, env))
 
     def ev_Binary(self, n, env):
-        l = yield from self.ev(n.l, env)
-        r = yield from self.ev(n.r, env)
+        # simple operands (a plain name, an unsuffixed integer literal) are read here, without a generator per operand;
+        # anything else (lazy or pending values, enum type names, suffixed literals, DLList names) takes the full path
+        a = n.l
+        c = a.__class__
+        if c is Name and not a.dl:
+            l = env.lookup(a.name, self)
+            if l is MISSING or l.__class__ in QUICK_SKIP:
+                l = yield from self.ev(a, env)
+        elif c is IntLit and not a.suffix:
+            l = a.v
+        else:
+            l = yield from self.ev(a, env)
+        a = n.r
+        c = a.__class__
+        if c is Name and not a.dl:
+            r = env.lookup(a.name, self)
+            if r is MISSING or r.__class__ in QUICK_SKIP:
+                r = yield from self.ev(a, env)
+        elif c is IntLit and not a.suffix:
+            r = a.v
+        else:
+            r = yield from self.ev(a, env)
         if l.__class__ is int and r.__class__ is int:
             # two plain Ints: the common case, done here without the general binop path. An overflow, or a
             # division, takes the general path, which raises or computes as before.

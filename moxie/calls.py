@@ -38,6 +38,10 @@ class LazyV:
         self.env = env
 
 
+# values a plain name read must still resolve through ev_Name (lazy, pending, or an enum type name)
+QUICK_SKIP = frozenset((LazyV, NeedV, TypeV))
+
+
 class RecvCell:
     __slots__ = ("value", "ref")
 
@@ -384,7 +388,11 @@ class CallsMixin:
                 v = yield from self.ev(a.expr, env)
                 refspec[idx if lab is None else lab] = a.expr.name
             else:
-                if ptype is not None:
+                fx = a.expr
+                fv = env.lookup(fx.name, self) if fx.__class__ is Name and not fx.dl else MISSING
+                if fv is not MISSING and fv.__class__ not in QUICK_SKIP:
+                    v = fv                                # a found plain value: the hint only matters for a missing name or an enum case
+                elif ptype is not None:
                     v = yield from self.evh(a.expr, env, ptype)
                 else:
                     v = yield from self.ev(a.expr, env)
