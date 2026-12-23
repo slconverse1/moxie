@@ -466,6 +466,9 @@ class Collection:
     def __len__(self):
         return len(self.items)
 
+    def get(self, i):
+        return self.items[i]
+
 
 class ArrayV(Collection):
     """Array: a list with a capacity. `shape` is None for a one-dimensional array built with the
@@ -481,9 +484,45 @@ class ArrayV(Collection):
 
 class ListV(Collection):
     """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
-    type then returns the list as it is. The list is never changed, so the mark stays true."""
-    __slots__ = ("conf", "tmark")
+    type then returns the list as it is. The list is never changed, so the mark stays true.
+
+    A List is a view: `buf` holds the elements and `n` is this list's length. Several Lists can share one buffer, each
+    seeing its first `n` elements. `appended` adds at the end in place only when this view owns the buffer and no
+    newer view has already grown it; otherwise it copies. So a run of puts costs O(1) each, and an old list never changes."""
+    __slots__ = ("conf", "tmark", "buf", "n", "own")
     kind = "List"
+
+    def __init__(self, items, cap=None):
+        self.buf = items        # the caller's list: not owned, so the first append copies it
+        self.n = len(items)
+        self.own = False
+        self.tag = None
+        self.cap = cap if cap is not None else self.n
+        if GC[0]:
+            self.cap = INF_CAP
+
+    @property
+    def items(self):
+        return self.buf[:self.n]
+
+    def __len__(self):
+        return self.n
+
+    def get(self, i):
+        return self.buf[i]
+
+    def appended(self, x, cap):
+        """A new List with `x` added at the end. The buffer is shared when this list is its newest owner."""
+        if self.own and len(self.buf) == self.n:
+            buf = self.buf
+            buf.append(x)
+        else:
+            buf = self.buf[:self.n]
+            buf.append(x)
+        v = ListV(buf, cap)
+        v.n = self.n + 1
+        v.own = True
+        return v
 
 
 class DLCell:
@@ -564,6 +603,12 @@ class DLListV(ListV):
 
     def __len__(self):
         return self.count
+
+    def get(self, i):
+        return self.at(i)
+
+    def appended(self, x, cap):
+        return ListV(self.items + [x], cap)
 
     def at(self, i):
         """The element at position `i` (0 for the first), counted from the left end, without building `items`. The walk is as

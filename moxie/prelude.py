@@ -1698,7 +1698,7 @@ def b_put(I, a, kw, ta):
             d[a[1]] = a[2]
             return DictV(d)
         if isinstance(c, ListV):
-            return ListV(c.items + [a[1]])
+            return c.appended(a[1], None)
         if isinstance(c, SetV):
             d = dict(c.items)
             d[a[1]] = True
@@ -1711,9 +1711,9 @@ def b_put(I, a, kw, ta):
         d[a[1]] = a[2]
         return Ok(DictV(d, c.cap))
     if isinstance(c, ListV):
-        if len(c.items) >= c.cap:
+        if len(c) >= c.cap:
             return err_reserved("NO_SLOT", "List is full")
-        return Ok(ListV(c.items + [a[1]], c.cap))
+        return Ok(c.appended(a[1], c.cap))
     if isinstance(c, SetV):
         if a[1] not in c.items and len(c.items) >= c.cap:
             return err_reserved("NO_SLOT", "Set is full")

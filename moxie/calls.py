@@ -896,14 +896,14 @@ class CallsMixin:
             i = args[0]
             if isinstance(i, RangeV):
                 if i.explicit and i.step != 1:
-                    return self.new_seq_like(coll, [coll.items[k] for k in i.indices(len(coll.items), line)])
-                s, e = self.slice_bounds(i, len(coll.items), line)
+                    return self.new_seq_like(coll, [coll.items[k] for k in i.indices(len(coll), line)])
+                s, e = self.slice_bounds(i, len(coll), line)
                 return self.new_seq_like(coll, coll.items[s:e])
             if not isinstance(i, int):
                 raise Abort(f"cannot index with {shown_type_name(i)}", line)
-            if i < 0 or i >= len(coll.items):
-                raise Abort(f"index {i} out of range (length {len(coll.items)})", line)
-            return coll.items[i]
+            if i < 0 or i >= len(coll):
+                raise Abort(f"index {i} out of range (length {len(coll)})", line)
+            return coll.get(i)
         if k is str:
             i = args[0]
             b = coll.encode("utf-8")
