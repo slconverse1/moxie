@@ -873,6 +873,32 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     def ev_Binary(self, n, env):
         l = yield from self.ev(n.l, env)
         r = yield from self.ev(n.r, env)
+        if l.__class__ is int and r.__class__ is int:
+            # two plain Ints: the common case, done here without the general binop path. An overflow, or a
+            # division, takes the general path, which raises or computes as before.
+            op = n.op
+            if op == "+":
+                v = l + r
+            elif op == "-":
+                v = l - r
+            elif op == "*":
+                v = l * r
+            elif op == "<":
+                return l < r
+            elif op == "<=":
+                return l <= r
+            elif op == ">":
+                return l > r
+            elif op == ">=":
+                return l >= r
+            elif op == "==":
+                return l == r
+            elif op == "~=":
+                return l != r
+            else:
+                v = None
+            if v is not None and INT_MIN <= v <= INT_MAX:
+                return v
         return (yield from self.binop(n.op, l, r, n.line, env))
 
     def binop(self, op, l, r, line=0, env=None):

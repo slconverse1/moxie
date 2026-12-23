@@ -1169,10 +1169,12 @@ class CallsMixin:
                     raise Abort(f"`{p.name}` must have the same type as the receiver (`{type_name(selfval)}`), but this one is a "
                                 f"`{type_name(v)}`: an `any` value hides its type, so use a generic function "
                                 f"`fn f[T I](a T, b T)` or a `when` on the concrete types")
-                if not strict and v.__class__ is not LazyV and p.mod != "lazy":
+                # no_convert: the value already has the declared type, so the type check and the coerce call are skipped
+                plain = v.__class__ is not LazyV and self.no_convert(v, p.type)
+                if not strict and v.__class__ is not LazyV and p.mod != "lazy" and not plain:
                     if not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
                         return None
-                if v.__class__ is not LazyV and not self.no_convert(v, p.type):
+                if v.__class__ is not LazyV and not plain:
                     v = self.coerce(v, p.type, c.env)
                     if strict and node.__class__ is FnDecl and p.mod != "lazy" \
                             and not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
