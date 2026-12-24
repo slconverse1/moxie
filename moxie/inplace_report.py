@@ -11,7 +11,7 @@ else can still hold the array; otherwise the report gives the reasons it copies,
 The analysis is conservative: when it cannot tell, it counts a use as an alias, so the report may say "copies"
 where the run-time update would not copy. It never says "in place" for an array that is shared.
 """
-from .ast import N, Name, Call, Assign, FnDecl, Block
+from .ast import N, Name, Call, Assign, FnDecl, Block, Binary
 
 
 def _fields(node):
@@ -57,6 +57,8 @@ def _update_call(st):
     if st.__class__ is not Assign or st.op != "=" or st.targets.__class__.__name__ != "PBind":
         return None
     c = st.value
+    if c.__class__ is Binary and c.op == "+" and c.l.__class__ is Name and c.l.name == st.targets.name:
+        return st.targets.name, "append", c
     if c.__class__ is Call and c.fn.__class__ is Name and c.fn.name == "unwrap" and len(c.args or []) == 1 \
             and c.args[0].expr.__class__ is Call:
         c = c.args[0].expr
@@ -97,15 +99,20 @@ def _body_reports(fd, file):
                 reasons.append(f"'{name}' was shared earlier (line {getattr(stmts[j], 'line', 0)})")
                 break
         call = _update_call(st)[2]
-        if any(_uses(a.expr, name) for a in call.args[1:]):
+        operands = [call.r] if call.__class__ is Binary else [a.expr for a in call.args[1:]]
+        if any(_uses(a, name) for a in operands):
             reasons.append("the index or the value reads the array")
         line = getattr(st, "line", 0)
         if reasons:
             lines.append(f"{file}:{line}: copies: " + "; ".join(reasons))
         else:
             kind = _update_call(st)[1]
-            note = " (a List copies on set)" if kind == "set" else ""
-            lines.append(f"{file}:{line}: in place: {name} = {kind}({name}, ...){note}")
+            if kind == "append":
+                note = " (a List appends in place only when it has room; a full one copies)"
+                lines.append(f"{file}:{line}: in place: {name} = {name} + x{note}")
+            else:
+                note = " (a List copies on set)" if kind == "set" else ""
+                lines.append(f"{file}:{line}: in place: {name} = {kind}({name}, ...){note}")
         updated.add(name)
     return lines
 
