@@ -143,6 +143,8 @@ def main(argv=None):
             return 2
     want_pools = "--pools" in argv
     argv = [a for a in argv if a != "--pools"]
+    want_report = "--report" in argv
+    argv = [a for a in argv if a != "--report"]
     # permission flags come before the file name; after it they belong to the program
     pflags, rest, seen_file, header_flag = [], [], False, None
     for a in argv:
@@ -323,7 +325,18 @@ def main(argv=None):
     if cmd == "check":
         I = make_interp(path, [], perms, ceilings)
         I.manifest = manifest
-        return I.check_source(src, os.path.basename(path))
+        code = I.check_source(src, os.path.basename(path))
+        if want_report:
+            from .values import GC
+            if GC[0]:
+                print("in-place report: GC is on, so updates share structure and there is nothing to copy")
+            else:
+                from .inplace_report import report_lines
+                from .parser import parse_program
+                prog = parse_program(src, os.path.basename(path))
+                for line in report_lines(prog, os.path.basename(path)):
+                    print(line)
+        return code
     return 2
 
 

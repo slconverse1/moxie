@@ -19,7 +19,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 - **GC on:** `go` waits (and `try_go` fails with NO_SLOT) only when a declared fiber cap is full, and `[fibers] limit` is an optional default cap.
 - **GC on:** `put` returns the updated Dict, as the function form of `d(k) = v`.
 - **GC on:** Atoms and channel elements take any value that is not a resource. `go` arguments are copied in both modes, so a fiber never shares a value with its parent.
-- **GC on:** `moxie build --report` shows an allocation report, and the manifest has a `[memory]` table with `heap` and `slice`.
+- **GC on:** a planned allocation report (`moxie build --report`) is not in the reference interpreter yet, and the manifest has a `[memory]` table with `heap` and `slice`.
 - **GC on:** The collector's generation sizes belong to the runtime, there is one young generation for the whole heap, and there is no multi-core scheduling, per-fiber young generation, or per-fiber heap cap.
 - **GC on:** The allocation report has a static part (allocation sites by kind) and an optional run-time part (`moxie run --profile`).
 - **GC on:** The prelude gets `take_last(n)` and `Ring[T](n)` for bounded history.

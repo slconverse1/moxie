@@ -33,7 +33,7 @@ List(1, 2, 3)
 List(1, 2, 3, 4)
 ```
 
-When the old value is dead afterwards, the compiler updates in place, so [immutability](../fp.html#immutability) costs no copying in the common case. `moxie build --report` lists the exceptions.
+When the old value is dead afterwards, the compiler updates in place, so [immutability](../fp.html#immutability) costs no copying in the common case. `moxie check --report` lists the exceptions it finds in function bodies.
 
 ## Why a mutable block doesn't break this
 

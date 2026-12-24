@@ -50,21 +50,34 @@ class PlacesMixin:
         return UNIT
 
     def _inplace_set(self, pat, n, env):
-        """`a = set(a, i, v)` on a flat Array (GC off). When no other reference to the array exists, the old value is
-        dead after this statement, so the element is written in place. Otherwise the update copies, as set does.
-        Returns False when the statement is not of this form, and the caller evaluates it normally."""
+        """`a = set(a, i, v)` on a flat Array or Dict, `a = unwrap(put(a, ...))` on a flat Dict or Set, and
+        `a = remove(a, k)` on a flat Dict or Set (GC off). When no other reference to the collection exists, the old
+        value is dead after this statement, so it is changed in place. Otherwise the update is done as the builtin
+        does it, which copies. Returns False when the statement is not of one of these forms."""
         if pat.__class__ is not PBind or n.value.__class__ is not Call:
             return False
-        c = n.value
-        if c.fn.__class__ is not Name or c.fn.name != "set" or len(c.args) != 3 or c.trailing or c.block or c.chain:
-            return False
-        if any(a.label is not None or a.mod is not None for a in c.args):
-            return False
-        a0, a1, a2 = c.args
         name = pat.name
-        if a0.expr.__class__ is not Name or a0.expr.name != name:
+        c = n.value
+        wrapped = False
+        if c.fn.__class__ is Name and c.fn.name == "unwrap" and len(c.args or []) == 1 and c.args[0].label is None \
+                and c.args[0].mod is None and c.args[0].expr.__class__ is Call:
+            c = c.args[0].expr
+            wrapped = True
+        if c.fn.__class__ is not Name or c.trailing or c.block or c.chain or any(a.label is not None or a.mod is not None for a in c.args):
             return False
-        if _mentions(a1.expr, name) or _mentions(a2.expr, name):
+        kind = c.fn.name
+        args = c.args or []
+        if kind == "set" and not wrapped and len(args) == 3:
+            pass
+        elif kind == "put" and wrapped and len(args) in (2, 3):
+            pass
+        elif kind == "remove" and not wrapped and len(args) == 2:
+            pass
+        else:
+            return False
+        if args[0].expr.__class__ is not Name or args[0].expr.name != name:
+            return False
+        if any(_mentions(a.expr, name) for a in args[1:]):
             return False
         e = env
         while e is not None and name not in e.vars:
@@ -72,22 +85,64 @@ class PlacesMixin:
         if e is None:
             return False
         arr = e.vars[name]
-        if arr.__class__ is not ArrayV or arr.pv is not None or arr.shape is not None:
+        if arr.__class__ not in (ArrayV, DictV, SetV) or arr.pv is not None:
+            return False
+        if arr.__class__ is ArrayV and (kind != "set" or arr.shape is not None):
+            return False
+        if arr.__class__ is SetV and kind == "set":
             return False
         fv = yield from self.ev(c.fn, env)
-        if fv.__class__ is not Builtin or getattr(fv, "name", None) != "set":
+        if fv.__class__ is not Builtin or getattr(fv, "name", None) != kind:
             return False
-        idx = yield from self.ev(a1.expr, env)
-        val = yield from self.ev(a2.expr, env)
+        vals = []
+        for a in args[1:]:
+            vals.append((yield from self.ev(a.expr, env)))
         if e.vars.get(name) is not arr:
-            new = self.set_index(e.vars[name], [idx], val)
-        elif sys.getrefcount(arr) == INPLACE_BASE and idx.__class__ is int and 0 <= idx < len(arr):
-            arr._flat[idx] = val
+            new = yield from self._update_copy(arr, kind, fv, vals, wrapped, n)
+        elif sys.getrefcount(arr) == INPLACE_BASE and self._update_in_place(arr, kind, vals):
             return True
         else:
-            new = self.set_index(arr, [idx], val)
+            new = yield from self._update_copy(arr, kind, fv, vals, wrapped, n)
         yield from self.bind_pattern(pat, new, env, n)
         return True
+
+    def _update_in_place(self, arr, kind, vals):
+        """Change `arr` in place if the update fits its capacity and bounds. Returns False to copy instead."""
+        if arr.__class__ is ArrayV:
+            i = vals[0]
+            if i.__class__ is not int or not 0 <= i < len(arr):
+                return False
+            arr._flat[i] = vals[1]
+            return True
+        if kind == "remove":
+            if arr.__class__ is DictV:
+                arr._d.pop(vals[0], None)
+            else:
+                arr._items.pop(vals[0], None)
+            return True
+        if arr.__class__ is DictV:
+            k, v = vals[0], vals[1]
+            if k not in arr._d and len(arr._d) >= arr.cap:
+                return False
+            arr._d[k] = v
+            return True
+        k = vals[0]
+        if k not in arr._items and len(arr._items) >= arr.cap:
+            return False
+        arr._items[k] = True
+        return True
+
+    def _update_copy(self, arr, kind, fv, vals, wrapped, n):
+        """The update the builtin would make: a new collection. A Result from put is unwrapped as `unwrap` does."""
+        if kind == "set":
+            return self.set_index(arr, [vals[0]], vals[1])
+        res = fv.fn(self, [arr] + vals, {}, None)
+        if kind == "remove":
+            return res
+        if not is_ok(res):
+            raise Abort("unwrap of an Err: " + show(res.vals[0], self) if res.vals else "unwrap of an Err")
+        return res.vals[0]
+        yield  # pragma: no cover
 
     def read_place(self, pat, env):
         c = pat.__class__

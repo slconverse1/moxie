@@ -66,7 +66,7 @@ println(r)
 List(1, 2, 3)
 List(1, 2, 3, 4)
 Dict("x" -> 1, "y" -> 2, "z" -> 3)
-Ring(2, 3)
+Ring[2](2, 3)
 ```
 @end
 

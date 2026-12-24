@@ -487,7 +487,7 @@ def show(v, interp=None):
     if t is SetV:
         return "Set(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is RingV:
-        return "Ring(" + ", ".join(show(x, interp) for x in v.items) + ")"          # oldest first, like a List
+        return f"Ring[{v.cap}](" + ", ".join(show(x, interp) for x in v.items) + ")"          # the capacity, then the items, oldest first
     if t is DictV:
         return "Dict(" + ", ".join(f"{show(k, interp)} -> {show(x, interp)}" for k, x in v.d.items()) + ")"
     if t is RangeV:

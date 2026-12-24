@@ -990,6 +990,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                     return self.new_seq(l, l.items + r.items)
                 if l.kind == "Ring":
                     return l.appended(r)          # `r + x` drops the oldest item when full, without copying the ring
+                if l.__class__ is ListV and l.pv is None and len(l) < l.cap:
+                    return l.appended(r, l.cap)   # GC off: a List with room takes `x` at its end without copying the list
                 return self.new_seq(l, l.items + [r])
             if isinstance(l, DictV) and isinstance(r, TupleV) and l.pv is not None:
                 return l.with_entry(r.vals[0], r.vals[1])
