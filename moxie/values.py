@@ -524,33 +524,57 @@ class ListV(Collection):
     """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
     type then returns the list as it is. The list is never changed, so the mark stays true.
 
-    A List is a view: `buf` holds the elements and `n` is this list's length. Several Lists can share one buffer, each
-    seeing its first `n` elements. `appended` adds at the end in place only when this view owns the buffer and no
-    newer view has already grown it; otherwise it copies. So a run of puts costs O(1) each, and an old list never changes."""
-    __slots__ = ("conf", "tmark", "buf", "n", "own")
+    With GC on, the elements are in a persistent vector (`pv`), so `set` and `put` return a new List that shares
+    most of its storage with the old one. With GC off, `pv` is None and the elements are in a flat buffer: `buf`
+    holds them and `n` is this list's length. Several Lists can share one buffer, each seeing its first `n`
+    elements. `appended` adds at the end in place only when this view owns the buffer and no newer view has
+    already grown it; otherwise it copies. So a run of puts costs O(1) each, and an old list never changes."""
+    __slots__ = ("conf", "tmark", "pv", "buf", "n", "own")
     kind = "List"
 
     def __init__(self, items, cap=None):
-        self.buf = items        # the caller's list: not owned, so the first append copies it
-        self.n = len(items)
-        self.own = False
         self.tag = None
-        self.cap = cap if cap is not None else self.n
+        self.cap = cap if cap is not None else len(items)
         if GC[0]:
             self.cap = INF_CAP
+            self.pv = PVec.from_list(items)
+            self.buf, self.n, self.own = None, 0, False
+        else:
+            self.pv = None
+            self.buf = items        # the caller's list: not owned, so the first append copies it
+            self.n = len(items)
+            self.own = False
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        v = cls.__new__(cls)
+        v.tag = None
+        v.cap = cap
+        v.pv = pv
+        v.buf, v.n, v.own = None, 0, False
+        return v
 
     @property
     def items(self):
+        if self.pv is not None:
+            return self.pv.to_list()
         return self.buf[:self.n]
 
     def __len__(self):
-        return self.n
+        return len(self.pv) if self.pv is not None else self.n
 
     def get(self, i):
-        return self.buf[i]
+        return self.pv.get(i) if self.pv is not None else self.buf[i]
+
+    def set_at(self, i, x):
+        """A new List with element `i` replaced; the old one is unchanged. Only for a persistent List (GC on)."""
+        return ListV._from_pv(self.pv.set(i, x), self.cap)
 
     def appended(self, x, cap):
-        """A new List with `x` added at the end. The buffer is shared when this list is its newest owner."""
+        """A new List with `x` added at the end. With GC on it shares structure; with GC off the buffer is shared
+        when this list is its newest owner."""
+        if self.pv is not None:
+            return ListV._from_pv(self.pv.append(x), self.cap if cap is None else cap)
         if self.own and len(self.buf) == self.n:
             buf = self.buf
             buf.append(x)

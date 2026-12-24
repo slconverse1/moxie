@@ -263,7 +263,7 @@ class PlacesMixin:
         if k is ListV or k is ArrayV:
             if not isinstance(key, int) or key < 0 or key >= len(coll):
                 raise Abort(f"index {key} out of range (length {len(coll)})")
-            if k is ArrayV and coll.pv is not None:
+            if (k is ArrayV or k is ListV) and coll.pv is not None:
                 return coll.set_at(key, value)
             items = list(coll.items)
             items[key] = value

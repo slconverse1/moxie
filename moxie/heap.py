@@ -27,9 +27,11 @@ def walkable():
     global _WALK
     if _WALK is None:
         from . import streams, calls
+        from .pvec import PVec
         from . import sched as S
         cs = [c for m in (V, S, streams) for c in vars(m).values() if isinstance(c, type) and c.__module__ == m.__name__]
         cs.append(calls.LazyV)
+        cs.append(PVec)          # persistent storage of Lists and Arrays (GC on): its nodes are plain lists
         skip = {V.Abort, V.BreakEx, V.ContinueEx, V.ReturnEx, V.EnumType, V.CaseInfo, V.TypeV, V.Builtin,
                 S.Scheduler, S.Fiber, S.ExtFail, S.EventSink}
         _WALK = frozenset(c for c in cs if c not in skip)
