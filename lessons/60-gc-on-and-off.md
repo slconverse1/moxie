@@ -36,22 +36,37 @@ List(1, 2, 3, 4)
 ```
 @end
 
-`Array` carries its sizes in their types in both modes, since they are flat blocks.
+@gc
+`Array` carries its sizes in their types, and its elements are persistent: an update shares most of its storage with the old array.
+@end
+@nogc
+`Array` carries its sizes in their types, since it is a flat block.
+@end
 
 ## Updates share structure
 
 @gc
-With GC on, `List`, `Dict`, and `Set` are persistent: an update builds a new version that shares most of its storage with the old one. Holding on to old versions costs very little:
+With GC on, `List`, `Array`, `Dict`, `Set`, and `Ring` are persistent: an update builds a new version that shares most of its storage with the old one, so holding on to old versions costs very little. A `Dict` keeps its insertion order, and updating a key keeps its place. A `Ring` drops its oldest item when it is full:
 
 ```moxie
 a = List(1, 2, 3)
 b = a + 4
 println(a)
 println(b)
+d = Dict("x" -> 1, "y" -> 2)
+e = put(d, "z", 3)
+println(e)
+r = Ring[Int](2)
+r = r + 1
+r = r + 2
+r = r + 3
+println(r)
 ```
 ```output
 List(1, 2, 3)
 List(1, 2, 3, 4)
+Dict("x" -> 1, "y" -> 2, "z" -> 3)
+Ring(2, 3)
 ```
 @end
 

@@ -1,9 +1,24 @@
 """Bindings, assignment to places, and updates (mixin)."""
+import sys
 from .ast import *   # noqa
 from .values import *   # noqa
 from .core import *   # noqa
 from .types_ import *   # noqa
 from .calls import LazyV, NeedV, RecvCell
+
+
+INPLACE_BASE = 3     # references to an array held by its variable: the scope's dict, a local of _inplace_set, getrefcount's argument
+
+
+def _mentions(node, name):
+    """True when the name `name` occurs anywhere in `node` (conservative: any occurrence counts)."""
+    if isinstance(node, N):
+        if node.__class__.__name__ == "Name" and node.name == name:
+            return True
+        return any(_mentions(getattr(node, f, None), name) for f in node._fields)
+    if isinstance(node, (list, tuple)):
+        return any(_mentions(x, name) for x in node)
+    return False
 
 
 class PlacesMixin:
@@ -18,6 +33,8 @@ class PlacesMixin:
             rhs = yield from self.ev(n.value, env)
             value = yield from self.binop(op[:-1], cur, rhs, n.line)
         else:
+            if n.ann is None and not n.vis and (yield from self._inplace_set(pat, n, env)):
+                return UNIT
             if n.ann is not None:
                 value = yield from self.evh(n.value, env, n.ann)
                 if UTAGS and isinstance(value, Collection):
@@ -31,6 +48,46 @@ class PlacesMixin:
         if n.vis:
             self.note_export(env, pat.name if isinstance(pat, PBind) else "", n.vis)
         return UNIT
+
+    def _inplace_set(self, pat, n, env):
+        """`a = set(a, i, v)` on a flat Array (GC off). When no other reference to the array exists, the old value is
+        dead after this statement, so the element is written in place. Otherwise the update copies, as set does.
+        Returns False when the statement is not of this form, and the caller evaluates it normally."""
+        if pat.__class__ is not PBind or n.value.__class__ is not Call:
+            return False
+        c = n.value
+        if c.fn.__class__ is not Name or c.fn.name != "set" or len(c.args) != 3 or c.trailing or c.block or c.chain:
+            return False
+        if any(a.label is not None or a.mod is not None for a in c.args):
+            return False
+        a0, a1, a2 = c.args
+        name = pat.name
+        if a0.expr.__class__ is not Name or a0.expr.name != name:
+            return False
+        if _mentions(a1.expr, name) or _mentions(a2.expr, name):
+            return False
+        e = env
+        while e is not None and name not in e.vars:
+            e = e.parent
+        if e is None:
+            return False
+        arr = e.vars[name]
+        if arr.__class__ is not ArrayV or arr.pv is not None or arr.shape is not None:
+            return False
+        fv = yield from self.ev(c.fn, env)
+        if fv.__class__ is not Builtin or getattr(fv, "name", None) != "set":
+            return False
+        idx = yield from self.ev(a1.expr, env)
+        val = yield from self.ev(a2.expr, env)
+        if e.vars.get(name) is not arr:
+            new = self.set_index(e.vars[name], [idx], val)
+        elif sys.getrefcount(arr) == INPLACE_BASE and idx.__class__ is int and 0 <= idx < len(arr):
+            arr._flat[idx] = val
+            return True
+        else:
+            new = self.set_index(arr, [idx], val)
+        yield from self.bind_pattern(pat, new, env, n)
+        return True
 
     def read_place(self, pat, env):
         c = pat.__class__
