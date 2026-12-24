@@ -782,7 +782,7 @@ def b_is_empty(I, a, kw, ta):
 @bi("indices")
 def b_indices(I, a, kw, ta):
     c = a[0]
-    n = len(c.encode("utf-8")) if isinstance(c, str) else len(c.items)
+    n = len(c.encode("utf-8")) if isinstance(c, str) else len(c)
     return RangeV(0, n, 1, False)
 
 
@@ -1655,7 +1655,7 @@ def index_get_safe(self, coll, key):
     if isinstance(coll, DictV):
         return coll.d.get(key, MISSING)
     if isinstance(coll, Collection):
-        return coll.items[key] if isinstance(key, int) and 0 <= key < len(coll.items) else MISSING
+        return coll.get(key) if isinstance(key, int) and 0 <= key < len(coll) else MISSING
     if isinstance(coll, str):
         return MISSING
     return MISSING
@@ -1833,7 +1833,7 @@ def b_remove(I, a, kw, ta):
 @bi("remove_at")
 def b_remove_at(I, a, kw, ta):
     c, i = a
-    if not 0 <= i < len(c.items):
+    if not 0 <= i < len(c):
         raise Abort(f"index {i} out of range")
     items = list(c.items)
     del items[i]

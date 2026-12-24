@@ -259,8 +259,8 @@ class PlacesMixin:
             items[idx] = value
             return ArrayV(items, coll.cap, shape=coll.shape)
         if k is ListV or k is ArrayV:
-            if not isinstance(key, int) or key < 0 or key >= len(coll.items):
-                raise Abort(f"index {key} out of range (length {len(coll.items)})")
+            if not isinstance(key, int) or key < 0 or key >= len(coll):
+                raise Abort(f"index {key} out of range (length {len(coll)})")
             items = list(coll.items)
             items[key] = value
             return k(items, coll.cap)

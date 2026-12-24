@@ -524,7 +524,7 @@ class TypesMixin:
                 # F[A]  where F is a constructor parameter handled above; sizes: Array[T][N]
                 shaped = isinstance(v, ArrayV) and v.shape is not None      # each axis is bound below, from its own size
                 if len(t.groups) >= 2 and not shaped and (isinstance(v, (Collection,)) or (isinstance(v, TupleV) and t.path[-1] == "Array")):
-                    ln = len(v.items) if isinstance(v, Collection) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
+                    ln = len(v) if isinstance(v, Collection) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
                     for g in t.groups[1:]:
                         for x in g:
                             if isinstance(x, TName) and x.path[-1] in names and len(x.path) == 1:

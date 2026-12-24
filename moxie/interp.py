@@ -1023,7 +1023,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if len(items) > like.cap:
                 # a literal-sized list (capacity == length) grows to fit a concatenation;
                 # a list with a declared, larger capacity does not
-                if len(like.items) != like.cap:
+                if len(like) != like.cap:
                     raise Abort(f"List capacity {like.cap} exceeded")
                 return ListV(items, len(items))
             return ListV(items, like.cap)
@@ -1520,7 +1520,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         for v in rest:
             def make(xs):
                 def add(I, p2, n2, targs=None):
-                    return ListV(list(xs.items) + [p2[0]], len(xs.items) + 1)
+                    return xs.appended(p2[0], len(xs) + 1)
                 return Builtin(add, "<for>")
             def keep(I, pos, named, targs=None):
                 return make(pos[0])

@@ -246,7 +246,7 @@ class PatternsMixin:
             return self.match_tuple_rest(p, v, b, env)
         if v.__class__ is ArrayV and all(l is None for l, _ in items):
             # an Array of known length can be unpacked with a tuple pattern
-            if len(items) != len(v.items):
+            if len(items) != len(v):
                 return False
             return all(self.pmatch(q, x, b, env) for (_, q), x in zip(items, v.items))
         if v.__class__ is not TupleV:
