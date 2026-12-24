@@ -48,9 +48,10 @@ class PlacesMixin:
                 if coll.__class__ is DictV:
                     keys = yield from self.index_keys(coll, e, env)
                     k = keys[0]
-                    if k not in coll.d:
+                    found = coll.lookup(k)
+                    if found is MISSING:
                         raise Abort(f"no such key {show(k)}")
-                    return coll.d[k]
+                    return found
             return (yield from self.ev(e, env))
         raise Abort("cannot update this kind of target")
 
@@ -268,6 +269,10 @@ class PlacesMixin:
             items = list(coll.items)
             items[key] = value
             return k(items, coll.cap)
+        if k is DictV and coll.pv is not None:
+            if not coll.has(key) and len(coll) >= coll.cap:
+                raise Abort(f"Dict is full (capacity {coll.cap})")
+            return coll.with_entry(key, value)
         if k is DictV:
             d = dict(coll.d)
             if key not in d and len(d) >= coll.cap:

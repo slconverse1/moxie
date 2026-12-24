@@ -1653,7 +1653,7 @@ def b_get_or(I, a, kw, ta):
 
 def index_get_safe(self, coll, key):
     if isinstance(coll, DictV):
-        return coll.d.get(key, MISSING)
+        return coll.lookup(key)
     if isinstance(coll, Collection):
         return coll.get(key) if isinstance(key, int) and 0 <= key < len(coll) else MISSING
     if isinstance(coll, str):
@@ -1694,12 +1694,16 @@ def b_put(I, a, kw, ta):
     if GC[0]:
         # GC on: put returns the updated collection and cannot fail for lack of room
         if isinstance(c, DictV):
+            if c.pv is not None:
+                return c.with_entry(a[1], a[2])
             d = dict(c.d)
             d[a[1]] = a[2]
             return DictV(d)
         if isinstance(c, ListV):
             return c.appended(a[1], None)
         if isinstance(c, SetV):
+            if c.pv is not None:
+                return c.with_item(a[1])
             d = dict(c.items)
             d[a[1]] = True
             return SetV(d)
@@ -1813,10 +1817,14 @@ def b_items(I, a, kw, ta):
 def b_remove(I, a, kw, ta):
     c, k = a[0], a[1]
     if isinstance(c, DictV):
+        if c.pv is not None:
+            return c.without_key(k)
         d = dict(c.d)
         d.pop(k, None)
         return DictV(d, c.cap)
     if isinstance(c, SetV):
+        if c.pv is not None:
+            return c.without_item(k)
         d = dict(c.items)
         d.pop(k, None)
         return SetV(d, c.cap)

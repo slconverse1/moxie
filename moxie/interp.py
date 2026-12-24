@@ -989,6 +989,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 if isinstance(r, Collection) and l.kind == r.kind:
                     return self.new_seq(l, l.items + r.items)
                 return self.new_seq(l, l.items + [r])
+            if isinstance(l, DictV) and isinstance(r, TupleV) and l.pv is not None:
+                return l.with_entry(r.vals[0], r.vals[1])
             if isinstance(l, DictV) and isinstance(r, TupleV):
                 d = dict(l.d)
                 d[r.vals[0]] = r.vals[1]
@@ -1100,9 +1102,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if isinstance(coll, Collection):
             return x in coll.items
         if isinstance(coll, SetV):
-            return x in coll.items
+            return coll.has(x)
         if isinstance(coll, DictV):
-            return x in coll.d
+            return coll.has(x)
         if isinstance(coll, str):
             return x in coll
         raise Abort(f"'in' does not work on {type_name(coll)}")

@@ -7,6 +7,7 @@ from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN, RO
 # moxie/gc mode: List, Set and Dict have no fixed capacity (set by `--gc` or MOXIE_GC=1)
 import os as _os
 from .pvec import PVec
+from .pmap import PDict, MISSING
 GC = [bool(_os.environ.get("MOXIE_GC"))]
 INF_CAP = 1 << 62
 UTAGS = {}     # id(expression node) -> (node, written union member): set by the checker where a list is converted to a union
@@ -709,12 +710,53 @@ def norm_key(x):
 
 
 class SetV:
-    __slots__ = ("items", "cap")
+    """A Set. With GC on it is persistent: `pv` is a PDict whose values are all True, and `items` is built as a dict
+    on each read. With GC off, `_items` is the python dict used as an ordered set."""
+    __slots__ = ("_items", "pv", "cap")
     kind = "Set"
 
     def __init__(self, items, cap=None):
-        self.items = items         # python dict used as ordered set
         self.cap = INF_CAP if GC[0] else (cap if cap is not None else max(len(items), 0))
+        if GC[0]:
+            self.pv = PDict.from_pairs([(k, True) for k in items])
+            self._items = None
+        else:
+            self.pv = None
+            self._items = items
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        o = cls.__new__(cls)
+        o.pv = pv
+        o._items = None
+        o.cap = cap
+        return o
+
+    @property
+    def items(self):
+        if self.pv is not None:
+            return {k: True for k, _ in self.pv.items()}
+        return self._items
+
+    @items.setter
+    def items(self, v):
+        if self.pv is not None:
+            self.pv = PDict.from_pairs([(k, True) for k in v])
+        else:
+            self._items = v
+
+    def has(self, k):
+        if self.pv is not None:
+            return self.pv.get(k) is not MISSING
+        return k in self._items
+
+    def with_item(self, k):
+        """A new Set with `k` added (GC on)."""
+        return SetV._from_pv(self.pv.set(k, True), self.cap)
+
+    def without_item(self, k):
+        """A new Set with `k` removed (GC on)."""
+        return SetV._from_pv(self.pv.remove(k), self.cap)
 
     def __eq__(self, o):
         return isinstance(o, SetV) and set(o.items) == set(self.items)
@@ -723,16 +765,63 @@ class SetV:
         return hash(frozenset(self.items))
 
     def __len__(self):
-        return len(self.items)
+        return len(self.pv) if self.pv is not None else len(self._items)
 
 
 class DictV:
-    __slots__ = ("d", "cap")
+    """A Dict. With GC on it is persistent: `pv` is a PDict (insertion order kept), and `d` is built as a python dict
+    on each read. With GC off, `_d` is the python dict."""
+    __slots__ = ("_d", "pv", "cap")
     kind = "Dict"
 
     def __init__(self, d, cap=None):
-        self.d = d
         self.cap = INF_CAP if GC[0] else (cap if cap is not None else len(d))
+        if GC[0]:
+            self.pv = PDict.from_pairs(list(d.items()))
+            self._d = None
+        else:
+            self.pv = None
+            self._d = d
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        o = cls.__new__(cls)
+        o.pv = pv
+        o._d = None
+        o.cap = cap
+        return o
+
+    @property
+    def d(self):
+        if self.pv is not None:
+            return dict(self.pv.items())
+        return self._d
+
+    @d.setter
+    def d(self, v):
+        if self.pv is not None:
+            self.pv = PDict.from_pairs(list(v.items()))
+        else:
+            self._d = v
+
+    def has(self, k):
+        if self.pv is not None:
+            return self.pv.get(k) is not MISSING
+        return k in self._d
+
+    def lookup(self, k):
+        """The value for `k`, or MISSING."""
+        if self.pv is not None:
+            return self.pv.get(k)
+        return self._d.get(k, MISSING)
+
+    def with_entry(self, k, v):
+        """A new Dict with `k` set to `v` (GC on)."""
+        return DictV._from_pv(self.pv.set(k, v), self.cap)
+
+    def without_key(self, k):
+        """A new Dict with `k` removed (GC on)."""
+        return DictV._from_pv(self.pv.remove(k), self.cap)
 
     def __eq__(self, o):
         return isinstance(o, DictV) and o.d == self.d
@@ -741,7 +830,7 @@ class DictV:
         return hash(tuple(self.d.items()))
 
     def __len__(self):
-        return len(self.d)
+        return len(self.pv) if self.pv is not None else len(self._d)
 
 
 class RangeV:

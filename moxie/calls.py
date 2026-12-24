@@ -875,8 +875,9 @@ class CallsMixin:
         k = coll.__class__
         if k is DictV:
             key = norm_key(args[0])
-            if key in coll.d:
-                return Ok(coll.d[key])
+            found = coll.lookup(key)
+            if found is not MISSING:
+                return Ok(found)
             return err_reserved("MISSING", "no such key")
         if k is TupleV:
             key = args[0]
@@ -921,7 +922,7 @@ class CallsMixin:
                 raise Abort(f"index {i} out of range", line)
             return INT_CLASSES["Byte"](b[i])
         if k is SetV:
-            return norm_key(args[0]) in coll.items
+            return coll.has(norm_key(args[0]))
         raise Abort(f"cannot index {shown_type_name(coll)}", line)
 
     def new_seq_like(self, like, items):

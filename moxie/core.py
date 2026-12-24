@@ -58,12 +58,7 @@ class Env:
         return out
 
 
-class _Missing:
-    def __repr__(self):
-        return "MISSING"
-
-
-MISSING = _Missing()
+from .pmap import MISSING   # the one sentinel for "no such element", shared with the persistent maps
 
 
 class FnCtx:

@@ -473,12 +473,12 @@ class PatternsMixin:
                 if label is None:
                     return False
                 key = label
-                if key not in v.d:
+                if not v.has(key):
                     if isinstance(label, str) and label.lstrip("-").isdigit():
                         key = int(label)
-                    if key not in v.d:
+                    if not v.has(key):
                         return False
-                if not self.pmatch(q, v.d[key], b, env):
+                if not self.pmatch(q, v.lookup(key), b, env):
                     return False
                 used.append(key)
             if rest_pat is not None and rest_pat.name:
