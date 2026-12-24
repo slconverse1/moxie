@@ -6,6 +6,7 @@ from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN, RO
 
 # moxie/gc mode: List, Set and Dict have no fixed capacity (set by `--gc` or MOXIE_GC=1)
 import os as _os
+from .pvec import PVec
 GC = [bool(_os.environ.get("MOXIE_GC"))]
 INF_CAP = 1 << 62
 UTAGS = {}     # id(expression node) -> (node, written union member): set by the checker where a list is converted to a union
@@ -473,13 +474,50 @@ class Collection:
 class ArrayV(Collection):
     """Array: a list with a capacity. `shape` is None for a one-dimensional array built with the
     array constructor; an array with a shape (a tuple of sizes, one per dimension) has the multiarray
-    print form and is indexed by position in each dimension."""
-    __slots__ = ("shape",)
+    print form and is indexed by position in each dimension.
+
+    With GC on, the elements are in a persistent vector (`pv`): `set` returns a new Array that shares
+    most of its storage with the old one. With GC off, `pv` is None and the elements are the flat list `_flat`."""
+    __slots__ = ("shape", "pv", "_flat")
     kind = "Array"
 
     def __init__(self, items, cap=None, shape=None):
-        Collection.__init__(self, items, cap)
+        self.tag = None
+        self.cap = cap if cap is not None else len(items)
         self.shape = None if shape is None else tuple(shape)
+        if GC[0]:
+            self.pv = PVec.from_list(items)
+            self._flat = None
+        else:
+            self.pv = None
+            self._flat = items
+
+    @property
+    def items(self):
+        return self.pv.to_list() if self.pv is not None else self._flat
+
+    @items.setter
+    def items(self, v):
+        if self.pv is not None:
+            self.pv = PVec.from_list(v)
+        else:
+            self._flat = v
+
+    def __len__(self):
+        return len(self.pv) if self.pv is not None else len(self._flat)
+
+    def get(self, i):
+        return self.pv.get(i) if self.pv is not None else self._flat[i]
+
+    def set_at(self, i, x, shape=None):
+        """A new Array with element `i` replaced; the old one is unchanged. The shape is kept unless given."""
+        v = ArrayV.__new__(ArrayV)
+        v.tag = None
+        v.cap = self.cap
+        v.shape = self.shape if shape is None else shape
+        v.pv = self.pv.set(i, x)
+        v._flat = None
+        return v
 
 
 class ListV(Collection):

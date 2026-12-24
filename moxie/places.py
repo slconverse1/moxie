@@ -255,12 +255,16 @@ class PlacesMixin:
         key = keys[0]
         if k is ArrayV and coll.shape is not None:
             idx = self.multi_flat(coll, keys)
+            if coll.pv is not None:
+                return coll.set_at(idx, value)
             items = list(coll.items)
             items[idx] = value
             return ArrayV(items, coll.cap, shape=coll.shape)
         if k is ListV or k is ArrayV:
             if not isinstance(key, int) or key < 0 or key >= len(coll):
                 raise Abort(f"index {key} out of range (length {len(coll)})")
+            if k is ArrayV and coll.pv is not None:
+                return coll.set_at(key, value)
             items = list(coll.items)
             items[key] = value
             return k(items, coll.cap)
