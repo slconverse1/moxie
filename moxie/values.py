@@ -690,9 +690,49 @@ class DLListV(ListV):
 
 
 class RingV(Collection):
-    """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item."""
-    __slots__ = ()
+    """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item.
+
+    The items are in a persistent vector `pv`, and the live ones are those from index `start` on. Adding to a full
+    ring moves `start` on by one instead of copying; when the dropped prefix reaches the capacity, the live items
+    are moved into a new vector. So an add is amortised O(1), and an older ring value is unchanged."""
+    __slots__ = ("pv", "start")
     kind = "Ring"
+
+    def __init__(self, items, cap=None):
+        self.tag = None
+        self.cap = cap if cap is not None else len(items)
+        self.pv = PVec.from_list(list(items)[-self.cap:] if self.cap else [])
+        self.start = 0
+
+    @classmethod
+    def _make(cls, pv, start, cap):
+        o = cls.__new__(cls)
+        o.tag = None
+        o.cap = cap
+        o.pv = pv
+        o.start = start
+        return o
+
+    @property
+    def items(self):
+        return self.pv.to_list()[self.start:]
+
+    def __len__(self):
+        return len(self.pv) - self.start
+
+    def get(self, i):
+        return self.pv.get(self.start + i)
+
+    def appended(self, x):
+        """A new ring with `x` added; the oldest item is dropped when the ring is full."""
+        pv = self.pv.append(x)
+        start = self.start
+        if len(pv) - start > self.cap:
+            start += 1
+        if start >= self.cap:
+            pv = PVec.from_list(pv.to_list()[start:])
+            start = 0
+        return RingV._make(pv, start, self.cap)
 
 
 _NAN_KEY = float("nan")

@@ -988,6 +988,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if isinstance(l, Collection):
                 if isinstance(r, Collection) and l.kind == r.kind:
                     return self.new_seq(l, l.items + r.items)
+                if l.kind == "Ring":
+                    return l.appended(r)          # `r + x` drops the oldest item when full, without copying the ring
                 return self.new_seq(l, l.items + [r])
             if isinstance(l, DictV) and isinstance(r, TupleV) and l.pv is not None:
                 return l.with_entry(r.vals[0], r.vals[1])
