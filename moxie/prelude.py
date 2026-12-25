@@ -1809,6 +1809,11 @@ def b_items(I, a, kw, ta):
     return StreamV(lambda: make_iter(I, d))
 
 
+def _rebuilt(c, items):
+    """A collection like `c` holding `items`. A DLList gives a plain List, as `put` and `+` do: the result is a new sequence."""
+    return ListV(items, c.cap) if isinstance(c, DLListV) else type(c)(items, c.cap)
+
+
 @bi("remove")
 def b_remove(I, a, kw, ta):
     c, k = a[0], a[1]
@@ -1826,7 +1831,7 @@ def b_remove(I, a, kw, ta):
             if x == k:
                 del items[i]
                 break
-        return type(c)(items, c.cap)
+        return _rebuilt(c, items)
     raise Abort("remove on " + type_name(c))
 
 
@@ -1837,7 +1842,7 @@ def b_remove_at(I, a, kw, ta):
         raise Abort(f"index {i} out of range")
     items = list(c.items)
     del items[i]
-    return type(c)(items, c.cap)
+    return _rebuilt(c, items)
 
 
 @bi("fill")

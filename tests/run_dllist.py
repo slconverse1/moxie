@@ -47,6 +47,10 @@ CASES = [
     ("List plus List of another element type is refused", 'm = List(1) + List("a")\n', 2, "cannot add a `String` to a `List[Int]`"),
     ("a DLList keeps its focus through a List-typed parameter", 'fn walk(xs DLList[Int]) DLList[Int]\n  when move_right(xs)\n    Ok(next) -> walk(next)\n    Err(_) -> xs\n\nprintln(walk(DLList(1, 2, 3)))\n', 0, "List(1, 2, 3)"),
     ("an Int put into a Float DLList is stored as a Float", 'fn fl(xs DLList[Float]) DLList[Float]\n  xs\n\nxs = fl(DLList[Float][4](1.5, 2.5))\nwhen insert_before(xs, 3)\n  Ok(a) -> println(a)\n  Err(e) -> println(e.message)\n', 0, "List(3.0, 1.5, 2.5)"),
+    ("remove_at on a DLList gives a List without that element", 'println(remove_at(DLList(1, 2, 3, 4), 1))\n', 0, "List(1, 3, 4)"),
+    ("remove on a DLList gives a List without that value", 'println(remove(DLList(1, 2, 3), 2))\n', 0, "List(1, 3)"),
+    ("remove_at on a DLList is typed as a List", 'println(focus(remove_at(DLList(1, 2), 0)))\n', 2, "can't take"),
+    ("remove_at out of range on a DLList aborts", 'println(remove_at(DLList(1, 2), 5))\n', 1, "index 5 out of range"),
     ("the focus operations refuse a plain List", 'println(focus(List(1, 2)))\n', 2, "can't take"),
 ]
 

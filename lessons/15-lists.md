@@ -44,7 +44,7 @@ List(1, 2, 3, 4)
 3
 ```
 
-A `DLList` is a `List`. A function that takes a `List` takes a `DLList`, and every List operation in this lesson works on it. What sets it apart is the *focus*: the element the list is standing on. A `List` has no focus, and a `DLList` has one, which is the first element when it is built. The focus gets its own section below.
+A `DLList` is a `List`. A function that takes a `List` takes a `DLList`, and every List operation in this lesson works on it. An operation that builds a new sequence, such as `+`, `put`, `remove` or `remove_at`, gives back a plain `List`, with no focus. What sets it apart is the *focus*: the element the list is standing on. A `List` has no focus, and a `DLList` has one, which is the first element when it is built. The focus gets its own section below.
 
 A list in most languages is one thing. Moxie has two constructors that build the same kind of value, and the `DLList` is what sets Moxie's lists apart from the lists of most other languages: a position that is always there, to step from and edit at.
 
