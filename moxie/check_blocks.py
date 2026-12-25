@@ -174,6 +174,8 @@ class BlocksMixin:
         return None, None
 
     def e_Return(self, n, sc):
+        if n.e.__class__ is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn":
+            self.lam_hint[id(n.e)] = self.fn_ret             # `return (x) -> ...`: the closure takes its types from the result
         t, c = self.ev(n.e, sc)
         if n.e is not None:
             self.rf_exit(n.e, sc)

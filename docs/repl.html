@@ -74,8 +74,9 @@ function add(text, cls) {
   scrollDown();
 }
 function addOut(text) {
-  const k = track ? (text.startsWith('$res1: ') ? 0 : text.lastIndexOf('\n$res1: ') + 1) : 0;
-  if (!track || (k === 0 && !text.startsWith('$res1: '))) return add(text);
+  // the REPL prints `$res1 Int = 2`: the label is `$res1` followed by a space, as the Python side writes it
+  const k = track ? (text.startsWith('$res1 ') ? 0 : text.lastIndexOf('\n$res1 ') + 1) : 0;
+  if (!track || (k === 0 && !text.startsWith('$res1 '))) return add(text);
   add(text.slice(0, k));
   labels.forEach(l => { l.n++; l.el.textContent = '$res' + l.n; });      // the new result is $res1; the older ones are renumbered
   const el = document.createElement('span');

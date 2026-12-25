@@ -1206,7 +1206,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 - **`when` exhaustiveness** for relations, `is`-types, binary patterns, and integer ranges inside enum cases or lists; the check stops without a verdict on those.
 - **`impl` for a type parameter's bounds:** prelude interfaces such as `Monad`, and `where` bounds, are not checked through an embedding.
 - **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound.
-- **Closures:** a `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` is not checked; and `&` inside a lambda inside an `update` line refers to the field.
+- **Closures:** a `with` closure whose captured type is unknown is skipped; a closure returned from inside a `do` block is not checked; a closure stored in a field of a different type (`b.v = (x) -> x` with `v Int`) is not reported; and `&` inside a lambda inside an `update` line refers to the field.
 - **Refined aliases** on type parameters, or with a condition that names constants.
 - **Session types:** three-party conversations, and endpoints held in collections or tuple fields.
 - **`proxy`** for prelude interfaces other than the six built-ins, and a forwarding that adds a `Self`-returning wrapper.

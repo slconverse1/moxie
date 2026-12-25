@@ -123,6 +123,8 @@ class FnsMixin:
                     self.lit_fit(te, n.ret, n.line, False)
             for te in self.value_tails(n.body):
                 self.note_expected(te, self.fn_ret)
+                if te.__class__ is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn":
+                    self.lam_hint[id(te)] = self.fn_ret           # a closure returned as the value takes its parameter types from the result
                 self.has_expect(te, n.ret)
             rb = n.body.e if n.body.__class__ is ExprStmt else n.body
             if rb.__class__ is not Block and self.rf_is_exit(rb):
