@@ -12,6 +12,7 @@ title: "remove_at · moxie function"
 ## Signature {#signature}
 
 ```
+fn remove_at[T](xs DLList[T], i Int) DLList[T]
 fn remove_at[T](xs List[T], i Int) List[T]
 fn remove_at[T](xs Array[T], i Int) Array[T]
 ```

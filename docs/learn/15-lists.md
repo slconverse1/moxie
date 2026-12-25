@@ -199,6 +199,31 @@ The old `xs` is still `List(1, 2, 3)` after each edit, because each operation gi
 
 Each of these needs room for one more element. A `DLList` built from a literal is full at its own length, so `insert_before` and `insert_after` fail on `DLList(1, 2, 3)`. That is the same as a `List` literal, and it is why these examples write the capacity with `[5]`.
 
+### Operations keep the DLList
+
+Every operation on a `DLList` that makes a new list gives a `DLList` back, not a plain `List`: `+`, `*`, `set`, `put`, `remove` and `remove_at`. The focus stays on the same element. If that element is removed, the focus moves to its right neighbour, or to its left neighbour at the right end, as `remove_focus` does:
+
+```moxie
+fn focus_text(xs DLList[Int]) String
+  when focus(xs)
+    Ok(a) -> "focus ${a}"
+    Err(e) -> "no focus"
+
+xs = DLList(1, 2, 3)
+println(focus_text(remove_at(xs, 0)))
+println(focus_text(set(xs, 1, 9)))
+println(focus_text(xs + 4))
+```
+**Output:**
+
+```
+focus 2
+focus 1
+focus 1
+```
+
+Streams are the exception. `reverse`, `sort`, `take` and `drop` give a stream, and `collect()` gives a `List`.
+
 ### Walking to the end
 
 Because a move reports failure at the end, a recursive function can keep moving until it stops:
@@ -295,7 +320,7 @@ Each `+` copies the list, so a loop that adds one element at a time does work th
 
 **With GC off.**
 
-With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list declared with a larger capacity keeps it, and aborts if it fills, which is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
+With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list whose capacity you wrote keeps it, and aborts when `+` or `*` would go past it, even if it is full at its own length; `List[Int][2](1, 2) + 3` is an error. That is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
 
 **With GC on.**
 

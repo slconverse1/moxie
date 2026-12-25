@@ -19,7 +19,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 - **GC on:** `go` waits (and `try_go` fails with NO_SLOT) only when a declared fiber cap is full, and `[fibers] limit` is an optional default cap.
 - **GC on:** `put` returns the updated Dict, as the function form of `d(k) = v`.
 - **GC on:** Atoms and channel elements take any value that is not a resource. `go` arguments are copied in both modes, so a fiber never shares a value with its parent.
-- **GC on:** `moxie build --report` shows an allocation report, and the manifest has a `[memory]` table with `heap` and `slice`.
+- **GC on:** a planned allocation report (`moxie build --report`) is not in the reference interpreter yet, and the manifest has a `[memory]` table with `heap` and `slice`.
 - **GC on:** The collector's generation sizes belong to the runtime, there is one young generation for the whole heap, and there is no multi-core scheduling, per-fiber young generation, or per-fiber heap cap.
 - **GC on:** The allocation report has a static part (allocation sites by kind) and an optional run-time part (`moxie run --profile`).
 - **GC on:** The prelude gets `take_last(n)` and `Ring[T](n)` for bounded history.
@@ -105,7 +105,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 - The checker covers generics in part: operator bounds in the body, one type per parameter in a call, and type-argument counts.
 - `go` moves its resource arguments; a second fiber needs `clone`.
 - `moxie doc` turns `[`name`]` into a link to the item, within a page and across the pages of one run.
-- Type lambdas `[A] -> T` (2026-11-05, section 9a): anonymous or named by a generic alias, first or higher order, applied by substitution, with no recursion and no type-level matching. Full type-level programming (type-level matching and recursion) was investigated and is not built; `TYPE-LEVEL.md` in the repository gives the analysis and the recommendation.
+- Type lambdas `[A] -> T` (2026-11-05, section 9a): anonymous or named by a generic alias, first or higher order, applied by substitution. Type-level programming (type functions with `when` arms, recursion, and tuple patterns with `...T`) was built on 2026-11-06, as `TYPE-LEVEL.md` records; the spec's *Type functions* section describes it. Variance annotations and default type parameters are not in the language.
 
 ## Decisions recorded on 2026-11-26 (draft)
 

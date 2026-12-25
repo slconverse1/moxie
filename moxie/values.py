@@ -6,6 +6,8 @@ from decimal import Decimal, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_HALF_DOWN, RO
 
 # moxie/gc mode: List, Set and Dict have no fixed capacity (set by `--gc` or MOXIE_GC=1)
 import os as _os
+from .pvec import PVec
+from .pmap import PDict, MISSING
 GC = [bool(_os.environ.get("MOXIE_GC"))]
 INF_CAP = 1 << 62
 UTAGS = {}     # id(expression node) -> (node, written union member): set by the checker where a list is converted to a union
@@ -466,24 +468,130 @@ class Collection:
     def __len__(self):
         return len(self.items)
 
+    def get(self, i):
+        return self.items[i]
+
 
 class ArrayV(Collection):
     """Array: a list with a capacity. `shape` is None for a one-dimensional array built with the
     array constructor; an array with a shape (a tuple of sizes, one per dimension) has the multiarray
-    print form and is indexed by position in each dimension."""
-    __slots__ = ("shape",)
+    print form and is indexed by position in each dimension.
+
+    With GC on, the elements are in a persistent vector (`pv`): `set` returns a new Array that shares
+    most of its storage with the old one. With GC off, `pv` is None and the elements are the flat list `_flat`."""
+    __slots__ = ("shape", "pv", "_flat")
     kind = "Array"
 
     def __init__(self, items, cap=None, shape=None):
-        Collection.__init__(self, items, cap)
+        self.tag = None
+        self.cap = cap if cap is not None else len(items)
         self.shape = None if shape is None else tuple(shape)
+        if GC[0]:
+            self.pv = PVec.from_list(items)
+            self._flat = None
+        else:
+            self.pv = None
+            self._flat = items
+
+    @property
+    def items(self):
+        return self.pv.to_list() if self.pv is not None else self._flat
+
+    @items.setter
+    def items(self, v):
+        if self.pv is not None:
+            self.pv = PVec.from_list(v)
+        else:
+            self._flat = v
+
+    def __len__(self):
+        return len(self.pv) if self.pv is not None else len(self._flat)
+
+    def get(self, i):
+        return self.pv.get(i) if self.pv is not None else self._flat[i]
+
+    def set_at(self, i, x, shape=None):
+        """A new Array with element `i` replaced; the old one is unchanged. The shape is kept unless given."""
+        v = ArrayV.__new__(ArrayV)
+        v.tag = None
+        v.cap = self.cap
+        v.shape = self.shape if shape is None else shape
+        v.pv = self.pv.set(i, x)
+        v._flat = None
+        return v
+
+
+class DeclCap(int):
+    """A capacity the program wrote, as in `List[Int][2](1, 2)`. A List with one aborts when `+` would overflow it, even when
+    it is full at its own length; a List whose capacity was only its literal's length grows. The mark travels with the
+    capacity, so every List made from this one keeps it."""
 
 
 class ListV(Collection):
     """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
-    type then returns the list as it is. The list is never changed, so the mark stays true."""
-    __slots__ = ("conf",)
+    type then returns the list as it is. The list is never changed, so the mark stays true.
+
+    With GC on, the elements are in a persistent vector (`pv`), so `set` and `put` return a new List that shares
+    most of its storage with the old one. With GC off, `pv` is None and the elements are in a flat buffer: `buf`
+    holds them and `n` is this list's length. Several Lists can share one buffer, each seeing its first `n`
+    elements. `appended` adds at the end in place only when this view owns the buffer and no newer view has
+    already grown it; otherwise it copies. So a run of puts costs O(1) each, and an old list never changes."""
+    __slots__ = ("conf", "tmark", "pv", "buf", "n", "own")
     kind = "List"
+
+    def __init__(self, items, cap=None):
+        self.tag = None
+        self.cap = cap if cap is not None else len(items)
+        if GC[0]:
+            self.cap = INF_CAP
+            self.pv = PVec.from_list(items)
+            self.buf, self.n, self.own = None, 0, False
+        else:
+            self.pv = None
+            self.buf = items        # the caller's list: not owned, so the first append copies it
+            self.n = len(items)
+            self.own = False
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        v = cls.__new__(cls)
+        v.tag = None
+        v.cap = cap
+        v.pv = pv
+        v.buf, v.n, v.own = None, 0, False
+        return v
+
+    @property
+    def items(self):
+        if self.pv is not None:
+            return self.pv.to_list()
+        return self.buf[:self.n]
+
+    def __len__(self):
+        return len(self.pv) if self.pv is not None else self.n
+
+    def get(self, i):
+        return self.pv.get(i) if self.pv is not None else self.buf[i]
+
+    def set_at(self, i, x):
+        """A new List with element `i` replaced; the old one is unchanged. Only for a persistent List (GC on)."""
+        return ListV._from_pv(self.pv.set(i, x), self.cap)
+
+    def appended(self, x, cap):
+        """A new List with `x` added at the end. With GC on it shares structure; with GC off the buffer is shared
+        when this list is its newest owner."""
+        if self.pv is not None:
+            return ListV._from_pv(self.pv.append(x), self.cap if cap is None else cap)
+        if self.own and len(self.buf) == self.n:
+            buf = self.buf
+            buf.append(x)
+        else:
+            buf = self.buf[:self.n]
+            buf.append(x)
+        v = ListV(buf, cap)
+        v.n = self.n + 1
+        v.own = True
+        return v
 
 
 class DLCell:
@@ -565,6 +673,12 @@ class DLListV(ListV):
     def __len__(self):
         return self.count
 
+    def get(self, i):
+        return self.at(i)
+
+    def appended(self, x, cap):
+        return dl_like(self, self.items + [x], self.nb if self.has_focus else (0 if self.count == 0 else None))
+
     def at(self, i):
         """The element at position `i` (0 for the first), counted from the left end, without building `items`. The walk is as
         long as the distance from the focus, not the whole list. The caller checks the range."""
@@ -582,9 +696,49 @@ class DLListV(ListV):
 
 
 class RingV(Collection):
-    """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item."""
-    __slots__ = ()
+    """moxie/gc Ring[T](n): an immutable bounded buffer; adding to a full ring drops the oldest item.
+
+    The items are in a persistent vector `pv`, and the live ones are those from index `start` on. Adding to a full
+    ring moves `start` on by one instead of copying; when the dropped prefix reaches the capacity, the live items
+    are moved into a new vector. So an add is amortised O(1), and an older ring value is unchanged."""
+    __slots__ = ("pv", "start")
     kind = "Ring"
+
+    def __init__(self, items, cap=None):
+        self.tag = None
+        self.cap = cap if cap is not None else len(items)
+        self.pv = PVec.from_list(list(items)[-self.cap:] if self.cap else [])
+        self.start = 0
+
+    @classmethod
+    def _make(cls, pv, start, cap):
+        o = cls.__new__(cls)
+        o.tag = None
+        o.cap = cap
+        o.pv = pv
+        o.start = start
+        return o
+
+    @property
+    def items(self):
+        return self.pv.to_list()[self.start:]
+
+    def __len__(self):
+        return len(self.pv) - self.start
+
+    def get(self, i):
+        return self.pv.get(self.start + i)
+
+    def appended(self, x):
+        """A new ring with `x` added; the oldest item is dropped when the ring is full."""
+        pv = self.pv.append(x)
+        start = self.start
+        if len(pv) - start > self.cap:
+            start += 1
+        if start >= self.cap:
+            pv = PVec.from_list(pv.to_list()[start:])
+            start = 0
+        return RingV._make(pv, start, self.cap)
 
 
 _NAN_KEY = float("nan")
@@ -602,12 +756,53 @@ def norm_key(x):
 
 
 class SetV:
-    __slots__ = ("items", "cap")
+    """A Set. With GC on it is persistent: `pv` is a PDict whose values are all True, and `items` is built as a dict
+    on each read. With GC off, `_items` is the python dict used as an ordered set."""
+    __slots__ = ("_items", "pv", "cap")
     kind = "Set"
 
     def __init__(self, items, cap=None):
-        self.items = items         # python dict used as ordered set
         self.cap = INF_CAP if GC[0] else (cap if cap is not None else max(len(items), 0))
+        if GC[0]:
+            self.pv = PDict.from_pairs([(k, True) for k in items])
+            self._items = None
+        else:
+            self.pv = None
+            self._items = items
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        o = cls.__new__(cls)
+        o.pv = pv
+        o._items = None
+        o.cap = cap
+        return o
+
+    @property
+    def items(self):
+        if self.pv is not None:
+            return {k: True for k, _ in self.pv.items()}
+        return self._items
+
+    @items.setter
+    def items(self, v):
+        if self.pv is not None:
+            self.pv = PDict.from_pairs([(k, True) for k in v])
+        else:
+            self._items = v
+
+    def has(self, k):
+        if self.pv is not None:
+            return self.pv.get(k) is not MISSING
+        return k in self._items
+
+    def with_item(self, k):
+        """A new Set with `k` added (GC on)."""
+        return SetV._from_pv(self.pv.set(k, True), self.cap)
+
+    def without_item(self, k):
+        """A new Set with `k` removed (GC on)."""
+        return SetV._from_pv(self.pv.remove(k), self.cap)
 
     def __eq__(self, o):
         return isinstance(o, SetV) and set(o.items) == set(self.items)
@@ -616,16 +811,63 @@ class SetV:
         return hash(frozenset(self.items))
 
     def __len__(self):
-        return len(self.items)
+        return len(self.pv) if self.pv is not None else len(self._items)
 
 
 class DictV:
-    __slots__ = ("d", "cap")
+    """A Dict. With GC on it is persistent: `pv` is a PDict (insertion order kept), and `d` is built as a python dict
+    on each read. With GC off, `_d` is the python dict."""
+    __slots__ = ("_d", "pv", "cap")
     kind = "Dict"
 
     def __init__(self, d, cap=None):
-        self.d = d
         self.cap = INF_CAP if GC[0] else (cap if cap is not None else len(d))
+        if GC[0]:
+            self.pv = PDict.from_pairs(list(d.items()))
+            self._d = None
+        else:
+            self.pv = None
+            self._d = d
+
+    @classmethod
+    def _from_pv(cls, pv, cap):
+        o = cls.__new__(cls)
+        o.pv = pv
+        o._d = None
+        o.cap = cap
+        return o
+
+    @property
+    def d(self):
+        if self.pv is not None:
+            return dict(self.pv.items())
+        return self._d
+
+    @d.setter
+    def d(self, v):
+        if self.pv is not None:
+            self.pv = PDict.from_pairs(list(v.items()))
+        else:
+            self._d = v
+
+    def has(self, k):
+        if self.pv is not None:
+            return self.pv.get(k) is not MISSING
+        return k in self._d
+
+    def lookup(self, k):
+        """The value for `k`, or MISSING."""
+        if self.pv is not None:
+            return self.pv.get(k)
+        return self._d.get(k, MISSING)
+
+    def with_entry(self, k, v):
+        """A new Dict with `k` set to `v` (GC on)."""
+        return DictV._from_pv(self.pv.set(k, v), self.cap)
+
+    def without_key(self, k):
+        """A new Dict with `k` removed (GC on)."""
+        return DictV._from_pv(self.pv.remove(k), self.cap)
 
     def __eq__(self, o):
         return isinstance(o, DictV) and o.d == self.d
@@ -634,7 +876,7 @@ class DictV:
         return hash(tuple(self.d.items()))
 
     def __len__(self):
-        return len(self.d)
+        return len(self.pv) if self.pv is not None else len(self._d)
 
 
 class RangeV:
@@ -783,3 +1025,65 @@ class PkgV:
         self.name = name
         self.env = env
         self.internal = internal
+
+
+def dl_like(d, items, fi, cap=None):
+    """A DLList holding `items`, with its focus at position `fi` (None when there is no focus). It keeps the element type
+    of `d` and, unless `cap` is given, its capacity. A DLList stays a DLList: only its elements change."""
+    cap = d.cap if cap is None else cap
+    if fi is None or not items:
+        o = DLListV([], None, [], False, cap)
+    else:
+        o = DLListV(list(reversed(items[:fi])), items[fi], list(items[fi + 1:]), True, cap)
+    o.conf = d.conf
+    return o
+
+
+def _dl_chain_edit(chain, depth, fn):
+    """`chain` with the cell at `depth` (0 is the head) replaced by fn(cell). The cells before it are copied; the rest is
+    shared with the old chain. The caller checks that the cell exists."""
+    heads = []
+    c = chain
+    for _ in range(depth):
+        heads.append(c.head)
+        c = c.tail
+    new = fn(c)
+    for h in reversed(heads):
+        new = DLCell(h, new)
+    return new
+
+
+def dl_set_at(d, i, v):
+    """A DLList with element `i` replaced. Only the cells between the focus and `i` are copied; the focus stays where it was."""
+    if d.has_focus and i == d.nb:
+        return DLListV.build(d.bchain, d.nb, v, True, d.achain, d.na, d.cap, d.conf)
+    if i < d.nb:
+        bchain = _dl_chain_edit(d.bchain, d.nb - 1 - i, lambda c: DLCell(v, c.tail))
+        return DLListV.build(bchain, d.nb, d.focus, True, d.achain, d.na, d.cap, d.conf)
+    achain = _dl_chain_edit(d.achain, i - d.nb - 1, lambda c: DLCell(v, c.tail))
+    return DLListV.build(d.bchain, d.nb, d.focus, True, achain, d.na, d.cap, d.conf)
+
+
+def dl_remove_at(d, i):
+    """A DLList without element `i`. The focus stays on its element; when that element is removed it moves to the right
+    neighbour, or to the left one at the right end, as remove_focus does. Only the cells between the focus and `i` are copied."""
+    if d.has_focus and i == d.nb:
+        if d.achain is not None:
+            return DLListV.build(d.bchain, d.nb, d.achain.head, True, d.achain.tail, d.na - 1, d.cap, d.conf)
+        if d.bchain is not None:
+            return DLListV.build(d.bchain.tail, d.nb - 1, d.bchain.head, True, None, 0, d.cap, d.conf)
+        return DLListV.build(None, 0, None, False, None, 0, d.cap, d.conf)
+    if i < d.nb:
+        bchain = _dl_chain_edit(d.bchain, d.nb - 1 - i, lambda c: c.tail)
+        return DLListV.build(bchain, d.nb - 1, d.focus, True, d.achain, d.na, d.cap, d.conf)
+    achain = _dl_chain_edit(d.achain, i - d.nb - 1, lambda c: c.tail)
+    return DLListV.build(d.bchain, d.nb, d.focus, True, achain, d.na - 1, d.cap, d.conf)
+
+
+def dl_append(d, extra, cap):
+    """A DLList with `extra` added at its right end. The focus stays where it was. Only the right side is copied.
+    A DLList with no focus is empty, so its first added element becomes the focus."""
+    if not d.has_focus:
+        return dl_like(d, list(extra), 0 if extra else None, cap)
+    right = _list_from(d.achain) + list(extra)
+    return DLListV.build(d.bchain, d.nb, d.focus, True, _cells_from(right), len(right), cap, d.conf)

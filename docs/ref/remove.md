@@ -14,6 +14,7 @@ title: "remove · moxie function"
 ```
 fn remove[K, V](d Dict[K, V], k K) Dict[K, V]
 fn remove[T](s Set[T], x T) Set[T]
+fn remove[T](xs DLList[T], x T) DLList[T]
 fn remove[T](xs List[T], x T) List[T]
 fn remove[T](xs Array[T], x T) Array[T]
 ```

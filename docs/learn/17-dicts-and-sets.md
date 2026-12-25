@@ -210,6 +210,23 @@ Dict(Color.Red -> 3, Color.Green -> 5)
 
 ## Sets
 
+A `Set` holds each value once. It keeps the order its values were added, so printing and walking it give the same result every time. Adding a value that is already there changes nothing; removing a value and adding it again puts it at the end. Two sets with the same values are equal, whatever their order:
+
+```moxie
+s = Set(3, 1, 2)
+s = s + 1
+s = remove(s, 3)
+s = s + 3
+println(s)
+println(Set(1, 2) == Set(2, 1))
+```
+**Output:**
+
+```
+Set(1, 2, 3)
+true
+```
+
 A `Set` holds each value once:
 
 ```moxie

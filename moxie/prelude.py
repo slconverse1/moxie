@@ -782,7 +782,7 @@ def b_is_empty(I, a, kw, ta):
 @bi("indices")
 def b_indices(I, a, kw, ta):
     c = a[0]
-    n = len(c.encode("utf-8")) if isinstance(c, str) else len(c.items)
+    n = len(c.encode("utf-8")) if isinstance(c, str) else len(c)
     return RangeV(0, n, 1, False)
 
 
@@ -1653,9 +1653,9 @@ def b_get_or(I, a, kw, ta):
 
 def index_get_safe(self, coll, key):
     if isinstance(coll, DictV):
-        return coll.d.get(key, MISSING)
+        return coll.lookup(key)
     if isinstance(coll, Collection):
-        return coll.items[key] if isinstance(key, int) and 0 <= key < len(coll.items) else MISSING
+        return coll.get(key) if isinstance(key, int) and 0 <= key < len(coll) else MISSING
     if isinstance(coll, str):
         return MISSING
     return MISSING
@@ -1694,12 +1694,18 @@ def b_put(I, a, kw, ta):
     if GC[0]:
         # GC on: put returns the updated collection and cannot fail for lack of room
         if isinstance(c, DictV):
+            if c.pv is not None:
+                return c.with_entry(a[1], a[2])
             d = dict(c.d)
             d[a[1]] = a[2]
             return DictV(d)
+        if isinstance(c, DLListV):
+            return dl_append(c, [a[1]], max(c.cap, c.count + 1))
         if isinstance(c, ListV):
-            return ListV(c.items + [a[1]])
+            return c.appended(a[1], None)
         if isinstance(c, SetV):
+            if c.pv is not None:
+                return c.with_item(a[1])
             d = dict(c.items)
             d[a[1]] = True
             return SetV(d)
@@ -1710,10 +1716,14 @@ def b_put(I, a, kw, ta):
         d = dict(c.d)
         d[a[1]] = a[2]
         return Ok(DictV(d, c.cap))
+    if isinstance(c, DLListV):
+        if c.count >= c.cap:
+            return err_reserved("NO_SLOT", "DLList is full")
+        return Ok(dl_append(c, [a[1]], c.cap))
     if isinstance(c, ListV):
-        if len(c.items) >= c.cap:
+        if len(c) >= c.cap:
             return err_reserved("NO_SLOT", "List is full")
-        return Ok(ListV(c.items + [a[1]], c.cap))
+        return Ok(c.appended(a[1], c.cap))
     if isinstance(c, SetV):
         if a[1] not in c.items and len(c.items) >= c.cap:
             return err_reserved("NO_SLOT", "Set is full")
@@ -1809,18 +1819,30 @@ def b_items(I, a, kw, ta):
     return StreamV(lambda: make_iter(I, d))
 
 
+def _dl_without(d, drop):
+    """A DLList without the element at position `drop` (a list of at most one position)."""
+    return dl_remove_at(d, drop[0]) if drop else d
+
+
 @bi("remove")
 def b_remove(I, a, kw, ta):
     c, k = a[0], a[1]
     if isinstance(c, DictV):
+        if c.pv is not None:
+            return c.without_key(k)
         d = dict(c.d)
         d.pop(k, None)
         return DictV(d, c.cap)
     if isinstance(c, SetV):
+        if c.pv is not None:
+            return c.without_item(k)
         d = dict(c.items)
         d.pop(k, None)
         return SetV(d, c.cap)
     if isinstance(c, Collection):
+        if c.__class__ is DLListV:
+            hit = [i for i, x in enumerate(c.items) if x == k][:1]
+            return _dl_without(c, hit)
         items = list(c.items)
         for i, x in enumerate(items):
             if x == k:
@@ -1833,8 +1855,10 @@ def b_remove(I, a, kw, ta):
 @bi("remove_at")
 def b_remove_at(I, a, kw, ta):
     c, i = a
-    if not 0 <= i < len(c.items):
+    if not 0 <= i < len(c):
         raise Abort(f"index {i} out of range")
+    if c.__class__ is DLListV:
+        return _dl_without(c, [i])
     items = list(c.items)
     del items[i]
     return type(c)(items, c.cap)
@@ -1895,12 +1919,16 @@ def _coll_ctor(kind):
         if kind == "List":
             if cap is None:
                 cap = len(items)
+            else:
+                cap = DeclCap(cap)                           # a capacity written in the program
             if len(items) > cap:
                 raise Abort(f"List literal has {len(items)} elements but capacity is {cap}")
             return ListV(items, cap)
         if kind == "DLList":
             if cap is None:
                 cap = len(items)
+            else:
+                cap = DeclCap(cap)
             if len(items) > cap:
                 raise Abort(f"DLList literal has {len(items)} elements but capacity is {cap}")
             return DLListV.of(items, cap)                    # the first element is the focus

@@ -76,6 +76,10 @@ class BlocksMixin:
             self.rf_push(self.rf_fall(st, inner))
             if st.__class__ is Assign:
                 self.rf_push(self.rf_bind_fact(st, inner))
+                if st.op == "=" and st.targets.__class__ is PBind and not isinstance(st.targets, list):
+                    bv = inner.find(st.targets.name)
+                    for f in self.rf_tuple_facts(st.targets.name, bv.ty if bv is not None else None):
+                        self.rf_push(f)
             if st.__class__ is ExprStmt and (k < len(stmts) - 1 or in_loop) and last[0].__class__ is tuple and last[0][0] == "app" \
                     and last[0][1] == "Result" and st.e.__class__ in (Call, Pipe, RunE):
                 self.diags.append(Diag(getattr(st, "line", 0) or n.line, "this `Result` is dropped, so an `Err` would go unnoticed: "

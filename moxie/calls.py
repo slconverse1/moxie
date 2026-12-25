@@ -38,6 +38,10 @@ class LazyV:
         self.env = env
 
 
+# values a plain name read must still resolve through ev_Name (lazy, pending, or an enum type name)
+QUICK_SKIP = frozenset((LazyV, NeedV, TypeV))
+
+
 class RecvCell:
     __slots__ = ("value", "ref")
 
@@ -331,6 +335,26 @@ class CallsMixin:
             out.append(v)
         return out
 
+    def plain_args(self, n, env, params):
+        """The argument values of a call whose arguments are all bound plain names with no label, modifier or trailing
+        lambda, or None when any of them is something else (the general path then evaluates them).
+        Same result as eval_args for these calls: a bound name gives its value whatever the parameter type. A callee
+        with a lazy, ref or using parameter, or a lazy field, takes the general path, which passes thunks and references."""
+        if n.trailing is not None or UTAGS:
+            return None
+        if params is not None and any(p.__class__ is not Param or p.mod for p in params):
+            return None
+        pos = []
+        for a in n.args:
+            e = a.expr
+            if a.mod is not None or a.label is not None or e.__class__ is not Name or e.dl:
+                return None
+            v = env.lookup(e.name, self)
+            if v is MISSING or v.__class__ in QUICK_SKIP:
+                return None
+            pos.append(v)
+        return pos
+
     def eval_args(self, n, env, params, hint_params=None):
         pos = []
         named = {}
@@ -384,7 +408,11 @@ class CallsMixin:
                 v = yield from self.ev(a.expr, env)
                 refspec[idx if lab is None else lab] = a.expr.name
             else:
-                if ptype is not None:
+                fx = a.expr
+                fv = env.lookup(fx.name, self) if fx.__class__ is Name and not fx.dl else MISSING
+                if fv is not MISSING and fv.__class__ not in QUICK_SKIP:
+                    v = fv                                # a found plain value: the hint only matters for a missing name or an enum case
+                elif ptype is not None:
                     v = yield from self.evh(a.expr, env, ptype)
                 else:
                     v = yield from self.ev(a.expr, env)
@@ -471,7 +499,11 @@ class CallsMixin:
             params = [LazyParam(f.name, f.lazy) for f in callee.info.fields]     # a lazy field's argument is taken unevaluated, as `lazy` parameters are
         elif k is CaseV and any(callee.ci.lazy):
             params = [LazyParam(nm, lz) for nm, lz in zip(callee.ci.fields, callee.ci.lazy)]
-        pos, named, refspec, spreads = yield from self.eval_args(n, env, params)
+        plain = self.plain_args(n, env, params)
+        if plain is not None:
+            pos, named, refspec, spreads = plain, {}, {}, []     # every argument is a bound plain name: no argument generator
+        else:
+            pos, named, refspec, spreads = yield from self.eval_args(n, env, params)
         if has_self and k is Builtin and getattr(callee, "pre", None) == "last":
             pos.append(selfv)
             has_self = False
@@ -843,8 +875,9 @@ class CallsMixin:
         k = coll.__class__
         if k is DictV:
             key = norm_key(args[0])
-            if key in coll.d:
-                return Ok(coll.d[key])
+            found = coll.lookup(key)
+            if found is not MISSING:
+                return Ok(found)
             return err_reserved("MISSING", "no such key")
         if k is TupleV:
             key = args[0]
@@ -864,14 +897,14 @@ class CallsMixin:
             i = args[0]
             if isinstance(i, RangeV):
                 if i.explicit and i.step != 1:
-                    return self.new_seq_like(coll, [coll.items[k] for k in i.indices(len(coll.items), line)])
-                s, e = self.slice_bounds(i, len(coll.items), line)
+                    return self.new_seq_like(coll, [coll.items[k] for k in i.indices(len(coll), line)])
+                s, e = self.slice_bounds(i, len(coll), line)
                 return self.new_seq_like(coll, coll.items[s:e])
             if not isinstance(i, int):
                 raise Abort(f"cannot index with {shown_type_name(i)}", line)
-            if i < 0 or i >= len(coll.items):
-                raise Abort(f"index {i} out of range (length {len(coll.items)})", line)
-            return coll.items[i]
+            if i < 0 or i >= len(coll):
+                raise Abort(f"index {i} out of range (length {len(coll)})", line)
+            return coll.get(i)
         if k is str:
             i = args[0]
             b = coll.encode("utf-8")
@@ -889,7 +922,7 @@ class CallsMixin:
                 raise Abort(f"index {i} out of range", line)
             return INT_CLASSES["Byte"](b[i])
         if k is SetV:
-            return norm_key(args[0]) in coll.items
+            return coll.has(norm_key(args[0]))
         raise Abort(f"cannot index {shown_type_name(coll)}", line)
 
     def new_seq_like(self, like, items):
@@ -1075,8 +1108,10 @@ class CallsMixin:
             self.bind_receiver_targs(c, env, pos[0])
         env.func = FnCtx(getattr(node, "name", "<lambda>"), getattr(node, "ret", None), c)
         # inferred tuple unpack
-        nreal = len([p for p in params if p.mod != "using" and not p.variadic])
-        if len(pos) == 1 and isinstance(pos[0], TupleV) and nreal >= 2 and not named:
+        # only a single tuple argument can unpack, so the count of real parameters is taken only then
+        if len(pos) == 1 and pos[0].__class__ is TupleV and not named \
+                and sum(1 for p in params if p.mod != "using" and not p.variadic) >= 2:
+            nreal = sum(1 for p in params if p.mod != "using" and not p.variadic)
             tv = pos[0]
             if len(tv.vals) == nreal or (len(tv.vals) >= nreal and any(p.variadic for p in params)):
                 if tv.names and all(n in [p.name for p in params] for n in tv.names):
@@ -1169,10 +1204,12 @@ class CallsMixin:
                     raise Abort(f"`{p.name}` must have the same type as the receiver (`{type_name(selfval)}`), but this one is a "
                                 f"`{type_name(v)}`: an `any` value hides its type, so use a generic function "
                                 f"`fn f[T I](a T, b T)` or a `when` on the concrete types")
-                if not strict and v.__class__ is not LazyV and p.mod != "lazy":
+                # no_convert: the value already has the declared type, so the type check and the coerce call are skipped
+                plain = v.__class__ is not LazyV and self.no_convert(v, p.type)
+                if not strict and v.__class__ is not LazyV and p.mod != "lazy" and not plain:
                     if not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
                         return None
-                if v.__class__ is not LazyV and not self.no_convert(v, p.type):
+                if v.__class__ is not LazyV and not plain:
                     v = self.coerce(v, p.type, c.env)
                     if strict and node.__class__ is FnDecl and p.mod != "lazy" \
                             and not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
@@ -1313,7 +1350,7 @@ class CallsMixin:
                         raise Abort(f"precondition failed in {node.name}: {text} (caller bug)", line)
         if self.heap_limit is not None:
             heap.tick(self)
-        depth = self.depth = getattr(self, "depth", 0) + 1
+        depth = self.depth = self.depth + 1          # Interp.depth is 0 until the first call
         try:
             if node.__class__ is FnDecl and node.ret is not None:
                 hint = node.ret
@@ -1333,9 +1370,11 @@ class CallsMixin:
         finally:
             self.depth = depth - 1
         if node.__class__ is FnDecl and node.ret is not None:
-            v = self.coerce(v, node.ret, c.env)
+            if not self.no_convert(v, node.ret):      # the result already has the declared type: no coerce call
+                v = self.coerce(v, node.ret, c.env)
         elif node.__class__ is Lambda and node.ret is not None:
-            v = self.coerce(v, node.ret, c.env)
+            if not self.no_convert(v, node.ret):
+                v = self.coerce(v, node.ret, c.env)
         if contracts:
             cenv2 = cenv0.child()
             cenv2.vars["result"] = v

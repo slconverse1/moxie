@@ -58,12 +58,7 @@ class Env:
         return out
 
 
-class _Missing:
-    def __repr__(self):
-        return "MISSING"
-
-
-MISSING = _Missing()
+from .pmap import MISSING   # the one sentinel for "no such element", shared with the persistent maps
 
 
 class FnCtx:
@@ -491,6 +486,8 @@ def show(v, interp=None):
         return "Array(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is SetV:
         return "Set(" + ", ".join(show(x, interp) for x in v.items) + ")"
+    if t is RingV:
+        return f"Ring[{v.cap}](" + ", ".join(show(x, interp) for x in v.items) + ")"          # the capacity, then the items, oldest first
     if t is DictV:
         return "Dict(" + ", ".join(f"{show(k, interp)} -> {show(x, interp)}" for k, x in v.d.items()) + ")"
     if t is RangeV:

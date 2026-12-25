@@ -7,7 +7,7 @@ from .core import *   # noqa
 from .types_ import *   # noqa
 from .lexer import MoxieSyntaxError, tokenize
 from .perms import PLATFORMS
-from .calls import CallsMixin, LazyV, NeedV, SLOT, USING, RecvCell, END
+from .calls import CallsMixin, LazyV, NeedV, SLOT, USING, RecvCell, END, QUICK_SKIP
 from .decls import DeclsMixin
 from . import heap
 from .patterns import PatternsMixin
@@ -27,6 +27,7 @@ FOR_SKIP = object()      # a failed `if` line in `for:`: the List item is skippe
 
 
 class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
+    depth = 0                                       # nesting of user function calls; set per call in run_bound
     def __init__(self, out=None, err=None, search_dir=None, test_mode=False, inp=None):
         self.inp = inp if inp is not None else sys.stdin
         self.out = out if out is not None else sys.stdout
@@ -871,8 +872,54 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return (yield from self.ev(n.r, env))
 
     def ev_Binary(self, n, env):
-        l = yield from self.ev(n.l, env)
-        r = yield from self.ev(n.r, env)
+        # simple operands (a plain name, an unsuffixed integer literal) are read here, without a generator per operand;
+        # anything else (lazy or pending values, enum type names, suffixed literals, DLList names) takes the full path
+        a = n.l
+        c = a.__class__
+        if c is Name and not a.dl:
+            l = env.lookup(a.name, self)
+            if l is MISSING or l.__class__ in QUICK_SKIP:
+                l = yield from self.ev(a, env)
+        elif c is IntLit and not a.suffix:
+            l = a.v
+        else:
+            l = yield from self.ev(a, env)
+        a = n.r
+        c = a.__class__
+        if c is Name and not a.dl:
+            r = env.lookup(a.name, self)
+            if r is MISSING or r.__class__ in QUICK_SKIP:
+                r = yield from self.ev(a, env)
+        elif c is IntLit and not a.suffix:
+            r = a.v
+        else:
+            r = yield from self.ev(a, env)
+        if l.__class__ is int and r.__class__ is int:
+            # two plain Ints: the common case, done here without the general binop path. An overflow, or a
+            # division, takes the general path, which raises or computes as before.
+            op = n.op
+            if op == "+":
+                v = l + r
+            elif op == "-":
+                v = l - r
+            elif op == "*":
+                v = l * r
+            elif op == "<":
+                return l < r
+            elif op == "<=":
+                return l <= r
+            elif op == ">":
+                return l > r
+            elif op == ">=":
+                return l >= r
+            elif op == "==":
+                return l == r
+            elif op == "~=":
+                return l != r
+            else:
+                v = None
+            if v is not None and INT_MIN <= v <= INT_MAX:
+                return v
         return (yield from self.binop(n.op, l, r, n.line, env))
 
     def binop(self, op, l, r, line=0, env=None):
@@ -939,9 +986,19 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if isinstance(l, str) and isinstance(r, str):
                 return l + r
             if isinstance(l, Collection):
+                if l.__class__ is DLListV and l.has_focus:
+                    # a DLList takes the new elements at its right end; only that side is copied
+                    extra = list(r.items) if isinstance(r, Collection) and r.kind == l.kind else [r]
+                    return dl_append(l, extra, self.dl_cap(l, l.count + len(extra)))
                 if isinstance(r, Collection) and l.kind == r.kind:
                     return self.new_seq(l, l.items + r.items)
+                if l.kind == "Ring":
+                    return l.appended(r)          # `r + x` drops the oldest item when full, without copying the ring
+                if l.__class__ is ListV and l.pv is None and len(l) < l.cap:
+                    return l.appended(r, l.cap)   # GC off: a List with room takes `x` at its end without copying the list
                 return self.new_seq(l, l.items + [r])
+            if isinstance(l, DictV) and isinstance(r, TupleV) and l.pv is not None:
+                return l.with_entry(r.vals[0], r.vals[1])
             if isinstance(l, DictV) and isinstance(r, TupleV):
                 d = dict(l.d)
                 d[r.vals[0]] = r.vals[1]
@@ -969,14 +1026,27 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 return l * r
         return arith(op, l, r)
 
+    def dl_cap(self, like, n):
+        """The capacity a DLList needs to hold `n` elements: its own, or, for a literal-sized DLList that is full, `n`."""
+        if n <= like.cap:
+            return like.cap
+        if like.count != like.cap or isinstance(like.cap, DeclCap):
+            raise Abort(f"DLList capacity {like.cap} exceeded")
+        return n                                   # a literal-sized DLList grows to fit, as a literal-sized List does
+
     def new_seq(self, like, items):
+        if like.__class__ is DLListV:
+            # a DLList stays a DLList: the focus keeps its position, and a new focus goes to the first element if there was none
+            cap = self.dl_cap(like, len(items))
+            fi = like.nb if like.has_focus else (0 if items else None)
+            return dl_like(like, items, fi, cap)
         if like.kind == "Ring":
             return RingV(items[-like.cap:] if len(items) > like.cap else items, like.cap)
         if like.kind == "List":
             if len(items) > like.cap:
-                # a literal-sized list (capacity == length) grows to fit a concatenation;
-                # a list with a declared, larger capacity does not
-                if len(like.items) != like.cap:
+                # a list whose capacity is only its literal's length grows to fit a concatenation;
+                # a list with a capacity the program wrote does not, even when it is full
+                if len(like) != like.cap or isinstance(like.cap, DeclCap):
                     raise Abort(f"List capacity {like.cap} exceeded")
                 return ListV(items, len(items))
             return ListV(items, like.cap)
@@ -1053,9 +1123,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if isinstance(coll, Collection):
             return x in coll.items
         if isinstance(coll, SetV):
-            return x in coll.items
+            return coll.has(x)
         if isinstance(coll, DictV):
-            return x in coll.d
+            return coll.has(x)
         if isinstance(coll, str):
             return x in coll
         raise Abort(f"'in' does not work on {type_name(coll)}")
@@ -1473,7 +1543,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         for v in rest:
             def make(xs):
                 def add(I, p2, n2, targs=None):
-                    return ListV(list(xs.items) + [p2[0]], len(xs.items) + 1)
+                    return xs.appended(p2[0], len(xs) + 1)
                 return Builtin(add, "<for>")
             def keep(I, pos, named, targs=None):
                 return make(pos[0])

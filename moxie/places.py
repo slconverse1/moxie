@@ -1,9 +1,25 @@
 """Bindings, assignment to places, and updates (mixin)."""
+import sys
 from .ast import *   # noqa
 from .values import *   # noqa
 from .core import *   # noqa
 from .types_ import *   # noqa
 from .calls import LazyV, NeedV, RecvCell
+
+
+BUF_BASE = 2        # references to a List's buffer: the List's own attribute, getrefcount's argument
+INPLACE_BASE = 3     # references to an array held by its variable: the scope's dict, a local of _inplace_set, getrefcount's argument
+
+
+def _mentions(node, name):
+    """True when the name `name` occurs anywhere in `node` (conservative: any occurrence counts)."""
+    if isinstance(node, N):
+        if node.__class__.__name__ == "Name" and node.name == name:
+            return True
+        return any(_mentions(getattr(node, f, None), name) for f in node._fields)
+    if isinstance(node, (list, tuple)):
+        return any(_mentions(x, name) for x in node)
+    return False
 
 
 class PlacesMixin:
@@ -18,6 +34,8 @@ class PlacesMixin:
             rhs = yield from self.ev(n.value, env)
             value = yield from self.binop(op[:-1], cur, rhs, n.line)
         else:
+            if n.ann is None and not n.vis and (yield from self._inplace_set(pat, n, env)):
+                return UNIT
             if n.ann is not None:
                 value = yield from self.evh(n.value, env, n.ann)
                 if UTAGS and isinstance(value, Collection):
@@ -31,6 +49,112 @@ class PlacesMixin:
         if n.vis:
             self.note_export(env, pat.name if isinstance(pat, PBind) else "", n.vis)
         return UNIT
+
+    def _inplace_set(self, pat, n, env):
+        """`a = set(a, i, v)` on a flat Array or Dict, `a = unwrap(put(a, ...))` on a flat Dict or Set, and
+        `a = remove(a, k)` on a flat Dict or Set (GC off). When no other reference to the collection exists, the old
+        value is dead after this statement, so it is changed in place. Otherwise the update is done as the builtin
+        does it, which copies. Returns False when the statement is not of one of these forms."""
+        if pat.__class__ is not PBind or n.value.__class__ is not Call:
+            return False
+        name = pat.name
+        c = n.value
+        wrapped = False
+        if c.fn.__class__ is Name and c.fn.name == "unwrap" and len(c.args or []) == 1 and c.args[0].label is None \
+                and c.args[0].mod is None and c.args[0].expr.__class__ is Call:
+            c = c.args[0].expr
+            wrapped = True
+        if c.fn.__class__ is not Name or c.trailing or c.block or c.chain or any(a.label is not None or a.mod is not None for a in c.args):
+            return False
+        kind = c.fn.name
+        args = c.args or []
+        if kind == "set" and not wrapped and len(args) == 3:
+            pass
+        elif kind == "put" and wrapped and len(args) in (2, 3):
+            pass
+        elif kind == "remove" and not wrapped and len(args) == 2:
+            pass
+        else:
+            return False
+        if args[0].expr.__class__ is not Name or args[0].expr.name != name:
+            return False
+        if any(_mentions(a.expr, name) for a in args[1:]):
+            return False
+        e = env
+        while e is not None and name not in e.vars:
+            e = e.parent
+        if e is None:
+            return False
+        arr = e.vars[name]
+        if arr.__class__ not in (ArrayV, DictV, SetV, ListV) or arr.pv is not None:
+            return False
+        if arr.__class__ is ListV and kind != "set":
+            return False
+        if arr.__class__ is ArrayV and (kind != "set" or arr.shape is not None):
+            return False
+        if arr.__class__ is SetV and kind == "set":
+            return False
+        fv = yield from self.ev(c.fn, env)
+        if fv.__class__ is not Builtin or getattr(fv, "name", None) != kind:
+            return False
+        vals = []
+        for a in args[1:]:
+            vals.append((yield from self.ev(a.expr, env)))
+        if e.vars.get(name) is not arr:
+            new = yield from self._update_copy(arr, kind, fv, vals, wrapped, n)
+        elif sys.getrefcount(arr) == INPLACE_BASE and self._update_in_place(arr, kind, vals):
+            return True
+        else:
+            new = yield from self._update_copy(arr, kind, fv, vals, wrapped, n)
+        yield from self.bind_pattern(pat, new, env, n)
+        return True
+
+    def _update_in_place(self, arr, kind, vals):
+        """Change `arr` in place if the update fits its capacity and bounds. Returns False to copy instead."""
+        if arr.__class__ is ListV:
+            # the buffer may be shared with other views of the same List (see ListV.appended), so it is written only when
+            # no other reference to it exists; a view that is still held keeps the count above BUF_BASE
+            i = vals[0]
+            if i.__class__ is not int or not 0 <= i < arr.n or sys.getrefcount(arr.buf) != BUF_BASE:
+                return False
+            arr.buf[i] = vals[1]
+            arr.conf = None
+            return True
+        if arr.__class__ is ArrayV:
+            i = vals[0]
+            if i.__class__ is not int or not 0 <= i < len(arr):
+                return False
+            arr._flat[i] = vals[1]
+            return True
+        if kind == "remove":
+            if arr.__class__ is DictV:
+                arr._d.pop(vals[0], None)
+            else:
+                arr._items.pop(vals[0], None)
+            return True
+        if arr.__class__ is DictV:
+            k, v = vals[0], vals[1]
+            if k not in arr._d and len(arr._d) >= arr.cap:
+                return False
+            arr._d[k] = v
+            return True
+        k = vals[0]
+        if k not in arr._items and len(arr._items) >= arr.cap:
+            return False
+        arr._items[k] = True
+        return True
+
+    def _update_copy(self, arr, kind, fv, vals, wrapped, n):
+        """The update the builtin would make: a new collection. A Result from put is unwrapped as `unwrap` does."""
+        if kind == "set":
+            return self.set_index(arr, [vals[0]], vals[1])
+        res = fv.fn(self, [arr] + vals, {}, None)
+        if kind == "remove":
+            return res
+        if not is_ok(res):
+            raise Abort("unwrap of an Err: " + show(res.vals[0], self) if res.vals else "unwrap of an Err")
+        return res.vals[0]
+        yield  # pragma: no cover
 
     def read_place(self, pat, env):
         c = pat.__class__
@@ -48,9 +172,10 @@ class PlacesMixin:
                 if coll.__class__ is DictV:
                     keys = yield from self.index_keys(coll, e, env)
                     k = keys[0]
-                    if k not in coll.d:
+                    found = coll.lookup(k)
+                    if found is MISSING:
                         raise Abort(f"no such key {show(k)}")
-                    return coll.d[k]
+                    return found
             return (yield from self.ev(e, env))
         raise Abort("cannot update this kind of target")
 
@@ -255,15 +380,27 @@ class PlacesMixin:
         key = keys[0]
         if k is ArrayV and coll.shape is not None:
             idx = self.multi_flat(coll, keys)
+            if coll.pv is not None:
+                return coll.set_at(idx, value)
             items = list(coll.items)
             items[idx] = value
             return ArrayV(items, coll.cap, shape=coll.shape)
+        if k is DLListV:
+            if not isinstance(key, int) or key < 0 or key >= len(coll):
+                raise Abort(f"index {key} out of range (length {len(coll)})")
+            return dl_set_at(coll, key, value)
         if k is ListV or k is ArrayV:
-            if not isinstance(key, int) or key < 0 or key >= len(coll.items):
-                raise Abort(f"index {key} out of range (length {len(coll.items)})")
+            if not isinstance(key, int) or key < 0 or key >= len(coll):
+                raise Abort(f"index {key} out of range (length {len(coll)})")
+            if (k is ArrayV or k is ListV) and coll.pv is not None:
+                return coll.set_at(key, value)
             items = list(coll.items)
             items[key] = value
             return k(items, coll.cap)
+        if k is DictV and coll.pv is not None:
+            if not coll.has(key) and len(coll) >= coll.cap:
+                raise Abort(f"Dict is full (capacity {coll.cap})")
+            return coll.with_entry(key, value)
         if k is DictV:
             d = dict(coll.d)
             if key not in d and len(d) >= coll.cap:

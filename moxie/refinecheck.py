@@ -57,6 +57,8 @@ class RefineMixin:
             return None
         if c is Field:
             p = self.rf_path(e, sc, subst)
+            if p is None and subst is None and e.obj.__class__ is Call and isinstance(e.name, str):
+                p = self.rf_call_name(e.obj) + "." + e.name       # a field of a call's result: named by its call node
             if p is not None and subst is None and self.rf_int_ty(self.quick_ty(e, sc)):
                 return R.atom(p)
             return None
@@ -91,6 +93,18 @@ class RefineMixin:
 
     # ------------------------------------------------------------ formulas
     CMP = ("<", ">", "<=", ">=", "==", "~=")
+
+    def rf_call_name(self, call):
+        """The name a call's result has in the facts: the call node itself, since the result is one value."""
+        return "#%d" % id(call)
+
+    def rf_call_result_facts(self, exprs, sc):
+        """For each argument that reads a field of a call's result, the invariants of that result's tuple type, read over its name."""
+        out = []
+        for e in exprs:
+            if e is not None and e.__class__ is Field and e.obj.__class__ is Call and isinstance(e.name, str):
+                out.extend(self.rf_tuple_facts(self.rf_call_name(e.obj), self.quick_ty(e.obj, sc)))
+        return out
 
     def rf_formula(self, e, sc, subst=None, weak=False):
         """The condition as a formula, or None when some part is not linear integer arithmetic.  With `weak`, an `and` keeps
@@ -149,6 +163,27 @@ class RefineMixin:
                     self.rf_push(R.compare("<=", a, R.const(b[2])))
             if getattr(p, "where", None) is not None and p.mod != "ref":
                 self.rf_push(self.rf_formula(p.where, sc, None, True))
+            if p.name and p.type is not None and p.mod != "ref":
+                for f in self.rf_tuple_facts(p.name, self.ty_of_type(p.type)):
+                    self.rf_push(f)
+
+    def rf_tuple_facts(self, name, ty):
+        """The invariants of the tuple type `ty`, read as facts about the stable name `name`: each field `f` is the atom `name.f`.
+        Values never change (spec: invariants), so every value bound to `name` satisfies them."""
+        if ty.__class__ is not tuple or len(ty) < 2 or ty[0] not in ("named", "app") or not isinstance(ty[1], str) \
+                or ty[1] not in self.tuples or not self.rf_stable(name):
+            return []
+        td = self.tuples[ty[1]]
+        invs = getattr(td, "invariants", None) or []
+        if not invs:
+            return []
+        subst = {("v", fl.name): R.atom(name + "." + fl.name) for fl in td.fields or [] if fl.name}
+        out = []
+        for _kw, cond, _ln, _text in invs:
+            f = self.rf_formula(cond, None, subst, True)
+            if f is not None:
+                out.append(f)
+        return out
 
     def rf_if_branches(self, n, sc):
         """For each branch of an `if`, the formulas that hold inside it (the earlier tests false, this one true), then the `else`'s."""
@@ -160,6 +195,79 @@ class RefineMixin:
             if g is not None:
                 acc = acc + [R.neg(g)]
         out.append(acc)
+        return out
+
+    def rf_pat_formula(self, p, term):
+        """The formula that holds when integer `term` matches the literal or range pattern `p`, or None for any other pattern."""
+        if p.__class__ is PLit and p.expr.__class__ is IntLit:
+            return R.compare("==", term, R.const(p.expr.v))
+        if p.__class__ is PRange and p.step is None:
+            parts = []
+            if p.lo is not None:
+                lo = self.rf_lin(p.lo, None) if p.lo.__class__ is IntLit else None
+                if lo is None:
+                    return None
+                parts.append(R.compare(">=", term, lo))
+            if p.hi is not None:
+                hi = self.rf_lin(p.hi, None) if p.hi.__class__ is IntLit else None
+                if hi is None:
+                    return None
+                parts.append(R.compare("<=" if p.incl else "<", term, hi))
+            return R.conj(*parts) if parts else R.TRUE
+        return None
+
+    def rf_arm_env(self, arm, term, sc):
+        """How an arm's pattern names read in its guard: None when the pattern binds no name (the guard reads the outer scope),
+        `{("v", name): term}` when the arm is one name that takes the scrutinee, and False when the names have no linear meaning."""
+        names = []
+        for p in arm.pats or []:
+            self.pat_names(p, names)
+        if not names:
+            return None
+        if len(arm.pats) == 1 and arm.pats[0].__class__ is PBind and term is not None:
+            return {("v", names[0]): term}
+        return False
+
+    def rf_arm_facts(self, n, i, sc, inner):
+        """The facts inside arm `i` of a `when`: its guard holds, and for an integer scrutinee its literal or range pattern gives
+        bounds. Each earlier arm failed: its pattern did not match, or its guard was false. A name the pattern binds reads as the
+        scrutinee (`k if k > 0` is `scrutinee > 0`)."""
+        out = []
+        term = self.rf_lin(n.scrut, sc) if n.scrut is not None else None
+        a = n.arms[i]
+        env = self.rf_arm_env(a, term, sc)
+        if isinstance(env, dict):
+            name = next(iter(env))[1]
+            self.rf_forget(name)                        # the arm's name shadows any outer name, so old facts about it stop holding
+            out.append(R.compare("==", R.atom(name), term))
+        if a.guard is not None and env is not False:
+            g = self.rf_formula(a.guard, inner, None, True)
+            if g is not None:
+                out.append(g)
+        if term is None:
+            return out
+        if len(a.pats or []) == 1 and env is not False:
+            f = self.rf_pat_formula(a.pats[0], term)
+            if f is not None:
+                out.append(f)
+        for earlier in n.arms[:i]:
+            if len(earlier.pats or []) != 1:
+                continue
+            eenv = self.rf_arm_env(earlier, term, sc)
+            if eenv is False:
+                continue
+            if earlier.pats[0].__class__ is PBind:
+                pf = R.TRUE                           # a name pattern always matches
+            else:
+                pf = self.rf_pat_formula(earlier.pats[0], term)
+                if pf is None:
+                    continue
+            if earlier.guard is None:
+                out.append(R.neg(pf))
+                continue
+            gf = self.rf_formula(earlier.guard, sc, eenv, False)
+            if gf is not None:
+                out.append(R.disj(R.neg(pf), R.neg(gf)))
         return out
 
     def rf_fall(self, st, sc):
@@ -321,10 +429,19 @@ class RefineMixin:
             return
         fields = [x for x in td.fields or []]
         args = list(n.args or [])
-        if any(getattr(a, "mod", None) for a in args) or any(a.expr.__class__ in (PH, Slot) for a in args):
+        if any(a.expr.__class__ in (PH, Slot) for a in args) or any(getattr(a, "mod", None) not in (None, "spread") for a in args):
             return
+        # a rebuild `T(p*, x: 1)` takes every field it does not name from `p`, when `p` is the same tuple type
+        base = [a.expr for a in args if getattr(a, "mod", None) == "spread"]
+        base_path = None
+        if len(base) == 1:
+            bt = self.quick_ty(base[0], sc)
+            if bt.__class__ is tuple and len(bt) >= 2 and bt[1] == td.name:
+                base_path = self.rf_path(base[0], sc, None)
         supplied, k = {}, 0
         for a in args:
+            if getattr(a, "mod", None) == "spread":
+                continue
             if a.label is not None:
                 supplied[a.label] = a.expr
             elif k < len(fields):
@@ -334,10 +451,19 @@ class RefineMixin:
         for fl in fields:
             if not fl.name:
                 continue
-            expr = supplied.get(fl.name, fl.default)
-            lin = self.rf_lin(expr, sc) if expr is not None else None
+            if fl.name in supplied:
+                expr = supplied[fl.name]
+                lin = self.rf_lin(expr, sc)
+                path = self.rf_path(expr, sc, None)
+            elif base:
+                expr = None
+                lin = R.atom(base_path + "." + fl.name) if base_path is not None else None
+                path = base_path + "." + fl.name if base_path is not None else None
+            else:
+                expr = fl.default
+                lin = self.rf_lin(expr, sc) if expr is not None else None
+                path = self.rf_path(expr, sc, None) if expr is not None else None
             subst[("v", fl.name)] = lin if lin is not None else self.rf_fresh()
-            path = self.rf_path(expr, sc, None) if expr is not None else None
             subst[("path", fl.name)] = path
             subst[("len", fl.name)] = R.atom(("len", path)) if path is not None else self.rf_fresh()
         facts = list(self.ifacts)
@@ -428,7 +554,7 @@ class RefineMixin:
                 elif path is not None:
                     ln = R.atom(("len", path))
             subst[("len", p.name)] = ln if ln is not None else self.rf_fresh()
-        facts = list(self.ifacts)
+        facts = list(self.ifacts) + self.rf_call_result_facts([a.expr for a in args], sc)
         for p in params:
             w = getattr(p, "where", None)
             if w is None:

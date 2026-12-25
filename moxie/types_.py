@@ -257,6 +257,11 @@ class TypesMixin:
             conf = groups[0][0].path[0]
             if isinstance(v, (ListV, DLListV)) and getattr(v, "conf", None) == conf:
                 return v                # already has this element type: no rebuild
+        # a List of a non-scalar element type coerced once to this element type node keeps the node as its `tmark`:
+        # lists never change, so a later bind to the same node has nothing to convert
+        ety = groups[0][0] if (name == "List" and groups and groups[0] and len(groups[0]) == 1 and not (len(groups) > 1 and groups[1])) else None
+        if ety is not None and not isinstance(ety, THole) and isinstance(v, ListV) and getattr(v, "tmark", None) is ety:
+            return v
         if name == "Dict":
             kt = vt = None
             if groups and len(groups[0]) >= 2:
@@ -314,15 +319,22 @@ class TypesMixin:
         else:
             return v
         if elem_t is not None and not isinstance(elem_t, THole):
+            old_items = items
             items = [self.coerce(x, elem_t, env) for x in items]
+            if ety is not None and isinstance(v, ListV) and conf is None and caps is None \
+                    and all(a is b for a, b in zip(items, old_items)):
+                v.tmark = ety            # nothing needed converting: the list itself is the result, and it now remembers the type
+                return v
         if name == "Array":
             return ArrayV(items, caps if isinstance(caps, int) else len(items))
         if name == "List":
-            cap = caps if isinstance(caps, int) else len(items)
+            cap = DeclCap(caps) if isinstance(caps, int) else len(items)     # a capacity the type wrote
             if len(items) > cap:
                 raise Abort(f"list literal has {len(items)} elements but capacity is {cap}")
             r = ListV(items, cap)
             r.conf = conf
+            if ety is not None and not isinstance(ety, THole) and conf is None and not (len(groups) > 1 and groups[1]):
+                r.tmark = ety
             return r
         if name == "Set":
             d = {}
@@ -512,7 +524,7 @@ class TypesMixin:
                 # F[A]  where F is a constructor parameter handled above; sizes: Array[T][N]
                 shaped = isinstance(v, ArrayV) and v.shape is not None      # each axis is bound below, from its own size
                 if len(t.groups) >= 2 and not shaped and (isinstance(v, (Collection,)) or (isinstance(v, TupleV) and t.path[-1] == "Array")):
-                    ln = len(v.items) if isinstance(v, Collection) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
+                    ln = len(v) if isinstance(v, Collection) else len(v.vals)       # a literal `(1, 2)` given to an Array parameter has its length
                     for g in t.groups[1:]:
                         for x in g:
                             if isinstance(x, TName) and x.path[-1] in names and len(x.path) == 1:

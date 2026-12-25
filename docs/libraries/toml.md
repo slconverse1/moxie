@@ -23,7 +23,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <p>Reads TOML text into a `json.Dyn` table. Errors name the first statement that is wrong.</p>
 
 <h3 id="write"><code>write</code></h3>
-<pre><code>fn write(d Dyn) Result[String, Error]</code></pre>
+<pre><code>fn write(d json.Dyn) Result[String, Error]</code></pre>
 <p>Makes TOML text from a `json.Dyn` table. Lists of tables are written as inline arrays of inline tables.</p>
 
 </div>

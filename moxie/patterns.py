@@ -246,7 +246,7 @@ class PatternsMixin:
             return self.match_tuple_rest(p, v, b, env)
         if v.__class__ is ArrayV and all(l is None for l, _ in items):
             # an Array of known length can be unpacked with a tuple pattern
-            if len(items) != len(v.items):
+            if len(items) != len(v):
                 return False
             return all(self.pmatch(q, x, b, env) for (_, q), x in zip(items, v.items))
         if v.__class__ is not TupleV:
@@ -473,12 +473,12 @@ class PatternsMixin:
                 if label is None:
                     return False
                 key = label
-                if key not in v.d:
+                if not v.has(key):
                     if isinstance(label, str) and label.lstrip("-").isdigit():
                         key = int(label)
-                    if key not in v.d:
+                    if not v.has(key):
                         return False
-                if not self.pmatch(q, v.d[key], b, env):
+                if not self.pmatch(q, v.lookup(key), b, env):
                     return False
                 used.append(key)
             if rest_pat is not None and rest_pat.name:

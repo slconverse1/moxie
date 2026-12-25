@@ -465,13 +465,7 @@ def build():
     out.append("")
     out.append("This is part of the [%s Spec](%sspec.html). Every keyword, type and prelude function, in one alphabetical list: use the letters at the top of the alphabetical list to jump. Each word in the [Mixer’s Guide](learn/) and [the intro](index.html) links to its entry here. A parameter written `Collection[T]` takes any source of `T` values: a `List`, `Array`, `Set`, `Ring` or `Stream`. Where a name has several signatures, each is listed. A line starting `Effect:` says what a call does (prints, parks to wait, uses the system, or uses a resource); a function with no such line is pure. `Needs permission:` names what the program must be allowed to reach ([Permissions](spec.html#s19d)). A type parameter written `T Ordered` must have that interface, and `Error` in a result is the standard error value." % (name.capitalize(), sp))
     out.append("")
-    # 1. functions by name: the alphabetical listing, with its letters at the top
-    out.append("")
-    out.append("## Functions by name {#by-name}")
-    out.append("")
-    out.append('<div class="byname" markdown="1">')   # the A-Z bar and the index stay pinned at the top of this section
-    out.append("")
-    out.append(letters_bar)
+    # 1. the index first; then functions by name: the alphabetical listing, with its letters at the top
     out.append("")
     out.append("## Index {#index}")
     out.append("")
@@ -495,6 +489,12 @@ def build():
     out.append('<li><a href="#standalone-packages">Standalone packages</a>: packages outside any library</li>')
     out.append('<li><a href="#keywords">Keywords</a></li>')
     out.append("</ol>")
+    out.append("")
+    out.append("## Functions by name {#by-name}")
+    out.append("")
+    out.append('<div class="byname" markdown="1">')   # the A-Z bar and the listing sit together under this heading
+    out.append("")
+    out.append(letters_bar)
     out.append("")
 
     cur = None

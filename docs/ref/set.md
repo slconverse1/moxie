@@ -12,6 +12,7 @@ title: "set · moxie function"
 ## Signature {#signature}
 
 ```
+fn set[T](xs DLList[T], i Int, x T) DLList[T]
 fn set[T](xs List[T], i Int, x T) List[T]
 fn set[T](xs Array[T], i Int, x T) Array[T]
 fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]

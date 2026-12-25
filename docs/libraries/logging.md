@@ -31,23 +31,23 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <p>True when a message of this level would be written.</p>
 
 <h3 id="emit"><code>emit</code></h3>
-<pre><code>fn emit(lg Logger, level Level, msg String, fields List[(String, String)])</code></pre>
+<pre><code>fn emit(lg Logger, level Level, msg String, fields List[(String, String)]) Unit</code></pre>
 <p>Writes one message with its fields, when the level is at or above the threshold. Fields are (name, value) pairs, written in order.</p>
 
 <h3 id="debug"><code>debug</code></h3>
-<pre><code>fn debug(lg Logger, msg String)</code></pre>
+<pre><code>fn debug(lg Logger, msg String) Unit</code></pre>
 <p>Writes a `Debug` message.</p>
 
 <h3 id="info"><code>info</code></h3>
-<pre><code>fn info(lg Logger, msg String)</code></pre>
+<pre><code>fn info(lg Logger, msg String) Unit</code></pre>
 <p>Writes an `Info` message.</p>
 
 <h3 id="warn"><code>warn</code></h3>
-<pre><code>fn warn(lg Logger, msg String)</code></pre>
+<pre><code>fn warn(lg Logger, msg String) Unit</code></pre>
 <p>Writes a `Warn` message.</p>
 
 <h3 id="severe"><code>severe</code></h3>
-<pre><code>fn severe(lg Logger, msg String)</code></pre>
+<pre><code>fn severe(lg Logger, msg String) Unit</code></pre>
 <p>Writes a `Severe` message.</p>
 
 </div>

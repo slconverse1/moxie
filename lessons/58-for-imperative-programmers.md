@@ -74,7 +74,7 @@ Player(name: "Ann", score: 99, level: 2)
 
 ## Swap, and update an element
 
-Swap is `a, b = b, a`. `numbers(i) = v` and `numbers(i) += 1` rebind the array, and an update that rebinds a name to an update of itself never copies when the old value is dead afterwards (`moxie build --report` lists the exceptions):
+Swap is `a, b = b, a`. `numbers(i) = v` and `numbers(i) += 1` rebind the array, and an update that rebinds a name to an update of itself never copies when the old value is dead afterwards (`moxie check --report` lists the exceptions it finds in function bodies):
 
 ```moxie
 a = 1
