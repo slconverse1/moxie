@@ -796,7 +796,9 @@ class ControlMixin:
         self.warn_unreachable_arms(n)
         sdn = self.decl_node(n.scrut, sc) if n.scrut is not None else None
         gadt = False
-        for a in n.arms:
+        if not hasattr(self, "ifacts"):
+            self.ifacts = []
+        for ai, a in enumerate(n.arms):
             inner = Sc(sc)
             self.moved = dict(base)
             sess_a = len(SESS["vars"])
@@ -829,9 +831,12 @@ class ControlMixin:
             for p in a.pats or []:
                 if n.scrut is not None:
                     self.check_pat_fit(p, st, getattr(p, "line", 0) or n.line)
+            rf_mark = len(self.ifacts)
+            self.ifacts.extend(self.rf_arm_facts(n, ai, sc, inner))     # the arm's guard and pattern, and what earlier arms ruled out
             if a.guard is not None:
                 self.ev(a.guard, inner)
             at, ac = self.ev(a.body, inner)
+            del self.ifacts[rf_mark:]
             if SESS["on"]:
                 self.check_endpoints_in(sess_a, getattr(a.body, "line", 0) or n.line)
             arm_ts.append(at)

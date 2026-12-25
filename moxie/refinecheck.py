@@ -149,6 +149,27 @@ class RefineMixin:
                     self.rf_push(R.compare("<=", a, R.const(b[2])))
             if getattr(p, "where", None) is not None and p.mod != "ref":
                 self.rf_push(self.rf_formula(p.where, sc, None, True))
+            if p.name and p.type is not None and p.mod != "ref":
+                for f in self.rf_tuple_facts(p.name, self.ty_of_type(p.type)):
+                    self.rf_push(f)
+
+    def rf_tuple_facts(self, name, ty):
+        """The invariants of the tuple type `ty`, read as facts about the stable name `name`: each field `f` is the atom `name.f`.
+        Values never change (spec: invariants), so every value bound to `name` satisfies them."""
+        if ty.__class__ is not tuple or len(ty) < 2 or ty[0] not in ("named", "app") or not isinstance(ty[1], str) \
+                or ty[1] not in self.tuples or not self.rf_stable(name):
+            return []
+        td = self.tuples[ty[1]]
+        invs = getattr(td, "invariants", None) or []
+        if not invs:
+            return []
+        subst = {("v", fl.name): R.atom(name + "." + fl.name) for fl in td.fields or [] if fl.name}
+        out = []
+        for _kw, cond, _ln, _text in invs:
+            f = self.rf_formula(cond, None, subst, True)
+            if f is not None:
+                out.append(f)
+        return out
 
     def rf_if_branches(self, n, sc):
         """For each branch of an `if`, the formulas that hold inside it (the earlier tests false, this one true), then the `else`'s."""
@@ -160,6 +181,58 @@ class RefineMixin:
             if g is not None:
                 acc = acc + [R.neg(g)]
         out.append(acc)
+        return out
+
+    def rf_pat_formula(self, p, term):
+        """The formula that holds when integer `term` matches the literal or range pattern `p`, or None for any other pattern."""
+        if p.__class__ is PLit and p.expr.__class__ is IntLit:
+            return R.compare("==", term, R.const(p.expr.v))
+        if p.__class__ is PRange and p.step is None:
+            parts = []
+            if p.lo is not None:
+                lo = self.rf_lin(p.lo, None) if p.lo.__class__ is IntLit else None
+                if lo is None:
+                    return None
+                parts.append(R.compare(">=", term, lo))
+            if p.hi is not None:
+                hi = self.rf_lin(p.hi, None) if p.hi.__class__ is IntLit else None
+                if hi is None:
+                    return None
+                parts.append(R.compare("<=" if p.incl else "<", term, hi))
+            return R.conj(*parts) if parts else R.TRUE
+        return None
+
+    def rf_arm_facts(self, n, i, sc, inner):
+        """The facts inside arm `i` of a `when`. The arm's own guard holds, and a literal or range pattern on an integer
+        scrutinee gives its bounds. Each earlier arm failed: its pattern did not match or its guard was false. An earlier
+        arm whose pattern binds names is skipped, since its formula would mention names this arm binds again."""
+        out = []
+        term = self.rf_lin(n.scrut, sc) if n.scrut is not None else None
+        a = n.arms[i]
+        if a.guard is not None:
+            g = self.rf_formula(a.guard, inner, None, True)
+            if g is not None:
+                out.append(g)
+        if term is not None and len(a.pats or []) == 1:
+            f = self.rf_pat_formula(a.pats[0], term)
+            if f is not None:
+                out.append(f)
+        if term is None:
+            return out
+        for earlier in n.arms[:i]:
+            if any(self.pat_names(p) for p in earlier.pats or []):
+                continue
+            if len(earlier.pats or []) != 1:
+                continue
+            pf = self.rf_pat_formula(earlier.pats[0], term)
+            if pf is None:
+                continue
+            if earlier.guard is None:
+                out.append(R.neg(pf))
+                continue
+            gf = self.rf_formula(earlier.guard, sc, None, False)
+            if gf is not None:
+                out.append(R.disj(R.neg(pf), R.neg(gf)))
         return out
 
     def rf_fall(self, st, sc):
