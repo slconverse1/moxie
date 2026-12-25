@@ -33,7 +33,7 @@ Array(1, 2, 5, 5, 6, 9)</code></pre>
 
 <h3 id="components"><code>components</code></h3>
 <pre><code>fn components[N](parent Array[Int][N], edges List[(Int, Int)]) Array[Int][N]</code></pre>
-<p>Union-find with path halving and union by index: pass `Array(0, 1, 2, ...)` (each item its own root) and a list of edges, and every item comes back labeled with the smallest item connected to it, so two items are connected exactly when their labels are equal.</p>
+<p>Union-find with path halving and union by index: pass `Array(0, 1, 2, *)` (each item its own root) and a list of edges, and every item comes back labeled with the smallest item connected to it, so two items are connected exactly when their labels are equal.</p>
 <pre><code>components((0, 1, 2, 3, 4), List((0, 1), (3, 4), (1, 0)))
 Array(0, 0, 2, 3, 3)</code></pre>
 

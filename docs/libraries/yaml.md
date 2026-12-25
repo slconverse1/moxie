@@ -15,11 +15,11 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 <div class="lib">
 <h3 id="parse"><code>parse</code></h3>
-<pre><code>fn parse(text String) Result[Dyn, Error]</code></pre>
+<pre><code>fn parse(text String) Result[json.Dyn, Error]</code></pre>
 <p>Reads YAML text into a `json.Dyn`. Errors name the line that is wrong.</p>
 
 <h3 id="write"><code>write</code></h3>
-<pre><code>fn write(d Dyn) String</code></pre>
+<pre><code>fn write(d json.Dyn) String</code></pre>
 <p>Writes a `json.Dyn` as YAML block text, two spaces per level. Strings are quoted when a plain scalar would read back as something else.</p>
 
 </div>

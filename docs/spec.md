@@ -203,7 +203,7 @@ If GC is off, the in-place updates are a guarantee:
 ## 6. Scalars, numbers, text, ranges, and units of measure {#s6}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Units of measure](learn/34-units.html), [Text](learn/05-text.html), [Templates and locales](learn/59-fmt-and-locales.html), [Loops](learn/07-loops.html), [Converting between number types](learn/77-converting-number-types.html)*
+*In the Mixer’s Guide: [Numbers](learn/04-numbers.html), [Units of measure](learn/34-units.html), [Text](learn/05-text.html), [Templates and locales](learn/59-fmt-and-locales.html), [Loops](learn/07-loops.html), [Converting between number types](learn/77-converting-number-types.html), [Unit parameters](learn/91-unit-parameters.html)*
 <!-- /guide -->
 
 **Types**
@@ -391,7 +391,7 @@ If GC is off, the in-place updates are a guarantee:
 ## 10. Functions {#s10}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Strict and free style](learn/60-strict-and-free-style.html), [Functions](learn/08-functions.html), [Recursion and function clauses](learn/10-recursion-and-clauses.html), [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html), [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html), [Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html), [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html)*
+*In the Mixer’s Guide: [Strict and free style](learn/60-strict-and-free-style.html), [Functions](learn/08-functions.html), [Recursion and function clauses](learn/10-recursion-and-clauses.html), [Call by value, reference, name, and need](learn/70-call-by-value-reference-name-and-need.html), [Decorators](learn/92-decorators.html), [Eager and lazy evaluation](learn/69-eager-and-lazy-evaluation.html), [Side effects and referential transparency](learn/68-side-effects-and-referential-transparency.html), [Unifying tuples and parameter lists](learn/75-unifying-tuples-and-parameters.html)*
 <!-- /guide -->
 
 - `fn name[T, N](params) RetType` takes generics first. `RetType` stands for the return type, so in `fn add(x Int, y Int) Int` it is `Int`. The return type is required: a function with none is a compile error, and a function that returns nothing says `Unit`. Every parameter that is a plain name has a type, too: `fn twice(f, x)` is a compile error, and `fn twice(f (Int) -> Int, x Int) Int` is the function. The clauses of a function written as several (see multi-definition functions) state the return type and the parameter types once, on the first clause. A lambda takes its types from context and needs none. Generic parameters are not tuples: they are type and size parameters resolved at each call site ([Generics](#s10a)). A bare interface name as a parameter type is sugar for an anonymous bounded generic: `fn announce(item Speaker) Unit`.
@@ -456,7 +456,7 @@ If GC is off, the in-place updates are a guarantee:
 ## 10a. Generics {#s10a}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Variance](learn/93-variance.html)*
 <!-- /guide -->
 
 - **What a generic is.** A generic declaration takes parameters in square brackets, which the compiler fills in at each use. Functions, `impl` blocks, declared tuples, enums, aliases, unions, and interfaces can all be generic.
@@ -628,7 +628,7 @@ Two declared markers, written before `fn` like an effect, that say where compile
 ## 13. Interfaces and `impl` blocks {#s13}
 
 <!-- guide -->
-*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, storage delegates, and proxies](learn/48-properties-delegates-proxies.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
+*In the Mixer’s Guide: [Generic functions](learn/11-generics.html), [Methods and interfaces](learn/20-interfaces.html), [Variance](learn/93-variance.html), [Tagless final: the expression problem, or one program, many interpreters](learn/40-tagless-final.html), [Receiver blocks, interface composition, and mocks](learn/45-receiver-blocks-and-mocks.html), [Typeclasses](learn/46-typeclasses.html), [Existential types](learn/73-existential-types.html), [Properties, field delegates, storage delegates, and proxies](learn/48-properties-delegates-proxies.html), [Combinators and combinatorics](learn/88-combinatorics-and-combinators.html)*
 <!-- /guide -->
 
 - **All methods live in `impl` blocks.** `impl` is a hard keyword. There is no `fn (Dog) speak()` receiver form; free functions stay `fn name(...)`.
@@ -1198,6 +1198,28 @@ Everything else in this Spec is settled, including every call that earlier draft
 4. **`clone` in loops** ([Atoms, futures, channels, timers](#s18)) is a starting rule, to be revisited when real programs need it.
 5. **The compiler.** The Mixer's Guide and a reference interpreter exist. The interpreter checks generics only in part (bounds at calls and on operators, one type per parameter, type-argument counts, impls that overlap, and two operator impls that take the same right-hand type), and not everything that [Departures from compile-time type safety](#s28) lists.
 
+
+**Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
+
+- **Refinements** on values that are not parameters, results, or fields ([Refinements](#s10d)).
+- **Receivers and static functions:** the rule that an instance function takes `self` and that `static fn` is type-level is written down but not enforced ([Interfaces and `impl` blocks](#s13)).
+- **`when` exhaustiveness** for patterns with ranges, relations, `is`-types, or binary patterns; the check stops without a verdict on those.
+- **`impl` for a type parameter's bounds** beyond one level: embedded interfaces, prelude interfaces such as `Monad`, and `where` bounds.
+- **Union members** that are not declared tuples, enums, or imported types are not checked for a missing method or bound.
+- **`is` tests** on enum-case patterns such as `Circle(r)`, and on aliases.
+- **`x in set`** does not check that `x` fits the element type, plain or as a section.
+- **Closures:** a `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` is not checked; and `&` inside a lambda inside an `update` line refers to the field.
+- **Refined aliases** on type parameters, or with a condition that names constants.
+- **Session types:** three-party conversations, and endpoints held in collections or tuple fields.
+- **`proxy`** for prelude interfaces other than the six built-ins, and a forwarding that adds a `Self`-returning wrapper.
+- **Short form `go fn (tx)`** only when every argument is a bare name; an anonymous `fn` cannot be written inline in a call.
+- **Local constants built by a call**, such as `N = fib(10)` inside a function.
+- **Memory spaces and pool sizing**, **package manifests**, and **partly applied constructors** against `M[_]`. If GC is on, there are no pools to size.
+- **`deriving dyn`** for `Option` fields, since there is no built-in `Option` in this sense (absence is a `Result`).
+- **`json`:** `\u` escapes, pretty printing, a path lookup helper, and a map type that is quick on a large document. **`read`** reads generic-parameter fields loosely, and a field with a default is still required in the text.
+- **No automatic projection** (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
+- **GC-on allocation report** (see the memory model in [Memory](#s3)), and **`moxie build`**, which the spec describes but the reference interpreter does not provide.
+- **Formatting, grouping, currency, and shape type parameters in compound types** are proposals in the [design notes](design-notes.html), not in this Spec.
 
 ## 30. Grammar {#s30}
 

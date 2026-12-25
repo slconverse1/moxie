@@ -11,7 +11,7 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 
 *Learn it in the Mixer’s Guide: [The system around your program](../learn/44-the-system-around-your-program.html)*
 
-<p>cli: reads a program&#x27;s command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program&#x27;s name, as `List(args...)`), and read them back with `option`, `has`, and `positional`.</p>
+<p>cli: reads a program&#x27;s command-line arguments, as `import cli`.  Give `parse` the list of arguments (`args` without the program&#x27;s name, as `List(args*)`), and read them back with `option`, `has`, and `positional`.</p>
 
 <div class="lib">
 <h3 id="Parsed"><code>Parsed</code></h3>
