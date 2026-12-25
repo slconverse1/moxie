@@ -550,9 +550,10 @@ class FactsMixin:
                     return None, None
             if op == "+" and a.__class__ is tuple and a[0] == "app" and a[1] == "List" and b.__class__ is tuple and b[0] == "app" \
                     and b[1] == "List" and len(a[2]) == 1 and len(b[2]) == 1:
-                el = tys.join(a[2][0], b[2][0])       # List + List is a List of their elements; a DLList operand gives a plain List
+                el = tys.join(a[2][0], b[2][0])       # List + List is a List of their elements; a DLList operand gives a DLList
                 if el is not None and el != "conflict":
-                    return ("app", "List", (el,)), None
+                    dl = a[1].__class__ is tys.DLHead or b[1].__class__ is tys.DLHead
+                    return ("app", tys.DL_HEAD if dl else "List", (el,)), None
             if op == "+" and a.__class__ is tuple and a[0] == "app" and a[1] == "Array" and b.__class__ is tuple and b[0] == "app" \
                     and b[1] == "Array" and len(a[2]) == 1 and len(b[2]) == 1:
                 el = tys.join(a[2][0], b[2][0])       # Array + Array is an Array of their elements; the length is the sum, so the result has no fixed length

@@ -373,6 +373,12 @@ class PlacesMixin:
             items = list(coll.items)
             items[idx] = value
             return ArrayV(items, coll.cap, shape=coll.shape)
+        if k is DLListV:
+            if not isinstance(key, int) or key < 0 or key >= len(coll):
+                raise Abort(f"index {key} out of range (length {len(coll)})")
+            items = coll.items
+            items[key] = value
+            return dl_like(coll, items, coll.nb if coll.has_focus else None)
         if k is ListV or k is ArrayV:
             if not isinstance(key, int) or key < 0 or key >= len(coll):
                 raise Abort(f"index {key} out of range (length {len(coll)})")

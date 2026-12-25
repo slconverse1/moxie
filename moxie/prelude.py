@@ -1813,6 +1813,21 @@ def b_items(I, a, kw, ta):
     return StreamV(lambda: make_iter(I, d))
 
 
+def _dl_without(d, drop):
+    """A DLList without the elements at positions `drop` (at most one). The focus stays on the same element; when that
+    element is removed, the focus moves to the right neighbour, or to the left one at the right end, as remove_focus does."""
+    items = d.items
+    fi = d.nb if d.has_focus else None
+    for j in drop:
+        del items[j]
+        if fi is not None:
+            if j < fi:
+                fi -= 1
+            elif j == fi and fi >= len(items):
+                fi = fi - 1 if fi > 0 else None
+    return dl_like(d, items, fi)
+
+
 @bi("remove")
 def b_remove(I, a, kw, ta):
     c, k = a[0], a[1]
@@ -1829,6 +1844,9 @@ def b_remove(I, a, kw, ta):
         d.pop(k, None)
         return SetV(d, c.cap)
     if isinstance(c, Collection):
+        if c.__class__ is DLListV:
+            hit = [i for i, x in enumerate(c.items) if x == k][:1]
+            return _dl_without(c, hit)
         items = list(c.items)
         for i, x in enumerate(items):
             if x == k:
@@ -1843,6 +1861,8 @@ def b_remove_at(I, a, kw, ta):
     c, i = a
     if not 0 <= i < len(c):
         raise Abort(f"index {i} out of range")
+    if c.__class__ is DLListV:
+        return _dl_without(c, [i])
     items = list(c.items)
     del items[i]
     return type(c)(items, c.cap)

@@ -33,6 +33,8 @@ Each one returns a new DLList and leaves the old one as it was.
 | `insert_before(xs, v)`, `insert_after(xs, v)` | `Ok` with `v` just left or right of the focus, or `Err` (code 5) when full. Into an empty DLList, `v` becomes the focus |
 | `remove_focus(xs)` | `Ok` with a pair: the removed element and the DLList without it. The focus moves to the right neighbour if there is one, otherwise the left. `Err` (code 4) when empty |
 
+A `DLList` stays a `DLList` through every List operation that makes a new list: `+`, `*`, `set(xs, i, v)`, `remove(xs, v)` and `remove_at(xs, i)`. The focus keeps its position. `set` on the focus replaces it. `remove` or `remove_at` of the focus moves the focus as `remove_focus` does: to the right neighbour, or to the left one at the right end. `+` and `*` keep the focus where it is, and an empty DLList gets its first added element as its focus. The stream operations (`reverse`, `sort`, `take`, `drop`) return a stream, not a DLList. Streams are a separate case, and `collect()` gives a `List`.
+
 `replace_focus` is the name for replacing the focus. `put` stays the List operation, which appends, because a DLList is a List in every List operation.
 
 ## Capacity
@@ -44,7 +46,7 @@ A DLList built from a literal is full at its own length, as a `List` literal is.
 - **Checker:** a `DLList` has the type of a `List`, with its head marked so that messages say `DLList[Int]`. A DLList fits wherever a `List` is expected, so every List check applies to it.
 - **One way only:** a plain `List` does not fit where a `DLList` is declared or passed. A DLList has a focus, and a `List` has none. The checker refuses it in declarations, in parameters, and in generic matching.
 - **Operations:** `move_left`, `move_right`, `focus`, `replace_focus`, `insert_before`, `insert_after` and `remove_focus` take a `DLList`. Passing a plain `List` is a compile error.
-- **`List + List`:** the checker types it as a `List` of the joined element type. A `DLList` operand gives a plain `List`, because the sum is a new sequence. Mixed element types are an error. Arrays are not typed this way yet.
+- **`List + List`:** the checker types it as a `List` of the joined element type. A `DLList` operand gives a `DLList`, as at run time. Mixed element types are an error. Arrays are not typed this way yet.
 
 ## Runtime
 

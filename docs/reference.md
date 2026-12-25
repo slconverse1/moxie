@@ -749,10 +749,12 @@ fn read_line(src Io) Result[String, Error]</code><br><br>The next line of input,
 <dt id="fn-remove"><a href="ref/remove.html"><code>remove</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn remove[K, V](d Dict[K, V], k K) Dict[K, V]
 fn remove[T](s Set[T], x T) Set[T]
+fn remove[T](xs DLList[T], x T) DLList[T]
 fn remove[T](xs List[T], x T) List[T]
 fn remove[T](xs Array[T], x T) Array[T]</code><br><br>A copy without a key or item. <a href="spec.html#s8">Collections</a> <a href="ref/remove.html">Full description</a></dd>
 <dt id="fn-remove_at"><a href="ref/remove_at.html"><code>remove_at</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn remove_at[T](xs List[T], i Int) List[T]
+<dd><code class="sig">fn remove_at[T](xs DLList[T], i Int) DLList[T]
+fn remove_at[T](xs List[T], i Int) List[T]
 fn remove_at[T](xs Array[T], i Int) Array[T]</code><br><br>A copy without the item at a position. <a href="spec.html#s8">Collections</a> <a href="ref/remove_at.html">Full description</a></dd>
 <dt id="fn-remove_dir"><a href="ref/remove_dir.html"><code>remove_dir</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn remove_dir(p String) Result[Unit, Error]</code><br><br>Deletes an empty directory. <a href="spec.html#s21c">Files and sockets</a> <a href="ref/remove_dir.html">Full description</a><br><span class="eff">Effect: parks · Needs permission: fs</span></dd>
@@ -822,7 +824,8 @@ fn send_to(u Udp, host String, port Int, data Array[Byte]) Result[Unit, Error]</
 <dt id="ty-Set"><code>Set</code> <span class="tag">type</span></dt>
 <dd>A collection of distinct values.</dd>
 <dt id="fn-set"><a href="ref/set.html"><code>set</code></a> <span class="tag">function</span></dt>
-<dd><code class="sig">fn set[T](xs List[T], i Int, x T) List[T]
+<dd><code class="sig">fn set[T](xs DLList[T], i Int, x T) DLList[T]
+fn set[T](xs List[T], i Int, x T) List[T]
 fn set[T](xs Array[T], i Int, x T) Array[T]
 fn set[K, V](d Dict[K, V], k K, v V) Dict[K, V]</code><br><br>A copy with the item at a position or key replaced. <a href="spec.html#s8">Collections</a> <a href="ref/set.html">Full description</a></dd>
 <dt id="fn-set_validator"><a href="ref/set_validator.html"><code>set_validator</code></a> <span class="tag">function</span></dt>

@@ -1023,6 +1023,16 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return arith(op, l, r)
 
     def new_seq(self, like, items):
+        if like.__class__ is DLListV:
+            # a DLList stays a DLList: the focus keeps its position, and a new focus goes to the first element if there was none
+            if len(items) > like.cap:
+                if like.count != like.cap:
+                    raise Abort(f"DLList capacity {like.cap} exceeded")
+                cap = len(items)                  # a literal-sized DLList grows to fit, as a literal-sized List does
+            else:
+                cap = like.cap
+            fi = like.nb if like.has_focus else (0 if items else None)
+            return dl_like(like, items, fi, cap)
         if like.kind == "Ring":
             return RingV(items[-like.cap:] if len(items) > like.cap else items, like.cap)
         if like.kind == "List":

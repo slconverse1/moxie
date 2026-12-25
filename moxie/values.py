@@ -671,7 +671,7 @@ class DLListV(ListV):
         return self.at(i)
 
     def appended(self, x, cap):
-        return ListV(self.items + [x], cap)
+        return dl_like(self, self.items + [x], self.nb if self.has_focus else (0 if self.count == 0 else None))
 
     def at(self, i):
         """The element at position `i` (0 for the first), counted from the left end, without building `items`. The walk is as
@@ -1019,3 +1019,15 @@ class PkgV:
         self.name = name
         self.env = env
         self.internal = internal
+
+
+def dl_like(d, items, fi, cap=None):
+    """A DLList holding `items`, with its focus at position `fi` (None when there is no focus). It keeps the element type
+    of `d` and, unless `cap` is given, its capacity. A DLList stays a DLList: only its elements change."""
+    cap = d.cap if cap is None else cap
+    if fi is None or not items:
+        o = DLListV([], None, [], False, cap)
+    else:
+        o = DLListV(list(reversed(items[:fi])), items[fi], list(items[fi + 1:]), True, cap)
+    o.conf = d.conf
+    return o
