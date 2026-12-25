@@ -1207,7 +1207,6 @@ Everything else in this Spec is settled, including every call that earlier draft
 - **`impl` for a type parameter's bounds** beyond one level: embedded interfaces, prelude interfaces such as `Monad`, and `where` bounds.
 - **Union members** that are not declared tuples, enums, or imported types are not checked for a missing method or bound.
 - **`is` tests** on enum-case patterns such as `Circle(r)`, and on aliases.
-- **`x in set`** does not check that `x` fits the element type, plain or as a section.
 - **Closures:** a `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` is not checked; and `&` inside a lambda inside an `update` line refers to the field.
 - **Refined aliases** on type parameters, or with a condition that names constants.
 - **Session types:** three-party conversations, and endpoints held in collections or tuple fields.
