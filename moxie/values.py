@@ -1031,3 +1031,53 @@ def dl_like(d, items, fi, cap=None):
         o = DLListV(list(reversed(items[:fi])), items[fi], list(items[fi + 1:]), True, cap)
     o.conf = d.conf
     return o
+
+
+def _dl_chain_edit(chain, depth, fn):
+    """`chain` with the cell at `depth` (0 is the head) replaced by fn(cell). The cells before it are copied; the rest is
+    shared with the old chain. The caller checks that the cell exists."""
+    heads = []
+    c = chain
+    for _ in range(depth):
+        heads.append(c.head)
+        c = c.tail
+    new = fn(c)
+    for h in reversed(heads):
+        new = DLCell(h, new)
+    return new
+
+
+def dl_set_at(d, i, v):
+    """A DLList with element `i` replaced. Only the cells between the focus and `i` are copied; the focus stays where it was."""
+    if d.has_focus and i == d.nb:
+        return DLListV.build(d.bchain, d.nb, v, True, d.achain, d.na, d.cap, d.conf)
+    if i < d.nb:
+        bchain = _dl_chain_edit(d.bchain, d.nb - 1 - i, lambda c: DLCell(v, c.tail))
+        return DLListV.build(bchain, d.nb, d.focus, True, d.achain, d.na, d.cap, d.conf)
+    achain = _dl_chain_edit(d.achain, i - d.nb - 1, lambda c: DLCell(v, c.tail))
+    return DLListV.build(d.bchain, d.nb, d.focus, True, achain, d.na, d.cap, d.conf)
+
+
+def dl_remove_at(d, i):
+    """A DLList without element `i`. The focus stays on its element; when that element is removed it moves to the right
+    neighbour, or to the left one at the right end, as remove_focus does. Only the cells between the focus and `i` are copied."""
+    if d.has_focus and i == d.nb:
+        if d.achain is not None:
+            return DLListV.build(d.bchain, d.nb, d.achain.head, True, d.achain.tail, d.na - 1, d.cap, d.conf)
+        if d.bchain is not None:
+            return DLListV.build(d.bchain.tail, d.nb - 1, d.bchain.head, True, None, 0, d.cap, d.conf)
+        return DLListV.build(None, 0, None, False, None, 0, d.cap, d.conf)
+    if i < d.nb:
+        bchain = _dl_chain_edit(d.bchain, d.nb - 1 - i, lambda c: c.tail)
+        return DLListV.build(bchain, d.nb - 1, d.focus, True, d.achain, d.na, d.cap, d.conf)
+    achain = _dl_chain_edit(d.achain, i - d.nb - 1, lambda c: c.tail)
+    return DLListV.build(d.bchain, d.nb, d.focus, True, achain, d.na - 1, d.cap, d.conf)
+
+
+def dl_append(d, extra, cap):
+    """A DLList with `extra` added at its right end. The focus stays where it was. Only the right side is copied.
+    A DLList with no focus is empty, so its first added element becomes the focus."""
+    if not d.has_focus:
+        return dl_like(d, list(extra), 0 if extra else None, cap)
+    right = _list_from(d.achain) + list(extra)
+    return DLListV.build(d.bchain, d.nb, d.focus, True, _cells_from(right), len(right), cap, d.conf)

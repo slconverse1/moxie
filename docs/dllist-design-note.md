@@ -63,6 +63,8 @@ A DLList built from a literal is full at its own length, as a `List` literal is.
 | reading the whole list (`items`) | O(n) |
 | `len` of a DLList | O(1) |
 | indexing a DLList | O(distance from the focus) |
+| `set`, `remove_at` or `remove` at a position | O(distance from the focus), plus the search for `remove` by value (O(n)) |
+| `+` (adds at the right end) | O(number of elements on the right side); the left side is shared |
 | passing to a typed parameter, when the element-type mark is missing | O(n) |
 
 Binding skips `coerce` when `Interp.no_convert` says the value already has the declared type: exact `int` for `Int`, `F32` for `Float`, `str`, `bool`, and a scalar-element List or DLList whose mark matches. `coerce` itself returns an `F32` unchanged. `tests/run_coerce_fast.py` checks that every skipped case comes back as the same object.

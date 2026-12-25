@@ -1814,18 +1814,8 @@ def b_items(I, a, kw, ta):
 
 
 def _dl_without(d, drop):
-    """A DLList without the elements at positions `drop` (at most one). The focus stays on the same element; when that
-    element is removed, the focus moves to the right neighbour, or to the left one at the right end, as remove_focus does."""
-    items = d.items
-    fi = d.nb if d.has_focus else None
-    for j in drop:
-        del items[j]
-        if fi is not None:
-            if j < fi:
-                fi -= 1
-            elif j == fi and fi >= len(items):
-                fi = fi - 1 if fi > 0 else None
-    return dl_like(d, items, fi)
+    """A DLList without the element at position `drop` (a list of at most one position)."""
+    return dl_remove_at(d, drop[0]) if drop else d
 
 
 @bi("remove")

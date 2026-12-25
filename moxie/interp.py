@@ -986,6 +986,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if isinstance(l, str) and isinstance(r, str):
                 return l + r
             if isinstance(l, Collection):
+                if l.__class__ is DLListV and l.has_focus:
+                    # a DLList takes the new elements at its right end; only that side is copied
+                    extra = list(r.items) if isinstance(r, Collection) and r.kind == l.kind else [r]
+                    return dl_append(l, extra, self.dl_cap(l, l.count + len(extra)))
                 if isinstance(r, Collection) and l.kind == r.kind:
                     return self.new_seq(l, l.items + r.items)
                 if l.kind == "Ring":
@@ -1022,15 +1026,18 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 return l * r
         return arith(op, l, r)
 
+    def dl_cap(self, like, n):
+        """The capacity a DLList needs to hold `n` elements: its own, or, for a literal-sized DLList that is full, `n`."""
+        if n <= like.cap:
+            return like.cap
+        if like.count != like.cap:
+            raise Abort(f"DLList capacity {like.cap} exceeded")
+        return n                                   # a literal-sized DLList grows to fit, as a literal-sized List does
+
     def new_seq(self, like, items):
         if like.__class__ is DLListV:
             # a DLList stays a DLList: the focus keeps its position, and a new focus goes to the first element if there was none
-            if len(items) > like.cap:
-                if like.count != like.cap:
-                    raise Abort(f"DLList capacity {like.cap} exceeded")
-                cap = len(items)                  # a literal-sized DLList grows to fit, as a literal-sized List does
-            else:
-                cap = like.cap
+            cap = self.dl_cap(like, len(items))
             fi = like.nb if like.has_focus else (0 if items else None)
             return dl_like(like, items, fi, cap)
         if like.kind == "Ring":

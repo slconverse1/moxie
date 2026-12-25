@@ -388,9 +388,7 @@ class PlacesMixin:
         if k is DLListV:
             if not isinstance(key, int) or key < 0 or key >= len(coll):
                 raise Abort(f"index {key} out of range (length {len(coll)})")
-            items = coll.items
-            items[key] = value
-            return dl_like(coll, items, coll.nb if coll.has_focus else None)
+            return dl_set_at(coll, key, value)
         if k is ListV or k is ArrayV:
             if not isinstance(key, int) or key < 0 or key >= len(coll):
                 raise Abort(f"index {key} out of range (length {len(coll)})")
