@@ -992,6 +992,12 @@ class CallsMixin:
             lam = a.expr.__class__ is Lambda
             if lam:
                 ps = a.expr.params or []
+                ft_ = fts[i]
+                plain = ft_ in ("Int", "Float", "String", "Char", "Bool") or (ft_.__class__ is tuple and len(ft_) >= 2 and ft_[0] in ("named", "app", "tup"))
+                if plain:
+                    if report:                # a closure is never a plain value: a field of `Int` (or any declared type) can't hold it
+                        self.err(getattr(a.expr, "line", 0) or n.line, f"mismatched types: expected `{tshow(ft_)}`, found a function")
+                    continue
                 if not ps or any(q.type is None for q in ps):
                     continue                  # an untyped lambda takes its parameter types from the case (gadt_lambda_hints)
                 at, ac = ("fn", tuple(self.ty_of_type(q.type) for q in ps), None), None

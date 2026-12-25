@@ -139,7 +139,10 @@ class ControlMixin:
                         uf = self.unfold(ot)
                         if uf is not None and tgt.expr.name in uf[2]:
                             ft = uf[1][uf[2].index(tgt.expr.name)]
-                            if ft is not None and t is not None and not self.has_unsettled(ft) and not self.has_unsettled(t):
+                            if ft is not None and n.value.__class__ is Lambda and (ft in ("Int", "Float", "String", "Char", "Bool")
+                                    or (ft.__class__ is tuple and len(ft) >= 2 and ft[0] in ("named", "app", "tup"))):
+                                self.err(n.line, f"mismatched types: expected `{tshow(ft)}`, found a function")      # a closure can't be a field of a declared value type
+                            elif ft is not None and t is not None and not self.has_unsettled(ft) and not self.has_unsettled(t):
                                 self.compat(ft, t, c, n.line)
                 root = tgt.expr
                 while root.__class__ in (Field, Call) and (root.__class__ is Field or root.fn.__class__ in (Field, Name, Call)):
