@@ -320,7 +320,7 @@ Each `+` copies the list, so a loop that adds one element at a time does work th
 
 **With GC off.**
 
-With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list declared with a larger capacity keeps it, and aborts if it fills, which is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
+With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list whose capacity you wrote keeps it, and aborts when `+` or `*` would go past it, even if it is full at its own length; `List[Int][2](1, 2) + 3` is an error. That is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
 
 **With GC on.**
 

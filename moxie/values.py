@@ -521,6 +521,12 @@ class ArrayV(Collection):
         return v
 
 
+class DeclCap(int):
+    """A capacity the program wrote, as in `List[Int][2](1, 2)`. A List with one aborts when `+` would overflow it, even when
+    it is full at its own length; a List whose capacity was only its literal's length grows. The mark travels with the
+    capacity, so every List made from this one keeps it."""
+
+
 class ListV(Collection):
     """`conf` is the scalar element type ("Int", "String", ...) the elements are known to have, or None. Coercion to that
     type then returns the list as it is. The list is never changed, so the mark stays true.

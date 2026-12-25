@@ -287,7 +287,7 @@ List(1, 4, 9, 16, 25)
 Each `+` copies the list, so a loop that adds one element at a time does work that grows with the square of its length. For a long list, build it in one pass instead: a comprehension, or a `map` followed by `collect()`, makes the list from the source in a single step.
 
 @nogc
-With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list declared with a larger capacity keeps it, and aborts if it fills, which is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
+With GC off, a list has a *capacity*, the room reserved for its elements. A list made from a literal grows to fit what `+` and `*` produce. A list whose capacity you wrote keeps it, and aborts when `+` or `*` would go past it, even if it is full at its own length; `List[Int][2](1, 2) + 3` is an error. That is how moxie keeps memory use predictable. Write the capacity in brackets after the type, as in `List[Int][100]()`.
 @end
 @gc
 With GC on, a list grows as needed and has no size in its type. A capacity is only an optional hint, as in `List[Int][100]()`, which reserves room and changes nothing else. `+`, `set`, and `remove` build a new version that shares most of its storage with the old one, so each costs O(log n) rather than a copy of the whole list.

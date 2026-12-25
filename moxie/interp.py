@@ -1030,7 +1030,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         """The capacity a DLList needs to hold `n` elements: its own, or, for a literal-sized DLList that is full, `n`."""
         if n <= like.cap:
             return like.cap
-        if like.count != like.cap:
+        if like.count != like.cap or isinstance(like.cap, DeclCap):
             raise Abort(f"DLList capacity {like.cap} exceeded")
         return n                                   # a literal-sized DLList grows to fit, as a literal-sized List does
 
@@ -1044,9 +1044,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return RingV(items[-like.cap:] if len(items) > like.cap else items, like.cap)
         if like.kind == "List":
             if len(items) > like.cap:
-                # a literal-sized list (capacity == length) grows to fit a concatenation;
-                # a list with a declared, larger capacity does not
-                if len(like) != like.cap:
+                # a list whose capacity is only its literal's length grows to fit a concatenation;
+                # a list with a capacity the program wrote does not, even when it is full
+                if len(like) != like.cap or isinstance(like.cap, DeclCap):
                     raise Abort(f"List capacity {like.cap} exceeded")
                 return ListV(items, len(items))
             return ListV(items, like.cap)

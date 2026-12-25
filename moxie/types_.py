@@ -328,7 +328,7 @@ class TypesMixin:
         if name == "Array":
             return ArrayV(items, caps if isinstance(caps, int) else len(items))
         if name == "List":
-            cap = caps if isinstance(caps, int) else len(items)
+            cap = DeclCap(caps) if isinstance(caps, int) else len(items)     # a capacity the type wrote
             if len(items) > cap:
                 raise Abort(f"list literal has {len(items)} elements but capacity is {cap}")
             r = ListV(items, cap)

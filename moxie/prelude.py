@@ -1919,12 +1919,16 @@ def _coll_ctor(kind):
         if kind == "List":
             if cap is None:
                 cap = len(items)
+            else:
+                cap = DeclCap(cap)                           # a capacity written in the program
             if len(items) > cap:
                 raise Abort(f"List literal has {len(items)} elements but capacity is {cap}")
             return ListV(items, cap)
         if kind == "DLList":
             if cap is None:
                 cap = len(items)
+            else:
+                cap = DeclCap(cap)
             if len(items) > cap:
                 raise Abort(f"DLList literal has {len(items)} elements but capacity is {cap}")
             return DLListV.of(items, cap)                    # the first element is the focus
