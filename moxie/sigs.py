@@ -347,6 +347,7 @@ fn union[T, E](a Set[T], b Set[T]) Result[Set[T], E] = 0
 fn merge[K, V, E](a Dict[K, V], b Dict[K, V]) Result[Dict[K, V], E] = 0
 fn merge_with[K, V, E](f (V, V) -> V, a Dict[K, V], b Dict[K, V]) Result[Dict[K, V], E] = 0
 fn put[K, V, E](d Dict[K, V], k K, v V) Result[Dict[K, V], E] = 0
+fn put[T, E](xs DLList[T], x T) Result[DLList[T], E] = 0
 fn put[T, E](xs List[T], x T) Result[List[T], E] = 0
 fn put[T, E](s Set[T], x T) Result[Set[T], E] = 0
 '''
@@ -356,6 +357,7 @@ fn union[T](a Set[T], b Set[T]) Set[T] = 0
 fn merge[K, V](a Dict[K, V], b Dict[K, V]) Dict[K, V] = 0
 fn merge_with[K, V](f (V, V) -> V, a Dict[K, V], b Dict[K, V]) Dict[K, V] = 0
 fn put[K, V](d Dict[K, V], k K, v V) Dict[K, V] = 0
+fn put[T](xs DLList[T], x T) DLList[T] = 0
 fn put[T](xs List[T], x T) List[T] = 0
 fn put[T](s Set[T], x T) Set[T] = 0
 '''

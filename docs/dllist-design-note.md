@@ -33,9 +33,9 @@ Each one returns a new DLList and leaves the old one as it was.
 | `insert_before(xs, v)`, `insert_after(xs, v)` | `Ok` with `v` just left or right of the focus, or `Err` (code 5) when full. Into an empty DLList, `v` becomes the focus |
 | `remove_focus(xs)` | `Ok` with a pair: the removed element and the DLList without it. The focus moves to the right neighbour if there is one, otherwise the left. `Err` (code 4) when empty |
 
-A `DLList` stays a `DLList` through every List operation that makes a new list: `+`, `*`, `set(xs, i, v)`, `remove(xs, v)` and `remove_at(xs, i)`. The focus keeps its position. `set` on the focus replaces it. `remove` or `remove_at` of the focus moves the focus as `remove_focus` does: to the right neighbour, or to the left one at the right end. `+` and `*` keep the focus where it is, and an empty DLList gets its first added element as its focus. The stream operations (`reverse`, `sort`, `take`, `drop`) return a stream, not a DLList. Streams are a separate case, and `collect()` gives a `List`.
+A `DLList` stays a `DLList` through every List operation that makes a new list: `+`, `*`, `put`, `set(xs, i, v)`, `remove(xs, v)` and `remove_at(xs, i)`. The focus keeps its position. `set` on the focus replaces it. `remove` or `remove_at` of the focus moves the focus as `remove_focus` does: to the right neighbour, or to the left one at the right end. `+` and `*` keep the focus where it is, and an empty DLList gets its first added element as its focus. The stream operations (`reverse`, `sort`, `take`, `drop`) return a stream, not a DLList. Streams are a separate case, and `collect()` gives a `List`.
 
-`replace_focus` is the name for replacing the focus. `put` stays the List operation, which appends, because a DLList is a List in every List operation.
+`replace_focus` is the name for replacing the focus. `put` appends at the right end and gives a DLList, with the focus kept. With GC off it returns `Ok` of the DLList, or `NO_SLOT` when full, as for a List.
 
 ## Capacity
 

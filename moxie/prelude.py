@@ -1699,6 +1699,8 @@ def b_put(I, a, kw, ta):
             d = dict(c.d)
             d[a[1]] = a[2]
             return DictV(d)
+        if isinstance(c, DLListV):
+            return dl_append(c, [a[1]], max(c.cap, c.count + 1))
         if isinstance(c, ListV):
             return c.appended(a[1], None)
         if isinstance(c, SetV):
@@ -1714,6 +1716,10 @@ def b_put(I, a, kw, ta):
         d = dict(c.d)
         d[a[1]] = a[2]
         return Ok(DictV(d, c.cap))
+    if isinstance(c, DLListV):
+        if c.count >= c.cap:
+            return err_reserved("NO_SLOT", "DLList is full")
+        return Ok(dl_append(c, [a[1]], c.cap))
     if isinstance(c, ListV):
         if len(c) >= c.cap:
             return err_reserved("NO_SLOT", "List is full")
