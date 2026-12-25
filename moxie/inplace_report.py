@@ -111,10 +111,21 @@ def _body_reports(fd, file):
                 note = " (a List appends in place only when it has room; a full one copies, unless its capacity was written, when it aborts)"
                 lines.append(f"{file}:{line}: in place: {name} = {name} + x{note}")
             else:
-                note = " (a List writes in place only when no other version shares its buffer)" if kind == "set" else ""
-                lines.append(f"{file}:{line}: in place: {name} = {kind}({name}, ...){note}")
+                # the report cannot tell the types apart, so it names which ones update in place and which copy
+                ins, outs = _BY_TYPE[kind]
+                lines.append(f"{file}:{line}: in place for {ins}; {outs} copies: {name} = {kind}({name}, ...)")
         updated.add(name)
     return lines
+
+
+# Which types the run time updates in place for each form, with GC off (see places.py _inplace_set). A List set writes
+# in place only when no other version shares its buffer, and a shaped Array copies.
+_BY_TYPE = {
+    "set": ("an Array (not a shaped one), a List (unless another version shares its buffer), or a Dict",
+            "a Set or a DLList"),
+    "put": ("a Dict or a Set", "a List or a DLList"),
+    "remove": ("a Dict or a Set", "a List, an Array or a DLList"),
+}
 
 
 def _fn_decls(stmts):
