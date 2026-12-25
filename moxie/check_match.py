@@ -738,7 +738,146 @@ class MatchMixin:
                     break
         return [missing] + w
 
+    def int_range_of(self, p):
+        """(lo, hi) inclusive for an integer literal or a range pattern, None for an open end; _Bail for anything else."""
+        while p.__class__ is PAs:
+            p = p.pat
+        if p.__class__ is PLit and p.expr.__class__ is IntLit:
+            return (p.expr.v, p.expr.v)
+        if p.__class__ is PLit and p.expr.__class__ is BoolLit:
+            return (int(p.expr.b), int(p.expr.b))           # a Bool is the integers 0 and 1 here
+        if p.__class__ is PRange and p.step is None:
+            lo = self.const_int(p.lo) if p.lo is not None else None
+            hi = self.const_int(p.hi) if p.hi is not None else None
+            if (p.lo is not None and lo is None) or (p.hi is not None and hi is None):
+                raise self._Bail()
+            if hi is not None and not p.incl:
+                hi -= 1                                  # `a..<b` leaves b out
+            return (lo, hi)
+        raise self._Bail()
+
+    def split_witness(self, rows, doms, width):
+        """Rows of `width` patterns, with integer ranges in some columns: the texts of a value no row matches, or None.
+        Each such column is cut into the intervals its ranges make (a range covers an interval or misses it), and every interval
+        is checked with the rest of the row. A column's domain comes from its type: `Int`, or a bounded `Int[lo..hi]`."""
+        def wild(q):
+            while q.__class__ is PAs:
+                q = q.pat
+            return q.__class__ is PWild or (q.__class__ is PBind and self.pat_family(q) is None)
+        for col in range(width):
+            live = [r[col] for r in rows if not wild(r[col])]
+            if not any(q.__class__ in (PLit, PRange) for q in live):
+                continue
+            lo_dom, hi_dom, is_bool = doms[col]
+            if any(q.__class__ not in (PLit, PRange) for q in live):
+                raise self._Bail()                       # integer ranges beside other patterns in one column
+            spans = [self.int_range_of(q) for q in live]
+            cuts = set()
+            for a, b in spans:
+                if a is not None and (lo_dom is None or a > lo_dom) and (hi_dom is None or a <= hi_dom):
+                    cuts.add(a)
+                if b is not None and (lo_dom is None or b + 1 > lo_dom) and (hi_dom is None or b + 1 <= hi_dom):
+                    cuts.add(b + 1)
+            if lo_dom is not None:
+                cuts.add(lo_dom)
+            cuts = sorted(cuts)
+            segs, prev = [], None
+            for c in cuts:
+                if prev is None:
+                    if lo_dom is None:
+                        segs.append((None, c - 1))
+                else:
+                    segs.append((prev, c - 1))
+                prev = c
+            if prev is None:
+                segs.append((None, None))
+            else:
+                segs.append((prev, hi_dom))
+            for a, b in segs:
+                nrows = []
+                for r in rows:
+                    if wild(r[col]):
+                        nrows.append(r)
+                        continue
+                    ra, rb = self.int_range_of(r[col])
+                    inside = (ra is None or (a is not None and a >= ra)) and (rb is None or (b is not None and b <= rb))
+                    if inside:
+                        nr = list(r)
+                        nr[col] = PWild()
+                        nrows.append(nr)
+                w = self.split_witness(nrows, doms, width)
+                if w is not None:
+                    w[col] = self.seg_text(a, b, is_bool)
+                    return w
+            return None
+        return self.cover_witness(rows, width)
+
+    def seg_text(self, a, b, is_bool=False):
+        if is_bool:
+            return "true" if a == 1 else "false"
+        if a is None and b is None:
+            return "_"
+        if a is None:
+            return f"..{b}"
+        if b is None:
+            return f"{a}.."
+        return str(a) if a == b else f"{a}..{b}"
+
+    def tuple_ranges(self, n, st):
+        """A `when` on a tuple whose columns hold integer ranges: checked column by column (split_witness), and True when it was
+        handled here. A column of another type, or a pattern in a column the check can't read, leaves it to the old check."""
+        if not (st.__class__ is tuple and st[0] == "tup" and st[1].__class__ is tuple and len(st[1]) >= 1):
+            return False
+        width = len(st[1])
+        doms = []
+        for t in st[1]:
+            if t == "Int":
+                doms.append((None, None, False))
+            elif t == "Bool":
+                doms.append((0, 1, True))
+            elif t.__class__ is tuple and len(t) == 3 and t[0] == "bounded":
+                doms.append((t[1], t[2], False))
+            else:
+                doms.append(None)
+        rows, ranged = [], False
+        for a in n.arms:
+            if a.guard is not None:
+                continue
+            for p in a.pats or []:
+                q = p
+                while q.__class__ is PAs:
+                    q = q.pat
+                if q.__class__ is PTuple and len(q.items or []) == width and not any(x.__class__ is PRest for _l, x in q.items or []):
+                    items = [x for _l, x in q.items]
+                elif q.__class__ in (PWild, PBind) and self.pat_family(q) is None:
+                    items = [PWild()] * width
+                else:
+                    return False
+                if any(x.__class__ in (PLit, PRange) for x in items):
+                    ranged = True
+                rows.append(items)
+        if not ranged:
+            return False
+        for j, d in enumerate(doms):
+            if d is None and any(r[j].__class__ in (PLit, PRange) for r in rows):
+                return False
+        try:
+            w = self.split_witness(rows, [d if d is not None else (None, None, False) for d in doms], width)
+        except (self._Bail, AttributeError, KeyError, StopIteration):
+            return True
+        if w is not None:
+            self.err(n.line, "`when` does not cover `(" + ", ".join(w) + ")`")
+        return True
+
     def nested_cover(self, n, st=None):
+        """The pattern matrix check (nested_matrix). Where it gives up, because a row holds integer ranges, a tuple's columns are
+        checked one by one (tuple_ranges)."""
+        self._nc_gave_up = False
+        self.nested_matrix(n, st)
+        if self._nc_gave_up:
+            self.tuple_ranges(n, st)
+
+    def nested_matrix(self, n, st=None):
         """`Some(Circle(r))` and `Some(Sq(s))` without `Some(Tri(a))`; `(Circle(r), 1)` without the other numbers: a pattern matrix check."""
         rows = []
         width = len(st[1]) if st.__class__ is tuple and st[0] == "tup" and not any(x.__class__ is tuple and x and x[0] == "spread" for x in st[1]) else None
@@ -757,6 +896,7 @@ class MatchMixin:
         try:
             w = self.cover_witness(rows, 1)
         except self._Bail:
+            self._nc_gave_up = True
             return
         except (AttributeError, KeyError, StopIteration):
             return
