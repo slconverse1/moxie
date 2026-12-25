@@ -111,7 +111,7 @@ def _body_reports(fd, file):
                 note = " (a List appends in place only when it has room; a full one copies)"
                 lines.append(f"{file}:{line}: in place: {name} = {name} + x{note}")
             else:
-                note = " (a List copies on set)" if kind == "set" else ""
+                note = " (a List writes in place only when no other version shares its buffer)" if kind == "set" else ""
                 lines.append(f"{file}:{line}: in place: {name} = {kind}({name}, ...){note}")
         updated.add(name)
     return lines

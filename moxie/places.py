@@ -7,6 +7,7 @@ from .types_ import *   # noqa
 from .calls import LazyV, NeedV, RecvCell
 
 
+BUF_BASE = 2        # references to a List's buffer: the List's own attribute, getrefcount's argument
 INPLACE_BASE = 3     # references to an array held by its variable: the scope's dict, a local of _inplace_set, getrefcount's argument
 
 
@@ -85,7 +86,9 @@ class PlacesMixin:
         if e is None:
             return False
         arr = e.vars[name]
-        if arr.__class__ not in (ArrayV, DictV, SetV) or arr.pv is not None:
+        if arr.__class__ not in (ArrayV, DictV, SetV, ListV) or arr.pv is not None:
+            return False
+        if arr.__class__ is ListV and kind != "set":
             return False
         if arr.__class__ is ArrayV and (kind != "set" or arr.shape is not None):
             return False
@@ -108,6 +111,15 @@ class PlacesMixin:
 
     def _update_in_place(self, arr, kind, vals):
         """Change `arr` in place if the update fits its capacity and bounds. Returns False to copy instead."""
+        if arr.__class__ is ListV:
+            # the buffer may be shared with other views of the same List (see ListV.appended), so it is written only when
+            # no other reference to it exists; a view that is still held keeps the count above BUF_BASE
+            i = vals[0]
+            if i.__class__ is not int or not 0 <= i < arr.n or sys.getrefcount(arr.buf) != BUF_BASE:
+                return False
+            arr.buf[i] = vals[1]
+            arr.conf = None
+            return True
         if arr.__class__ is ArrayV:
             i = vals[0]
             if i.__class__ is not int or not 0 <= i < len(arr):
