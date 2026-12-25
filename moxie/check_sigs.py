@@ -474,7 +474,8 @@ class SigsMixin:
         method `mname` (or implements `iface`), None when the member is not a declared type or this can't be told."""
         base = member.split("[")[0].strip()
         last = base.split(".")[-1]
-        known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums
+        known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
+            or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
         if not known:
             return None
         keys = {base, last}
