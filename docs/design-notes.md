@@ -105,7 +105,7 @@ The decisions behind the language, kept by date. They are a record of what was d
 - The checker covers generics in part: operator bounds in the body, one type per parameter in a call, and type-argument counts.
 - `go` moves its resource arguments; a second fiber needs `clone`.
 - `moxie doc` turns `[`name`]` into a link to the item, within a page and across the pages of one run.
-- Type lambdas `[A] -> T` (2026-11-05, section 9a): anonymous or named by a generic alias, first or higher order, applied by substitution, with no recursion and no type-level matching. Full type-level programming (type-level matching and recursion) was investigated and is not built; `TYPE-LEVEL.md` in the repository gives the analysis and the recommendation.
+- Type lambdas `[A] -> T` (2026-11-05, section 9a): anonymous or named by a generic alias, first or higher order, applied by substitution. Type-level programming (type functions with `when` arms, recursion, and tuple patterns with `...T`) was built on 2026-11-06, as `TYPE-LEVEL.md` records; the spec's *Type functions* section describes it. Variance annotations and default type parameters are not in the language.
 
 ## Decisions recorded on 2026-11-26 (draft)
 
