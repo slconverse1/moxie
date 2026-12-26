@@ -473,6 +473,21 @@ class SetupMixin:
         walk(nodes)
         return counts, simple
 
+    def const_of(self, nm):
+        """The value of a constant name a size or a type argument may use: a top-level constant, or else a local constant of the
+        enclosing function, such as `N = fib(5)` (see local_consts). None when neither is known."""
+        lc = self.local_consts()
+        if nm in lc:
+            return lc[nm]
+        fn = getattr(self, "cur_fn", None)
+        if fn is not None and any(getattr(p, "name", None) == nm for p in fn.params or []):
+            return None                       # a parameter of the function hides a top-level constant of the same name
+        if fn is not None:
+            counts, _ = self.write_counts([fn.params, fn.body])
+            if counts.get(nm, 0):
+                return None                   # a local bound in the function hides it too, unless it is a constant (above)
+        return self.consts.get(nm)
+
     def local_consts(self):
         """The names of the enclosing function (or of the entry file's top level) that are bound once, to a value the compiler can work
         out: a lambda that uses one captures nothing, since the value can be folded in where the lambda is made."""
@@ -487,7 +502,7 @@ class SetupMixin:
         counts, simple = self.write_counts(nodes)
         env, out = dict(self.consts), {}
         for nm, val in simple:
-            if counts.get(nm, 0) == 1 and nm not in env:
+            if counts.get(nm, 0) == 1:          # a local bound once is the constant, even when a top-level name has the same spelling
                 v = const_eval(val, env)
                 if v is not NOCONST:
                     env[nm] = v

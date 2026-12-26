@@ -283,8 +283,8 @@ class BlocksMixin:
         g = a.groups[1]
         g = g[0] if isinstance(g, list) and g else g
         size = self.const_int(g.expr) if g.__class__ is TExpr else None
-        if size is None and g.__class__ is TExpr and g.expr.__class__ is Name and isinstance(self.consts.get(g.expr.name), int):
-            size = self.consts[g.expr.name]
+        if size is None and g.__class__ is TExpr and g.expr.__class__ is Name and isinstance(self.const_of(g.expr.name), int):
+            size = self.const_of(g.expr.name)
         head = a.path[-1]
         k = self.literal_count(head, n.value) if size is not None else None
         if head == "Array" and n.value.__class__ is not TupleE:
