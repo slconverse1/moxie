@@ -668,7 +668,7 @@ class PBase:
                     lit = self._pat_lit_expr()
                     pr = self._range_tail(PLit(lit, line=line), lit, allow=True)
                 nx = self.peek()
-                if pr.__class__ is PRange and ((nx.kind == "OP" and nx.val in ("->", ",", "|")) or (nx.kind == "NAME" and nx.val == "if")):
+                if pr.__class__ is PRange and ((nx.kind == "OP" and nx.val in ("->", ",", "|", ")", "]")) or (nx.kind == "NAME" and nx.val == "if")):
                     return pr
             except MoxieSyntaxError:
                 pass

@@ -635,6 +635,8 @@ class MatchMixin:
             return None
         if c is PTuple:
             return ("tuple", len(p.items or [])), len(p.items or []), "tuple"
+        if c in (PLit, PRange) and id(p) in self.__dict__.get("_int_dom", {}):
+            return ("int",), 0, "int"                          # an integer pattern whose field type gives its domain
         if c is PLit:
             e = p.expr
             if e.__class__ is BoolLit:
@@ -659,6 +661,13 @@ class MatchMixin:
             n_f = len([f for f in cs.fields or [] if getattr(f, "name", None) != "..."])
             if len(p.args or []) != n_f:
                 raise self._Bail()
+            fields_ = [f for f in cs.fields or [] if getattr(f, "name", None) != "..."]
+            for fd_, (_l, sub) in zip(fields_, p.args or []):
+                q = sub
+                while q.__class__ is PAs:
+                    q = q.pat
+                if q.__class__ in (PLit, PRange) and getattr(fd_, "type", None) is not None:
+                    self.note_int_domain(q, self.ty_of_type(fd_.type))     # a field's declared type is the domain of its ranges
             return (en, nm), n_f, en
         raise self._Bail()
 
@@ -713,6 +722,8 @@ class MatchMixin:
         if not ctors:
             w = self.cover_witness([r[1:] for r in rows], k - 1)
             return None if w is None else ["_"] + w
+        if fam == "int":
+            return self.int_column_witness(rows, k)
         sig = self.family_sig(fam, ctors[0][0])
         if sig is not None and all(any(c == s for s, _ in sig) for c, _ in ctors) and all(s in [c for c, _ in ctors] for s, _ in sig):
             for key, ar in sig:
@@ -755,6 +766,78 @@ class MatchMixin:
                 hi -= 1                                  # `a..<b` leaves b out
             return (lo, hi)
         raise self._Bail()
+
+    def note_int_domain(self, q, t):
+        """Record the integer domain of a literal or range pattern from the declared type of the field it sits in."""
+        dom = self.__dict__.setdefault("_int_dom", {})
+        if t == "Int":
+            dom[id(q)] = (None, None, False)
+        elif t == "Bool":
+            dom[id(q)] = (0, 1, True)
+        elif t.__class__ is tuple and len(t) == 3 and t[0] == "bounded":
+            dom[id(q)] = (t[1], t[2], False)
+
+    def int_segments(self, spans, lo_dom, hi_dom):
+        """The pieces of an integer domain that the spans (inclusive pairs, None for an open end) cut it into."""
+        cuts = set()
+        for a, b in spans:
+            if a is not None and (lo_dom is None or a > lo_dom) and (hi_dom is None or a <= hi_dom):
+                cuts.add(a)
+            if b is not None and (lo_dom is None or b + 1 > lo_dom) and (hi_dom is None or b + 1 <= hi_dom):
+                cuts.add(b + 1)
+        if lo_dom is not None:
+            cuts.add(lo_dom)
+        cuts = sorted(cuts)
+        segs, prev = [], None
+        for c in cuts:
+            if prev is None:
+                if lo_dom is None:
+                    segs.append((None, c - 1))
+            else:
+                segs.append((prev, c - 1))
+            prev = c
+        segs.append((None, None) if prev is None else (prev, hi_dom))
+        return segs
+
+    def int_column_witness(self, rows, k):
+        """A column of integer literals and ranges (the first of `rows`): cut into the pieces its ends make, each piece checked
+        with the rest of its row. The domain comes from the declared field type; without one the check gives up."""
+        def strip(q):
+            while q.__class__ is PAs:
+                q = q.pat
+            return q
+        dom = None
+        for r in rows:
+            d = self.__dict__.get("_int_dom", {}).get(id(strip(r[0])))
+            if d is not None:
+                dom = d
+                break
+        if dom is None:
+            raise self._Bail()
+        lo_dom, hi_dom, is_bool = dom
+        spans = []
+        for r in rows:
+            h = strip(r[0])
+            if self.pat_family(h) is None:
+                continue
+            if h.__class__ not in (PLit, PRange):
+                raise self._Bail()
+            spans.append(self.int_range_of(h))
+        for a, b in self.int_segments(spans, lo_dom, hi_dom):
+            nrows = []
+            for r in rows:
+                h = strip(r[0])
+                if self.pat_family(h) is None:
+                    nrows.append([PWild()] + r[1:])
+                    continue
+                ra, rb = self.int_range_of(h)
+                if (ra is None or (a is not None and a >= ra)) and (rb is None or (b is not None and b <= rb)):
+                    nrows.append([PWild()] + r[1:])
+            w = self.cover_witness(nrows, k)
+            if w is not None:
+                w[0] = self.seg_text(a, b, is_bool)
+                return w
+        return None
 
     def split_witness(self, rows, doms, width):
         """Rows of `width` patterns, with integer ranges in some columns: the texts of a value no row matches, or None.
