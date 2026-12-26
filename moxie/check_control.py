@@ -29,6 +29,17 @@ from .check_base import (
 class ControlMixin:
 
     def e_Assign(self, n, sc):
+        caps = None
+        if n.targets.__class__ is PBind and n.op == "=" and n.value.__class__ is Lambda:
+            caps = self.lambda_captures(n.value, sc)      # read before the name is bound, so it names the outer values
+        r = self.e_Assign_inner(n, sc)
+        if n.targets.__class__ is PBind and n.op == "=":
+            v_ = sc.find(n.targets.name)
+            if v_ is not None:
+                v_.caps = caps                            # a later assignment of another value clears it
+        return r
+
+    def e_Assign_inner(self, n, sc):
         for tg_ in (n.targets if isinstance(n.targets, list) else [n.targets]):
             if tg_.__class__ is PPlace and tg_.expr.__class__ is Gimme and isinstance(tg_.expr.n, str):
                 at = "@" if tg_.expr.n == "*" else f"@{tg_.expr.n}"

@@ -257,9 +257,14 @@ class CallsMixin:
                 names = self.lambda_captures(item, sc)
                 lay = self.lam_layout(item, sc) if names else ()
             else:                                         # a variable that holds a closure: its type carries the layout
-                vt = getattr(sc.find(item), "ty", None)
+                fv = sc.find(item)
+                vt = getattr(fv, "ty", None)
                 lay = vt[3] if vt.__class__ is tuple and vt[0] == "fn" and len(vt) > 3 else ()
                 names = [item] if lay else []
+                if getattr(fv, "caps", None):                # a lambda bound to it: its captures, even while their types are open
+                    names = list(fv.caps)
+                    if not (vt.__class__ is tuple and vt[0] == "fn" and len(vt) > 3):
+                        lay = None
             if not names:
                 continue
             if lay is None and not (written and want is None):
