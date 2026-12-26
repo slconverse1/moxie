@@ -125,6 +125,13 @@ export dynamic fn option_field[T Dynable](d Dyn, key String) Result[Option[T], E
     Ok(v) -> option_value[T](v)
     Err(e) -> if e.code == 4 then Ok(None) else Err(e)
 
+fn hex_digit(d Int) Char
+  if d < 10
+    cast[Char](48 + d)
+  else
+    cast[Char](87 + d)
+
+/// A control character with no short escape is written as `\u00XX`.
 fn json_char(c Char) String
   when c
     '"' -> "\\\""
@@ -132,7 +139,10 @@ fn json_char(c Char) String
     '\n' -> "\\n"
     '\t' -> "\\t"
     '\r' -> "\\r"
-    _ -> "$c"
+    _ -> if cast[Int](c) < 32
+      "\\u00" + cast[String](hex_digit(cast[Int](c) / 16)) + cast[String](hex_digit(cast[Int](c) % 16))
+    else
+      "$c"
 
 fn json_quote(s String) String
   body = s |> chars() |> map((c) -> json_char(c)) |> join("")
@@ -159,6 +169,7 @@ tuple Ps
   esc Bool
   acc List[String]
   stop Bool
+  bad Bool
 
 fn jerr(msg String, i Int) Error
   Error(code: 1, message: "$msg at character $i")
@@ -190,23 +201,62 @@ fn unescape(c Char) String
     'f' -> "\u{c}"
     _ -> "$c"
 
+fn hex_val(c Char) Int
+  n = cast[Int](c)
+  if n >= 48 and n <= 57
+    n - 48
+  elif n >= 97 and n <= 102
+    n - 87
+  elif n >= 65 and n <= 70
+    n - 55
+  else
+    -1
+
+/// The value of the four hex digits at `i`, or -1 when they are not all there.
+fn hex4(cs List[Char], i Int) Int
+  if i + 3 >= len(cs)
+    return -1
+  a = hex_val(cs(i))
+  b = hex_val(cs(i + 1))
+  c = hex_val(cs(i + 2))
+  d = hex_val(cs(i + 3))
+  if a < 0 or b < 0 or c < 0 or d < 0
+    -1
+  else
+    ((a * 16 + b) * 16 + c) * 16 + d
+
 fn str_step(cs List[Char], st Ps) Ps
   c = cs(st.i)
-  if st.esc
-    Ps(i: st.i + 1, esc: false, acc: st.acc + List(unescape(c)), stop: false)
+  if st.esc and c == 'u'
+    // st.i is at the `u`; the four hex digits follow it
+    h = hex4(cs, st.i + 1)
+    if h < 0
+      Ps(i: st.i, esc: false, acc: st.acc, stop: true, bad: true)
+    elif h >= 55296 and h <= 56319 and st.i + 6 < len(cs) and cs(st.i + 5) == '\\' and cs(st.i + 6) == 'u' and hex4(cs, st.i + 7) >= 56320 and hex4(cs, st.i + 7) <= 57343
+      lo = hex4(cs, st.i + 7)
+      cp = 65536 + (h - 55296) * 1024 + (lo - 56320)     // a surrogate pair is one character
+      Ps(i: st.i + 11, esc: false, acc: st.acc + List(cast[String](cast[Char](cp))), stop: false, bad: false)
+    elif h >= 55296 and h <= 57343
+      Ps(i: st.i + 5, esc: false, acc: st.acc + List(cast[String](cast[Char](65533))), stop: false, bad: false)   // a lone surrogate is U+FFFD
+    else
+      Ps(i: st.i + 5, esc: false, acc: st.acc + List(cast[String](cast[Char](h))), stop: false, bad: false)
+  elif st.esc
+    Ps(i: st.i + 1, esc: false, acc: st.acc + List(unescape(c)), stop: false, bad: false)
   elif c == '\\'
-    Ps(i: st.i + 1, esc: true, acc: st.acc, stop: false)
+    Ps(i: st.i + 1, esc: true, acc: st.acc, stop: false, bad: false)
   elif c == '"'
-    Ps(i: st.i + 1, esc: false, acc: st.acc, stop: true)
+    Ps(i: st.i + 1, esc: false, acc: st.acc, stop: true, bad: false)
   else
-    Ps(i: st.i + 1, esc: false, acc: st.acc + List("$c"), stop: false)
+    Ps(i: st.i + 1, esc: false, acc: st.acc + List("$c"), stop: false, bad: false)
 
 fn read_string(cs List[Char], i Int) Result[(String, Int), Error]
-  st0 = Ps(i: i, esc: false, acc: List(), stop: false)
+  st0 = Ps(i: i, esc: false, acc: List(), stop: false, bad: false)
   st = for not st0.stop and st0.i < len(cs)
     st0 = str_step(cs, st0)
   else
     st0
+  if st.bad
+    return Err(jerr("bad \\u escape", st.i))
   if not st.stop
     return Err(jerr("unterminated string", i))
   Ok((st.acc.join(""), st.i))

@@ -44,7 +44,7 @@ fnbody : NL INDENT [ carry ] item+ DEDENT ;
 block_stmt : ident [ ident ] block ;
 ifstmt : 'if' expr ( 'then' simple NL | 'then' block | block ) { 'elif' expr ( 'then' simple NL | block ) } [ 'else' ( simple NL | block ) ] ;
 whenstmt : 'when' [ expr { ',' expr } ] NL INDENT arm+ DEDENT [ 'else' ( simple NL | block ) ] ;
-arm : arm_head '->' ( simple NL | block | when_b ) ;
+arm : arm_head '->' ( simple NL | block | when_b | ifstmt ) ;
 arm_head : pattern_alts { ',' pattern_alts } [ 'if' expr ] | ident '=' expr | expr ;
 pattern_alts : pattern { '|' pattern } ;
 forstmt : 'for' ( pattern 'in' expr | expr ) ( block | 'then' simple NL ) [ 'else' ( simple NL | block ) ] ;
