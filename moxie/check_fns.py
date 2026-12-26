@@ -298,6 +298,8 @@ class FnsMixin:
         elif c is WhenE:
             for a in e.arms or []:
                 self.value_tails(a.body, out)
+        elif c is DoE or (c is DoRecv and e.kind == "do"):
+            self.value_tails(e.body, out)                    # a `do` block's value is its last expression
         else:
             out.append(e)
         return out
@@ -476,6 +478,8 @@ class FnsMixin:
         c = e.__class__
         if c is ExprStmt:
             return self.tails(e.e)
+        if c is DoE or (c is DoRecv and e.kind == "do"):
+            return self.tails(e.body)                       # a `do` block's value is its last expression
         if c is Block:
             s = e.stmts or []
             if s and s[-1].__class__ is ExprStmt:
