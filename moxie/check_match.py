@@ -841,8 +841,11 @@ class MatchMixin:
         if id(p) in cache:
             return cache[id(p)][1]
         out = []
+        bits_acc = 0
         for e in p.elems:
             if e[0] == "lit":
+                if bits_acc:
+                    raise self._Bail()                       # literal bytes after bits that do not fill a byte
                 for b in e[1]:
                     lit = PLit(IntLit(b, None, line=getattr(p, "line", 0)), line=getattr(p, "line", 0))
                     self.note_int_domain(lit, ("bounded", 0, 255))
@@ -851,8 +854,15 @@ class MatchMixin:
             _t, _nm, kind, _arg = e
             if kind == "u8":
                 out.append(PWild())
+            elif kind == "bits" and isinstance(_arg, int):
+                bits_acc += _arg                             # a field of bits is never a literal: a whole byte of them matches any byte
+                while bits_acc >= 8:
+                    out.append(PWild())
+                    bits_acc -= 8
             elif kind == "bytes" and _arg is None:
                 out.append(PRest(None, line=getattr(p, "line", 0)))
+            elif kind == "bytes" and isinstance(_arg, int) and bits_acc == 0:
+                out.extend(PWild() for _ in range(_arg))     # `bytes(4)` is four bytes of any value
             else:
                 raise self._Bail()
         if any(x.__class__ is PRest for x in out[:-1]):
