@@ -648,6 +648,15 @@ class MatchMixin:
             nm = p.path[-1]
             if nm in ("Ok", "Err") and not any(x in self.enums or x in self.tuples for x in ("Ok", "Err")):
                 return ("Result", nm), 1, "Result"
+            if p.path == ["List"] and "List" not in self.tuples and "List" not in self.enums and "List" not in self.cases:
+                et = self.__dict__.get("_elem_ty")
+                for _l, q in p.args or []:
+                    q = q
+                    while q.__class__ is PAs:
+                        q = q.pat
+                    if q.__class__ in (PLit, PRange) and et is not None:
+                        self.note_int_domain(q, et)            # the element type gives the domain of range and literal elements
+                return ("list",), 0, "list"
             if len(p.path) == 2 and p.path[0] in self.enums:
                 en = p.path[0]
             elif len(p.path) == 1 and nm in self.cases and len(self.cases[nm]) == 1:
@@ -724,6 +733,8 @@ class MatchMixin:
             return None if w is None else ["_"] + w
         if fam == "int":
             return self.int_column_witness(rows, k)
+        if fam == "list":
+            return self.list_column_witness(rows, k)
         sig = self.family_sig(fam, ctors[0][0])
         if sig is not None and all(any(c == s for s, _ in sig) for c, _ in ctors) and all(s in [c for c, _ in ctors] for s, _ in sig):
             for key, ar in sig:
@@ -798,6 +809,44 @@ class MatchMixin:
             prev = c
         segs.append((None, None) if prev is None else (prev, hi_dom))
         return segs
+
+    def list_column_witness(self, rows, k):
+        """A column of `List(...)` patterns: the value's length is tried from 0 up to one past the longest pattern. At each length
+        a pattern without `rest*` must have exactly that many elements, and one with `rest*` needs at least its fixed part.
+        Length one past the longest stands for every longer list. Each length's elements are checked as columns of their own."""
+        def strip(q):
+            while q.__class__ is PAs:
+                q = q.pat
+            return q
+        shapes = []                                           # per row: None (wildcard) or (fixed elements, has rest)
+        for r in rows:
+            h = strip(r[0])
+            if self.pat_family(h) is None:
+                shapes.append(None)
+                continue
+            if h.__class__ is not PCon or h.path != ["List"]:
+                raise self._Bail()
+            args = [q for _l, q in (h.args or [])]
+            if args and args[-1].__class__ is PRest:
+                shapes.append((args[:-1], True))
+            else:
+                shapes.append((args, False))
+        top = max([len(sh[0]) for sh in shapes if sh is not None] or [0])
+        for L in range(0, top + 2):
+            nrows = []
+            for r, sh in zip(rows, shapes):
+                if sh is None:
+                    nrows.append([PWild()] * L + r[1:])
+                    continue
+                elems, rest = sh
+                if (not rest and len(elems) == L) or (rest and len(elems) <= L):
+                    nrows.append(list(elems) + [PWild()] * (L - len(elems)) + r[1:])
+            w = self.cover_witness(nrows, L + k - 1)
+            if w is not None:
+                inner = ", ".join(w[:L])
+                text = f"List({inner})" if L <= top else f"List({inner + ', ' if L else ''}rest*)"
+                return [text] + w[L:]
+        return None
 
     def int_column_witness(self, rows, k):
         """A column of integer literals and ranges (the first of `rows`): cut into the pieces its ends make, each piece checked
@@ -963,6 +1012,7 @@ class MatchMixin:
     def nested_matrix(self, n, st=None):
         """`Some(Circle(r))` and `Some(Sq(s))` without `Some(Tri(a))`; `(Circle(r), 1)` without the other numbers: a pattern matrix check."""
         rows = []
+        self._elem_ty = st[2][0] if st.__class__ is tuple and st[0] == "app" and st[1] in ("List", "Array") and len(st[2]) == 1 else None
         width = len(st[1]) if st.__class__ is tuple and st[0] == "tup" and not any(x.__class__ is tuple and x and x[0] == "spread" for x in st[1]) else None
         for a in n.arms:
             if a.guard is not None:

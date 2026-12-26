@@ -1203,7 +1203,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 
 - **Refinements** on values that are not parameters, results, or fields ([Refinements](#s10d)).
 - **Receivers and static functions:** the rule that an instance function takes `self` and that `static fn` is type-level is written down but not enforced ([Interfaces and `impl` blocks](#s13)).
-- **`when` exhaustiveness** for relations, `is`-types, binary patterns, and integer ranges inside lists; the check stops without a verdict on those. Integer ranges and literals inside enum cases are checked against the field's type (`Int`, a bounded type, or `Bool`).
+- **`when` exhaustiveness** for relations, `is`-types, and binary patterns; the check stops without a verdict on those. Integer ranges and literals inside enum cases are checked against the field's type (`Int`, a bounded type, or `Bool`), and inside `List` patterns against the element type, by length.
 - **`impl` for a type parameter's bounds:** prelude interfaces such as `Monad`, and `where` bounds, are not checked through an embedding.
 - **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound.
 - **Closures:** a `with` closure whose captured type is unknown is skipped; a closure returned from inside a `do` block is not checked; and `&` inside a lambda inside an `update` line refers to the field.
