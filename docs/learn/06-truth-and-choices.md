@@ -197,11 +197,11 @@ done
 day = 3
 
 name =
-when day
-  1 -> "Monday"
-  2 -> "Tuesday"
-  3 -> "Wednesday"
-else "another day"
+  when day
+    1 -> "Monday"
+    2 -> "Tuesday"
+    3 -> "Wednesday"
+  else "another day"
 
 println(name)
 ```

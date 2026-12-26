@@ -895,10 +895,10 @@ Because every construct in an expression-based language produces a value, you ca
 // which is immediately assigned.
 
 user_role =
-when user.clearance
-  1 -> "Admin"
-  2 -> "Manager"
-else "Guest"
+  when user.clearance
+    1 -> "Admin"
+    2 -> "Manager"
+  else "Guest"
 ```
 
 **Elimination of temporary mutable state**

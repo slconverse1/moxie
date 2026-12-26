@@ -73,6 +73,7 @@ groups =
       4
     List
       5
+
 println(groups)
 ```
 **Output:**
@@ -134,9 +135,9 @@ This is why `r =` has its block on the next line, with the keyword at the margin
 n = 2
 
 r =
-when n
-  1 -> 2
-else 3
+  when n
+    1 -> 2
+  else 3
 
 println(r)
 ```

@@ -17,6 +17,9 @@ from .check_base import (
 )
 
 
+SCALAR_MEMBERS = ("Int", "String", "Bool", "Float", "Double", "Char", "Decimal")
+
+
 class MatchMixin:
 
     def warn_unreachable_arms(self, n):
@@ -623,6 +626,9 @@ class MatchMixin:
         c = p.__class__
         if c is PWild:
             return None
+        if c is PBin:
+            self.bin_args(p)                                   # registers the byte domains of its literals
+            return ("list",), 0, "list"
         if c is PTuple and any(q.__class__ is PRest for _l, q in p.items or []):
             raise self._Bail()                                 # a tuple rest the matrix cannot size: not checked
         if c is PBind:
@@ -635,7 +641,7 @@ class MatchMixin:
             return None
         if c is PTuple:
             return ("tuple", len(p.items or [])), len(p.items or []), "tuple"
-        if c in (PLit, PRange) and id(p) in self.__dict__.get("_int_dom", {}):
+        if c in (PLit, PRange, PRel) and id(p) in self.__dict__.get("_int_dom", {}):
             return ("int",), 0, "int"                          # an integer pattern whose field type gives its domain
         if c is PLit:
             e = p.expr
@@ -646,6 +652,11 @@ class MatchMixin:
             raise self._Bail()
         if c is PCon:
             nm = p.path[-1]
+            um = self.__dict__.get("_union_dom", {}).get(id(p))
+            if um is not None:
+                if len(p.path) != 1 or p.args or nm not in um:
+                    raise self._Bail()                       # a member written with fields, or one not in the union
+                return ("union", nm), 0, "union:" + "|".join(um)
             if nm in ("Ok", "Err") and not any(x in self.enums or x in self.tuples for x in ("Ok", "Err")):
                 return ("Result", nm), 1, "Result"
             if p.path == ["List"] and "List" not in self.tuples and "List" not in self.enums and "List" not in self.cases:
@@ -654,7 +665,7 @@ class MatchMixin:
                     q = q
                     while q.__class__ is PAs:
                         q = q.pat
-                    if q.__class__ in (PLit, PRange) and et is not None:
+                    if q.__class__ in (PLit, PRange, PRel) and et is not None:
                         self.note_int_domain(q, et)            # the element type gives the domain of range and literal elements
                 return ("list",), 0, "list"
             if len(p.path) == 2 and p.path[0] in self.enums:
@@ -675,7 +686,10 @@ class MatchMixin:
                 q = sub
                 while q.__class__ is PAs:
                     q = q.pat
-                if q.__class__ in (PLit, PRange) and getattr(fd_, "type", None) is not None:
+                mem = self.union_members(fd_.type) if getattr(fd_, "type", None) is not None else None
+                if mem and all(m in SCALAR_MEMBERS for m in mem):
+                    self.__dict__.setdefault("_union_dom", {})[id(q)] = list(mem)   # a union field: its members are the column's cases
+                if q.__class__ in (PLit, PRange, PRel) and getattr(fd_, "type", None) is not None:
                     self.note_int_domain(q, self.ty_of_type(fd_.type))     # a field's declared type is the domain of its ranges
             return (en, nm), n_f, en
         raise self._Bail()
@@ -689,6 +703,8 @@ class MatchMixin:
             return [(key, key[1])]
         if fam == "lit":
             return None
+        if fam.startswith("union:"):
+            return [(("union", m), 0) for m in fam[6:].split("|")]
         ed = self.enums[fam]
         return [((fam, c.name), len([f for f in c.fields or [] if getattr(f, "name", None) != "..."])) for c in ed.cases]
 
@@ -768,6 +784,14 @@ class MatchMixin:
             return (p.expr.v, p.expr.v)
         if p.__class__ is PLit and p.expr.__class__ is BoolLit:
             return (int(p.expr.b), int(p.expr.b))           # a Bool is the integers 0 and 1 here
+        if p.__class__ is PRel:
+            c = self.const_int(p.operand)
+            if c is None:
+                raise self._Bail()
+            spans = {"==": (c, c), ">": (c + 1, None), ">=": (c, None), "<": (None, c - 1), "<=": (None, c)}
+            if p.op not in spans:
+                raise self._Bail()                       # `!=` is two pieces: not one span
+            return spans[p.op]
         if p.__class__ is PRange and p.step is None:
             lo = self.const_int(p.lo) if p.lo is not None else None
             hi = self.const_int(p.hi) if p.hi is not None else None
@@ -810,6 +834,32 @@ class MatchMixin:
         segs.append((None, None) if prev is None else (prev, hi_dom))
         return segs
 
+    def bin_args(self, p):
+        """A `Bin(...)` pattern as the element patterns of a list: a literal byte is an exact element, `_`/`name: u8` any byte,
+        and a final `bytes` (no size) the rest. Any other element kind is not understood (_Bail)."""
+        cache = self.__dict__.setdefault("_bin_args", {})
+        if id(p) in cache:
+            return cache[id(p)][1]
+        out = []
+        for e in p.elems:
+            if e[0] == "lit":
+                for b in e[1]:
+                    lit = PLit(IntLit(b, None, line=getattr(p, "line", 0)), line=getattr(p, "line", 0))
+                    self.note_int_domain(lit, ("bounded", 0, 255))
+                    out.append(lit)
+                continue
+            _t, _nm, kind, _arg = e
+            if kind == "u8":
+                out.append(PWild())
+            elif kind == "bytes" and _arg is None:
+                out.append(PRest(None, line=getattr(p, "line", 0)))
+            else:
+                raise self._Bail()
+        if any(x.__class__ is PRest for x in out[:-1]):
+            raise self._Bail()
+        cache[id(p)] = (p, out)                              # kept with the node: the id stays unique while the check runs
+        return out
+
     def list_column_witness(self, rows, k):
         """A column of `List(...)` patterns: the value's length is tried from 0 up to one past the longest pattern. At each length
         a pattern without `rest*` must have exactly that many elements, and one with `rest*` needs at least its fixed part.
@@ -819,14 +869,19 @@ class MatchMixin:
                 q = q.pat
             return q
         shapes = []                                           # per row: None (wildcard) or (fixed elements, has rest)
+        is_bin = False
         for r in rows:
             h = strip(r[0])
             if self.pat_family(h) is None:
                 shapes.append(None)
                 continue
-            if h.__class__ is not PCon or h.path != ["List"]:
+            if h.__class__ is PBin:
+                is_bin = True
+                args = self.bin_args(h)
+            elif h.__class__ is PCon and h.path == ["List"]:
+                args = [q for _l, q in (h.args or [])]
+            else:
                 raise self._Bail()
-            args = [q for _l, q in (h.args or [])]
             if args and args[-1].__class__ is PRest:
                 shapes.append((args[:-1], True))
             else:
@@ -844,7 +899,8 @@ class MatchMixin:
             w = self.cover_witness(nrows, L + k - 1)
             if w is not None:
                 inner = ", ".join(w[:L])
-                text = f"List({inner})" if L <= top else f"List({inner + ', ' if L else ''}rest*)"
+                name = "Bin" if is_bin else "List"
+                text = f"{name}({inner})" if L <= top else f"{name}({inner + ', ' if L else ''}{'rest: bytes' if is_bin else 'rest*'})"
                 return [text] + w[L:]
         return None
 
@@ -869,7 +925,7 @@ class MatchMixin:
             h = strip(r[0])
             if self.pat_family(h) is None:
                 continue
-            if h.__class__ not in (PLit, PRange):
+            if h.__class__ not in (PLit, PRange, PRel):
                 raise self._Bail()
             spans.append(self.int_range_of(h))
         for a, b in self.int_segments(spans, lo_dom, hi_dom):
