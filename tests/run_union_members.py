@@ -14,6 +14,10 @@ CASES = [
  ("a scalar member meets a prelude bound by its kind", "fn needs[T Ordered](x T) Int\n  1\n\nfn pass(x Int | String) Int\n  needs(x)\n\nprintln(pass(3))\n", 0, "1"),
  ("a declared tuple member does not meet a prelude bound", "fn needs[T Ordered](x T) Int\n  1\n\ntuple A\n  x Int\n\nfn pass(x Int | A) Int\n  needs(x)\n\nprintln(pass(3))\n",
   2, "`A`, a member of the union `Int | A`, doesn't implement `Ordered`"),
+ ("a List does not meet the Ordered bound", "fn needs[T Ordered](x T) Int\n  1\n\nprintln(needs(List(1)))\n", 2, "`List` doesn't implement `Ordered`"),
+ ("a Dict member does not meet the Hashable bound", "fn needs[T Hashable](x T) Int\n  1\n\nfn pass(x Int | Dict[String, Int]) Int\n  needs(x)\n\nprintln(pass(3))\n",
+  2, "`Dict`, a member of the union `Int | Dict[String, Int]`, doesn't implement `Hashable`"),
+ ("a List meets Show and Equatable", "fn needs[T Show](x T) Int\n  1\n\nfn needs2[T Equatable](x T) Int\n  1\n\nprintln(needs(List(1)) + needs2(List(1)))\n", 0, "2"),
  ("a prelude Show bound is not checked for a List member", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []

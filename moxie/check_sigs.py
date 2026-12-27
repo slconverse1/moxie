@@ -12,6 +12,7 @@ from .refinecheck import RefineMixin
 
 from .check_base import (
     BUILTIN_COLLECTIONS,
+    COLLECTION_NO_BUILTIN,
     BUILTIN_IMPLS,
     SCALAR_NAMES,
     DERIV_IFACE,
@@ -510,6 +511,8 @@ class SigsMixin:
             or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
         if base in BUILTIN_COLLECTIONS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
+        if base in BUILTIN_COLLECTIONS and mname is None and iface in COLLECTION_NO_BUILTIN:
+            return any(iface in self.impls.get(k, ()) for k in {base, last})   # no built-in collection has this prelude interface
         if not known:
             return None
         keys = {base, last}
