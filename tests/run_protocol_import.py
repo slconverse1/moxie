@@ -71,7 +71,7 @@ CASES = [
  ("a protocol imported by its package name runs", {"shop.mxi": SHOP}, "import shop\n" + main_src("shop.Pay"), True, "Ok(0)"),
  ("a protocol imported under an alias runs", {"shop.mxi": SHOP}, "import shop as s\n" + main_src("s.Pay"), True, "Ok(0)"),
  ("a protocol named in an import list runs under its bare name", {"shop.mxi": SHOP}, "import names (Pay) from shop\n" + main_src("Pay"), True, "Ok(0)"),
- ("a protocol that is not exported is refused by name in an import list", {"shop.mxi": PROTO.format(name="Pay")}, "import names (Pay) from shop\n" + main_src("Pay"), False, "`Pay` is not a protocol of this program"),
+ ("a protocol that is not exported is refused by name in an import list", {"shop.mxi": PROTO.format(name="Pay")}, "import names (Pay) from shop\n" + main_src("Pay"), False, "`Pay` is not in package shop"),
  ("a protocol that is not exported is not visible", {"shop.mxi": PROTO.format(name="Pay")}, "import shop\n" + main_src("shop.Pay"), False, "is not a protocol of this program"),
  ("the importing file's own Pay is kept apart from the package's", {"shop.mxi": SHOP}, "import shop\n" + main_src("Pay", local=True) + USE_PKG, True, "Ok(0)"),
  ("a role of the file's own Pay is refused where shop.Pay is wanted", {"shop.mxi": SHOP}, "import session\nimport shop\n" + PROTO.format(name="Pay") + "\nfn f(b session.Role[Pay, Buyer, session.End]) Result[Unit, Error]\n  Ok(session.finish_role(b))\n\nfn g(b session.Role[shop.Pay, Buyer, session.End]) Result[Unit, Error]\n  f(b)\n\nprintln(1)\n", False, "expected `session.Role[Pay, Buyer, session.End]`, found `session.Role[shop.Pay, Buyer, session.End]`"),
