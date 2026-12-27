@@ -958,6 +958,19 @@ class CallsMixin:
                          f"an Array has exactly its elements, so write {asz} of them, or `fill(value)` for one value repeated")
         if f.__class__ is Name and f.name in self.BOUND_FNS and f.name not in self.fns and sc.find(f.name) is None:
             self.check_value_bound(n, f, sc, pipe0)
+        if f.__class__ is Field and f.name == "put" and n.args and getattr(n, "trailing", None) is None:
+            # `d.put(k, v)` on a Dict or Set: the key (or element) is the first argument, checked as the function form is
+            ct = self.quick_ty(f.obj, sc)
+            head = ct[1] if ct.__class__ is tuple and len(ct) >= 2 and ct[0] == "app" else None
+            if head is None and f.obj.__class__ is Name and sc.find(f.obj.name) is not None:
+                head = sc.find(f.obj.name).kind
+            if head in ("Dict", "Set") and hasattr(n.args[0], "expr"):
+                what = "a Dict key" if head == "Dict" else "a Set element"
+                et = self.quick_ty(n.args[0].expr, sc)
+                if et.__class__ is tuple and et[0] == "app" and et[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(et[1], n.line, what)
+                elif et.__class__ is tuple and et[0] == "named" and (et[1] in self.tuples or et[1] in self.enums):
+                    self.need_hash(et[1], n.line, what)
         if f.__class__ is Name and f.name == "Dict" and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
             for a in n.args:                                  # `Dict(k -> v, ...)`: each key is the first item of a pair
                 pair = getattr(getattr(a, "expr", None), "items", None)

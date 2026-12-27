@@ -10,6 +10,9 @@ CASES = [
  ("a List as a Dict key in a literal", "d = Dict(List(1) -> 2)\nprintln(len(d))\n", 2, "a `List` is used as a Dict key"),
  ("a tuple without hash as a Dict key in a literal", "tuple Q\n  x Int\n\nd = Dict(Q(1) -> 2)\nprintln(len(d))\n", 2, "`Q` is used as a Dict key"),
  ("a tuple with hash as a Dict key in a literal", P + "d = Dict(P(1) -> 2)\nprintln(d.get(P(1)))\n", 0, "Ok(2)"),
+ ("a non-hashable tuple key through put on an empty Dict", "tuple Q\n  x Int\n\nd = Dict()\nd.put(Q(1), 2)\nprintln(len(d))\n", 2, "`Q` is used as a Dict key"),
+ ("a List key through put on an empty Dict", "d = Dict()\nd.put(List(1), 2)\nprintln(len(d))\n", 2, "a `List` is used as a Dict key"),
+ ("a derived-hash tuple key through put on an empty Dict", "tuple Q deriving eq, hash\n  x Int\n\nd = Dict()\nd.put(Q(1), 2)\nprintln(len(d))\n", 0, "0"),
  ("an integer key and a string key", "d = Dict(1 -> \"a\")\ne = Set(\"x\")\nprintln(len(d) + len(e))\n", 0, "2"),
 ]
 fails = []
