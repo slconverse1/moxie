@@ -74,7 +74,7 @@ class GenericsMixin:
                             if lack is not None:
                                 self.err(n.line, f"`{lack.split('[')[0]}`, a member of the union `{t[1]}`, doesn't implement `{iface}`, which `{fd.name}` requires of `{tp.name}`")
                                 continue
-                            tyname = t if isinstance(t, str) else (t[1] if isinstance(t[1], str) else tshow(t))
+                            tyname = t if isinstance(t, str) else (t[1] if len(t) > 1 and isinstance(t[1], str) else tshow(t))
                             note = ""
                             sd = self.shape_decl(iface)
                             if sd is not None and tyname not in self.tuples and tyname not in self.enums:

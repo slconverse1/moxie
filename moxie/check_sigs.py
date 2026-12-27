@@ -518,8 +518,7 @@ class SigsMixin:
         if base in BUILTIN_HEADS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
         if base in PRELUDE_VALUE_NAMES and mname is None:
-            # the prelude's value types: a program's own impl counts; a value interface the table lists is decided as the direct check
-            # decides it; a type or interface the table does not judge is not refused
+            # the prelude's value types: a program's own impl counts; otherwise the table in check_base gives the interfaces the type holds
             if any(iface in self.impls.get(k, ()) for k in {base, last}):
                 return True
             if base in PRELUDE_VALUE_IMPLS and iface in VALUE_IFACES:

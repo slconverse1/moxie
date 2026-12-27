@@ -9,7 +9,7 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
-from .check_base import is_choice_state
+from .check_base import is_choice_state, PRELUDE_VALUE_NAMES
 from .check_base import (
     CT,
     TF_TAIL_FUEL,
@@ -276,6 +276,9 @@ class TypesMixin:
         if n in self.RES_NAMED and not t.groups and n not in self.tuples \
                 and n not in self.enums and n not in self.aliases:
             return ("named", n)
+        if n in PRELUDE_VALUE_NAMES and n != "Secret" and not t.groups and n not in self.tuples \
+                and n not in self.enums and n not in self.aliases:
+            return ("named", n)                   # a prelude value type: its interfaces are in PRELUDE_VALUE_IMPLS
         if n == "Secret" and n not in self.tuples and n not in self.enums and n not in self.aliases:
             return ("secret",)
         if n in self.aliases:

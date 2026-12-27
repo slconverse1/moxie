@@ -240,9 +240,11 @@ class MethodsMixin:
         """True, False, or None when the checker cannot tell."""
         if ty.__class__ is tuple and ty[0] == "unionv":
             return False if self.union_lacking(ty, iface) is not None else None       # a union implements it when every member does
-        if ty.__class__ is tuple and len(ty) == 2 and ty[0] == "named" and ty[1] in PRELUDE_VALUE_NAMES \
+        if ty.__class__ is tuple and ty == ("secret",):
+            ty = "Secret"                         # the checker's form of `Secret[T]`
+        if ty.__class__ is tuple and len(ty) in (2, 3) and ty[0] in ("named", "app") and ty[1] in PRELUDE_VALUE_NAMES \
                 and self.tuples.get(ty[1]) is None and self.enums.get(ty[1]) is None:
-            ty = ty[1]                            # a prelude value type written by name: the same as its string
+            ty = ty[1]                            # a prelude value type written by name, or applied (`Atom[Int]`): its string
         if iface in PRELUDE_CTOR_IFACES and iface not in self.ifaces and ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" \
                 and (self.tuples.get(ty[1]) is not None or self.enums.get(ty[1]) is not None):
             return False                          # a whole type such as `Box[Int]` is not a constructor: `M Monad` wants `F[_] Monad`
@@ -278,7 +280,7 @@ class MethodsMixin:
             if iface in self.impls.get(ty, ()):
                 return True
             if ty in PRELUDE_VALUE_IMPLS:
-                return iface in PRELUDE_VALUE_IMPLS[ty]      # a value type not listed in the table is not judged
+                return iface in PRELUDE_VALUE_IMPLS[ty]      # the interfaces the table lists for this value type
             return None
         if isinstance(ty, str) and ty in SCALAR_NAMES:
             if iface in self.impls.get(ty, ()):

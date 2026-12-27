@@ -29,13 +29,19 @@ FLOAT_NAMES = {"Float", "Double", "LongDouble"}
 NUM_NAMES = INT_NAMES | FLOAT_NAMES | {"Decimal"}
 SCALAR_NAMES = NUM_NAMES | {"String", "Char", "Bool"}
 # prelude value types that are not scalars: a union member of one of these is known to the checker
-PRELUDE_VALUE_NAMES = {"Unit", "Keyword", "Duration", "Instant", "Secret", "Error", "Atom", "Range", "Timer", "Cancel"}
+PRELUDE_VALUE_NAMES = {"Unit", "Keyword", "Duration", "Secret", "Error", "Atom", "Range", "Timer", "Cancel"}
 # The value interfaces these types hold, as the spec and the run time show them. A value interface not listed is refused (the spec
-# gives numbers and String only for Numeric, Addable and Read). A name in PRELUDE_VALUE_NAMES but not here is not judged.
+# gives numbers and String only for Numeric, Addable and Read).
 PRELUDE_VALUE_IMPLS = {
     "Duration": {"Show", "Equatable", "Ordered", "Hashable"},
     "Keyword": {"Show", "Equatable", "Ordered", "Hashable"},
+    "Error": {"Show", "Equatable", "Ordered", "Hashable"},
     "Unit": {"Show", "Equatable", "Hashable"},
+    "Atom": {"Show", "Equatable", "Hashable"},
+    "Range": {"Show", "Equatable", "Hashable"},
+    "Secret": {"Show"},
+    "Timer": {"Show", "Equatable"},                             # a resource: not a Dict key
+    "Cancel": {"Equatable", "Hashable"},                        # its show is not Moxie text yet
 }
 VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "Numeric"}
 PRELUDE_CTOR_IFACES = {"Functor", "Applicative", "Monad"}     # prelude interfaces over a type constructor: a type of the program has one by `impl Monad[Box]`
