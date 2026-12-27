@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import is_choice_state
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     INTS,
     VALUE_IFACES,
     _tn,
@@ -270,6 +271,10 @@ class GenericsMixin:
         walk(t)
         return out
 
+    def need_hash_collection(self, head, line, what):
+        """A collection has no hash, so it can't be a Dict key or a Set element (spec: keys are numbers, strings, and types that derive hash)."""
+        self.err(line, f"a `{head}` is used as {what}, but a {head} has no hash: a key is a number, a `String`, or a type that derives `hash`")
+
     def need_hash(self, name, line, what):
         al = self.aliases.get(name)
         if al is not None and getattr(al, "kind", None) == "union" and al.type.__class__ is TUnion:
@@ -389,6 +394,8 @@ class GenericsMixin:
                 self.err(line, f"`any {' + '.join(self.any_names(k))}` is used as {'a Dict key' if t.path == ['Dict'] else 'a Set element'}, so the interface must embed `Hashable`")
             if k.__class__ is TName and len(k.path) == 1 and (k.path[0] in self.tuples or k.path[0] in self.enums) and not k.groups:
                 self.need_hash(k.path[0], line, "a Dict key" if t.path == ["Dict"] else "a Set element")
+            if k.__class__ is TName and len(k.path) == 1 and k.path[0] in BUILTIN_COLLECTIONS and k.path[0] not in self.tuples and k.path[0] not in self.enums:
+                self.need_hash_collection(k.path[0], line, "a Dict key" if t.path == ["Dict"] else "a Set element")
         if t.path == ["Collection"] and "Collection" not in self.tuples and "Collection" not in self.enums and "Collection" not in self.aliases \
                 and "Collection" not in self.iface_decls:
             self.err(line, "`Collection` is not a type you can write: name the collection (`List[T]`, `Array[T]`, `Set[T]`, `Stream[T]`)")

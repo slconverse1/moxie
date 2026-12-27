@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     Diag,
     FOLD,
     INTS,
@@ -957,6 +958,18 @@ class CallsMixin:
                          f"an Array has exactly its elements, so write {asz} of them, or `fill(value)` for one value repeated")
         if f.__class__ is Name and f.name in self.BOUND_FNS and f.name not in self.fns and sc.find(f.name) is None:
             self.check_value_bound(n, f, sc, pipe0)
+        if f.__class__ is Name and f.name == "Dict" and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
+            for a in n.args:                                  # `Dict(k -> v, ...)`: each key is the first item of a pair
+                pair = getattr(getattr(a, "expr", None), "items", None)
+                if pair is None or len(pair) != 2:
+                    continue
+                kt = self.quick_ty(pair[0][1], sc)
+                if kt.__class__ is tuple and kt[0] == "app" and kt[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(kt[1], n.line, "a Dict key")
+                    break
+                if kt.__class__ is tuple and kt[0] == "named" and (kt[1] in self.tuples or kt[1] in self.enums):
+                    self.need_hash(kt[1], n.line, "a Dict key")
+                    break
         if f.__class__ is Name and f.name in ("Set", "put") and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
             keyargs, what = (n.args, "a Set element") if f.name == "Set" else ([], "")
             if f.name == "put" and len(n.args) >= 2:
@@ -973,6 +986,9 @@ class CallsMixin:
                     keyargs, what = n.args[1:2], "a Dict key"
             for a in keyargs:
                 et = self.quick_ty(getattr(a, "expr", None), sc)
+                if et.__class__ is tuple and et[0] == "app" and et[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(et[1], n.line, what)
+                    break
                 if et.__class__ is tuple and et[0] == "named" and (et[1] in self.tuples or et[1] in self.enums):
                     self.need_hash(et[1], n.line, what)
                     break

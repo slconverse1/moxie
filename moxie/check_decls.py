@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     Diag,
     SCALAR_NAMES,
     Sc,
@@ -584,6 +585,8 @@ class DeclsMixin:
             k = n.groups[0][0]                      # `Set[P]()`, `Dict[P, Int][8]()`: the element or key type must be Hashable
             if k.__class__ is TName and len(k.path) == 1 and not k.groups and (k.path[0] in self.tuples or k.path[0] in self.enums):
                 self.need_hash(k.path[0], n.line, "a Dict key" if n.base.name == "Dict" else "a Set element")
+            if k.__class__ is TName and len(k.path) == 1 and k.path[0] in BUILTIN_COLLECTIONS and k.path[0] not in self.tuples and k.path[0] not in self.enums:
+                self.need_hash_collection(k.path[0], n.line, "a Dict key" if n.base.name == "Dict" else "a Set element")
         if n.base.__class__ is Name and n.groups and n.groups[0]:
             fds = self.fns.get(n.base.name)
             if fds and len(fds) == 1 and fds[0].tparams:
