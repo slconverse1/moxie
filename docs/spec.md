@@ -799,9 +799,9 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 - **Order.** Steps run in the order written, and a branch is one path through them. A protocol with two steps that happen at the same time is not expressible in this version.
 - **Guarantees.** Every message has exactly one sender and one receiver, and each role does its steps in the protocol's order. Because the protocol fixes one order for all roles, a role never waits for a step that comes after its own next step, so the checked protocol cannot deadlock, and no message is sent without a receiver.
 - **Local views.** Each role has a local view: its own steps in the protocol's order, with each step tagged by the peer it talks to. A role's endpoint has the type of its local view, and it follows the same ownership and `finish` rules as a two-party endpoint.
-- **Run time.** `session.connect3[P]()` makes the three pairwise wires for protocol `P` and returns one endpoint per role. Each wire has capacity one, as two-party sessions do.
+- **Run time.** `session.connect3[P]()` makes the three pairwise wires for protocol `P` and returns one `session.Role[P, R]` per role, in the header's order. A role holds its wire to each other role: `a` to the first of them in the header, `b` to the second. Each wire has capacity one, as two-party sessions do. A protocol name and a role name are types only as arguments of `session.Role`: `session.Role[Pay, Buyer]` is Buyer's end of `Pay`, and a role of one protocol is not a role of another. Role steps (sending and receiving by peer) come in a later stage.
 
-*Open in this draft:* the exact names of the peer-tagged step types (`SendTo`, `RecvFrom`); how a role's endpoint type is written in source, such as `session.role(Pay, Buyer)` or a generated name; and whether a protocol may be imported from another file.
+*Open in this draft:* the exact names of the peer-tagged step types (`SendTo`, `RecvFrom`), and whether a protocol may be imported from another file. The role type is `session.Role[P, R]`, as decided.
 
 ## 19. Fibers, loops, streams {#s19}
 

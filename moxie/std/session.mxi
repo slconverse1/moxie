@@ -28,6 +28,12 @@ export fn recv[T, S](e Endpoint[Recv[T, S]]) Result[(T, Endpoint[S]), Error]
 export fn finish(e Endpoint[End]) Unit
   wire_close(e.w)
 
+/// One role's part in a three-party conversation (`connect3`): its wire to each of the other two roles, `a` to the first of
+/// them in the protocol's header and `b` to the second. `P` is the protocol and `R` the role, so `Role[Pay, Buyer]` is Buyer's end of `Pay`.
+export tuple Role[P, R]
+  a Wire
+  b Wire
+
 /// The type of the other end of a conversation: `Peer[Send[Int, End]]` is `Recv[Int, End]`.  The checker works the dual out.
 export tuple Peer[S]()
 

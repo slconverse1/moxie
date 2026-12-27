@@ -157,6 +157,7 @@ class GenericsMixin:
     def unknown_type_name(self, nm):
         """A type name nothing declares: not a type of this program, a built-in, a type parameter in scope, or a name from a package."""
         if nm in self.SCALAR_TYPES or nm in INTS or nm in self.BUILTIN_GENERICS or nm in self.tuples or nm in self.enums \
+                or nm in getattr(self, "protocol_decls", {}) \
                 or nm in self.aliases or nm in self.iface_decls or nm in self.ifaces or nm in self.fn_tparams or nm in self.tp_decl \
                 or nm in self.pv or nm in self.handle_types.values() or nm in self.handle_types or nm in self.prelude or nm in self.globals \
                 or nm in self.unit_dims:
@@ -307,9 +308,25 @@ class GenericsMixin:
                 self.err(n.line, f"`{f.name}` on `{t[1]}` needs `{need[1]}`: write `deriving {need[1]}` on its declaration (or an `impl {need[0]}`)")
                 return
 
+    def check_role_type(self, t, line):
+        """`session.Role[P, R]`: P is a protocol of the program and R one of its roles."""
+        args = t.groups[0] if t.groups else []
+        if len(args) != 2 or any(a.__class__ is not TName or a.groups for a in args):
+            self.err(line, "`session.Role` takes a protocol and a role: `session.Role[Pay, Buyer]`")
+            return
+        pname, rname = args[0].path[-1], args[1].path[-1]
+        pd = getattr(self, "protocol_decls", {}).get(pname)
+        if pd is None:
+            self.err(line, f"`{pname}` is not a protocol of this program, so it has no roles")
+        elif rname not in pd.roles:
+            self.err(line, f"`{rname}` is not a role of `{pname}`: its roles are {', '.join(pd.roles)}")
+
     def check_type_arity(self, t, line, depth=0):
         """A declared generic type is written with as many type arguments as it has parameters: `Pair[Int]` for a two-parameter `Pair` is an error."""
         if t is None or depth > 8:
+            return
+        if t.__class__ is TName and len(t.path) == 2 and t.path[1] == "Role" and t.path[0] in getattr(self, "sess_alias", ()):
+            self.check_role_type(t, line)             # `session.Role[Pay, Buyer]`: a protocol and one of its roles
             return
         c = t.__class__
         if c is TStatic:

@@ -2891,8 +2891,8 @@ class WireV:
         self.tx.drop(S)
 
 
-@bi("wire_pair")
-def b_wire_pair(I, a, kw, ta):
+def _new_wire(I):
+    """A wire: the two ends of a channel pair, one for each side."""
     chans = []
     for _ in range(2):
         ch = S_.Chan(1)
@@ -2900,7 +2900,32 @@ def b_wire_pair(I, a, kw, ta):
         I.pools.acquire("Chan")
         chans.append((S_.ChanR(ch), S_.ChanW(ch)))
     (r1, w1), (r2, w2) = chans
-    return TupleV([WireV(r1, w2), WireV(r2, w1)])
+    return WireV(r1, w2), WireV(r2, w1)
+
+
+@bi("wire_pair")
+def b_wire_pair(I, a, kw, ta):
+    end1, end2 = _new_wire(I)
+    return TupleV([end1, end2])
+
+
+@bi("session_connect3")
+def b_connect3(I, a, kw, ta):
+    """`connect3[P]()`: one wire for each pair of the protocol's roles, and a `Role` for each role holding its end of its two
+    wires, `a` to the first other role in the header and `b` to the second."""
+    pd = I.protocols[targ_type(I, ta).path[-1]]
+    roles = list(pd.roles)
+    ends = {r: {} for r in roles}
+    for i, x in enumerate(roles):
+        for y in roles[i + 1:]:
+            ex, ey = _new_wire(I)
+            ends[x][y] = ex
+            ends[y][x] = ey
+    out = []
+    for r in roles:
+        peers = [q for q in roles if q != r]
+        out.append(TupleV([ends[r][peers[0]], ends[r][peers[1]]], ["a", "b"], "Role"))
+    return TupleV(out)
 
 
 @bi("wire_send", "first", True)

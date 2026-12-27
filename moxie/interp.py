@@ -58,6 +58,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.iface_impls = {}
         self.shape_defaults = {}          # type name -> {method: [Closure]}: default bodies of the shapes the type satisfies
         self.aliases = {}
+        self.protocols = {}                 # the `protocol` declarations of the program, by name (see protocol.py)
         self.impls = {}        # type name -> {method -> [Closure]}
         self.statics = {}      # type name -> {name -> [Closure]}
         self.alias_tps = {}    # generic alias name -> its TParam list

@@ -1544,6 +1544,16 @@ class CallsMixin:
             r = self.FIT.get(tn)
             if cv is not None and r and not r[0] <= cv <= r[1]:
                 self.err(n.line, f"the constant {cv} does not fit `{tn}`, so this `cast` would abort: write a value that fits, or use `try_cast`")
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name == "connect3" and fn.base.obj.__class__ is Name \
+                and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None and not args:
+            # `session.connect3[Pay]()`: one `session.Role[Pay, R]` for each role R of the protocol, in the header's order
+            pt = fn.groups[0][0] if fn.groups and fn.groups[0] else None
+            pd = getattr(self, "protocol_decls", {}).get(pt.path[-1]) if pt is not None and pt.__class__ is TName and len(pt.path) == 1 else None
+            if pd is None:
+                self.err(n.line, "`session.connect3` takes a protocol: `session.connect3[Pay]()`, where `Pay` is a protocol of this program")
+                return None, None
+            items = [TName(["session", "Role"], [[TName([pd.name], None, line=n.line), TName([r], None, line=n.line)]], line=n.line) for r in pd.roles]
+            return self.ty_of_type(TTuple([(None, t_) for t_ in items], line=n.line)), None
         if fn.__class__ is GenApp and fn.base.__class__ is Name and fn.base.name == "try_cast" and "try_cast" not in self.fns and len(args) == 1 \
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and not fn.groups[0][0].groups \
                 and (fn.groups[0][0].path[-1] in INTS or fn.groups[0][0].path[-1] in self.aliases):

@@ -185,6 +185,8 @@ class TypesMixin:
             return None
         if c is TResolved:                                 # a type the checker has already worked out (a specialised pack function)
             return t.ty
+        if c is TName and not t.groups and len(t.path) == 1 and (t.path[0] in getattr(self, "protocol_decls", {}) or t.path[0] in getattr(self, "protocol_role_names", ())):
+            return ("named", t.path[0])                    # a protocol, or one of its roles, as a type argument of `session.Role`
         if c is TStatic:
             return self.ty_of_type(t.inner, depth + 1, keep, top)
         if c is TExpr:

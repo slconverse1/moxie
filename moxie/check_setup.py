@@ -581,6 +581,8 @@ class SetupMixin:
                     self.sess_names |= {import_pair(x)[1] for x in st.names}
                 else:
                     self.sess_alias.add(st.alias or "session")
+        self.protocol_decls = {st.name: st for st in prog.stmts if st.__class__ is ProtocolDecl}
+        self.protocol_role_names = {r for st in prog.stmts if st.__class__ is ProtocolDecl for r in st.roles}
         for st in prog.stmts:
             if st.__class__ is ProtocolDecl:
                 self.check_protocol(st)

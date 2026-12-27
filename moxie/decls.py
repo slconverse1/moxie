@@ -362,7 +362,8 @@ class DeclsMixin:
         return Done(UNIT)
 
     def ev_ProtocolDecl(self, n, env):
-        """A protocol is checked at compile time and has no run-time effect yet."""
+        """A protocol is checked at compile time; at run time `connect3` reads its roles from here."""
+        self.protocols[n.name] = n
         self.note_export(env, n.name, n.vis)
         return Done(UNIT)
 
@@ -588,6 +589,8 @@ class DeclsMixin:
         for k in exp:
             if k in menv.vars:
                 pe.vars[k] = menv.vars[k]
+        if key == "session":                   # the built-in `connect3`, exported from the session package as `session.connect3`
+            pe.vars["connect3"] = self.prelude.vars["session_connect3"]
         pkg = PkgV(key, pe)
         pkg.internal = self.internals.get(id(menv), set())
         self.packages[key] = pkg
