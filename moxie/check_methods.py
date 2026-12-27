@@ -11,6 +11,8 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     BUILTIN_COLLECTIONS,
+    PRELUDE_VALUE_NAMES,
+    PRELUDE_VALUE_IMPLS,
     HEAD_IFACE_RULES,
     head_iface_rule,
     BUILTIN_IMPLS,
@@ -238,6 +240,9 @@ class MethodsMixin:
         """True, False, or None when the checker cannot tell."""
         if ty.__class__ is tuple and ty[0] == "unionv":
             return False if self.union_lacking(ty, iface) is not None else None       # a union implements it when every member does
+        if ty.__class__ is tuple and len(ty) == 2 and ty[0] == "named" and ty[1] in PRELUDE_VALUE_NAMES \
+                and self.tuples.get(ty[1]) is None and self.enums.get(ty[1]) is None:
+            ty = ty[1]                            # a prelude value type written by name: the same as its string
         if iface in PRELUDE_CTOR_IFACES and iface not in self.ifaces and ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" \
                 and (self.tuples.get(ty[1]) is not None or self.enums.get(ty[1]) is not None):
             return False                          # a whole type such as `Box[Int]` is not a constructor: `M Monad` wants `F[_] Monad`
@@ -269,6 +274,12 @@ class MethodsMixin:
             return False if iface in self.ifaces else None
         if self.shape_decl(iface) is not None and not (ty.__class__ is tuple and ty[0] == "named" and (self.tuples.get(ty[1]) or self.enums.get(ty[1]))):
             return self.builtin_shape_match(ty, iface)     # a built-in type satisfies a shape only by its built-in interfaces (decision 3)
+        if isinstance(ty, str) and ty in PRELUDE_VALUE_NAMES and iface in VALUE_IFACES:
+            if iface in self.impls.get(ty, ()):
+                return True
+            if ty in PRELUDE_VALUE_IMPLS:
+                return iface in PRELUDE_VALUE_IMPLS[ty]      # a value type not listed in the table is not judged
+            return None
         if isinstance(ty, str) and ty in SCALAR_NAMES:
             if iface in self.impls.get(ty, ()):
                 return True

@@ -38,6 +38,11 @@ CASES = [
  ("an Instant member has no such method", "fn pass(x Int | Instant) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a Secret member has no such method", "fn pass(x Int | Secret[String]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a method every member has runs on a Duration member", "fn pass(x Int | Duration) String\n  x.show()\n\nprintln(pass(3))\nprintln(pass(5s))\n", 0, "5s"),
+ ("a Duration member does not meet Numeric", "fn needs[T Numeric](x T) Int\n  1\n\nfn pass(x Int | Duration) Int\n  needs(x)\n\nprintln(pass(3))\n", 2, "`Duration`, a member of the union `Int | Duration`, doesn't implement `Numeric`"),
+ ("a Unit member does not meet Ordered", "fn needs[T Ordered](x T) Int\n  1\n\nfn pass(x Int | Unit) Int\n  needs(x)\n\nprintln(pass(3))\n", 2, "`Unit`, a member of the union `Int | Unit`, doesn't implement `Ordered`"),
+ ("a Duration variable does not meet Numeric", "fn needs[T Numeric](x T) Int\n  1\n\nd Duration = 5s\nprintln(needs(d))\n", 2, "`Duration` doesn't implement `Numeric`"),
+ ("a Unit variable does not meet Ordered", "fn needs[T Ordered](x T) Bool\n  x < x\n\nu Unit = ()\nprintln(needs(u))\n", 2, "`Unit` doesn't implement `Ordered`"),
+ ("a Duration variable meets the prelude Show bound", "fn needs[T Show](x T) String\n  show(x)\n\nd Duration = 5s\nprintln(needs(d))\n", 0, "5s"),
  ("a List member meets the prelude Show bound", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []
