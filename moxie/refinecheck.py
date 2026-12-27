@@ -329,6 +329,16 @@ class RefineMixin:
         return R.compare("==", R.atom(t.name), lin)
 
     # ------------------------------------------------------------ values entering a refined alias
+    def e_ElemCheck(self, n, sc):
+        """A value put into a `List[Alias]`: a constant that can never meet the alias is an error here; any other value is checked when
+        the program runs (the interpreter's `ElemCheck`)."""
+        r = self.ev(n.expr, sc)
+        from .check_base import const_eval, NOCONST
+        v = const_eval(n.expr, {**self.consts, **self.local_consts()})
+        if v is not NOCONST and const_eval(n.cond, {"item": v}) is False:
+            self.err(n.line, f"an element of a `{n.alias}` list must satisfy `{n.text}`, but the value given can never satisfy it")
+        return r
+
     def e_Refine(self, n, sc):
         """`x Pos = v`: the parser put the alias's condition after the binding.  The condition has to follow from `v` and the facts here."""
         prev = getattr(self, "rf_prev_stmt", None)

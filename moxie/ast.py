@@ -137,6 +137,7 @@ def _defs():
         # statements
         "Assign": "targets value ann op vis lazy",
         "ForwardBind": "name type",                  # `forward b Int` at the top level: b is defined later in the file, by `b = ...`
+        "ElemCheck": "expr cond text alias",      # a value put into a `List[Alias]` (`xs(i) = v`, `set(xs, i, v)`, a constructor element): checked against the alias
         "Refine": "name cond text alias",            # after `x Pos = v`: the alias's condition on `x` (made by the parser from `type Pos = Int where self > 0`)
         "ElseLet": "pat value else_ pat2",
         "Return": "e",

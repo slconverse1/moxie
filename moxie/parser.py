@@ -2548,10 +2548,100 @@ def apply_refined_aliases(prog, file=None):
         elif hasattr(n, "_fields"):
             for f in n._fields:
                 walk(getattr(n, f, None))
+    def wrap_elements(root, params=()):
+        """A value put into a `List[Alias]` is checked against the alias: a list constructor's elements (`xs List[Pos] = List(-1)`),
+        `xs(i) = v`, `set(xs, i, v)`, and the elements of a list literal added with `+` (`xs + List(v)`). A name counts only when every
+        binding of it in the scope has the alias type, so a name reused for another type is left alone. A constant that can never meet
+        the alias is refused by the checker; any other value is checked when the program runs."""
+        good, bad, ok_binds, plain, plain_names = {}, set(), set(), set(), set()
+        for p_ in params:
+            ea = elem_alias(p_.type) if p_.type is not None and p_.name else None
+            if p_.name:
+                if ea is not None:
+                    good[p_.name] = ea
+                else:
+                    bad.add(p_.name)
+
+        def collect(x):
+            if isinstance(x, (list, tuple)):
+                for y in x:
+                    collect(y)
+            elif hasattr(x, "_fields"):
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind and x.ann is not None:
+                    ea = elem_alias(x.ann)
+                    if ea is not None:
+                        good.setdefault(x.targets.name, ea)
+                        ok_binds.add(id(x.targets))
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind and x.ann is None:
+                    plain.add(id(x.targets))              # a plain `xs = v`: a rebinding, which keeps the alias type of a name declared with it
+                    plain_names.add(x.targets.name)
+                if x.__class__ is PBind and id(x) not in ok_binds and id(x) not in plain:
+                    bad.add(x.name)
+                for f in x._fields:
+                    collect(getattr(x, f, None))
+        collect(root)
+        bad |= {nm for nm in plain_names if nm not in good}
+        names = {nm: ea for nm, ea in good.items() if nm not in bad}
+        if not names:
+            return
+
+        def item(e, nm):
+            ea = names[nm]
+            a = ea[0]
+            return ElemCheck(e, subst(a.where, "item"), a.wtext or "", a.name, line=getattr(e, "line", 0))
+
+        def in_list(e, nm_):
+            return e.__class__ is Name and e.name in names
+
+        def rewrite(x):
+            if isinstance(x, (list, tuple)):
+                for y in x:
+                    rewrite(y)
+                return
+            if not hasattr(x, "_fields"):
+                return
+            if x.__class__ is Assign and x.op == "=":
+                t = x.targets
+                if t.__class__ is PPlace and t.expr.__class__ is Call and t.expr.fn.__class__ is Name and t.expr.fn.name in names \
+                        and x.value.__class__ is not ElemCheck:
+                    x.value = item(x.value, t.expr.fn.name)           # `xs(i) = v`
+                elif t.__class__ is PBind and (x.ann is None and t.name in names or x.ann is not None and elem_alias(x.ann) is not None) \
+                        and x.value.__class__ is Call and x.value.fn.__class__ is Name and x.value.fn.name == "List":
+                    for a in x.value.args or []:                      # `xs List[Pos] = List(v, ...)`, or `xs = List(v, ...)` after it
+                        if a.expr is not None and a.mod != "spread" and a.expr.__class__ is not ElemCheck:
+                            a.expr = item(a.expr, t.name)
+            if x.__class__ is Call and x.fn.__class__ is Name and x.fn.name == "set" and len(x.args or []) >= 3 \
+                    and in_list(x.args[0].expr, None) and x.args[2].mod != "spread" and x.args[2].expr.__class__ is not ElemCheck:
+                x.args[2].expr = item(x.args[2].expr, x.args[0].expr.name)   # `set(xs, i, v)`
+            if x.__class__ is Binary and x.op == "+" and in_list(x.l, None) and x.r.__class__ is Call and x.r.fn.__class__ is Name \
+                    and x.r.fn.name == "List":
+                for a in x.r.args or []:                              # `xs + List(v, ...)`
+                    if a.expr is not None and a.mod != "spread" and a.expr.__class__ is not ElemCheck:
+                        a.expr = item(a.expr, x.l.name)
+            for f in x._fields:
+                rewrite(getattr(x, f, None))
+        rewrite(root)
+
     find(prog)
     ref.update(imported_refined(getattr(prog, "stmts", None) or [], file))
     if ref:
         walk(prog)
+        fns = []
+
+        def find_fns(x):
+            if isinstance(x, list):
+                for y in x:
+                    find_fns(y)
+            elif hasattr(x, "_fields"):
+                if x.__class__ is FnDecl:
+                    fns.append(x)
+                for f in x._fields:
+                    find_fns(getattr(x, f, None))
+        find_fns(getattr(prog, "stmts", None) or [])
+        for fd in fns:
+            if fd.body is not None:
+                wrap_elements(fd.body, fd.params or [])
+        wrap_elements([x for x in getattr(prog, "stmts", None) or [] if x.__class__ is not FnDecl])
     return prog
 
 

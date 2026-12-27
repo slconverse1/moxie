@@ -709,6 +709,18 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             raise Abort(f"`{n.name}` must satisfy `{n.text}`", n.line)
         return UNIT
 
+    def ev_ElemCheck(self, n, env):
+        """A value put into a `List[Alias]` (see the parser's refined-element rewrite): checked against the alias when the program runs,
+        and removed by --release, as any contract is."""
+        v = yield from self.ev(n.expr, env)
+        if CONTRACTS[0]:
+            inner = Env(env)
+            inner.vars["item"] = v
+            ok = yield from self.ev(n.cond, inner)
+            if ok is not True:
+                raise Abort(f"an element of a `{n.alias}` list must satisfy `{n.text}`", n.line)
+        return v
+
     def ev_Gimme(self, n, env):
         e = self.gimme_scope(n, env)
         return Done(e.vars[n.name])
