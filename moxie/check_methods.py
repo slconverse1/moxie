@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     BUILTIN_IMPLS,
     DERIV_IFACE,
     INTS,
@@ -147,11 +148,12 @@ class MethodsMixin:
         if nm in self.fns or nm in self.prelude or nm in self.globals or nm in self.consumes or nm in self.load_sigs() or nm in self.pkg_calls \
                 or sc.find(nm) is not None or any(k[1] == nm and not self.scalar_only_method(k[0], t) for k in self.methods):
             return
-        if any(getattr(x, "name", None) == nm and not (t.__class__ is str and t in self.SCAL and self.implements(t, iname) is False)
-               for iname, d in self.iface_decls.items() for x in d.members or []):
-            return
-        if any(getattr(f, "name", None) == nm for td in self.tuples.values() for f in td.fields or []):
-            return
+        def may_implement(iname):
+            if t.__class__ is tuple and len(t) >= 2 and t[0] == "app" and t[1] in BUILTIN_COLLECTIONS and iname in self.iface_decls:
+                return iname in self.impls.get(t[1], ())          # a program's own interface: only its own impl supplies it
+            return self.implements(t, iname) is not False
+        if any(getattr(x, "name", None) == nm and may_implement(iname) for iname, d in self.iface_decls.items() for x in d.members or []):
+            return                                           # an interface that the receiver may implement supplies the method
         if nm in self.prelude_method_names():
             return                                           # `ap`, `pure`, ... declared in the prelude's own source
         self.err(n.line, f"no method or function `{nm}` for a `{t[1] if t.__class__ is tuple and len(t) > 2 and not t[2] else tshow(t)}`")
@@ -198,6 +200,8 @@ class MethodsMixin:
         members = [m.strip() for m in t[1].split(" | ")]
         have = [self.union_member_has(m, fn.name) for m in members]
         if not any(h is True for h in have):
+            if all(h is False for h in have):          # no member has the method: it fails for every value of the union
+                self.err(n.line, f"`{fn.obj.name}` is a `{' | '.join(x.split('[')[0] for x in members)}`, and none of them has a method `{fn.name}`")
             return
         for m, h in zip(members, have):
             if h is False:

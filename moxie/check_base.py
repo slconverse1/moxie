@@ -40,6 +40,7 @@ BUILTIN_IMPLS = {
     "Addable": NUM_NAMES | {"String"},
     "Numeric": NUM_NAMES,
 }
+BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own
 DERIV_IFACE = {"eq": "Equatable", "ord": "Ordered", "show": "Show", "read": "Read", "hash": "Hashable"}
 
 

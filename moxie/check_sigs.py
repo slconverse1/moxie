@@ -10,8 +10,8 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 
-BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     DERIV_IFACE,
     NOCONST,
     const_eval,
@@ -488,7 +488,15 @@ class SigsMixin:
             return None
         keys = {base, last}
         if mname is not None:
-            return any((k, mname) in self.methods for k in keys)
+            if any((k, mname) in self.methods for k in keys):
+                return True
+            decl = self.tuples.get(last) or self.enums.get(last)
+            if decl is not None and any(getattr(f, "name", None) == mname for f in getattr(decl, "fields", None) or []):
+                return True                                    # a field holding a function is called as `x.f()`
+            for iname, d in self.iface_decls.items():          # a default method of an interface the member implements
+                if any(getattr(x, "name", None) == mname for x in d.members or []) and any(iname in self.impls.get(k, ()) for k in keys):
+                    return True
+            return False
         if any(iface in self.impls.get(k, ()) for k in keys):
             return True
         decl = self.tuples.get(last) or self.enums.get(last)
