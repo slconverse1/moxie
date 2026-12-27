@@ -12,6 +12,8 @@ from .refinecheck import RefineMixin
 
 from .check_base import (
     BUILTIN_COLLECTIONS,
+    BUILTIN_IMPLS,
+    SCALAR_NAMES,
     DERIV_IFACE,
     NOCONST,
     const_eval,
@@ -523,6 +525,8 @@ class SigsMixin:
             return False
         if any(iface in self.impls.get(k, ()) for k in keys):
             return True
+        if base in SCALAR_NAMES and iface in BUILTIN_IMPLS:
+            return base in BUILTIN_IMPLS[iface]                  # a built-in scalar implements the prelude's interfaces by its kind
         decl = self.tuples.get(last) or self.enums.get(last)
         if decl is not None and iface in {DERIV_IFACE[d] for d in (decl.derivs or []) if d in DERIV_IFACE}:
             return True

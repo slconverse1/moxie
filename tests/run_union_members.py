@@ -11,6 +11,9 @@ CASES = [
   "fn total(x Int | List[Int]) Int\n  x.size()\n\nprintln(total(3))\nprintln(total(List(1, 2)))\n", 0, "2"),
  ("a bound that a List member does not meet", SIZED + "fn needs[T Sized](x T) Int\n  x.size()\n\nfn pass(x Int | List[Int]) Int\n  needs(x)\n\nprintln(pass(3))\n",
   2, "`List`, a member of the union `Int | List[Int]`, doesn't implement `Sized`"),
+ ("a scalar member meets a prelude bound by its kind", "fn needs[T Ordered](x T) Int\n  1\n\nfn pass(x Int | String) Int\n  needs(x)\n\nprintln(pass(3))\n", 0, "1"),
+ ("a declared tuple member does not meet a prelude bound", "fn needs[T Ordered](x T) Int\n  1\n\ntuple A\n  x Int\n\nfn pass(x Int | A) Int\n  needs(x)\n\nprintln(pass(3))\n",
+  2, "`A`, a member of the union `Int | A`, doesn't implement `Ordered`"),
  ("a prelude Show bound is not checked for a List member", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []
