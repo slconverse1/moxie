@@ -35,7 +35,7 @@ CASES = [
  ("reusing a role after a step is refused", BASE + R_A + "  r2 = session.send_to[B](r, 1)?\n  r3 = session.send_to[B](r, 2)?\n  Ok(1)\n", False, "use of moved value `r`"),
  ("a role dropped with steps left is refused", BASE + R_A + "  r2 = session.send_to[B](r, 1)?\n  Ok(1)\n", False, "dropped before its protocol is finished"),
  ("finishing a role with steps left is refused", BASE + R_A + "  session.finish_role(r)\n  Ok(1)\n", False, "still has steps to take"),
- ("a protocol with a choice has no role steps yet", "import session\nprotocol Pay(B, S, K)\n  K decides\n    ok\n      K -> S: Int\n    no\n      K -> B: Int\n\nb, s, k = session.connect3[Pay]()\n", False, "has a choice"),
+ ("a protocol with a choice gives roles with choice states", "import session\nprotocol Pay(B, S, K)\n  K decides\n    ok\n      K -> S: Int\n    no\n      K -> B: Int\n\nb, s, k = session.connect3[Pay]()\n", True, ""),
 ]
 for name, src, ok_want, word in CASES:
     f = make(src, True)

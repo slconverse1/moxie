@@ -590,7 +590,8 @@ class DeclsMixin:
             if k in menv.vars:
                 pe.vars[k] = menv.vars[k]
         if key == "session":                   # built-ins exported from the session package: `session.connect3`, `session.send_to`, ...
-            for pub in ("connect3", "send_to", "recv_from", "finish_role"):
+            self.session_offer_fallback = pe.vars.get("offer")   # the two-party `offer` written in session.mxi
+            for pub in ("connect3", "send_to", "recv_from", "finish_role", "decide", "offer"):
                 pe.vars[pub] = self.prelude.vars["session_" + pub]
         pkg = PkgV(key, pe)
         pkg.internal = self.internals.get(id(menv), set())

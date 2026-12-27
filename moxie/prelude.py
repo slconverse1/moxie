@@ -2955,6 +2955,30 @@ def b_session_recv_from(I, a, kw, ta):
     return Ok(TupleV([res.vals[0], a[0]])) if res.case == "Ok" else res
 
 
+@bi("session_decide", "first", True)
+def b_session_decide(I, a, kw, ta):
+    """`decide[label](role)`: sends the branch label to each other role, and the role goes on with that branch."""
+    label = targ_type(I, ta).path[-1]
+    for end in a[0]._vals:
+        res = yield from end.tx.write(I, label)
+        if res.case != "Ok":
+            return res
+    return Ok(a[0])
+
+
+@bi("session_offer", "first", True)
+def b_session_offer(I, a, kw, ta):
+    """`offer[Chooser](role)`: receives the chooser's branch label, and gives the choice's enum with the role in that case."""
+    if not ta:                                   # no `[Chooser]`: the two-party `offer(e)` from session.mxi
+        return (yield from I.apply(I.session_offer_fallback, a, {}))
+    chooser, enum = ta[0][0].path[-1], ta[0][1].path[-1]
+    res = yield from _role_end(a[0], chooser).rx.chan_read(I)
+    if res.case != "Ok":
+        return res
+    info = I.enums[enum]
+    return Ok(EnumV(info.et, res.vals[0], [a[0]]))
+
+
 @bi("session_finish_role")
 def b_session_finish_role(I, a, kw, ta):
     """`finish_role(role)`: closes all of a role's wires, once its steps are all taken."""

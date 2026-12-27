@@ -784,6 +784,60 @@ class CallsMixin:
         tup = self.ty_of_type(TTuple([(None, TResolved(val, line=n.line)), (None, TResolved(new_rt, line=n.line))], line=n.line))
         return ("app", "Result", (tup, ("named", "Error"))), None
 
+    def choice_step(self, n, fn, args, ats):
+        """`session.decide[label](role)`: the chooser sends the label to the other roles and goes on with that branch.
+        `session.offer[Chooser](role)`: another role receives the label, and gives the generated enum of the choice with the
+        branch's role. The enum is made here, with a case for each label."""
+        op = fn.base.name
+        pt = fn.groups[0][0] if fn.groups and fn.groups[0] else None
+        if pt is None or pt.__class__ is not TName or pt.groups or len(pt.path) != 1 or len(args) != 1:
+            return None
+        rt = ats[0][0] if ats else None
+        if not self.is_role_type(rt):
+            return None
+        state = rt[2][2]
+        if not (isinstance(state, tuple) and len(state) == 3 and state[0] == "app"):
+            return None
+        head = str(state[1]).rsplit(".", 1)[-1]
+        branches = list(state[2])
+        if op == "decide":
+            if head != "Decide":
+                self.err(n.line, f"`session.decide[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+                return None, None
+            labels = [branches[i][1] for i in range(1, len(branches), 2)]
+            if ("named", pt.path[0]) not in [("named", l_) for l_ in labels]:
+                self.err(n.line, f"`{pt.path[0]}` is not a branch of this choice: its branches are {', '.join(labels)}")
+                return None, None
+            pos = branches.index(("named", pt.path[0]))
+            return ("app", "Result", (("app", rt[1], (rt[2][0], rt[2][1], branches[pos + 1])), ("named", "Error"))), None
+        if head != "Offer":
+            self.err(n.line, f"`session.offer[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+            return None, None
+        if branches[0] != ("named", pt.path[0]):
+            self.err(n.line, f"`session.offer[{pt.path[0]}]` does not match this role's next step, which waits for a choice made by {branches[0][1]}")
+            return None, None
+        key = branches[1][1]
+        role = rt[2][1][1]
+        pname = rt[2][0][1]
+        enum_name = f"{pname}#{key}@{role}"
+        if enum_name not in self.enums:
+            self.make_choice_enum(enum_name, pname, role, branches[2:], n.line)
+        if len(fn.groups[0]) == 1:
+            fn.groups[0].append(TName([enum_name], [], line=n.line))      # the runtime finds the enum by this name
+        return ("app", "Result", (("named", enum_name), ("named", "Error"))), None
+
+    def make_choice_enum(self, enum_name, pname, role, pairs, line):
+        """The enum a role is offered at a choice: one case per label, each carrying the role with the steps that label leaves."""
+        cases = []
+        for i in range(0, len(pairs), 2):
+            label, steps = pairs[i][1], pairs[i + 1]
+            role_ty = ("app", "session.Role", (("named", pname), ("named", role), steps))
+            field = Param(name="r", type=TResolved(role_ty, line=line), line=line)
+            cases.append(CaseDecl(label, [field], None, [], None, line=line))
+        decl = EnumDecl(enum_name, [], None, cases, [], None, line=line)
+        self.enums[enum_name] = decl
+        self.top_prog.stmts.insert(0, decl)          # declared before the program, so every use comes after it
+
     def role_next_text(self, rt):
         """How a role's next step reads in an error: a send or receive with its peer, or the end of the protocol."""
         s_ = rt[2][2]
@@ -1607,6 +1661,11 @@ class CallsMixin:
                     return None, None
                 items.append(TName(["session", "Role"], [[TName([pd.name], None, line=n.line), TName([r], None, line=n.line), steps]], line=n.line))
             return self.ty_of_type(TTuple([(None, t_) for t_ in items], line=n.line)), None
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name in ("decide", "offer") \
+                and fn.base.obj.__class__ is Name and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None:
+            r = self.choice_step(n, fn, args, ats)
+            if r is not None:
+                return r
         if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name in ("send_to", "recv_from") \
                 and fn.base.obj.__class__ is Name and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None:
             r = self.role_step(n, fn, args, ats)

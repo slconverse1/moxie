@@ -195,7 +195,7 @@ The client opens a second, private conversation, hands one end of it to the work
 
 ## Limits
 
-- A session has exactly two ends; there are no three-party conversations.
+- A session has exactly two ends. A conversation with three parties is a `protocol`, with one role per party: see the spec's section on three-party conversations.
 - The type says what is sent and received, not what the values mean or how long a step may take.
 - Message types are checked where the compiler can see the endpoint's type, which is wherever the type is written (a parameter, a binding from `connect`).
 - A function that takes an endpoint and hands it on uses it up, so the caller needs no `move`, and `session.Left(e)` works as a pattern as well as `session.Branch.Left(e)`.

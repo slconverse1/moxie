@@ -9,6 +9,7 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_base import is_choice_state
 from .check_base import (
     INTS,
     VALUE_IFACES,
@@ -328,6 +329,15 @@ class GenericsMixin:
             return
         if t.__class__ is TName and len(t.path) == 2 and t.path[1] == "Role" and t.path[0] in getattr(self, "sess_alias", ()):
             self.check_role_type(t, line)             # `session.Role[Pay, Buyer]`: a protocol and one of its roles
+            return
+        if is_choice_state(self, t):
+            args = t.groups[0] if t.groups else []         # `Decide[K, l1, S1, ...]`, `Offer[C, K, l1, S1, ...]`: a choice's name and its branches
+            lead = 1 if t.path[1] == "Decide" else 2
+            if len(args) < lead + 2 or (len(args) - lead) % 2 or any(a.__class__ is not TName for a in args[:lead]):
+                self.err(line, f"`session.{t.path[1]}` takes {'a choice name' if lead == 1 else 'the chooser, a choice name'} and then a label and steps for each branch")
+                return
+            for k in range(lead + 1, len(args), 2):
+                self.check_type_arity(args[k], line, depth + 1)
             return
         if t.__class__ is TName and len(t.path) == 2 and t.path[1] in ("SendTo", "RecvFrom") and t.path[0] in getattr(self, "sess_alias", ()):
             args = t.groups[0] if t.groups else []         # `session.SendTo[Seller, Int, S]`: a role of some protocol, a type, the steps left

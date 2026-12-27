@@ -364,19 +364,29 @@ class SetupMixin:
                 self.err(pd.line, f"`{pd.name}` can get stuck or lose a message: {msg}")
 
     def local_steps_type(self, pd, role, line):
-        """The steps `role` has in protocol `pd`, as a written type: `SendTo[R, T, S]`, `RecvFrom[R, T, S]` and `End`, in order.
-        A protocol with a choice has no such type yet, so it gives an error and None."""
+        """The steps `role` has in protocol `pd`, as a written type: `SendTo[R, T, S]`, `RecvFrom[R, T, S]`, `Decide[K, l1, S1, ...]`
+        (the chooser of a choice), `Offer[C, K, l1, S1, ...]` (the others, with the chooser `C`) and `End`. `K` names the choice
+        and each `l` is a label; each `S` is the steps that follow the label, including the steps after the choice."""
         view = protocol_views(pd)[role]
-        out = TName(["session", "End"], [], line=line)
-        for a in reversed(view):
-            if a[0] == "send":
-                out = TName(["session", "SendTo"], [[TName([a[1]], [], line=line), a[2], out]], line=line)
-            elif a[0] == "recv":
-                out = TName(["session", "RecvFrom"], [[TName([a[1]], [], line=line), a[2], out]], line=line)
-            else:
-                self.err(line, f"`{pd.name}` has a choice, and a role's steps through a choice are not supported yet")
-                return None
-        return out
+        return self.view_state_type(pd, view, line)
+
+    def view_state_type(self, pd, acts, line):
+        if not acts:
+            return TName(["session", "End"], [], line=line)
+        a, tail = acts[0], acts[1:]
+        if a[0] == "send":
+            return TName(["session", "SendTo"], [[TName([a[1]], [], line=line), a[2], self.view_state_type(pd, tail, line)]], line=line)
+        if a[0] == "recv":
+            return TName(["session", "RecvFrom"], [[TName([a[1]], [], line=line), a[2], self.view_state_type(pd, tail, line)]], line=line)
+        key = "k" + "_".join(str(i) for i in a[3])
+        self.protocol_label_names.add(key)
+        args = [] if a[0] == "select" else [TName([a[1]], [], line=line)]
+        args.append(TName([key], [], line=line))
+        for label, body in a[2]:
+            self.protocol_label_names.add(label)
+            args.append(TName([label], [], line=line))
+            args.append(self.view_state_type(pd, body + tail, line))
+        return TName(["session", "Decide" if a[0] == "select" else "Offer"], [args], line=line)
 
     def check_protocol_steps(self, pd, steps, roles):
         for st in steps:
@@ -598,6 +608,13 @@ class SetupMixin:
                     self.sess_alias.add(st.alias or "session")
         self.protocol_decls = {st.name: st for st in prog.stmts if st.__class__ is ProtocolDecl}
         self.protocol_role_names = {r for st in prog.stmts if st.__class__ is ProtocolDecl for r in st.roles}
+        self.protocol_label_names = set()        # the labels and choice names of the protocols: type names in `Decide` and `Offer`
+        from .protocol import choice_keys
+        for st in prog.stmts:
+            if st.__class__ is ProtocolDecl:
+                for key, labels in choice_keys(st.steps).items():
+                    self.protocol_label_names.add("k" + "_".join(str(i) for i in key))
+                    self.protocol_label_names.update(labels)
         for st in prog.stmts:
             if st.__class__ is ProtocolDecl:
                 self.check_protocol(st)

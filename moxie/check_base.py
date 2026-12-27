@@ -262,6 +262,22 @@ class Var:
 SESS = {"vars": [], "names": {}, "on": False, "line": 0, "escaped": set()}      # session endpoints seen while checking one function (the `session` package)
 
 
+def is_choice_state(chk, t):
+    """True for the three-party forms `Decide[k1, l1, S1, ...]` and `Offer[Chooser, k1, l1, S1, ...]`.
+    The two-party `session.Offer[S1, S2]` (a list of states) is not one, and keeps its old shape."""
+    if t.__class__ is not TName or len(t.path) != 2 or t.path[0] not in getattr(chk, "sess_alias", ()) or not t.groups:
+        return False
+    args = t.groups[0]
+    if not args or args[0].__class__ is not TName or args[0].groups or len(args[0].path) != 1:
+        return False
+    labels = getattr(chk, "protocol_label_names", ())
+    if t.path[1] == "Decide":
+        return args[0].path[0] in labels
+    if t.path[1] == "Offer":
+        return args[0].path[0] in getattr(chk, "protocol_role_names", ()) and len(args) > 1 and args[1].__class__ is TName and args[1].path[0] in labels
+    return False
+
+
 def _is_endpoint(ty):
     """A session endpoint, or a role of a three-party conversation: both are used up by each step (see `_endpoint_state`)."""
     return ty.__class__ is tuple and len(ty) > 2 and ty[0] == "app" and (ty[1] in ("Endpoint", "Role") or ty[1].endswith((".Endpoint", ".Role")))
