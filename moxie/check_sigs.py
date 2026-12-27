@@ -442,6 +442,30 @@ class SigsMixin:
             return r
         return None, None
 
+    def check_alias_targ_consts(self, fd, n, args):
+        """`f[Pos](-1)` with `fn f[T](x T)` and `type Pos = Int where self > 0`: a constant argument that can never meet the refined
+        alias named as the type argument is a compile error, as a constant that can never meet a parameter declared with it is."""
+        groups = getattr(n.fn, "groups", None)
+        if not groups or n.trailing is not None or not groups[0]:
+            return
+        flat = groups[0]
+        tps = [t.name for t in fd.tparams or [] if getattr(t, "name", None)]
+        for p, a in zip([q for q in fd.params or [] if q.name != "self"], args):
+            if p.variadic or p.type.__class__ is not TName or len(p.type.path) != 1 or p.type.path[0] not in tps or getattr(a, "label", None):
+                continue
+            idx = tps.index(p.type.path[0])
+            if idx >= len(flat) or flat[idx].__class__ is not TName or len(flat[idx].path) != 1 or flat[idx].groups:
+                continue
+            aname = flat[idx].path[0]
+            ad = self.aliases.get(aname)
+            if ad is None or getattr(ad, "where", None) is None or not hasattr(a, "expr"):
+                continue
+            v = const_eval(a.expr, {})
+            if v is NOCONST:
+                continue
+            if const_eval(ad.where, {"self": v}) is False:
+                self.err(n.line, f"`{fd.name}` takes `{aname}` for `{p.name}`, which needs `{ad.wtext}`, but the value given can never satisfy it")
+
     def check_const_requires(self, fd, n, args):
         """A `requires` whose arguments are all constants and that fails is a compile error (Spec 9b)."""
         params = list(fd.params or [])

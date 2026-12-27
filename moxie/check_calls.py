@@ -628,6 +628,9 @@ class CallsMixin:
         arguments put in.  None when the function is not a single plain declaration or an argument is not a plain type."""
         g = n.fn
         base = g.base
+        if base.__class__ is Name and sc.find(base.name) is None and base.name in self.tuples:
+            self.check_tuple_alias_consts(self.tuples[base.name], n)
+            return None
         if base.__class__ is Name and sc.find(base.name) is None:
             key = base.name
         elif base.__class__ is Field and base.obj.__class__ is Name and sc.find(base.obj.name) is None:
@@ -663,8 +666,32 @@ class CallsMixin:
             return None
         return self.norm_peer(self.holes(ret, binds)), None
 
+    def check_tuple_alias_consts(self, td, n):
+        """`Box[Pos](-1)` with `tuple Box[T]` and a field of type `T`: a constant field value that can never meet the refined alias
+        named as the type argument is a compile error."""
+        groups = getattr(n.fn, "groups", None)
+        if not groups or not groups[0]:
+            return
+        flat = groups[0]
+        tps = [t.name for t in td.tparams or [] if getattr(t, "name", None)]
+        for fd, a in zip(td.fields or [], n.args or []):
+            ft = getattr(fd, "type", None)
+            if ft.__class__ is not TName or len(ft.path) != 1 or ft.path[0] not in tps or getattr(a, "label", None) or not hasattr(a, "expr"):
+                continue
+            idx = tps.index(ft.path[0])
+            if idx >= len(flat) or flat[idx].__class__ is not TName or len(flat[idx].path) != 1 or flat[idx].groups:
+                continue
+            aname = flat[idx].path[0]
+            ad = self.aliases.get(aname)
+            if ad is None or getattr(ad, "where", None) is None:
+                continue
+            v = const_eval(a.expr, {})
+            if v is not NOCONST and const_eval(ad.where, {"self": v}) is False:
+                self.err(n.line, f"`{td.name}` takes `{aname}` for `{fd.name or 'a field'}`, which needs `{ad.wtext}`, but the value given can never satisfy it")
+
     def check_explicit_args(self, n, fd, binds, sc):
         """`id[Int]("a")`: with the type arguments written, each argument must fit its parameter type with them put in."""
+        self.check_alias_targ_consts(fd, n, n.args or [])
         params = [q for q in fd.params or [] if getattr(q, "name", None) != "self"]
         for prm, a in zip(params, n.args or []):
             if not hasattr(a, "expr") or a.expr is None or getattr(a, "label", None) or prm.type is None:

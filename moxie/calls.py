@@ -1004,6 +1004,8 @@ class CallsMixin:
         if k is ComposeV:
             return self.call_compose(f, pos, named)
         if k is TypeV:
+            if targs and CONTRACTS[0] and getattr(f.info, "tparams", None):
+                return self.construct_alias_targs(f, targs, pos, named, spreads or [], env, line, hint)
             return self.construct(f, pos, named, spreads or [], env, line, hint)
         if k is CaseV:
             return self.construct_case(f, pos, named, spreads or [], env, line)
@@ -1056,10 +1058,61 @@ class CallsMixin:
     def call_one(self, c, node, pos, named, refspec, cenv, targs, line):
         while True:
             r = self.try_bind(c, node, pos, named, targs, strict=True)
+            if targs and CONTRACTS[0]:
+                yield from self.check_alias_targs(node, targs, r, line)
             try:
                 return (yield from self.run_bound(c, node, r, refspec, cenv, line))
             except TailCall as t:
                 pos, named = t.pos, t.named
+
+    def construct_alias_targs(self, t, targs, pos, named, spreads, env, line, hint):
+        """`Box[Pos](-1)` with `tuple Box[T]` whose field has type `T`: a field whose type is a type parameter bound to a refined alias
+        is checked against the alias's condition, as the parameters of a call are."""
+        tv = yield from self.construct(t, pos, named, spreads, env, line, hint)
+        if tv.__class__ is not TupleV:
+            return tv
+        tps = [tp.name for tp in t.info.tparams or [] if getattr(tp, "name", None)]
+        flat = targs[0] if targs and isinstance(targs[0], list) else targs
+        for i, fd in enumerate(t.info.fields or []):
+            ft = getattr(fd, "type", None)
+            if ft.__class__ is not TName or len(ft.path) != 1 or ft.path[0] not in tps or i >= len(tv.vals):
+                continue
+            idx = tps.index(ft.path[0])
+            if idx >= len(flat):
+                continue
+            a = flat[idx]
+            aname = a.path[0] if a.__class__ is TName and len(a.path) == 1 and not a.groups else (a if isinstance(a, str) else None)
+            if aname not in self.alias_conds:
+                continue
+            cond, text = self.alias_conds[aname]
+            ienv = t.info.env.child() if getattr(t.info, "env", None) is not None else env.child()
+            ienv.vars["self"] = tv.vals[i]
+            ok = yield from self.ev(cond, ienv)
+            if ok is not True:
+                raise Abort(f"precondition failed in {t.name}: {text}, for the type argument `{aname}` (caller bug)", line)
+        return tv
+
+    def check_alias_targs(self, node, targs, r, line):
+        """A parameter whose type is a type parameter bound to a refined alias (`f[Pos](x)` with `fn f[T](x T)`) is checked
+        against the alias's condition, as a parameter declared with the alias is (the caller's bug)."""
+        tps = [t.name for t in (node.tparams or []) if getattr(t, "name", None)]
+        for p in node.params or []:
+            if p.type.__class__ is not TName or len(p.type.path) != 1 or p.type.path[0] not in tps or not p.name:
+                continue
+            idx = tps.index(p.type.path[0])
+            flat = targs[0] if targs and isinstance(targs[0], list) else targs
+            if idx >= len(flat):
+                continue
+            a = flat[idx]
+            aname = a.path[0] if a.__class__ is TName and len(a.path) == 1 and not a.groups else (a if isinstance(a, str) else None)
+            if aname not in self.alias_conds:
+                continue
+            cond, text = self.alias_conds[aname]
+            ienv = r.child() if hasattr(r, "child") else r
+            ienv.vars["self"] = r.vars[p.name]
+            ok = yield from self.ev(cond, ienv)
+            if ok is not True:
+                raise Abort(f"precondition failed in {node.name}: {text}, for the type argument `{aname}` (caller bug)", line)
 
     def _ref_recv(self, node):
         """Whether a method's receiver is passed by `ref`: its flag, or a `ref self` first parameter."""

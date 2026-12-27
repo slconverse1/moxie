@@ -63,6 +63,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.impls = {}        # type name -> {method -> [Closure]}
         self.statics = {}      # type name -> {name -> [Closure]}
         self.alias_tps = {}    # generic alias name -> its TParam list
+        self.alias_conds = {}  # refined alias name -> (condition, text)
         self.froms = {}        # error type -> [(source type name, Closure)]
         self.recognizers = {}  # `pattern fn` name -> number of leading parameters (those before the matched value)
         self.cases = {}        # bare case name -> [EnumType]

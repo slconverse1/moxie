@@ -352,6 +352,8 @@ class DeclsMixin:
         kind = n.kind
         self.aliases[n.name] = (kind, n.type, [t.name for t in (n.tparams or [])])
         self.alias_tps[n.name] = list(n.tparams or [])
+        if getattr(n, "where", None) is not None and kind != "opaque":
+            self.alias_conds[n.name] = (n.where, n.wtext)      # a refined alias: its condition, checked where a type argument is one
         if kind == "opaque":
             inner = n.type
 
