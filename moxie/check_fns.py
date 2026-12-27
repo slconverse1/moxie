@@ -123,6 +123,8 @@ class FnsMixin:
                     self.lit_fit(te, n.ret, n.line, False)
             for te in self.value_tails(n.body):
                 self.note_expected(te, self.fn_ret)
+                if te.__class__ is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn":
+                    self.lam_hint[id(te)] = self.fn_ret           # a closure returned as the value takes its parameter types from the result
                 self.has_expect(te, n.ret)
             rb = n.body.e if n.body.__class__ is ExprStmt else n.body
             if rb.__class__ is not Block and self.rf_is_exit(rb):
@@ -296,6 +298,8 @@ class FnsMixin:
         elif c is WhenE:
             for a in e.arms or []:
                 self.value_tails(a.body, out)
+        elif c is DoE or (c is DoRecv and e.kind == "do"):
+            self.value_tails(e.body, out)                    # a `do` block's value is its last expression
         else:
             out.append(e)
         return out
@@ -474,6 +478,8 @@ class FnsMixin:
         c = e.__class__
         if c is ExprStmt:
             return self.tails(e.e)
+        if c is DoE or (c is DoRecv and e.kind == "do"):
+            return self.tails(e.body)                       # a `do` block's value is its last expression
         if c is Block:
             s = e.stmts or []
             if s and s[-1].__class__ is ExprStmt:

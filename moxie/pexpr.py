@@ -2022,7 +2022,7 @@ class ExprParser(PBase):
             arms.append(Arm(pats, guard, body, line=aline))
             self.end_line()
         self.expect_dedent()
-        if self.at_name("else") and self.peek().col == self.stmt_start_col(wi):     # `else` lined up with `when`: the last arm
+        if self.at_name("else") and self.peek().col in (self.stmt_start_col(wi), self.toks[wi].col):     # `else` lined up with `when`: the last arm
             self.next()
             self.no_block_colon()
             body = self.parse_block_or_inline(seq=True)

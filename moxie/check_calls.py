@@ -257,9 +257,14 @@ class CallsMixin:
                 names = self.lambda_captures(item, sc)
                 lay = self.lam_layout(item, sc) if names else ()
             else:                                         # a variable that holds a closure: its type carries the layout
-                vt = getattr(sc.find(item), "ty", None)
+                fv = sc.find(item)
+                vt = getattr(fv, "ty", None)
                 lay = vt[3] if vt.__class__ is tuple and vt[0] == "fn" and len(vt) > 3 else ()
                 names = [item] if lay else []
+                if getattr(fv, "caps", None):                # a lambda bound to it: its captures, even while their types are open
+                    names = list(fv.caps)
+                    if not (vt.__class__ is tuple and vt[0] == "fn" and len(vt) > 3):
+                        lay = None
             if not names:
                 continue
             if lay is None and not (written and want is None):
@@ -776,6 +781,20 @@ class CallsMixin:
                         and self.int_cells(n.args, sc):
                     from .check_base import ELEM_INT
                     ELEM_INT.add(id(n))                       # every element is an Int: the formatter may drop the written `[Int]`
+        if f.__class__ is GenApp and f.base.__class__ is Name and f.base.name == "Array" and f.base.name not in self.fns \
+                and f.base.name not in self.tuples and sc.find("Array") is None and f.groups and len(f.groups) == 2 and f.groups[1] \
+                and n.trailing is None and not any(getattr(a, "mod", None) for a in n.args) \
+                and isinstance(f.groups[1], list) and len(f.groups[1]) == 1 \
+                and not (len(n.args) == 1 and getattr(n.args[0], "expr", n.args[0]).__class__ is TupleE):
+            g = f.groups[1][0]
+            asz = self.const_int(g.expr) if g.__class__ is TExpr else None
+            if asz is None and g.__class__ is TExpr and g.expr.__class__ is Name and isinstance(self.const_of(g.expr.name), int):
+                asz = self.const_of(g.expr.name)
+            if g.__class__ is TName and len(g.path) == 1 and not g.groups and isinstance(self.const_of(g.path[0]), int):
+                asz = self.const_of(g.path[0])
+            if isinstance(asz, int) and len(n.args) != asz:
+                self.err(n.line, f"`Array[...][{asz}]` with {len(n.args)} element{'' if len(n.args) == 1 else 's'} does not fill its size {asz}: "
+                         f"an Array has exactly its elements, so write {asz} of them, or `fill(value)` for one value repeated")
         if f.__class__ is Name and f.name in self.BOUND_FNS and f.name not in self.fns and sc.find(f.name) is None:
             self.check_value_bound(n, f, sc, pipe0)
         if f.__class__ is Name and f.name in ("Set", "put") and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
@@ -992,6 +1011,12 @@ class CallsMixin:
             lam = a.expr.__class__ is Lambda
             if lam:
                 ps = a.expr.params or []
+                ft_ = fts[i]
+                plain = ft_ in ("Int", "Float", "String", "Char", "Bool") or (ft_.__class__ is tuple and len(ft_) >= 2 and ft_[0] in ("named", "app", "tup"))
+                if plain:
+                    if report:                # a closure is never a plain value: a field of `Int` (or any declared type) can't hold it
+                        self.err(getattr(a.expr, "line", 0) or n.line, f"mismatched types: expected `{tshow(ft_)}`, found a function")
+                    continue
                 if not ps or any(q.type is None for q in ps):
                     continue                  # an untyped lambda takes its parameter types from the case (gadt_lambda_hints)
                 at, ac = ("fn", tuple(self.ty_of_type(q.type) for q in ps), None), None

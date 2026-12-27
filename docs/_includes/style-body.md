@@ -22,9 +22,9 @@ A keyword block, such as `when`, `select`, `seq`, or `do`, starts at the left ma
 n = 2
 
 r =
-when n
-  1 -> 2
-else 3
+  when n
+    1 -> 2
+  else 3
 
 println(r)
 ```

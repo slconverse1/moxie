@@ -89,6 +89,9 @@ class GenericsMixin:
         if len(pt.path) == 1 and pt.path[0] == name and not pt.groups:
             out.append(t)
             return
+        if len(pt.path) == 1 and pt.path[0] == name and pt.groups and t.__class__ is tuple and t[0] == "app":
+            out.append(("named", t[1]) if (t[1] in self.tuples or t[1] in self.enums) else t[1])     # `F[A]` with `F` a constructor parameter: the head of the argument
+            return
         if pt.groups and pt.groups[0] and t.__class__ is tuple and t[0] == "app" and len(pt.groups[0]) == len(t[2]) \
                 and (pt.path[-1] == t[1] or (pt.path[-1] == "Collection" and t[1] in tys.SEQ_HEADS)):
             for sub, st in zip(pt.groups[0], t[2]):

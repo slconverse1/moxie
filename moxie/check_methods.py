@@ -15,6 +15,8 @@ from .check_base import (
     INTS,
     SCALAR_NAMES,
     VALUE_IFACES,
+    PRELUDE_CTOR_IFACES,
+    PRELUDE_CTOR_IMPLIES,
     _tn,
     re,
     tshow,
@@ -230,6 +232,14 @@ class MethodsMixin:
         """True, False, or None when the checker cannot tell."""
         if ty.__class__ is tuple and ty[0] == "unionv":
             return False if self.union_lacking(ty, iface) is not None else None       # a union implements it when every member does
+        if iface in PRELUDE_CTOR_IFACES and iface not in self.ifaces and ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" \
+                and (self.tuples.get(ty[1]) is not None or self.enums.get(ty[1]) is not None):
+            return False                          # a whole type such as `Box[Int]` is not a constructor: `M Monad` wants `F[_] Monad`
+        if iface in PRELUDE_CTOR_IFACES and iface not in self.ifaces and ty.__class__ is tuple and len(ty) == 2 and ty[0] == "named":
+            name = ty[1]
+            if self.tuples.get(name) is not None or self.enums.get(name) is not None:     # a type of the program: `impl Monad[Box]` or an embedding says it
+                held = self.impls.get(name, ())
+                return any(iface in self.embedded_by(i) or iface in PRELUDE_CTOR_IMPLIES.get(i, ()) or i == iface for i in held)
         if iface not in VALUE_IFACES and iface not in self.ifaces:
             return None
         if ty.__class__ is tuple and len(ty) == 2 and ty[0] == "named":

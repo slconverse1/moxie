@@ -35,7 +35,9 @@ DICT_VAR = 'fn begin(a Int) Unit\n  f = (v Int) -> v + a\n  t Dict[String, (Int)
 RET_IF = 'fn pick(flag Bool, a Int, s String) (Int) -> Int with (Int)\n  if flag then\n    f = (v Int) -> v + a\n    f\n  else\n    (v Int) -> v + len(s)\nprintln(pick(true, 2, "ab")(1))\n'
 RET_IF_OK = 'fn pick(flag Bool, a Int, b Int) (Int) -> Int with (Int)\n  if flag then\n    f = (v Int) -> v + a\n    f\n  else\n    (v Int) -> v * b\nprintln(pick(false, 2, 3)(5))\n'
 RET_WHEN = 'fn pick(n Int, a Int, s String) (Int) -> Int with (Int)\n  when n\n    0 -> (v Int) -> v + a\n    _ -> (v Int) -> v + len(s)\nprintln(pick(0, 2, "ab")(1))\n'
+UNSETTLED_VAR = 'fn begin() Unit\n  xs = List()\n  f = (i Int) -> i + len(xs)\n  t Dict[String, (Int) -> Int] = Dict("a" -> f)\nbegin()\n'
 CASES = [
+ ('a plain Dict refuses a variable whose captured list type is still open', UNSETTLED_VAR, False, 2, 'closure captures `xs`'),
  ('a with-result checks every branch of an if', RET_IF, False, 2, 'with (Int)'),
  ('a with-result accepts matching branches of an if', RET_IF_OK, False, 0, '15'),
  ('a with-result checks every arm of a when', RET_WHEN, False, 2, 'with (Int)'),
@@ -51,7 +53,7 @@ CASES = [
  ('a with-channel refuses another layout', CHAN_BAD, False, 2, 'with (Int)'),
  ('a plain channel refuses a capturing closure', CHAN_PLAIN, False, 2, 'slot of plain functions'),
  ('a plain tuple field refuses a closure held in a variable', FIELD_VAR, False, 2, 'slot of plain functions'),
- ('a plain Dict refuses a closure held in a variable', DICT_VAR, False, 2, 'closure captures `f`'),
+ ('a plain Dict refuses a closure held in a variable', DICT_VAR, False, 2, 'closure captures `a`'),
  ('moxie/gc stores a closure in a plain channel', CHAN_PLAIN, True, 0, ''),
  ('closures with one capture layout share a Dict', SAME, False, 0, '12'),
  ('closures with different layouts cannot share a Dict', MIXED, False, 2, 'same kinds of values'),

@@ -344,11 +344,43 @@ class FieldsMixin:
                 self.upd_cur = saved
             if ft is not None and vt is not None:
                 self.compat(ft, vt, c, ln.line)
+                if ft.__class__ is tuple and ft[0] == "fn":
+                    self.check_update_closure(ln, ft, sc)
             elif union_heads is not None and ln.expr is not None:
                 h = vt[1] if vt.__class__ is tuple and vt[0] in ("named", "app") and isinstance(vt[1], str) else vt if isinstance(vt, str) else None
                 if h is not None and str(h).split(".")[-1] not in union_heads and not any(x in union_heads for x in ("Int", "Float") if h in ("Int", "Float", "Decimal")) \
                         and not (vt.__class__ is tuple and vt[0] == "bounded"):
                     self.err(ln.line, f"`{ln.name}` of `{td.name}` holds one of {', '.join('`' + x + '`' for x in sorted(union_heads))}, not a `{tshow(vt)}`")
+
+    def uses_field_cur(self, x):
+        """Whether an expression reads `&` (the field's current value) anywhere inside it."""
+        if isinstance(x, (list, tuple)):
+            return any(self.uses_field_cur(y) for y in x)
+        if hasattr(x, "_fields"):
+            if x.__class__.__name__ == "UpdCur":
+                return True
+            return any(self.uses_field_cur(getattr(x, f)) for f in x._fields)
+        return False
+
+    def check_update_closure(self, ln, slot, sc):
+        """A closure written on an update line into a function-typed field: the same rule as a constructor argument. `&` inside the
+        closure is the old field value, so it is a capture too."""
+        from .values import GC
+        if GC[0]:
+            return                                        # moxie/gc: a closure is a heap object, so it can be stored anywhere
+        layout = slot[3] if len(slot) > 3 else None
+        if ln.expr.__class__ is Lambda:
+            if layout is None and self.uses_field_cur(ln.expr.body):
+                self.err(ln.line, f"closure captures the field's old value `&`, and only plain functions can be stored here (a tuple field, collection element, Dict value, or channel element of a function type); "
+                                  f"to store closures that capture values, write the type with a layout, `(...) -> ... with (Int)`")
+                return
+            self.check_stored_closure(ln.expr, sc, ln.line, slot)
+        elif ln.expr.__class__ is Name and layout is None:
+            v = sc.find(ln.expr.name)
+            caps = getattr(v, "caps", None)
+            if caps:                                      # a variable bound to a closure that captures
+                self.err(ln.line, f"closure captures `{caps[0]}`, and only plain functions can be stored here (a tuple field, collection element, Dict value, or channel element of a function type); "
+                                  f"to store closures that capture values, write the type with a layout, `(...) -> ... with (Int)`")
 
     def e_UpdCur(self, n, sc):
         return getattr(self, "upd_cur", None), None

@@ -20,11 +20,11 @@ b_rx, b_tx = Chan[Int][1]()
 \write(b_tx, 7)
 
 r =
-select
+  select
 
-  msg = read(a_rx) -> "text $msg"
+    msg = read(a_rx) -> "text $msg"
 
-  n = read(b_rx) -> "number $n"
+    n = read(b_rx) -> "number $n"
 
 println(r)
 ```
@@ -44,9 +44,9 @@ An `else` arm runs when nothing is ready *right now*, so the fiber never waits:
 rx, tx = Chan[Int][1]()
 
 r =
-select
+  select
 
-  v = read(rx) -> "got $v"
+    v = read(rx) -> "got $v"
 
 else "nothing ready"
 
@@ -69,11 +69,11 @@ rx, tx = Chan[Int][1]()
 timeout = after(50ms)
 
 r =
-select
+  select
 
-  v = read(rx) -> "got $v"
+    v = read(rx) -> "got $v"
 
-  read(timeout) -> "timed out"
+    read(timeout) -> "timed out"
 
 println(r)
 ```

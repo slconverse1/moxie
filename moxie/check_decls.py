@@ -185,6 +185,22 @@ class DeclsMixin:
             elif ov and m.name not in names:
                 self.err(m.line, f"`{shown(m)}` is marked `override`, but `{iname}` has no member `{shown(m)}`")
 
+    def iface_all_members(self, d, depth=0):
+        """The member declarations of interface `d` and of every interface it embeds, or None when an embedded one is not a
+        declared, non-generic interface (or the nesting is too deep)."""
+        if depth > 8:
+            return None
+        out = list(d.members or [])
+        for e in d.embeds or []:
+            ed = self.iface_decls.get(_tn(e))
+            if ed is None or ed.tparams:
+                return None
+            sub = self.iface_all_members(ed, depth + 1)
+            if sub is None:
+                return None
+            out += sub
+        return out
+
     def check_impl_complete(self, n):
         """`impl I for T` of an interface this program declares: every member of `I` that has no default body must be written, and a written
         result type that is a plain type name must be the one the interface says."""
@@ -195,8 +211,11 @@ class DeclsMixin:
                 and self.implements(n.target.path[0], n.iface.path[0]) is True:
             self.err(n.line, f"`{n.target.path[0]}` already implements `{n.iface.path[0]}`: a type has one `impl` of an interface, so the built-in one can't be replaced")
         d = self.iface_decls.get(n.iface.path[0])
-        if d is None or d.embeds:
+        if d is None:
             return
+        allm = self.iface_all_members(d)
+        if allm is None:
+            return                           # an embedded interface that is not declared here, or is generic: not checked
         have = {}
         for m in n.members or []:
             if m.__class__ is FnDecl:
@@ -205,12 +224,20 @@ class DeclsMixin:
                 have[m.clauses[0].name] = m.clauses[0]
         target = n.target.path[-1] if n.target.__class__ is TName and n.target.path else "this type"
         names = {tp.name for tp in d.tparams or []} | {"Self"} | {tp.name for tp in getattr(n, "tparams", None) or []}
-        for m in d.members or []:
+        for m in allm:
             if m.__class__ is not FnDecl:
                 return                       # a property or an associated type: not checked here
-        for m in d.members or []:
+        seen = set()
+        own = {m.name for m in d.members or []}
+        tname = n.target.path[-1] if n.target.__class__ is TName and n.target.path else None
+        for m in allm:
+            if m.name in seen:
+                continue                     # the same method from two embedded parts is one requirement
+            seen.add(m.name)
             got = have.get(m.name)
             if got is None:
+                if m.name not in own and tname and any(_tn(e) in self.impls.get(tname, ()) for e in d.embeds or []):
+                    continue                 # an embedded part the type already implements (its own impl) supplies it
                 if m.body is None:
                     if m.role == "static_getter":
                         self.err(n.line, f"`impl {d.name} for {target}` is missing the static property `{m.name[6:]}`, which `{d.name}` requires")

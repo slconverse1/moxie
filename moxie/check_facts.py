@@ -296,6 +296,13 @@ class FactsMixin:
             p = p.pat
         if p.__class__ is PTyped and p.pat.__class__ is PWild and p.type.__class__ is TName:
             return self.type_node_text(p.type)
+        if p.__class__ is PCon and len(p.path) == 1 and p.args is None and p.path[0] in self.aliases and p.path[0] not in self.cases:
+            ad = self.aliases[p.path[0]]
+            tn = ad.type
+            if getattr(ad, "kind", None) == "alias" and not (ad.tparams or []) and getattr(ad, "where", None) is None \
+                    and tn.__class__ is TName and len(tn.path) == 1 and not getattr(tn, "groups", None) and tn.path[0] not in self.aliases:
+                return tn.path[0]                          # `x is Id` with `type Id = Int`: the alias is the plain type it names
+            return None
         if p.__class__ is PCon and len(p.path) == 1 and p.args is None and p.path[0] not in self.cases \
                 and (p.path[0] in self.tuples or p.path[0] in self.enums or p.path[0] in self.SCAL or p.path[0] in INTS) \
                 and p.path[0] not in self.aliases:
@@ -313,7 +320,13 @@ class FactsMixin:
             p = p.pat
         if p.__class__ is PCon and len(p.path) == 1 and p.args is not None and p.path[0] in self.tuples and p.path[0] not in self.cases \
                 and p.path[0] not in self.enums and p.path[0] not in self.aliases:
-            return p.path[0], all(ap.__class__ is PWild or ap.__class__ is PBind for _l, ap in p.args)
+            return p.path[0], all(ap.__class__ is PWild or ap.__class__ is PBind for _l, ap in p.args), "tuple"
+        # an enum case (`Circle(r)`, or `Shape.Circle(r)`) names its enum: the test is about the enum, and never always true
+        if p.__class__ is PCon and p.path[-1] not in ("Ok", "Err"):
+            if len(p.path) == 2 and p.path[0] in self.enums:
+                return p.path[0], False, "enum"
+            if len(p.path) == 1 and p.path[0] in self.cases and len(self.cases[p.path[0]]) == 1:
+                return self.cases[p.path[0]][0], False, "enum"
         return None
 
     def check_constant_is(self, n, sc):
@@ -331,6 +344,8 @@ class FactsMixin:
                 have = tshow(t0).replace(" ", "")
                 hh = have.split("[")[0]
                 art = "an" if head[0][:1] in "AEIOU" else "a"
+                if head[2] == "enum" and t0.__class__ is tuple and t0[0] == "named" and t0[1] in self.enums:
+                    return                                # two enums: the check on the case already says it can never match
                 if hh != head[0]:
                     self.diags.append(Diag(n.line, f"`{n.e.name}` is {'an' if have[:1] in 'AEIOU' else 'a'} `{have}`, never {art} `{head[0]}`, so this `is` test is always false", "warning"))
                 elif head[1]:

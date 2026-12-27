@@ -832,6 +832,7 @@ class Lexer:
         raw = self.raw
         out = []
         stack = [0]
+        silent = []            # levels opened without tokens (an indented value under `name =`): popping them emits no DEDENT
         depth = 0
         open_brackets = []     # the open brackets, innermost last
         stmt_indent = 0
@@ -875,6 +876,11 @@ class Lexer:
                     is_cont = True
             if is_cont:
                 first.bol = True
+                if depth == 0 and prev_last is not None and prev_last.kind == "OP" and prev_last.val == "=" \
+                        and first.kind == "NAME" and first.val in ("when", "select") \
+                        and L["indent"] > stmt_indent and L["indent"] > stack[-1]:
+                    stack.append(L["indent"])          # an indented value under `name =` opens a level, silently
+                    silent.append(L["indent"])
                 # Free style: inside `( ... )`, a line break after a complete item
                 # that is followed by the start of a new item separates the two items
                 # as if a comma stood there.  `-` followed by a space continues the
@@ -887,8 +893,8 @@ class Lexer:
                     out.append(virtual)
                 if depth == 0 and first.kind == "OP" and (first.val in CONT_STARTERS or first.val == "."):
                     while len(stack) > 1 and stack[-1] > stmt_indent:
-                        stack.pop()
-                        out.append(Tok("DEDENT", None, first.line, 1))
+                        if _pop_level(stack, silent):
+                            out.append(Tok("DEDENT", None, first.line, 1))
             else:
                 if have_line:
                     out.append(Tok("NL", None, first.line, 1))
@@ -899,8 +905,8 @@ class Lexer:
                     out.append(Tok("INDENT", None, first.line, 1))
                 elif ind < top:
                     while stack[-1] > ind:
-                        stack.pop()
-                        out.append(Tok("DEDENT", None, first.line, 1))
+                        if _pop_level(stack, silent):
+                            out.append(Tok("DEDENT", None, first.line, 1))
                     if stack[-1] != ind:
                         raise MoxieSyntaxError("a dedent must match an indentation already on the stack",
                                                first.line, ind + 1, self.file)
@@ -924,11 +930,20 @@ class Lexer:
         if have_line:
             out.append(Tok("NL", None, self.line, 1))
         while len(stack) > 1:
-            stack.pop()
-            out.append(Tok("DEDENT", None, self.line, 1))
+            if _pop_level(stack, silent):
+                out.append(Tok("DEDENT", None, self.line, 1))
         out.append(Tok("EOF", None, self.line, 1))
         _check_strict_groups(out, self.file)
         return out
+
+
+def _pop_level(stack, silent):
+    """Pop one indentation level; True when it should emit a DEDENT (a silent level emits none)."""
+    v = stack.pop()
+    if silent and silent[-1] == v:
+        silent.pop()
+        return False
+    return True
 
 
 def _check_strict_groups(out, file):

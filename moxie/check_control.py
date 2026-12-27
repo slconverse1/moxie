@@ -29,6 +29,28 @@ from .check_base import (
 class ControlMixin:
 
     def e_Assign(self, n, sc):
+        caps = None
+        if n.targets.__class__ is PBind and n.op == "=" and n.value.__class__ is Lambda:
+            caps = self.lambda_captures(n.value, sc)      # read before the name is bound, so it names the outer values
+        r = self.e_Assign_inner(n, sc)
+        if n.targets.__class__ is PBind and n.op == "=":
+            v_ = sc.find(n.targets.name)
+            if v_ is not None:
+                v_.caps = caps                            # a later assignment of another value clears it
+        return r
+
+    def e_Assign_inner(self, n, sc):
+        if n.op == "=" and n.targets.__class__ is PBind and not isinstance(n.targets, list):
+            ov = sc.find(n.targets.name)
+            if ov is not None and ov.size.__class__ is int:
+                nv = None                        # the element count the new value has, when the text gives it
+                if n.value.__class__ is Call and n.value.fn.__class__ is Name and n.value.fn.name == "Array" and "Array" not in self.fns:
+                    nv = self.literal_count("Array", n.value)
+                elif n.value.__class__ is TupleE and n.value.items and all(i[0] is None and not i[2] for i in n.value.items):
+                    nv = len(n.value.items)
+                if nv is not None and nv != ov.size:
+                    self.err(n.line, f"`{n.targets.name}` is an array of size {ov.size}, so it cannot be rebound to an array of size {nv}: "
+                                     f"bind a new name for the new array")
         for tg_ in (n.targets if isinstance(n.targets, list) else [n.targets]):
             if tg_.__class__ is PPlace and tg_.expr.__class__ is Gimme and isinstance(tg_.expr.n, str):
                 at = "@" if tg_.expr.n == "*" else f"@{tg_.expr.n}"
@@ -100,6 +122,7 @@ class ControlMixin:
             if n.ann.__class__ is TName and n.ann.path[-1] in ("List", "Array") and n.ann.groups and n.ann.groups[0] \
                     and n.value.__class__ is Call and n.value.fn.__class__ is Name and n.value.fn.name == n.ann.path[-1]:
                 self.tag_ctor_args(n.ann.groups[0][0], n.value)
+            self.check_zero_capacity(n, ann)
             self.check_literal_capacity(n, ann)
             self.check_marr(n)
         if n.ann is not None and n.ann.__class__ is TName and n.ann.path[-1] in INTS and n.value.__class__ is Binary \
@@ -139,7 +162,10 @@ class ControlMixin:
                         uf = self.unfold(ot)
                         if uf is not None and tgt.expr.name in uf[2]:
                             ft = uf[1][uf[2].index(tgt.expr.name)]
-                            if ft is not None and t is not None and not self.has_unsettled(ft) and not self.has_unsettled(t):
+                            if ft is not None and n.value.__class__ is Lambda and (ft in ("Int", "Float", "String", "Char", "Bool")
+                                    or (ft.__class__ is tuple and len(ft) >= 2 and ft[0] in ("named", "app", "tup"))):
+                                self.err(n.line, f"mismatched types: expected `{tshow(ft)}`, found a function")      # a closure can't be a field of a declared value type
+                            elif ft is not None and t is not None and not self.has_unsettled(ft) and not self.has_unsettled(t):
                                 self.compat(ft, t, c, n.line)
                 root = tgt.expr
                 while root.__class__ in (Field, Call) and (root.__class__ is Field or root.fn.__class__ in (Field, Name, Call)):

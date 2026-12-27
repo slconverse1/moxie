@@ -991,7 +991,7 @@ class TypesMixin:
                     return ("pvar", nm)
                 if keep and nm in keep:
                     return ("param", nm)
-                v = self.consts.get(nm)
+                v = self.const_of(nm)
                 if isinstance(v, int) and not isinstance(v, bool):
                     return v                       # a constant binding such as `N = fib(10)` used as a size
             elif len(x.path) == 1 and x.path[0] in self.aliases and getattr(self.aliases[x.path[0]], "type", None).__class__ is TMatch:

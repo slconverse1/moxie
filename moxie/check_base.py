@@ -29,6 +29,8 @@ FLOAT_NAMES = {"Float", "Double", "LongDouble"}
 NUM_NAMES = INT_NAMES | FLOAT_NAMES | {"Decimal"}
 SCALAR_NAMES = NUM_NAMES | {"String", "Char", "Bool"}
 VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "Numeric"}
+PRELUDE_CTOR_IFACES = {"Functor", "Applicative", "Monad"}     # prelude interfaces over a type constructor: a type of the program has one by `impl Monad[Box]`
+PRELUDE_CTOR_IMPLIES = {"Monad": {"Applicative", "Functor"}, "Applicative": {"Functor"}}     # an impl of the one implies the others it embeds
 BUILTIN_IMPLS = {
     "Equatable": SCALAR_NAMES,
     "Ordered": NUM_NAMES | {"String", "Char"},
@@ -242,7 +244,7 @@ SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal"
 
 
 class Var:
-    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "elwt")
+    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "elwt", "caps")
 
     def __init__(self, ty=None, resource=False, depth=0):
         self.ty, self.resource, self.depth = ty, resource, depth
@@ -254,6 +256,7 @@ class Var:
         self.cv = None                   # the constant value of an annotated sized-integer binding written as a constant (`a Int8 = 100`), outside any loop
         self.fnstore = False             # a List, Array, or Dict whose elements are written functions (`Dict[String, (Int) -> Int][4]()`)
         self.kind = None                 # "Set" or "Dict" for a variable bound to an empty `Set()` or `Dict()` (its element type is still open)
+        self.caps = None                 # for a variable bound to a lambda: the names it captures, even when their types are not settled yet
 
 
 SESS = {"vars": [], "names": {}, "on": False, "line": 0, "escaped": set()}      # session endpoints seen while checking one function (the `session` package)

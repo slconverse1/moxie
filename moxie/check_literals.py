@@ -483,6 +483,13 @@ class LiteralsMixin:
         return "Bool", None
 
     def e_InOp(self, n, sc):
-        self.ev(n.l, sc)
-        self.ev(n.r, sc)
+        lt = self.ev(n.l, sc)[0]
+        rt = self.ev(n.r, sc)[0]
+        # `x in s` on a Set, List, Array or DLList: the value must be the element type (numbers may mix, as in `+`)
+        if rt.__class__ is tuple and len(rt) == 3 and rt[0] == "app" and rt[1] in ("Set", "List", "Array", "DLList") \
+                and rt[2].__class__ is tuple and len(rt[2]) == 1:
+            elem = rt[2][0]
+            plain = ("Int", "Float", "String", "Char", "Bool")
+            if lt in plain and elem in plain and lt != elem and not (lt in ("Int", "Float") and elem in ("Int", "Float")):
+                self.err(n.line, f"`in` looks for a `{lt}` in a `{rt[1]}[{elem}]`: the elements are `{elem}`, so the value has to be one too")
         return "Bool", None
