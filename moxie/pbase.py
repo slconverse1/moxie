@@ -16,7 +16,7 @@ HARD = {
 SOFT = {
     "end", "eval", "mutable", "deriving", "delegate", "by", "decorate", "memo", "proxy", "closed", "canceled", "wait", "as", "type", "alias", "opaque",
     "union", "step", "seq", "init", "lazy", "foreign", "pure", "prints", "parks", "impure", "tailrec", "invariant", "unit",
-    "update", "test", "where", "yield", "any",
+    "update", "test", "where", "yield", "any", "protocol", "decides",
 }
 
 ASSIGN_OPS = {"=", "+=", "-=", "*=", "/=", "%=", "&=", "|=", "^=", "<<=", ">>="}

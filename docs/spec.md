@@ -789,6 +789,20 @@ Moxie's concurrency is Go-style: fibers that communicate over channels, schedule
 - **Checks.** A step uses up the endpoint it is given, without `move`: using the name afterwards is an error. Every endpoint must end its scope used up, handed on (passed to a function with `move`, sent, returned, or given to `go`), or finished; one that is dropped with steps left, or that reaches `End` and is never `finish`ed, is an error. A step on an endpoint of the wrong state, or with a value of the wrong type, is a compile error where the endpoint's type is known. An endpoint is kept in a variable: it is an error to store one in a user tuple or enum field, a `List`, `Array`, `Map`, `Set`, or `Some`, or to bind or pass a tuple that holds one. Returning it, or returning it in a tuple or in `Ok` or `Err`, is allowed. `Peer[X]` is worked out by the checker wherever `X` is written out; a part that is not known stays unknown.
 - **Runtime.** An endpoint holds one channel for each direction (capacity one), so the protocol types cost nothing at run time. If the other end is gone, a step returns `Err` (ErrorCode.CLOSED). A program that does not import `session` pays nothing. Two parties only; no timeouts or labels beyond the two branches of `Pick` and `Offer`.
 
+### Three-party conversations (planned) {#s18b}
+
+*(planned, not yet built)* A conversation among exactly three roles, written once as a protocol and checked as a whole. Two-party sessions (above) stay as they are; a three-party protocol is compiled to pairwise wires between its roles.
+
+- **Declaration.** `protocol Pay(Buyer, Seller, Bank)` at file level, followed by an indented list of steps. The three names in the header are the roles, and every step uses only them.
+- **Messages.** `A -> B: T` sends a value of type `T` from role `A` to role `B`. `A` and `B` must differ. `T` is any type that can be sent; an endpoint cannot be sent in a three-party protocol in this version.
+- **Choices.** `R decides` names a role and a set of labelled branches, each an indented block: `R decides` then `ok` then its steps, then `no` then its steps. The compiler sends the branch label from `R` to each other role before the branch's first step, so every role learns which branch was taken.
+- **Order.** Steps run in the order written, and a branch is one path through them. A protocol with two steps that happen at the same time is not expressible in this version.
+- **Guarantees.** Every message has exactly one sender and one receiver, and each role does its steps in the protocol's order. Because the protocol fixes one order for all roles, a role never waits for a step that comes after its own next step, so the checked protocol cannot deadlock, and no message is sent without a receiver.
+- **Local views.** Each role has a local view: its own steps in the protocol's order, with each step tagged by the peer it talks to. A role's endpoint has the type of its local view, and it follows the same ownership and `finish` rules as a two-party endpoint.
+- **Run time.** `session.connect3[P]()` makes the three pairwise wires for protocol `P` and returns one endpoint per role. Each wire has capacity one, as two-party sessions do.
+
+*Open in this draft:* the exact names of the peer-tagged step types (`SendTo`, `RecvFrom`); how a role's endpoint type is written in source, such as `session.role(Pay, Buyer)` or a generated name; and whether a protocol may be imported from another file.
+
 ## 19. Fibers, loops, streams {#s19}
 
 <!-- guide -->
@@ -1325,7 +1339,7 @@ type_args : type_arg { ',' type_arg } ;
 type_arg : type | '_' | STR | INT [ ( '..' | '..<' ) INT ] | unitexpr | '1' '/' unitexpr | '(' unitexpr ')' '^' INT ;
 
 # ---------------------------------------------------------------- declarations
-decl : { 'prints' | 'parks' | 'impure' | 'unsafe' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
+decl : { 'prints' | 'parks' | 'impure' | 'unsafe' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl | protodecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
 fwdtype : 'forward' ( 'tuple' | 'enum' ) ident [ tparams ] NL ;
 fndecl : [ label ] 'fn' fname [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] [ '(' ident { ',' ident } ')' ] [ 'if' expr ] ( '=' expr NL | '=' expr_b | fnbody | NL ) ;
 hk : '_' [ '[' '_' { ',' '_' } ']' ] ;
@@ -1343,6 +1357,8 @@ field : ident type [ 'where' expr ] [ '=' expr ] [ 'delegate' 'as' type ] [ 'by'
 enumdecl : 'enum' ident [ tparams ] [ '(' params ')' ] [ derivs ] NL INDENT { case { ',' case } [ ',' ] NL } DEDENT ;
 case : ident [ '[' tparam { ',' tparam } ']' ] [ '(' [ case_item { ',' case_item } ] ')' ] [ '(' [ case_item { ',' case_item } ] ')' ] [ type ] ;
 case_item : [ ident ':' ] ( param ) ;
+protodecl : 'protocol' ident '(' ident { ',' ident } ')' NL INDENT { protostep } DEDENT ;
+protostep : ident '->' ident ':' type NL | ident 'decides' NL INDENT { ident NL INDENT { protostep } DEDENT } DEDENT ;
 ifacedecl : 'interface' ident [ tparams ] NL INDENT { member { ',' member } [ ',' ] NL [ INDENT { accessor | stmt } DEDENT ] | type { ',' type } NL } DEDENT ;
 member : fnsig | 'type' ident | field | 'property' ident type | { 'static' | 'dynamic' } fnsig ;
 fnsig : 'fn' [ '(' [ 'ref' ] ident ')' ] [ fname ] [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] ;

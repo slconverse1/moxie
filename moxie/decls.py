@@ -361,6 +361,11 @@ class DeclsMixin:
         self.note_export(env, n.name, n.vis)
         return Done(UNIT)
 
+    def ev_ProtocolDecl(self, n, env):
+        """A protocol is checked at compile time and has no run-time effect yet."""
+        self.note_export(env, n.name, n.vis)
+        return Done(UNIT)
+
     # ------------------------------------------------------------ interfaces and impls
     def ev_IfaceDecl(self, n, env):
         self.ifaces[n.name] = n

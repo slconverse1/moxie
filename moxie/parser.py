@@ -21,7 +21,7 @@ def dims_only_array(ann):
     return ann
 
 
-DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
+DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape", "protocol"}
 
 
 class StmtList(list):
@@ -234,7 +234,7 @@ class Parser(ExprParser):
     # Expanded bare calls (prototype): a statement that is a plain name followed by an indented block is a call whose
     # arguments are the indented lines, and each of those may itself be a bare call with its own indented arguments.
     BARE_BLOCKED = HARD | {"type", "test", "pattern", "property", "mutable", "seq", "union", "opaque", "lazy", "arm",
-                           "with", "where", "let", "tuple", "enum", "interface", "impl", "shape", "forward",
+                           "with", "where", "let", "tuple", "enum", "interface", "impl", "shape", "protocol", "forward",
                            "scope", "wait", "eval", "init", "daemon", "select", "do"}
 
     def bare_head_len(self):
@@ -984,6 +984,10 @@ class Parser(ExprParser):
             name = self.expect_ident(f"a {t.val} name").val
             ntp = len(self.parse_tparams_v2()) if self.at_op("[") else 0
             return FwdType(t.val, name, ntp, line)
+        if t.val == "protocol" and self.peek(i + 1).kind == "NAME" and self.at_op("(", i + 2):
+            for _ in range(i):
+                self.next()
+            return self.parse_protocol_decl(mods)
         if t.val == "shape" and self.peek(i + 1).kind == "NAME" and (self.peek(i + 2).kind == "NL" or self.at_op("[", i + 2)):
             for _ in range(i):
                 self.next()
@@ -1527,6 +1531,67 @@ class Parser(ExprParser):
             if m in ("export", "internal"):
                 vis = m
         return IfaceDecl(name, tparams, members, embeds, vis, "interface", line=line)
+
+    def parse_protocol_decl(self, mods):
+        """`protocol Pay(Buyer, Seller, Bank)` with an indented list of steps: `A -> B: Type`, or `R decides` with labelled branches."""
+        line = self.next().line
+        name = self.expect_ident("a protocol name").val
+        self.next()                                   # the `(` of the role list
+        roles = [self.expect_ident("a role name").val]
+        while self.at_op(","):
+            self.next()
+            roles.append(self.expect_ident("a role name").val)
+        if not self.at_op(")"):
+            self.err("the role list is closed with `)`: `protocol Pay(Buyer, Seller, Bank)`")
+        self.next()
+        steps = self.parse_protocol_steps()
+        vis = None
+        for m in mods:
+            if m in ("export", "internal"):
+                vis = m
+        return ProtocolDecl(name, roles, steps, vis, line=line)
+
+    def parse_protocol_steps(self):
+        """An indented block of protocol steps, closed by its dedent."""
+        self.expect_nl_indent()
+        steps = []
+        while True:
+            self.skip_nl()
+            if self.peek().kind in ("DEDENT", "EOF"):
+                break
+            steps.append(self.parse_protocol_step())
+        self.expect_dedent()
+        return steps
+
+    def parse_protocol_step(self):
+        t = self.peek()
+        if t.kind == "NAME" and self.at_op("->", 1):
+            line = t.line
+            sender = self.next().val
+            self.next()
+            receiver = self.expect_ident("the receiving role").val
+            if not self.at_op(":"):
+                self.err("a message names its type after a colon: `Buyer -> Seller: Order`")
+            self.next()
+            ty = self.parse_type()
+            self.end_line()
+            return ProtoMsg(sender, receiver, ty, line=line)
+        if t.kind == "NAME" and self.peek(1).kind == "NAME" and self.peek(1).val == "decides":
+            line = t.line
+            chooser = self.next().val
+            self.next()
+            branches = []
+            self.expect_nl_indent()
+            while True:
+                self.skip_nl()
+                if self.peek().kind in ("DEDENT", "EOF"):
+                    break
+                bline = self.peek().line
+                label = self.expect_ident("a branch label").val
+                branches.append((label, self.parse_protocol_steps(), bline))
+            self.expect_dedent()
+            return ProtoChoice(chooser, branches, line=line)
+        self.err("a protocol step is `A -> B: Type` or `R decides` with branches under it")
 
     def parse_shape_decl(self, mods):
         """`shape Drawable` with indented method signatures: an interface that a type satisfies by having the methods, with no `impl`."""

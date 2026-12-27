@@ -341,6 +341,46 @@ class SetupMixin:
         self.diags.append(Diag(line, msg))
 
     # ------------------------------------------------------------ entry
+    def check_protocol(self, pd):
+        """A three-party protocol: exactly three distinct roles; every step names roles from the header, with sender and
+        receiver different; a choice is made by a header role and has distinct labels, each branch with at least one step;
+        message types are known and are not endpoints."""
+        if len(pd.roles) != 3:
+            self.err(pd.line, f"a protocol has exactly three roles, and `{pd.name}` has {len(pd.roles)}: write `protocol {pd.name}(A, B, C)`")
+        seen = set()
+        for r in pd.roles:
+            if r in seen:
+                self.err(pd.line, f"the role `{r}` is named twice in `{pd.name}`")
+            seen.add(r)
+        if not pd.steps:
+            self.err(pd.line, f"the protocol `{pd.name}` has no steps")
+        self.check_protocol_steps(pd, pd.steps, set(pd.roles))
+
+    def check_protocol_steps(self, pd, steps, roles):
+        for st in steps:
+            if st.__class__ is ProtoMsg:
+                for r in (st.sender, st.receiver):
+                    if r not in roles:
+                        self.err(st.line, f"`{r}` is not a role of `{pd.name}`: its roles are {', '.join(pd.roles)}")
+                if st.sender == st.receiver:
+                    self.err(st.line, f"`{st.sender}` sends to itself: a message goes from one role to another")
+                self.check_type_arity(st.type, st.line)
+                if self.is_endpoint_tname(st.type):
+                    self.err(st.line, "a session endpoint can't be sent in a protocol: pass endpoints between two-party sessions only")
+            elif st.__class__ is ProtoChoice:
+                if st.chooser not in roles:
+                    self.err(st.line, f"`{st.chooser}` is not a role of `{pd.name}`, so it can't decide")
+                labels = set()
+                for label, branch, bline in st.branches:
+                    if label in labels:
+                        self.err(bline, f"the branch `{label}` is written twice under `{st.chooser} decides`")
+                    labels.add(label)
+                    if not branch:
+                        self.err(bline, f"the branch `{label}` has no steps")
+                    self.check_protocol_steps(pd, branch, roles)
+                if not st.branches:
+                    self.err(st.line, f"`{st.chooser} decides` needs at least one branch")
+
     def check(self, prog):
         tys.HOLE_FIRST.clear()          # the constructors whose `impl` writes the hole first, for this program (see tys.HOLE_FIRST)
         self.top_prog = prog
@@ -534,6 +574,9 @@ class SetupMixin:
                     self.sess_names |= {import_pair(x)[1] for x in st.names}
                 else:
                     self.sess_alias.add(st.alias or "session")
+        for st in prog.stmts:
+            if st.__class__ is ProtocolDecl:
+                self.check_protocol(st)
         SESS["on"] = bool(self.sess_alias or self.sess_names)
         changed = True
         while changed:

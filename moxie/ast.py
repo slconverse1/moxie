@@ -152,6 +152,9 @@ def _defs():
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set override",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
+        "ProtocolDecl": "name roles steps vis",       # `protocol Pay(Buyer, Seller, Bank)`: roles, a list of ProtoMsg / ProtoChoice
+        "ProtoMsg": "sender receiver type",          # `Buyer -> Seller: Order`
+        "ProtoChoice": "chooser branches",           # `Bank decides`: branches is a list of (label, steps, line)
         "IfaceDecl": "name tparams members embeds vis kind derived",   # kind: "interface" or "shape" (set by the parser); derived: the types that satisfy a shape (set by Checker.derive_shapes)
         "ImplDecl": "iface target tparams members bodyless proxy origin exports",   # exports: the names on the impl's `export` line, or None (no line)   # origin: the line of the blanket impl this was copied from (Checker.expand_blanket_impls)
         "AliasDecl": "kind name tparams type vis where wtext memo",

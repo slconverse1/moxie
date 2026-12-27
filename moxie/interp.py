@@ -193,7 +193,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return 0
 
     DECL_NODES = ("FnDecl", "FnGroup", "TupleDecl", "EnumDecl", "IfaceDecl", "ImplDecl", "AliasDecl",
-                  "ImportDecl", "UsingDecl", "TestDecl", "Assign", "ForeignDecl", "UnitDecl")
+                  "ImportDecl", "UsingDecl", "TestDecl", "Assign", "ForeignDecl", "UnitDecl", "ProtocolDecl")
 
     EFFECTS = {"println", "print", "dbg", "sql", "read", "write", "sleep", "go", "transaction"}
 
