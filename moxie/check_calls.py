@@ -1650,7 +1650,7 @@ class CallsMixin:
                 and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None and not args:
             # `session.connect3[Pay]()`: one `session.Role[Pay, R]` for each role R of the protocol, in the header's order
             pt = fn.groups[0][0] if fn.groups and fn.groups[0] else None
-            pd = getattr(self, "protocol_decls", {}).get(pt.path[-1]) if pt is not None and pt.__class__ is TName and len(pt.path) == 1 else None
+            pd = getattr(self, "protocol_decls", {}).get(".".join(pt.path)) if pt is not None and pt.__class__ is TName and not pt.groups else None
             if pd is None:
                 self.err(n.line, "`session.connect3` takes a protocol: `session.connect3[Pay]()`, where `Pay` is a protocol of this program")
                 return None, None

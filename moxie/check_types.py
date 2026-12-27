@@ -189,9 +189,10 @@ class TypesMixin:
         if c is TName and is_choice_state(self, t):
             # a choice's state takes any number of branches, so it is not a declared tuple: its arguments are converted one by one
             return ("app", "session." + t.path[1], tuple(self.ty_of_type(a, depth + 1, keep, False) for a in t.groups[0]))
-        if c is TName and not t.groups and len(t.path) == 1 and (t.path[0] in getattr(self, "protocol_decls", {}) or t.path[0] in getattr(self, "protocol_role_names", ())
-                                                                   or t.path[0] in getattr(self, "protocol_label_names", ())):
-            return ("named", t.path[0])                    # a protocol, or one of its roles, as a type argument of `session.Role`
+        if c is TName and not t.groups and (".".join(t.path) in getattr(self, "protocol_decls", {})
+                                            or len(t.path) == 1 and (t.path[0] in getattr(self, "protocol_role_names", ())
+                                                                     or t.path[0] in getattr(self, "protocol_label_names", ()))):
+            return ("named", ".".join(t.path))             # a protocol (`Pay`, or `shop.Pay` from an import), or one of its roles, as a type argument of `session.Role`
         if c is TStatic:
             return self.ty_of_type(t.inner, depth + 1, keep, top)
         if c is TExpr:

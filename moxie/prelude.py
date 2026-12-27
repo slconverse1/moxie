@@ -2914,7 +2914,7 @@ def b_wire_pair(I, a, kw, ta):
 def b_connect3(I, a, kw, ta):
     """`connect3[P]()`: one wire for each pair of the protocol's roles, and a `Role` for each role holding its end of its two
     wires, `a` to the first other role in the header and `b` to the second."""
-    pd = I.protocols[targ_type(I, ta).path[-1]]
+    pd = I.protocols[".".join(targ_type(I, ta).path)]
     roles = list(pd.roles)
     ends = {r: {} for r in roles}
     for i, x in enumerate(roles):

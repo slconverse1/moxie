@@ -257,6 +257,26 @@ class SetupMixin:
                     for m in x.members or []:
                         if getattr(m, "name", None) in ("<", "=="):
                             self.add_impl(mp[x.target.path[-1]], "Ordered" if m.name == "<" else "Equatable", "inherent")
+        names_map = {import_pair(nm)[0]: import_pair(nm)[1] for nm in st.names} if st.names else None
+        from .protocol import choice_keys
+        for x in stmts:                                          # an exported protocol: its roles, labels and steps are known here
+            if x.__class__ is not ProtocolDecl or x.vis != "export":
+                continue
+            if names_map is None:
+                bind = f"{alias}.{x.name}"
+            elif x.name in names_map:
+                bind = names_map[x.name]
+            else:
+                continue
+            d = self.renamed(x, mp)
+            d.name = bind
+            if not hasattr(self, "protocol_decls"):
+                self.protocol_decls, self.protocol_role_names, self.protocol_label_names = {}, set(), set()
+            self.protocol_decls[bind] = d
+            self.protocol_role_names.update(d.roles)
+            for key, labels in choice_keys(d.steps).items():
+                self.protocol_label_names.add("k" + "_".join(str(i) for i in key))
+                self.protocol_label_names.update(labels)
         if st.names is not None:
             mp = {}
         wanted = None
@@ -606,9 +626,9 @@ class SetupMixin:
                     self.sess_names |= {import_pair(x)[1] for x in st.names}
                 else:
                     self.sess_alias.add(st.alias or "session")
-        self.protocol_decls = {st.name: st for st in prog.stmts if st.__class__ is ProtocolDecl}
-        self.protocol_role_names = {r for st in prog.stmts if st.__class__ is ProtocolDecl for r in st.roles}
-        self.protocol_label_names = set()        # the labels and choice names of the protocols: type names in `Decide` and `Offer`
+        self.protocol_decls = {**getattr(self, "protocol_decls", {}), **{st.name: st for st in prog.stmts if st.__class__ is ProtocolDecl}}   # an import may have come first
+        self.protocol_role_names = getattr(self, "protocol_role_names", set()) | {r for st in prog.stmts if st.__class__ is ProtocolDecl for r in st.roles}
+        self.protocol_label_names = getattr(self, "protocol_label_names", set())        # the labels and choice names of the protocols: type names in `Decide` and `Offer`
         from .protocol import choice_keys
         for st in prog.stmts:
             if st.__class__ is ProtocolDecl:

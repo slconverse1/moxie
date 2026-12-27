@@ -363,7 +363,11 @@ class DeclsMixin:
 
     def ev_ProtocolDecl(self, n, env):
         """A protocol is checked at compile time; at run time `connect3` reads its roles from here."""
-        self.protocols[n.name] = n
+        pk = self.mod_pkg.get(id(env.mod))          # a package's protocol is kept with its package until an import names it
+        if pk is None:
+            self.protocols[n.name] = n
+        else:
+            self.protocols_by_pkg.setdefault(pk, {})[n.name] = n
         self.note_export(env, n.name, n.vis)
         return Done(UNIT)
 
@@ -535,6 +539,13 @@ class DeclsMixin:
     def ev_ImportDecl(self, n, env):
         name = n.pkg[-1]
         pkg = self.load_package(n.pkg)
+        for pname, decl in self.protocols_by_pkg.get(".".join(n.pkg), {}).items():   # exported protocols, under the names this file uses
+            if n.names:
+                for nm in n.names:
+                    if import_pair(nm)[0] == pname and decl.vis == "export":
+                        self.protocols[import_pair(nm)[1]] = decl
+            elif decl.vis == "export":
+                self.protocols[f"{n.alias or name}.{pname}"] = decl
         if n.names:
             for nm in n.names:
                 orig, bound = import_pair(nm)

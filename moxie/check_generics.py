@@ -315,7 +315,7 @@ class GenericsMixin:
         if len(args) != 3 or any(a.__class__ is not TName or a.groups for a in args[:2]):
             self.err(line, "`session.Role` takes a protocol, a role and the steps left: `session.Role[Pay, Buyer, session.End]`")
             return
-        pname, rname = args[0].path[-1], args[1].path[-1]
+        pname, rname = ".".join(args[0].path), args[1].path[-1]
         self.check_type_arity(args[2], line, 1)
         pd = getattr(self, "protocol_decls", {}).get(pname)
         if pd is None:
