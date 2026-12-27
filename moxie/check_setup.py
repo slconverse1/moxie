@@ -4,6 +4,7 @@ import itertools
 import os
 import re
 from .ast import *
+from .protocol import views as protocol_views
 from .pexpr import MUT_RE
 from .values import UTAGS
 from . import tys
@@ -345,6 +346,7 @@ class SetupMixin:
         """A three-party protocol: exactly three distinct roles; every step names roles from the header, with sender and
         receiver different; a choice is made by a header role and has distinct labels, each branch with at least one step;
         message types are known and are not endpoints."""
+        before = len(self.diags)
         if len(pd.roles) != 3:
             self.err(pd.line, f"a protocol has exactly three roles, and `{pd.name}` has {len(pd.roles)}: write `protocol {pd.name}(A, B, C)`")
         seen = set()
@@ -355,6 +357,9 @@ class SetupMixin:
         if not pd.steps:
             self.err(pd.line, f"the protocol `{pd.name}` has no steps")
         self.check_protocol_steps(pd, pd.steps, set(pd.roles))
+        if len(self.diags) == before:
+            self.protocol_views = getattr(self, "protocol_views", {})
+            self.protocol_views[pd.name] = protocol_views(pd)
 
     def check_protocol_steps(self, pd, steps, roles):
         for st in steps:
