@@ -19,6 +19,8 @@ export enum Dyn deriving eq, show
   DList(items List[Dyn])
   DMap(fields List[Entry])
 
+
+
 impl Dyn
   export fn field(self, key String) Result[Dyn, Error]
     when self
@@ -148,6 +150,20 @@ fn json_quote(s String) String
   body = s |> chars() |> map((c) -> json_char(c)) |> join("")
   "\"$body\""
 
+forward fn digits_from(cs List[Char], i Int, acc Int) Result[Int, Error]
+forward fn digit_at(cs List[Char], i Int, acc Int, c Int) Result[Int, Error]
+
+/// The number in a path segment, which must be all digits: `"12"` is 12; an empty or other segment is an error.
+fn index_of(seg String) Result[Int, Error]
+  cs = seg |> chars() |> collect()
+  if len(cs) == 0 then Err(Error(code: 1, message: "an empty index")) else digits_from(cs, 0, 0)
+
+fn digits_from(cs List[Char], i Int, acc Int) Result[Int, Error]
+  if i >= len(cs) then Ok(acc) else digit_at(cs, i, acc, cast[Int](cs(i)))
+
+fn digit_at(cs List[Char], i Int, acc Int, c Int) Result[Int, Error]
+  if c < 48 or c > 57 then Err(Error(code: 1, message: "not an index")) else digits_from(cs, i + 1, acc * 10 + c - 48)
+
 impl Dyn
   export fn to_json(self) String
     when self
@@ -158,7 +174,32 @@ impl Dyn
       DText(s) -> json_quote(s)
       DList(xs) -> "[" + xs.map((d) -> d.to_json()).join(",") + "]"
       DMap(es) -> "{" + es.map((e) -> json_quote(e.key) + ":" + e.value.to_json()).join(",") + "}"
-
+  /// The same text laid out one entry to a line, indented two spaces a level; an empty list or map is `[]` or `{}`.
+  /// A value inside this one by a dotted path: a key for a map, a number for a list, as in `d.path("user.tags.0")`; `""` is `self`.
+  forward fn walk(self, segs List[String], k Int) Result[Dyn, Error]
+  fn pretty_at(self, pad String) String
+    when self
+      DList(xs) -> if len(xs) == 0 then "[]" else "[\n" + xs.map((x) -> pad + "  " + x.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "]"
+      DMap(es) -> if len(es) == 0 then "{}" else "{\n" + es.map((e) -> pad + "  " + json_quote(e.key) + ": " + e.value.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "}"
+      _ -> self.to_json()
+  fn step(self, seg String) Result[Dyn, Error]
+    when self
+      DMap(_) -> self.field(seg)
+      DList(_) ->
+        when index_of(seg)
+          Ok(i) -> self.at(i)
+          Err(_) -> Err(Error(code: 1, message: "\"$seg\" is not an index"))
+      _ -> Err(Error(code: 1, message: "no \"$seg\" in this value"))
+  fn step_then(self, segs List[String], k Int) Result[Dyn, Error]
+    when self.step(segs(k))
+      Ok(x) -> x.walk(segs, k + 1)
+      Err(e) -> Err(e)
+  fn walk(self, segs List[String], k Int) Result[Dyn, Error]
+    if k >= len(segs) then Ok(self) else self.step_then(segs, k)
+  /// The same text laid out one entry to a line, indented two spaces a level; an empty list or map is `[]` or `{}`.
+  export fn to_pretty(self) String = self.pretty_at("")
+  /// A value inside this one by a dotted path: a key for a map, a number for a list, as in `d.path("user.tags.0")`; `""` is `self`.
+  export fn path(self, p String) Result[Dyn, Error] = if p == "" then Ok(self) else self.walk(p.split("."), 0)
 
 tuple Pr
   v Dyn

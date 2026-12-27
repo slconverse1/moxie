@@ -1171,6 +1171,13 @@ def cast_to(self, v, t, mode):
                     return err_reserved("OUT_OF_RANGE", "not finite")
                 raise Abort("cannot cast a non-finite float")
             iv = int(v)
+        elif isinstance(v, str):
+            try:
+                iv = int(v)
+            except ValueError:
+                if mode == "result":
+                    return err_reserved("BAD_FORMAT", f"{v!r} is not a whole number")
+                raise Abort(f"{v!r} is not a whole number")
         else:
             iv = int(v)
         if cls is int:
@@ -1187,6 +1194,13 @@ def cast_to(self, v, t, mode):
         raise Abort(f"{iv} does not fit {name}")
     if isinstance(v, Dec):
         v = float(v.v) if name in ("Double", "LongDouble", "Float") else v
+    if name in ("Double", "LongDouble", "Float") and isinstance(v, str):
+        try:
+            v = float(v)
+        except ValueError:
+            if mode == "result":
+                return err_reserved("BAD_FORMAT", f"{v!r} is not a number")
+            raise Abort(f"{v!r} is not a number")
     if name in ("Double", "LongDouble"):
         r = float(v)
         return Ok(r) if mode == "result" else r
