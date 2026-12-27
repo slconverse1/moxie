@@ -50,6 +50,18 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <pre><code>fn finish(e Endpoint[End]) Unit</code></pre>
 <p>Closes a finished conversation. Its type must be `End`, so a conversation cannot be closed early.</p>
 
+<h3 id="Role"><code>Role</code></h3>
+<pre><code>tuple Role[P, R, S]</code></pre>
+<p>One role&#x27;s part in a three-party conversation (`connect3`): its wire to each of the other two roles, `a` to the first of them in the protocol&#x27;s header and `b` to the second. `P` is the protocol, `R` the role, and `S` the steps the role has left: `Role[Pay, Buyer, SendTo[Seller, Order, End]]` is Buyer before it sends its order to Seller.</p>
+
+<h3 id="SendTo"><code>SendTo</code></h3>
+<pre><code>tuple SendTo[R, T, S]()</code></pre>
+<p>A role&#x27;s next step sends a `T` to the role `R`, then continues as `S`.</p>
+
+<h3 id="RecvFrom"><code>RecvFrom</code></h3>
+<pre><code>tuple RecvFrom[R, T, S]()</code></pre>
+<p>A role&#x27;s next step receives a `T` from the role `R`, then continues as `S`.</p>
+
 <h3 id="Peer"><code>Peer</code></h3>
 <pre><code>tuple Peer[S]()</code></pre>
 <p>The type of the other end of a conversation: `Peer[Send[Int, End]]` is `Recv[Int, End]`.  The checker works the dual out.</p>
@@ -73,5 +85,29 @@ Part of the [Libraries](index.html) page: each function here is written in moxie
 <h3 id="offer"><code>offer</code></h3>
 <pre><code>fn offer[A, B](e Endpoint[Offer[A, B]]) Result[Branch[Endpoint[A], Endpoint[B]], Error]</code></pre>
 <p>Waits for the other end to choose a branch, and returns `Left` or `Right` with the endpoint for that branch.</p>
+
+<h3 id="connect3"><code>connect3</code></h3>
+<pre><code>fn connect3[P]() (Role[P, R1, S1], Role[P, R2, S2], Role[P, R3, S3])</code></pre>
+<p>Makes a three-party conversation for the protocol `P`: one `Role` for each role of the protocol, in the header&#x27;s order. Each role holds its wire to each other role: `a` to the first other role in the header, `b` to the second.</p>
+
+<h3 id="send_to"><code>send_to</code></h3>
+<pre><code>fn send_to[Peer](r Role[P, R, SendTo[Peer, T, S]], x T) Result[Role[P, R, S], Error]</code></pre>
+<p>The role&#x27;s next step: it sends `x` to the role `Peer`, and gets back the role with its steps left. The next step must be this one.</p>
+
+<h3 id="recv_from"><code>recv_from</code></h3>
+<pre><code>fn recv_from[Peer](r Role[P, R, RecvFrom[Peer, T, S]]) Result[(T, Role[P, R, S]), Error]</code></pre>
+<p>The role&#x27;s next step: it receives a value from the role `Peer`, and gets back the value with the role&#x27;s steps left.</p>
+
+<h3 id="finish_role"><code>finish_role</code></h3>
+<pre><code>fn finish_role(r Role[P, R, End]) Unit</code></pre>
+<p>Closes a role once none of its steps are left. A role that still has steps to take is an error.</p>
+
+<h3 id="decide"><code>decide</code></h3>
+<pre><code>fn decide[label](r Role[P, R, Decide[K, label, S, ...]]) Result[Role[P, R, S], Error]</code></pre>
+<p>The chooser of a choice makes it: it sends the label to each other role, and gets back its role with the steps of that branch left. The label must be a branch of the choice.</p>
+
+<h3 id="offer-role"><code>offer</code></h3>
+<pre><code>fn offer[Chooser](r Role[P, R, Offer[Chooser, K, label, S, ...]]) Result[Enum, Error]</code></pre>
+<p>A role that is not the chooser reads the chooser&#x27;s label. It gets back a value of the choice&#x27;s enum, with one case per label, and each case holds the role with that branch&#x27;s steps left. A `when` on it must cover every label.</p>
 
 </div>

@@ -23,7 +23,7 @@ Each library is a package you import by name, such as `import stats`. Its functi
 - [Machine learning, lite](ml.html): 7 declared names.
 - [Networking: the http package](http.html): 14 declared names.
 - [Regular expressions](regex.html): 15 declared names.
-- [Session types](session.html): 15 declared names.
+- [Session types](session.html): 18 declared names.
 - [Statistics and prediction](stats.html): 19 declared names.
 - [TOML: configuration files](toml.html): 3 declared names.
 - [UUIDs: random version 4 identifiers](uuid.html): 5 declared names.
