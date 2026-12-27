@@ -4,7 +4,7 @@ import itertools
 import os
 import re
 from .ast import *
-from .protocol import views as protocol_views
+from .protocol import views as protocol_views, problems as protocol_problems
 from .pexpr import MUT_RE
 from .values import UTAGS
 from . import tys
@@ -360,6 +360,8 @@ class SetupMixin:
         if len(self.diags) == before:
             self.protocol_views = getattr(self, "protocol_views", {})
             self.protocol_views[pd.name] = protocol_views(pd)
+            for msg in protocol_problems(self.protocol_views[pd.name], pd.roles):
+                self.err(pd.line, f"`{pd.name}` can get stuck or lose a message: {msg}")
 
     def check_protocol_steps(self, pd, steps, roles):
         for st in steps:
