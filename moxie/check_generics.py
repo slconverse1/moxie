@@ -472,6 +472,51 @@ class GenericsMixin:
             return bound[r.name]
         return self.structured_call(fd, n, args, ats, dict(bound))
 
+    def runtime_bound_calls(self):
+        """The names of the enclosing function bound once to a call of a function of the program that the compiler does not
+        fold (an impure call, or one it cannot run at compile time): their values are known only when the program runs."""
+        fn = getattr(self, "cur_fn", None)
+        nodes = [fn.params, fn.body] if fn is not None else getattr(self, "prog_stmts", [])
+        counts, simple = self.write_counts(nodes)
+        consts = self.local_consts()
+        out = {}
+        for nm, val in simple:
+            if counts.get(nm, 0) == 1 and nm not in consts and val.__class__ is Call and val.fn.__class__ is Name and val.fn.name in self.fns:
+                out[nm] = val
+        return out
+
+    def refuse_runtime_sizes(self, fd, params, args, line):
+        """A size parameter of a generic function needs a size the compiler knows, as in `size_of[N](a Array[Int][N])`. An
+        argument whose array size is a local name bound to a call the compiler cannot run is refused, and the message names
+        that call. Variadic parameters are not checked: their size is the number of arguments."""
+        tps = {tp.name for tp in fd.tparams or []}
+        sc = getattr(self, "cur_sc", None)
+        if not tps or sc is None:
+            return
+        rt = None
+        for p, a in zip(params, args):
+            e = getattr(a, "expr", None)
+            if p.type is None or e.__class__ is not Name or p.variadic:
+                continue
+            pg = p.type.groups if p.type.__class__ is TName and isinstance(p.type.groups, list) and len(p.type.groups) >= 2 else None
+            if not pg or not any(getattr(x, "expr", None).__class__ is Name and x.expr.name in tps or x.__class__ is TName and x.path and x.path[0] in tps
+                                 for x in pg[1] if isinstance(pg[1], list)):
+                continue                               # the parameter's size is not a size parameter of this function
+            v = sc.find(e.name)
+            vn = self.var_node.get(v) if v is not None else None
+            if vn.__class__ is not TName or not isinstance(vn.groups, list) or len(vn.groups) < 2 or not isinstance(vn.groups[1], list):
+                continue
+            if rt is None:
+                rt = self.runtime_bound_calls()
+            for x in vn.groups[1]:
+                nm = x.expr.name if getattr(x, "expr", None).__class__ is Name else (x.path[0] if x.__class__ is TName and len(x.path) == 1 else None)
+                if nm in rt:
+                    call = rt[nm].fn.name
+                    self.err(line, f"`{fd.name}` needs a size it can know when the program is compiled, but the size of `{e.name}` comes from `{nm}`, "
+                                   f"which is bound to the call `{call}(...)`: the compiler cannot run that call, so give `{nm}` a value it can work out "
+                                   f"(a literal, or a pure function of the program)")
+                    return
+
     def structured_call(self, fd, n, args, ats, seed=None):
         """Unify parameter types that mention a type parameter inside an application (`List[T]`, `Box[T]`, `(T) -> U`) with the
         arguments; report a clash, and give the return type with the parameters filled in."""
@@ -532,6 +577,7 @@ class GenericsMixin:
             if not tys.compatible(tys.subst(pt, binds), t) and not (tys.params_in(pt) - set(binds)):
                 self.err(n.line, f"mismatched types: expected `{tshow(tys.subst(pt, binds))}`, found `{tshow(t)}`")
                 return None
+        self.refuse_runtime_sizes(fd, params, args, n.line)
         for tp in fd.tparams or []:                 # `where N > 0` on a size parameter whose size this call fixes
             sz = binds.get("#" + tp.name)
             if tp.where is not None and not sz.__class__ is int:
