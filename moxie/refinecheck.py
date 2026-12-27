@@ -349,6 +349,8 @@ class RefineMixin:
                  ("len", n.name): R.atom(("len", path)) if path is not None else self.rf_fresh()}
         goal = self.rf_formula(n.cond, None, subst, False)
         if goal is None:
+            if fact is not None:
+                self.rf_push(fact)                        # the run-time check passed, so from here on the name meets the condition
             return None, None                             # not linear integer arithmetic: left to the run-time check
         r = R.proves(list(self.ifacts), goal)
         line = n.line or self.cur_line
@@ -358,6 +360,8 @@ class RefineMixin:
             self.err(line, f"`{n.name}` must satisfy `{n.text}`, but the value given can never satisfy it")
         elif r == "unknown":
             self.rf_unknown(line, f"can't prove `{n.text}` for `{n.name}`", "check it first (`if ... then`), or give the enclosing function the same `where`")
+            if fact is not None:
+                self.rf_push(fact)                        # a failing run-time check aborts, so after the binding the name meets the condition
         return None, None
 
     def rf_unknown(self, line, what, ways):
