@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     SESS,
+    _endpoint_state,
     Sc,
     Var,
     _tn,
@@ -161,10 +162,11 @@ class FnsMixin:
                 continue
             seen.add(v)
             nm, line = SESS["names"].get(v, (None, fline))
-            s = v.ty[2][0] if v.ty[2] else None
+            s = _endpoint_state(v.ty) if v.ty[2] else None
             who = f"`{nm}`" if nm else "a session endpoint"
             if s.__class__ is tuple and len(s) > 1 and (s[1] == "End" or str(s[1]).endswith(".End")):
-                self.err(line, f"{who} reached the end of its protocol but is never finished: call `finish({nm or '...'})`")
+                fin = "session.finish_role" if v.ty[1] in ("Role", "session.Role") or str(v.ty[1]).endswith(".Role") else "finish"
+                self.err(line, f"{who} reached the end of its protocol but is never finished: call `{fin}({nm or '...'})`")
             else:
                 self.err(line, f"{who} is dropped before its protocol is finished: it still has {tshow(s)} to go (every step must be taken, or the endpoint handed on)")
 

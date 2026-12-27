@@ -589,8 +589,9 @@ class DeclsMixin:
         for k in exp:
             if k in menv.vars:
                 pe.vars[k] = menv.vars[k]
-        if key == "session":                   # the built-in `connect3`, exported from the session package as `session.connect3`
-            pe.vars["connect3"] = self.prelude.vars["session_connect3"]
+        if key == "session":                   # built-ins exported from the session package: `session.connect3`, `session.send_to`, ...
+            for pub in ("connect3", "send_to", "recv_from", "finish_role"):
+                pe.vars[pub] = self.prelude.vars["session_" + pub]
         pkg = PkgV(key, pe)
         pkg.internal = self.internals.get(id(menv), set())
         self.packages[key] = pkg

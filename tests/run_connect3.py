@@ -3,16 +3,18 @@ import os, subprocess, sys
 from modeproj import make, drop
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
-PAY = "import session\nprotocol Pay(Buyer, Seller, Bank)\n  Buyer -> Seller: Int\n  Bank decides\n    ok\n      Bank -> Seller: Int\n    no\n      Bank -> Buyer: Int\n"
+PAY = "import session\nprotocol Pay(Buyer, Seller, Bank)\n  Buyer -> Seller: Int\n  Seller -> Bank: Int\n  Bank -> Buyer: Int\n"
+BUYER = "session.Role[Pay, Buyer, session.SendTo[Seller, Int, session.RecvFrom[Bank, Int, session.End]]]"
+SELLER = "session.Role[Pay, Seller, session.RecvFrom[Buyer, Int, session.SendTo[Bank, Int, session.End]]]"
 CASES = [
  ("Buyer's first wire reaches Seller", PAY + "b, s, k = session.connect3[Pay]()\nwire_send(b.a, 5)\nprintln(wire_recv(s.a))\n", True, "Ok(5)"),
  ("Buyer's second wire reaches Bank", PAY + "b, s, k = session.connect3[Pay]()\nwire_send(b.b, 6)\nprintln(wire_recv(k.a))\n", True, "Ok(6)"),
  ("Bank's second wire reaches Seller", PAY + "b, s, k = session.connect3[Pay]()\nwire_send(k.b, 7)\nprintln(wire_recv(s.b))\n", True, "Ok(7)"),
- ("a role can be annotated with its type", PAY + "b, s, k = session.connect3[Pay]()\nx session.Role[Pay, Buyer] = b\nprintln(\"typed\")\n", True, "typed"),
- ("a Buyer role is not a Seller role", PAY + "b, s, k = session.connect3[Pay]()\ny session.Role[Pay, Seller] = b\n", False, "expected `session.Role[Pay, Seller]`"),
- ("an unknown role is refused", PAY + "y session.Role[Pay, Nope] = 1\n", False, "`Nope` is not a role of `Pay`"),
+ ("a role can be annotated with its type", PAY + "b, s, k = session.connect3[Pay]()\nx " + BUYER + " = b\nprintln(\"typed\")\n", True, "typed"),
+ ("a Buyer role is not a Seller role", PAY + "b, s, k = session.connect3[Pay]()\ny " + SELLER + " = b\n", False, "expected `session.Role[Pay, Seller"),
+ ("an unknown role is refused", PAY + "y session.Role[Pay, Nope, session.End] = 1\n", False, "`Nope` is not a role of `Pay`"),
  ("a name that is not a protocol is refused", PAY + "b, s, k = session.connect3[Int]()\n", False, "takes a protocol"),
- ("Role takes a protocol and a role", PAY + "y session.Role[Pay] = 1\n", False, "takes a protocol and a role"),
+ ("Role takes a protocol and a role", PAY + "y session.Role[Pay, Buyer] = 1\n", False, "takes a protocol, a role and the steps left"),
 ]
 for name, src, ok_want, word in CASES:
     f = make(src, True)

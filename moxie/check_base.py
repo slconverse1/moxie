@@ -263,7 +263,13 @@ SESS = {"vars": [], "names": {}, "on": False, "line": 0, "escaped": set()}      
 
 
 def _is_endpoint(ty):
-    return ty.__class__ is tuple and len(ty) > 2 and ty[0] == "app" and (ty[1] == "Endpoint" or ty[1].endswith(".Endpoint"))
+    """A session endpoint, or a role of a three-party conversation: both are used up by each step (see `_endpoint_state`)."""
+    return ty.__class__ is tuple and len(ty) > 2 and ty[0] == "app" and (ty[1] in ("Endpoint", "Role") or ty[1].endswith((".Endpoint", ".Role")))
+
+
+def _endpoint_state(ty):
+    """The protocol steps an endpoint or role still has: an endpoint's state is its first type argument, a role's its third."""
+    return ty[2][2] if ty[1] in ("Role", "session.Role") or ty[1].endswith(".Role") else ty[2][0]
 
 
 FORGET = [None]        # called with a name when a scope binds it again (a rebinding or a shadow): facts about the old one are stale

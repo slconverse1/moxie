@@ -363,6 +363,21 @@ class SetupMixin:
             for msg in protocol_problems(self.protocol_views[pd.name], pd.roles):
                 self.err(pd.line, f"`{pd.name}` can get stuck or lose a message: {msg}")
 
+    def local_steps_type(self, pd, role, line):
+        """The steps `role` has in protocol `pd`, as a written type: `SendTo[R, T, S]`, `RecvFrom[R, T, S]` and `End`, in order.
+        A protocol with a choice has no such type yet, so it gives an error and None."""
+        view = protocol_views(pd)[role]
+        out = TName(["session", "End"], [], line=line)
+        for a in reversed(view):
+            if a[0] == "send":
+                out = TName(["session", "SendTo"], [[TName([a[1]], [], line=line), a[2], out]], line=line)
+            elif a[0] == "recv":
+                out = TName(["session", "RecvFrom"], [[TName([a[1]], [], line=line), a[2], out]], line=line)
+            else:
+                self.err(line, f"`{pd.name}` has a choice, and a role's steps through a choice are not supported yet")
+                return None
+        return out
+
     def check_protocol_steps(self, pd, steps, roles):
         for st in steps:
             if st.__class__ is ProtoMsg:
@@ -878,14 +893,15 @@ class SetupMixin:
 
 
     def is_endpoint_tname(self, t):
-        """A written type `session.Endpoint[...]` (or `Endpoint[...]` after `import session(Endpoint)`)."""
-        if t.__class__ is not TName or not t.path or t.path[-1] != "Endpoint":
+        """A written type `session.Endpoint[...]` or `session.Role[...]` (or the bare name after `import session(Endpoint)`)."""
+        if t.__class__ is not TName or not t.path or t.path[-1] not in ("Endpoint", "Role"):
             return False
         return (len(t.path) == 2 and t.path[0] in getattr(self, "sess_alias", ())) or (len(t.path) == 1 and "Endpoint" in getattr(self, "sess_names", ()))
 
     def is_session_call(self, n, sc):
-        """A call of one of the `session` package's operations (`session.send(c, 1)`, or `send(c, 1)` after `import session(send)`)."""
-        f = n.fn
+        """A call of one of the `session` package's operations (`session.send(c, 1)`, or `send(c, 1)` after `import session(send)`).
+        A role step with its peer, `session.send_to[Peer](r, x)`, is a call of the operation `send_to`."""
+        f = n.fn.base if n.fn.__class__ is GenApp else n.fn
         if f.__class__ is Field and f.obj.__class__ is Name and f.obj.name in getattr(self, "sess_alias", ()) and f.name in self.SESSION_OPS:
             return sc is None or sc.find(f.obj.name) is None
         if f.__class__ is Name and f.name in getattr(self, "sess_names", ()) and f.name in self.SESSION_OPS:

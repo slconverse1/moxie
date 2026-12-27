@@ -311,10 +311,11 @@ class GenericsMixin:
     def check_role_type(self, t, line):
         """`session.Role[P, R]`: P is a protocol of the program and R one of its roles."""
         args = t.groups[0] if t.groups else []
-        if len(args) != 2 or any(a.__class__ is not TName or a.groups for a in args):
-            self.err(line, "`session.Role` takes a protocol and a role: `session.Role[Pay, Buyer]`")
+        if len(args) != 3 or any(a.__class__ is not TName or a.groups for a in args[:2]):
+            self.err(line, "`session.Role` takes a protocol, a role and the steps left: `session.Role[Pay, Buyer, session.End]`")
             return
         pname, rname = args[0].path[-1], args[1].path[-1]
+        self.check_type_arity(args[2], line, 1)
         pd = getattr(self, "protocol_decls", {}).get(pname)
         if pd is None:
             self.err(line, f"`{pname}` is not a protocol of this program, so it has no roles")
@@ -327,6 +328,16 @@ class GenericsMixin:
             return
         if t.__class__ is TName and len(t.path) == 2 and t.path[1] == "Role" and t.path[0] in getattr(self, "sess_alias", ()):
             self.check_role_type(t, line)             # `session.Role[Pay, Buyer]`: a protocol and one of its roles
+            return
+        if t.__class__ is TName and len(t.path) == 2 and t.path[1] in ("SendTo", "RecvFrom") and t.path[0] in getattr(self, "sess_alias", ()):
+            args = t.groups[0] if t.groups else []         # `session.SendTo[Seller, Int, S]`: a role of some protocol, a type, the steps left
+            if len(args) != 3 or args[0].__class__ is not TName or args[0].groups or len(args[0].path) != 1:
+                self.err(line, f"`session.{t.path[1]}` takes a role, a type and the steps left: `session.{t.path[1]}[Seller, Int, session.End]`")
+                return
+            if args[0].path[0] not in getattr(self, "protocol_role_names", ()):
+                self.err(line, f"`{args[0].path[0]}` is not a role of any protocol of this program")
+            self.check_type_arity(args[1], line, depth + 1)
+            self.check_type_arity(args[2], line, depth + 1)
             return
         c = t.__class__
         if c is TStatic:

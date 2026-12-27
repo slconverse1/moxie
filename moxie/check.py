@@ -39,7 +39,7 @@ from .check_base import *   # noqa: F401,F403  (module-level helpers, see check_
 class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, OperatorsMixin, FieldsMixin, BlocksMixin, ControlMixin, MatchMixin, CurryMixin, CallsMixin, SigsMixin, MethodsMixin, GenericsMixin, PipesMixin, FnsMixin, DeclsMixin, RefineMixin, PacksMixin):
     _prelude_types = {}              # by dialect: the tuples and enums the prelude declares in moxie (Output, Key, FileInfo, ...)
     SEPARATE_ROOTS = (FnDecl, FnGroup, ImplDecl, IfaceDecl, TupleDecl, EnumDecl)
-    SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer"}
+    SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer", "send_to", "recv_from", "finish_role"}
     SCALAR_PARAMS = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Float", "Double",
                      "Decimal", "String", "Bool", "Char"}
     BUILTIN_GENERICS = {"Collection": 1, "List": 1, "Array": 1, "Dict": 2, "Set": 1, "Result": 2, "Stream": 1, "Ring": 1, "Atom": 1, "Future": 1, "ChanR": 1, "ChanW": 1, "FutureR": 1, "FutureW": 1}

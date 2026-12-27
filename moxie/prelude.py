@@ -2877,6 +2877,7 @@ def b_write(I, a, kw, ta):
 # ---- session endpoints (the `session` package): two ordinary channels, one per direction; the protocol types are erased ----
 class WireV:
     tname_ = "Wire"
+    peer = None         # for a role's end of a three-party conversation: the name of the other role this wire goes to
 
     def __init__(self, rx, tx):
         self.rx = rx
@@ -2924,8 +2925,42 @@ def b_connect3(I, a, kw, ta):
     out = []
     for r in roles:
         peers = [q for q in roles if q != r]
+        for q in peers:
+            ends[r][q].peer = q
         out.append(TupleV([ends[r][peers[0]], ends[r][peers[1]]], ["a", "b"], "Role"))
     return TupleV(out)
+
+
+def _role_end(role, peer):
+    """The end of a role's wire that goes to `peer`."""
+    for end in role._vals:
+        if end.peer == peer:
+            return end
+    raise Abort(f"this role has no wire to {peer}")
+
+
+@bi("session_send_to", "first", True)
+def b_session_send_to(I, a, kw, ta):
+    """`send_to[Peer](role, x)`: sends `x` to `Peer` over the role's wire; the role goes on."""
+    end = _role_end(a[0], targ_type(I, ta).path[-1])
+    res = yield from end.tx.write(I, a[1])
+    return Ok(a[0]) if res.case == "Ok" else res
+
+
+@bi("session_recv_from", "first", True)
+def b_session_recv_from(I, a, kw, ta):
+    """`recv_from[Peer](role)`: receives a value from `Peer`, and gives it with the role, which goes on."""
+    end = _role_end(a[0], targ_type(I, ta).path[-1])
+    res = yield from end.rx.chan_read(I)
+    return Ok(TupleV([res.vals[0], a[0]])) if res.case == "Ok" else res
+
+
+@bi("session_finish_role")
+def b_session_finish_role(I, a, kw, ta):
+    """`finish_role(role)`: closes all of a role's wires, once its steps are all taken."""
+    for end in a[0]._vals:
+        end.drop(I.sched)
+    return UNIT
 
 
 @bi("wire_send", "first", True)

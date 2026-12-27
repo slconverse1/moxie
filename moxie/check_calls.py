@@ -748,6 +748,54 @@ class CallsMixin:
             elif not stores and nm not in ("Ok", "Err") and x.__class__ is TupleE and self.endpoint_in_value(x, sc) is not None:
                 self.err(n.line, f"a session endpoint can't be passed inside a tuple to `{nm}`: pass the endpoint itself, or return it")
 
+    def is_role_type(self, t):
+        return t.__class__ is tuple and len(t) == 3 and t[0] == "app" and (t[1] == "Role" or t[1].endswith(".Role")) and len(t[2]) == 3
+
+    def role_head(self, rt, name):
+        """Whether the next step of role type `rt` is `name` (`SendTo`, `RecvFrom` or `End`)."""
+        s_ = rt[2][2]
+        if not (isinstance(s_, tuple) and s_ and s_[0] in ("app", "named")):
+            return False
+        return str(s_[1]).rsplit(".", 1)[-1] == name
+
+    def role_step(self, n, fn, args, ats):
+        """`session.send_to[Peer](role, x)` and `session.recv_from[Peer](role)`: the role's next step must be that send or
+        receive, to or from `Peer`, with a value of the step's type; the call gives the role with the steps left."""
+        op = fn.base.name
+        pt = fn.groups[0][0] if fn.groups and fn.groups[0] and len(fn.groups[0]) == 1 else None
+        if pt is None or pt.__class__ is not TName or pt.groups or len(pt.path) != 1 or not args or len(args) != (2 if op == "send_to" else 1):
+            return None
+        rt = ats[0][0] if ats else None
+        if not self.is_role_type(rt):
+            return None
+        want, step = ("SendTo", "send") if op == "send_to" else ("RecvFrom", "receive")
+        if not self.role_head(rt, want):
+            self.err(n.line, f"`session.{op}[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+            return None, None
+        s_ = rt[2][2]
+        peer, val, rest = s_[2][0], s_[2][1], s_[2][2]
+        if peer != ("named", pt.path[0]):
+            self.err(n.line, f"`session.{op}[{pt.path[0]}]` does not match this role's next step, which {step}s {'to' if want == 'SendTo' else 'from'} {peer[1] if isinstance(peer, tuple) and len(peer) > 1 else '?'}")
+            return None, None
+        new_rt = ("app", rt[1], (rt[2][0], rt[2][1], rest))
+        if op == "send_to":
+            self.compat(val, ats[1][0], ats[1][1], n.line)
+            return ("app", "Result", (new_rt, ("named", "Error"))), None
+        tup = self.ty_of_type(TTuple([(None, TResolved(val, line=n.line)), (None, TResolved(new_rt, line=n.line))], line=n.line))
+        return ("app", "Result", (tup, ("named", "Error"))), None
+
+    def role_next_text(self, rt):
+        """How a role's next step reads in an error: a send or receive with its peer, or the end of the protocol."""
+        s_ = rt[2][2]
+        if not (isinstance(s_, tuple) and len(s_) == 3 and s_[0] == "app"):
+            return "the end of its protocol"
+        peer = s_[2][0][1] if isinstance(s_[2][0], tuple) and len(s_[2][0]) > 1 else "?"
+        if self.role_head(rt, "RecvFrom"):
+            return f"to receive a value from {peer}"
+        if self.role_head(rt, "SendTo"):
+            return f"to send a value to {peer}"
+        return "the end of its protocol"
+
     def _e_Call(self, n, sc, extra=0):
         if extra:
             self.piped_ty_of[id(n)] = self.pipe_ty          # the piped argument's type, kept for an overloaded name (call_known)
@@ -1552,8 +1600,25 @@ class CallsMixin:
             if pd is None:
                 self.err(n.line, "`session.connect3` takes a protocol: `session.connect3[Pay]()`, where `Pay` is a protocol of this program")
                 return None, None
-            items = [TName(["session", "Role"], [[TName([pd.name], None, line=n.line), TName([r], None, line=n.line)]], line=n.line) for r in pd.roles]
+            items = []
+            for r in pd.roles:
+                steps = self.local_steps_type(pd, r, n.line)
+                if steps is None:
+                    return None, None
+                items.append(TName(["session", "Role"], [[TName([pd.name], None, line=n.line), TName([r], None, line=n.line), steps]], line=n.line))
             return self.ty_of_type(TTuple([(None, t_) for t_ in items], line=n.line)), None
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name in ("send_to", "recv_from") \
+                and fn.base.obj.__class__ is Name and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None:
+            r = self.role_step(n, fn, args, ats)
+            if r is not None:
+                return r
+        if fn.__class__ is Field and fn.name == "finish_role" and fn.obj.__class__ is Name \
+                and fn.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.obj.name) is None and len(args) == 1:
+            rt = ats[0][0] if ats else None
+            if self.is_role_type(rt):
+                if not self.role_head(rt, "End"):
+                    self.err(n.line, "`session.finish_role` needs a role with no steps left: this role still has steps to take")
+                return "Unit", None
         if fn.__class__ is GenApp and fn.base.__class__ is Name and fn.base.name == "try_cast" and "try_cast" not in self.fns and len(args) == 1 \
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and not fn.groups[0][0].groups \
                 and (fn.groups[0][0].path[-1] in INTS or fn.groups[0][0].path[-1] in self.aliases):
