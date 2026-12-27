@@ -273,6 +273,28 @@ class BlocksMixin:
             return len(v.args) - (len(lits) - len(set(lits)))
         return len(v.args)
 
+    def check_zero_capacity(self, n, ann):
+        """An Array of capacity 0 holds nothing, so it is an error: a declared size of 0 (in either mode), and, when GC is off, an
+        unsized `Array()` with no elements, whose capacity would be 0 (GC-off arrays need a size of 1 or more or a literal that has one)."""
+        from .values import GC
+        a = n.ann
+        if a.__class__ is not TName or a.path != ["Array"] or "Array" in self.tuples or "Array" in self.fns:
+            return
+        v = n.value
+        empty = v.__class__ is Call and v.fn.__class__ is Name and v.fn.name == "Array" and not v.args
+        if len(a.groups or []) == 2:
+            g = a.groups[1]
+            g = g[0] if isinstance(g, list) and g else g
+            size = self.const_int(g.expr) if g.__class__ is TExpr else None
+            gname = g.expr.name if g.__class__ is TExpr and g.expr.__class__ is Name else (g.path[0] if g.__class__ is TName and len(g.path) == 1 and not g.groups else None)
+            if size is None and gname is not None and isinstance(self.const_of(gname), int):
+                size = self.const_of(gname)
+            if size == 0:
+                self.err(n.line, "an Array of size 0 holds nothing, so it is not allowed: write a size of 1 or more")
+        elif len(a.groups or []) == 1 and empty and not GC[0]:
+            self.err(n.line, "an empty `Array()` has capacity 0, which a GC-off Array may not have: write a size of 1 or more with `fill(value)`, "
+                     "or bind a literal with at least one element")
+
     def check_literal_capacity(self, n, ann):
         """`a: Set[Int][8] = Set(1, 2)` says 8 on the left and 2 on the right; the size written on a declaration must be the literal's.
         Room is written on the constructor (`Set[Int][8](1, 2)`), and a value with no known count (a comprehension) takes the declared size."""
@@ -283,10 +305,16 @@ class BlocksMixin:
         g = a.groups[1]
         g = g[0] if isinstance(g, list) and g else g
         size = self.const_int(g.expr) if g.__class__ is TExpr else None
-        if size is None and g.__class__ is TExpr and g.expr.__class__ is Name and isinstance(self.const_of(g.expr.name), int):
-            size = self.const_of(g.expr.name)
+        gname = g.expr.name if g.__class__ is TExpr and g.expr.__class__ is Name else (g.path[0] if g.__class__ is TName and len(g.path) == 1 and not g.groups else None)
+        if size is None and gname is not None and isinstance(self.const_of(gname), int):
+            size = self.const_of(gname)               # `[N]` with a local or top-level constant N
         head = a.path[-1]
         k = self.literal_count(head, n.value) if size is not None else None
+        if head == "Array" and size not in (None, 0) and n.value.__class__ is Call and n.value.fn.__class__ is Name \
+                and n.value.fn.name == "Array" and not n.value.args and "Array" not in self.fns:
+            self.err(n.line, f"an empty `Array()` has no elements, so it does not fill the declared size {size}: write `fill(value)` for "
+                     f"the size and the value, as in `x Array[T][{size}] = fill(value)`")
+            return
         if head == "Array" and n.value.__class__ is not TupleE:
             return                                  # an `Array(...)` call is checked as a type below
         if k is not None and k != 0 and k != size:        # an empty literal takes the declared size
