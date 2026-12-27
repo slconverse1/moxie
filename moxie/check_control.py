@@ -30,6 +30,8 @@ class ControlMixin:
 
     def e_Assign(self, n, sc):
         caps = None
+        if SESS["on"] and n.value.__class__ is TupleE and self.endpoint_in_value(n.value, sc) is not None:
+            self.err(n.line, "a session endpoint can't be bound inside a tuple: bind the endpoint itself, or return the tuple from the function")
         if n.targets.__class__ is PBind and n.op == "=" and n.value.__class__ is Lambda:
             caps = self.lambda_captures(n.value, sc)      # read before the name is bound, so it names the outer values
         r = self.e_Assign_inner(n, sc)

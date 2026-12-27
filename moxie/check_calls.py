@@ -81,6 +81,8 @@ class CallsMixin:
         mark = len(self.pending_gone)
         self.gadt_lambda_hints(n, sc)
         sess_call = SESS["on"] and self.is_session_call(n, sc) and n.args and hasattr(n.args[0], "expr") and n.args[0].expr.__class__ is Name
+        if SESS["on"]:
+            self.check_endpoint_storage(n, sc)
         if sess_call:
             self.sess_first.add(id(n.args[0].expr))
         self.check_local_fn_arity(n, sc)
@@ -716,6 +718,35 @@ class CallsMixin:
             v = sc.find(e.name)
             return v is not None and v.ty == "Int"
         return self.quick_ty(e, sc) == "Int"
+
+    def endpoint_in_value(self, e, sc):
+        """The endpoint variable that `e` holds directly: a bare endpoint name, or a tuple literal holding one (nested tuples too)."""
+        if e.__class__ is Name:
+            v = sc.find(e.name)
+            return v if v is not None and _is_endpoint(v.ty) else None
+        if e.__class__ is TupleE:
+            for it in e.items:
+                hit = self.endpoint_in_value(it[1], sc)
+                if hit is not None:
+                    return hit
+        return None
+
+    def check_endpoint_storage(self, n, sc):
+        """An endpoint is kept in a variable, not stored in a user tuple or enum, a collection, or `Some`, and it is not put
+        in a tuple that is bound or passed on. Returning it, or wrapping it in `Ok` or `Err`, is fine."""
+        f = n.fn.base if n.fn.__class__ is GenApp else n.fn
+        if f.__class__ is not Name or sc.find(f.name) is not None:
+            return
+        nm = f.name
+        stores = nm not in self.fns and (nm in self.tuples or nm in self.enums or nm in ("List", "Array", "Map", "Set", "Some"))
+        for a in n.args or []:
+            x = getattr(a, "expr", None)
+            if x is None:
+                continue
+            if stores and x.__class__ is Name and self.endpoint_in_value(x, sc) is not None:
+                self.err(n.line, f"a session endpoint can't be stored in `{nm}`: keep it in a variable, and hand it to a function or finish it")
+            elif not stores and nm not in ("Ok", "Err") and x.__class__ is TupleE and self.endpoint_in_value(x, sc) is not None:
+                self.err(n.line, f"a session endpoint can't be passed inside a tuple to `{nm}`: pass the endpoint itself, or return it")
 
     def _e_Call(self, n, sc, extra=0):
         if extra:
