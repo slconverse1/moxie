@@ -793,6 +793,15 @@ class ControlMixin:
     def e_RunE(self, n, sc):
         if n.target.__class__ is Lambda:
             self.fiber_lams.add(id(n.target))
+        t = n.target
+        # an inline fiber's parameters take their types from what it is given: the arguments of `go fn (args)(params)`,
+        # or, for the short form `go fn (tx)`, the outer names it is handed; a wrong type is then a compile-time error
+        saved_moved = dict(self.moved)
+        if t.__class__ is Call and t.fn.__class__ is Lambda and getattr(t.fn, "fiber", False):
+            self.lam_hint[id(t.fn)] = ("fn", tuple(self.t(a.expr, sc) for a in t.args or [] if getattr(a, "expr", None) is not None), "Unit")
+        elif t.__class__ is Lambda and t.params and all(p.name for p in t.params):
+            self.lam_hint[id(t)] = ("fn", tuple(self.t(Name(p.name, line=n.line), sc) for p in t.params), "Unit")
+        self.moved = saved_moved
         rt = n.target
         if rt.__class__ is Call and rt.fn.__class__ is Name and sc.find(rt.fn.name) is None and self.fns.get(rt.fn.name):
             fds = self.fns[rt.fn.name]
