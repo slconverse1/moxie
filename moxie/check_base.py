@@ -28,6 +28,8 @@ INT_NAMES = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16"
 FLOAT_NAMES = {"Float", "Double", "LongDouble"}
 NUM_NAMES = INT_NAMES | FLOAT_NAMES | {"Decimal"}
 SCALAR_NAMES = NUM_NAMES | {"String", "Char", "Bool"}
+# prelude value types that are not scalars: a union member of one of these is known to the checker
+PRELUDE_VALUE_NAMES = {"Unit", "Keyword", "Duration", "Instant", "Secret", "Error", "Atom", "Range", "Timer", "Cancel"}
 VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "Numeric"}
 PRELUDE_CTOR_IFACES = {"Functor", "Applicative", "Monad"}     # prelude interfaces over a type constructor: a type of the program has one by `impl Monad[Box]`
 PRELUDE_CTOR_IMPLIES = {"Monad": {"Applicative", "Functor"}, "Applicative": {"Functor"}}     # an impl of the one implies the others it embeds

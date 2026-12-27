@@ -16,6 +16,7 @@ from .check_base import (
     head_iface_rule,
     BUILTIN_IMPLS,
     SCALAR_NAMES,
+    PRELUDE_VALUE_NAMES,
     DERIV_IFACE,
     NOCONST,
     const_eval,
@@ -511,7 +512,7 @@ class SigsMixin:
                 return None
             return any((k, mname) in self.methods for k in {base, last})
         known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
-            or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
+            or base in SCALAR_NAMES or base in PRELUDE_VALUE_NAMES   # the built-in scalars and the prelude's value types: known too
         if base in BUILTIN_HEADS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
         rule = head_iface_rule(base, iface) if mname is None else None

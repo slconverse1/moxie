@@ -1222,7 +1222,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 
 **Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
 
-- **Union members** whose type the checker cannot see (a name it does not know) are not checked for a method or a bound.
+- **Union members** whose name is neither declared in the program nor a built-in type (a built-in scalar, a collection, `Ring`, `Option`, `Result`, `Stream`, `Duration`, `Instant`, `Keyword`, `Unit`, `Secret`, `Error`, `Atom`, `Range`, `Timer`, `Cancel`) are not checked for a method or a bound.
 
 - **Memory spaces and pool sizing**, and **package manifests**. If GC is on, there are no pools to size.
 - **`json`:** a map type that is quick on a large document. **`read`** reads generic-parameter fields loosely, and a field with a default is still required in the text.

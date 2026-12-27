@@ -29,6 +29,12 @@ CASES = [
  ("an Option does not meet Ordered directly", "fn needs[T Ordered](x T) Int\n  1\n\nprintln(needs(Some(1)))\n", 2, "`Option` doesn't implement `Ordered`"),
  ("a Ring member has no such method", "fn pass(x Int | Ring[Int]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("an Option member has no such method", "fn pass(x Int | Option[Int]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a Duration member has no such method", "fn pass(x Int | Duration) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a Keyword member has no such method", "fn pass(x Int | Keyword) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a Unit member has no such method", "fn pass(x Int | Unit) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a Duration member does not meet Ordered when the bound is Numeric", "fn needs[T Numeric](x T) Int\n  1\n\nfn pass(x Int | Duration) Int\n  needs(x)\n\nprintln(pass(3))\n", 2, "`Duration`, a member of the union `Int | Duration`, doesn't implement `Numeric`"),
+ ("an Instant member has no such method", "fn pass(x Int | Instant) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a Secret member has no such method", "fn pass(x Int | Secret[String]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a List member meets the prelude Show bound", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []
