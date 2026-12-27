@@ -515,6 +515,10 @@ class SigsMixin:
             or base in SCALAR_NAMES or base in PRELUDE_VALUE_NAMES   # the built-in scalars and the prelude's value types: known too
         if base in BUILTIN_HEADS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
+        if base in PRELUDE_VALUE_NAMES and mname is None:
+            # the prelude's own value types: the direct bound check does not judge their prelude interfaces either, so a union
+            # member of one is not refused for a bound; a program's own impl still counts
+            return True if any(iface in self.impls.get(k, ()) for k in {base, last}) else None
         rule = head_iface_rule(base, iface) if mname is None else None
         if rule == "no":
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # only the program's own impl gives a prelude interface

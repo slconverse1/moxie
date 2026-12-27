@@ -32,9 +32,12 @@ CASES = [
  ("a Duration member has no such method", "fn pass(x Int | Duration) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a Keyword member has no such method", "fn pass(x Int | Keyword) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a Unit member has no such method", "fn pass(x Int | Unit) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
- ("a Duration member does not meet Ordered when the bound is Numeric", "fn needs[T Numeric](x T) Int\n  1\n\nfn pass(x Int | Duration) Int\n  needs(x)\n\nprintln(pass(3))\n", 2, "`Duration`, a member of the union `Int | Duration`, doesn't implement `Numeric`"),
+ ("a Duration member meets the prelude Show bound", "fn needs[T Show](x T) String\n  show(x)\n\nfn pass(x Int | Duration) String\n  needs(x)\n\nprintln(pass(3))\nprintln(pass(5s))\n", 0, "5s"),
+ ("a Keyword member meets the prelude Equatable bound", "fn needs[T Equatable](x T) Bool\n  x == x\n\nfn pass(x Int | Keyword) Bool\n  needs(x)\n\nprintln(pass(3))\nprintln(pass(#a))\n", 0, "true"),
+ ("a Duration member with a program impl meets its interface", "interface Sized\n  fn size(self) Int\n\nimpl Sized for Int\n  override fn size(self) Int\n    self\n\nimpl Sized for Duration\n  override fn size(self) Int\n    1\n\nfn needs[T Sized](x T) Int\n  x.size()\n\nfn pass(x Int | Duration) Int\n  needs(x)\n\nprintln(pass(3))\nprintln(pass(5s))\n", 0, "1"),
  ("an Instant member has no such method", "fn pass(x Int | Instant) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
  ("a Secret member has no such method", "fn pass(x Int | Secret[String]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a method every member has runs on a Duration member", "fn pass(x Int | Duration) String\n  x.show()\n\nprintln(pass(3))\nprintln(pass(5s))\n", 0, "5s"),
  ("a List member meets the prelude Show bound", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []
