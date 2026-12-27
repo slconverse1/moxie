@@ -1400,7 +1400,7 @@ class CallsMixin:
                 if kw == "requires":
                     ok = yield from self.ev(expr, cenv0.child())
                     if ok is not True:
-                        raise Abort(f"precondition failed in {node.name}: {text} (caller bug)", line)
+                        raise Abort(f"precondition failed in {getattr(node, 'name', None) or 'a function value'}: {text} (caller bug)", line)
         if self.heap_limit is not None:
             heap.tick(self)
         depth = self.depth = self.depth + 1          # Interp.depth is 0 until the first call

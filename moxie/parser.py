@@ -2512,6 +2512,19 @@ def apply_refined_aliases(prog, file=None):
             if rt.__class__ is TName and not rt.groups and ".".join(rt.path) in ref and n.body is not None:
                 a = ref[".".join(rt.path)]                       # a refined result: checked on the way out, as an `ensures` on `result`
                 n.contracts = list(n.contracts or []) + [("ensures", subst(a.where, "result"), n.line, re.sub(r"\bself\b", "result", a.wtext or ""))]
+        if isinstance(n, Lambda):
+            # a lambda's parameter declared with a refined alias, or with its own `where`, is checked on entry, as a function value's is
+            extra = []
+            for prm in n.params or []:
+                t = getattr(prm, "type", None)
+                ln = getattr(prm, "line", None) or n.line
+                if getattr(prm, "name", None) and t.__class__ is TName and not t.groups and ".".join(t.path) in ref:
+                    a = ref[".".join(t.path)]
+                    extra.append(("requires", subst(a.where, prm.name), ln, re.sub(r"\bself\b", prm.name, a.wtext or "")))
+                if getattr(prm, "where", None) is not None:
+                    extra.append(("requires", prm.where, ln, prm.wtext))
+            if extra:
+                n.contracts = extra + list(getattr(n, "contracts", None) or [])
         if isinstance(n, TupleDecl):
             more = []
             for f in n.fields or []:
@@ -2624,6 +2637,19 @@ def apply_refined_aliases(prog, file=None):
 
     find(prog)
     ref.update(imported_refined(getattr(prog, "stmts", None) or [], file))
+
+    def lambda_where(n):
+        if isinstance(n, Lambda):
+            return any(getattr(p_, "where", None) is not None for p_ in n.params or [])
+        if isinstance(n, list):
+            return any(lambda_where(x) for x in n)
+        if isinstance(n, tuple):
+            return any(lambda_where(x) for x in n)
+        if hasattr(n, "_fields"):
+            return any(lambda_where(getattr(n, f, None)) for f in n._fields)
+        return False
+    if not ref and lambda_where(prog):
+        walk(prog)                      # a lambda parameter with its own `where` needs only the lambda rule
     if ref:
         walk(prog)
         fns = []
