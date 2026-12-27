@@ -9,6 +9,8 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+
+BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own
 from .check_base import (
     DERIV_IFACE,
     NOCONST,
@@ -474,8 +476,14 @@ class SigsMixin:
         method `mname` (or implements `iface`), None when the member is not a declared type or this can't be told."""
         base = member.split("[")[0].strip()
         last = base.split(".")[-1]
+        if mname is not None and base in BUILTIN_COLLECTIONS and mname not in self.prelude:
+            # a built-in collection has only the prelude's functions and the methods a program writes for it: a name neither has
+            # is a method the collection lacks (the prelude names are skipped by the caller, so they never reach here)
+            return any((k, mname) in self.methods for k in {base, last})
         known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
             or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
+        if base in BUILTIN_COLLECTIONS and mname is None and iface in self.iface_decls:
+            return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
         if not known:
             return None
         keys = {base, last}

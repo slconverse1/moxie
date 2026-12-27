@@ -1222,7 +1222,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 **Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
 
 - **Refinements** on values that are not parameters, results, fields, or locals ([Refinements](#s10d)).
-- **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound.
+- **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound. A built-in collection member (`List`, `Array`, `Dict`, `Set`) is checked for a missing method, and for a bound of an interface the program declares, since only the program's own `impl` can give it that interface; a prelude interface such as `Show` is not checked for it.
 
 - **Refined aliases** on type parameters, or with a condition that names constants.
 - **Memory spaces and pool sizing**, and **package manifests**. If GC is on, there are no pools to size.
