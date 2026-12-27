@@ -13,6 +13,7 @@ from .check_base import (
     Diag,
     SCALAR_NAMES,
     Sc,
+    Var,
     _tn,
     protocol_name,
     tshow,
@@ -364,7 +365,27 @@ class DeclsMixin:
             if getattr(f, "storage_delegate", None) is not None:
                 self.check_storage_field(n, f)
         self.tp_decl = saved
+        self.check_tuple_invariants(n)
         return None, None
+
+    def check_tuple_invariants(self, n):
+        """Each `where` invariant of a tuple is checked in a scope with its fields, as a Bool: its names must be fields or type
+        parameters, and a condition the checker can type must be `Bool`."""
+        invs = getattr(n, "invariants", None) or []
+        if not invs:
+            return
+        sc = Sc(None)
+        for tp in getattr(n, "tparams", None) or []:
+            sc.vars[tp.name] = Var(None, False, 0)
+        saved, self.tp_decl = self.tp_decl, {**self.tp_decl, **{t.name: t for t in (getattr(n, "tparams", None) or [])}}
+        for f in n.fields or []:
+            if getattr(f, "name", None):
+                sc.vars[f.name] = Var(self.ty_of_type(f.type), False, 0)
+        for kw, cond, ln, text in invs:
+            ct = self.t(cond, sc)
+            if ct is not None and ct != "Bool":
+                self.err(ln, f"an invariant must be `Bool`, found `{tshow(ct)}`: `{text}`")
+        self.tp_decl = saved
 
     def stmts_for_name(self, path):
         """(statements, name) for a type name: this file for `Name`, the imported package for `pkg.Name`, or (None, name)."""

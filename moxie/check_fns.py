@@ -23,6 +23,21 @@ from .check_base import (
 
 class FnsMixin:
 
+    def check_contract_conditions(self, n, inner):
+        """Each `requires` and `ensures` of a function is checked in its scope, as a Bool: its names must be in scope (`result` is the
+        result in an `ensures`), and a condition the checker can type must be `Bool`."""
+        if not n.contracts:
+            return
+        sc = Sc(inner)
+        if n.ret is not None:
+            sc.vars["result"] = Var(self.fn_ret, False, 0)
+        for kw, expr, ln, text in n.contracts:
+            if kw not in ("requires", "ensures"):
+                continue
+            ct = self.t(expr, sc)
+            if ct is not None and ct != "Bool":
+                self.err(ln, f"a condition must be `Bool`, found `{tshow(ct)}`: `{text}`")
+
     def e_FnDecl(self, n, sc):
         later, self._later = self._later, False         # a later clause of a function takes the first clause's return type
         if n.body is None and "forward" in (n.flags or ()) and self.fns.get(n.name) and self.fns[n.name][0] is n:
@@ -105,6 +120,7 @@ class FnsMixin:
         saved_rf = self.rf_begin_fn(n)
         self.fn_ret = self.ty_of_type(n.ret) if n.ret is not None else None
         self.in_fiber = False
+        self.check_contract_conditions(n, inner)
         self.check_type_arity(n.ret, n.line)
         if n.ret is None and not later and n.body is not None and n.alias is None and id(n) not in self.foreign_ids:
             self.err(n.line, f"function '{n.name}' has no return type: write it after the parameters, and write Unit if it returns nothing")
