@@ -40,6 +40,30 @@ BUILTIN_IMPLS = {
     "Addable": NUM_NAMES | {"String"},
     "Numeric": NUM_NAMES,
 }
+# How each built-in head meets the prelude's value interfaces (spec: a collection has no order and no hash; Option and Result take
+# their elements' interfaces; a Stream has none of them). "elements": the interface holds when every element type written holds it;
+# "no": only the program's own impl gives it.
+_COLL = ({"Show", "Equatable"}, {"Ordered", "Numeric", "Hashable"})
+HEAD_IFACE_RULES = {
+    "List": _COLL, "Array": _COLL, "Dict": _COLL, "Set": _COLL, "Ring": _COLL,
+    "Option": ({"Show", "Equatable", "Hashable"}, {"Ordered", "Numeric"}),
+    "Result": ({"Show", "Equatable", "Hashable"}, {"Ordered", "Numeric"}),
+    "Stream": (set(), {"Show", "Equatable", "Ordered", "Numeric", "Hashable"}),
+}
+
+
+def head_iface_rule(head, iface):
+    """"elements", "no", or None (the checker does not know) for a built-in head and a prelude value interface."""
+    rule = HEAD_IFACE_RULES.get(head)
+    if rule is None:
+        return None
+    if iface in rule[0]:
+        return "elements"
+    if iface in rule[1]:
+        return "no"
+    return None
+
+
 COLLECTION_NO_BUILTIN = {"Ordered", "Numeric", "Hashable"}      # prelude value interfaces no built-in collection has (spec: numbers, Char, String, and the scalar keys)
 BUILTIN_HEADS = ("List", "Array", "Dict", "Set", "Ring", "Option", "Result", "Stream")      # built-in heads whose methods are the prelude's and the program's own
 BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own

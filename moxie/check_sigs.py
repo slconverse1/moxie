@@ -13,7 +13,7 @@ from .refinecheck import RefineMixin
 from .check_base import (
     BUILTIN_COLLECTIONS,
     BUILTIN_HEADS,
-    COLLECTION_NO_BUILTIN,
+    head_iface_rule,
     BUILTIN_IMPLS,
     SCALAR_NAMES,
     DERIV_IFACE,
@@ -512,10 +512,13 @@ class SigsMixin:
             return any((k, mname) in self.methods for k in {base, last})
         known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
             or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
-        if base in BUILTIN_COLLECTIONS and mname is None and iface in self.iface_decls:
+        if base in BUILTIN_HEADS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
-        if base in BUILTIN_COLLECTIONS and mname is None and iface in ("Show", "Equatable"):
-            # a collection shows and compares when its elements do: each element written in the member is checked the same way
+        rule = head_iface_rule(base, iface) if mname is None else None
+        if rule == "no":
+            return any(iface in self.impls.get(k, ()) for k in {base, last})   # only the program's own impl gives a prelude interface
+        if rule == "elements":
+            # a head that holds an interface when its elements do: each element written in the member is checked the same way
             i, j = member.find("["), member.rfind("]")
             if i < 0 or j < 0:
                 return None
@@ -528,8 +531,6 @@ class SigsMixin:
             args.append(cur.strip())
             got = [self.union_member_has(a, None, iface) for a in args if a]
             return False if False in got else (None if None in got else True)
-        if base in BUILTIN_COLLECTIONS and mname is None and iface in COLLECTION_NO_BUILTIN:
-            return any(iface in self.impls.get(k, ()) for k in {base, last})   # no built-in collection has this prelude interface
         if not known:
             return None
         keys = {base, last}
