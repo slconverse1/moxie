@@ -1222,7 +1222,6 @@ Everything else in this Spec is settled, including every call that earlier draft
 **Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
 
 - **Refinements** on values that are not parameters, results, fields, or locals ([Refinements](#s10d)).
-- **Prelude bounds on constructor parameters through an embedding:** a `F[_] Monad` bound is checked for a type of the program by its `impl Monad[...]` or an embedding, and a type with no such impl is an error. A prelude constructor interface is not a bound on a whole type: `M Monad` with `M` bound to `Box[Int]` is an error, and it is written `F[_] Monad`. A `where` after a function's result type is a postcondition (Contracts), so a bound (`where T Show`) or a size condition on a type parameter (`where N > 0`) there is a compile error that names the bracket form.
 - **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound.
 
 - **Refined aliases** on type parameters, or with a condition that names constants.
