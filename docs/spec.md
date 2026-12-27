@@ -1226,7 +1226,6 @@ Everything else in this Spec is settled, including every call that earlier draft
 - **Union members** that are not declared tuples, enums, imported types, or the scalars `Int`, `Float`, `String`, `Char`, and `Bool` (for example a `List` or a `Dict`) are not checked for a missing method or bound.
 
 - **Refined aliases** on type parameters, or with a condition that names constants.
-- **Local constants built by a call**, such as `N = fib(10)` inside a function.
 - **Memory spaces and pool sizing**, and **package manifests**. If GC is on, there are no pools to size.
 - **`json`:** a map type that is quick on a large document. **`read`** reads generic-parameter fields loosely, and a field with a default is still required in the text.
 - **No automatic projection** (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
