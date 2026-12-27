@@ -67,6 +67,8 @@ SOFT = [
  ("delegate", "After a field's type, `delegate as D` names a field delegate: a tuple that runs its getter and setter on each read and write of that field.", "s7"),
  ("memo", "Before `type` on a type function, caches its results at compile time, as in `memo type Length[T] = when T ...`.", "s15"),
  ("decorate", "On the line above a `fn`, names the decorator functions that wrap it, as in `decorate log_calls`.", "s12"),
+ ("protocol", "At the start of a top-level line, declares a three-party conversation with its roles and steps, as in `protocol Pay(Buyer, Seller, Bank)`.", "s18b"),
+ ("decides", "After a role in a protocol, introduces the branches that role chooses from, as in `Bank decides`.", "s18b"),
  ("by", "After a field's type, names a storage delegate that decides where the field's value is kept, as in `level Double by Percent`.", "s7"),
  ("proxy", "After the target of an `impl ... for`, forwards the impl to a field: `proxy(field)`.", "s13"),
  ("closed", "A `select` arm that runs when a channel has been closed.", "s18"),
