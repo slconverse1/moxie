@@ -504,6 +504,8 @@ def show(v, interp=None):
         return "Atom(" + show(v.atom_value, interp) + ")"       # what `@a` reads at this moment
     if t.__name__ in ("TimerV", "DeadlineV"):
         return "Timer()"
+    if t.__name__ == "CancelV":
+        return "Cancel()"                               # a cancel token prints as its type, as a timer does
     if t.__name__ in ("ChanR", "ChanW", "FutureR", "FutureW"):
         return "<" + t.__name__ + ">"                   # an end of a channel or future: no Python repr
     return str(v)

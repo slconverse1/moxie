@@ -41,7 +41,7 @@ PRELUDE_VALUE_IMPLS = {
     "Range": {"Show", "Equatable", "Hashable"},
     "Secret": {"Show"},
     "Timer": {"Show", "Equatable"},                             # a resource: not a Dict key
-    "Cancel": {"Equatable", "Hashable"},                        # its show is not Moxie text yet
+    "Cancel": {"Show", "Equatable", "Hashable"},
 }
 VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "Numeric"}
 PRELUDE_CTOR_IFACES = {"Functor", "Applicative", "Monad"}     # prelude interfaces over a type constructor: a type of the program has one by `impl Monad[Box]`
