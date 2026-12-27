@@ -17,8 +17,14 @@ CASES = [
  ("a List does not meet the Ordered bound", "fn needs[T Ordered](x T) Int\n  1\n\nprintln(needs(List(1)))\n", 2, "`List` doesn't implement `Ordered`"),
  ("a Dict member does not meet the Hashable bound", "fn needs[T Hashable](x T) Int\n  1\n\nfn pass(x Int | Dict[String, Int]) Int\n  needs(x)\n\nprintln(pass(3))\n",
   2, "`Dict`, a member of the union `Int | Dict[String, Int]`, doesn't implement `Hashable`"),
+ ("a List of a tuple without show does not meet Show", "fn needs[T Show](x T) Int\n  1\n\ntuple P\n  x Int\n\nprintln(needs(List(P(1))))\n", 2, "`List` doesn't implement `Show`"),
  ("a List meets Show and Equatable", "fn needs[T Show](x T) Int\n  1\n\nfn needs2[T Equatable](x T) Int\n  1\n\nprintln(needs(List(1)) + needs2(List(1)))\n", 0, "2"),
- ("a prelude Show bound is not checked for a List member", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
+ ("a union List member whose element lacks Show", "fn needs[T Show](x T) Int\n  1\n\ntuple P\n  x Int\n\nfn pass(x Int | List[P]) Int\n  needs(x)\n\nprintln(pass(3))\n",
+  2, "`List`, a member of the union `Int | List[P]`, doesn't implement `Show`"),
+ ("a union List member whose element derives show", "fn needs[T Show](x T) Int\n  1\n\ntuple P deriving show\n  x Int\n\nfn pass(x Int | List[P]) Int\n  needs(x)\n\nprintln(pass(3))\n", 0, "1"),
+ ("a Ring member has no such method", "fn pass(x Int | Ring[Int]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("an Option member has no such method", "fn pass(x Int | Option[Int]) Int\n  x.zzqq()\n\nprintln(pass(3))\n", 2, "none of them has a method `zzqq`"),
+ ("a List member meets the prelude Show bound", "fn pass(x Int | List[Int]) String\n  show(x)\n\nprintln(pass(3))\n", 0, "3"),
 ]
 fails = []
 for name, src, rc_want, word in CASES:

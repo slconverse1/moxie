@@ -245,6 +245,10 @@ class MethodsMixin:
             if self.tuples.get(name) is not None or self.enums.get(name) is not None:     # a type of the program: `impl Monad[Box]` or an embedding says it
                 held = self.impls.get(name, ())
                 return any(iface in self.embedded_by(i) or iface in PRELUDE_CTOR_IMPLIES.get(i, ()) or i == iface for i in held)
+        if ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" and ty[1] in BUILTIN_COLLECTIONS and iface in ("Show", "Equatable"):
+            # a collection shows and compares when its elements do: each element type is checked the same way
+            got = [self.implements(a, iface) for a in ty[2] or ()]
+            return False if False in got else (None if None in got else True)
         if ty.__class__ is tuple and len(ty) >= 2 and ty[0] == "app" and ty[1] in BUILTIN_COLLECTIONS and iface in COLLECTION_NO_BUILTIN:
             return iface in self.impls.get(ty[1], ())          # a List has no order, no arithmetic and no hash: only the program's own impl gives one
         if iface not in VALUE_IFACES and iface not in self.ifaces:

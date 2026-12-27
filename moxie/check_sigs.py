@@ -12,6 +12,7 @@ from .refinecheck import RefineMixin
 
 from .check_base import (
     BUILTIN_COLLECTIONS,
+    BUILTIN_HEADS,
     COLLECTION_NO_BUILTIN,
     BUILTIN_IMPLS,
     SCALAR_NAMES,
@@ -503,14 +504,30 @@ class SigsMixin:
         method `mname` (or implements `iface`), None when the member is not a declared type or this can't be told."""
         base = member.split("[")[0].strip()
         last = base.split(".")[-1]
-        if mname is not None and base in BUILTIN_COLLECTIONS and mname not in self.prelude:
-            # a built-in collection has only the prelude's functions and the methods a program writes for it: a name neither has
-            # is a method the collection lacks (the prelude names are skipped by the caller, so they never reach here)
+        if mname is not None and base in BUILTIN_HEADS:
+            # a built-in type (a collection, Ring, Option, Result, Stream) has the prelude's methods and the ones a program writes for
+            # it: a name the prelude gives is unknown here, and any other name is a method the type lacks
+            if mname in self.prelude or mname in self.prelude_method_names():
+                return None
             return any((k, mname) in self.methods for k in {base, last})
         known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
             or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
         if base in BUILTIN_COLLECTIONS and mname is None and iface in self.iface_decls:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
+        if base in BUILTIN_COLLECTIONS and mname is None and iface in ("Show", "Equatable"):
+            # a collection shows and compares when its elements do: each element written in the member is checked the same way
+            i, j = member.find("["), member.rfind("]")
+            if i < 0 or j < 0:
+                return None
+            args, depth, cur = [], 0, ""
+            for ch in member[i + 1:j]:
+                if ch == "," and depth == 0:
+                    args.append(cur.strip()); cur = ""; continue
+                depth += (ch == "[") - (ch == "]")
+                cur += ch
+            args.append(cur.strip())
+            got = [self.union_member_has(a, None, iface) for a in args if a]
+            return False if False in got else (None if None in got else True)
         if base in BUILTIN_COLLECTIONS and mname is None and iface in COLLECTION_NO_BUILTIN:
             return any(iface in self.impls.get(k, ()) for k in {base, last})   # no built-in collection has this prelude interface
         if not known:

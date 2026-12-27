@@ -41,6 +41,7 @@ BUILTIN_IMPLS = {
     "Numeric": NUM_NAMES,
 }
 COLLECTION_NO_BUILTIN = {"Ordered", "Numeric", "Hashable"}      # prelude value interfaces no built-in collection has (spec: numbers, Char, String, and the scalar keys)
+BUILTIN_HEADS = ("List", "Array", "Dict", "Set", "Ring", "Option", "Result", "Stream")      # built-in heads whose methods are the prelude's and the program's own
 BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own
 DERIV_IFACE = {"eq": "Equatable", "ord": "Ordered", "show": "Show", "read": "Read", "hash": "Hashable"}
 
