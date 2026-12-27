@@ -9,6 +9,7 @@ CALL = "b = bind_it(Box(1), (x) -> Box(x + 1))\nprintln(b.v)\n"
 CASES = [
  ("a type with no Monad impl is an error", BOX + BIND + CALL, 1, "doesn't implement `Monad`, which `bind_it` requires of `F`"),
  ("a type with impl Monad[Box] runs", BOX + IMPL + BIND + CALL, 0, "2"),
+ ("a partly applied constructor takes its hole where its impl writes _", "tuple Pair[A, B](a A, b B)\nimpl Monad[Pair[_, String]]\n  static fn pure[A](x A) Pair[A, String] = Pair(x, \"\")\n  fn flat_map[B](self, f (A) -> Pair[B, String]) Pair[B, String] = f(self.a)\nfn bind_it[F[_] Monad, A, B](m F[A], f (A) -> F[B]) F[B] = m.flat_map(f)\nq = bind_it(Pair(1, \"x\"), (x) -> Pair(x + 1, \"y\"))\nprintln(q.a)\n", 0, "2"),
  ("a whole type given to `M Monad` is an error", BOX + IMPL + "fn bind_twice[M Monad](m M) M = m\nb = bind_twice(Box(1))\nprintln(b.v)\n", 1, "doesn't implement `Monad`, which `bind_twice` requires of `M`"),
 ]
 fails = []

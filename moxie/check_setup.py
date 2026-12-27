@@ -342,6 +342,7 @@ class SetupMixin:
 
     # ------------------------------------------------------------ entry
     def check(self, prog):
+        tys.HOLE_FIRST.clear()          # the constructors whose `impl` writes the hole first, for this program (see tys.HOLE_FIRST)
         self.top_prog = prog
         self.ifacts = []
         FORGET[0] = self.rf_forget
@@ -596,6 +597,10 @@ class SetupMixin:
         for st in prog.stmts:
             if st.__class__ is ImplDecl and st.target.__class__ is TName and st.target.path:
                 tn = st.target.path[-1]
+                inner = st.target.groups[0][0] if st.iface is None and st.target.groups and st.target.groups[0] else None
+                if inner.__class__ is TName and inner.groups and inner.groups[0] and len(inner.groups[0]) >= 2 \
+                        and inner.groups[0][0].__class__ is THole:
+                    tys.HOLE_FIRST.add(inner.path[-1])              # `impl Monad[Pair[_, String]]`: the hole is the first argument
                 if st.iface is None and tn not in self.tuples and tn not in self.enums and st.target.groups and st.target.groups[0] \
                         and st.target.groups[0][0].__class__ is TName and st.target.groups[0][0].path \
                         and (st.target.groups[0][0].path[-1] in self.tuples or st.target.groups[0][0].path[-1] in self.enums):

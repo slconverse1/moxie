@@ -303,11 +303,14 @@ def compatible(exp, act):
 
 
 
+HOLE_FIRST = set()     # constructors whose `impl` writes the hole first, `impl Monad[Pair[_, String]]`; the others take the hole last
+
 def ctor_split(act, n):
     """(the constructor an `F[...]` stands for, the arguments `F` is applied to) when `F` applied to `n` arguments is `act`.
-    The hole is the last arguments, as in `State[S, _]`; `Result` is the exception: its instance is `Result[_, E]`."""
-    if act[1] == "Result" and n == 1 and len(act[2]) == 2:
-        return ("ctor", "Result", (act[2][1],), "first"), act[2][:1]
+    The hole is where the constructor's `impl` writes `_`: the first argument for `Result[_, E]` and for a constructor in
+    HOLE_FIRST, else the last, as in `State[S, _]`."""
+    if n == 1 and len(act[2]) >= 2 and (act[1] == "Result" or act[1] in HOLE_FIRST):
+        return ("ctor", act[1], tuple(act[2][1:]), "first"), act[2][:1]
     keep = len(act[2]) - n
     return ("ctor", act[1], tuple(act[2][:keep])), act[2][keep:]
 
