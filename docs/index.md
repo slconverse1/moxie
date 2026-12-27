@@ -2362,6 +2362,8 @@ daemon
 
 </details>
 
+**Sessions.** A channel carries values, but nothing says in what order they should come. A session type writes the conversation down: each send and receive is part of the endpoint's type, so the compiler checks that both ends follow it. A conversation between two parties is a session. A conversation among three parties is a `protocol`, with one role per party, and the compiler checks the whole of it: that each role sends and receives in order, that no role can be left waiting, and that no message is lost. One role decides which branch is taken, with `decide`, and the others follow it with `offer`. The [Session types lesson](learn/52-session-types.html) walks through both, and the spec's [session types](spec.html#s18a) and [three-party conversations](spec.html#s18b) sections give the rules.
+
 Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibers. The compiler checks all of it: a channel end moves to one owner, and `clone(end)` is how you request another handle. If GC is off, the compiler tallies how many of these your program can need, so the Moxie Runtime can allocate them all up front. If GC is on, they live on the heap, so you can create them wherever you like, loops included.
 
 </details>
