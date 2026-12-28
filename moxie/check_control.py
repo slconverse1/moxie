@@ -612,6 +612,75 @@ class ControlMixin:
                 return "T"
             if any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or [])):
                 return "T"
+            return self.call_class(v)
+        return None
+
+    def call_class(self, v):
+        """The class of a call's result: the class of what the callee returns, when the callee is a function of this program
+        (one declaration, by name). A call into another package or through a function value is unknown (None)."""
+        if v.fn.__class__ is not Name or len(self.fns.get(v.fn.name, [])) != 1:
+            return None
+        return self.return_class(self.fns[v.fn.name][0])
+
+    def return_class(self, decl):
+        """The class a function returns: the join of its `return` values and its final expression, where a name is classed by
+        the assignments in its body. S wins over T, T over readonly; a parameter or an unknown call makes it unknown."""
+        cache = self.__dict__.setdefault("_ret_cache", {})
+        busy = self.__dict__.setdefault("_ret_busy", set())
+        if id(decl) in cache:
+            return cache[id(decl)]
+        if id(decl) in busy or decl.body is None:
+            return None                              # recursion: unknown, so the answer does not depend on the order of the check
+        busy.add(id(decl))
+        try:
+            env = {}
+            for x in self.iter_nodes(decl.body):
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind:
+                    k = self.static_class(x.value, env)
+                    if k is not None:
+                        env[x.targets.name] = k if env.get(x.targets.name) not in ("S", "T") else env[x.targets.name]
+            kinds = []
+            for x in self.iter_nodes(decl.body):
+                if x.__class__ is Return and x.e is not None:
+                    kinds.append(self.static_class(x.e, env))
+            stmts = decl.body.stmts if decl.body.__class__ is Block else []
+            if stmts and stmts[-1].__class__ is ExprStmt:
+                kinds.append(self.static_class(stmts[-1].e, env))
+            if not kinds or any(k is None for k in kinds):
+                res = None
+            elif "S" in kinds:
+                res = "S"
+            elif "T" in kinds:
+                res = "T"
+            else:
+                res = "readonly"
+        finally:
+            busy.discard(id(decl))
+        cache[id(decl)] = res
+        return res
+
+    def static_class(self, e, env):
+        """The class of an expression inside a function body, with names classed from `env` (no scope needed)."""
+        c = e.__class__
+        if c is StrLit:
+            return "S" if any(p.__class__ is Interp for p in e.parts) else "readonly"
+        if c is IntLit or c is FloatLit or c is BoolLit:
+            return "scalar"
+        if c is Name:
+            return env.get(e.name)
+        if c is Binary and e.op == "+":
+            a, b = self.static_class(e.l, env), self.static_class(e.r, env)
+            if "S" in (a, b):
+                return "S"
+            return "readonly" if a in ("readonly", "scalar") and b in ("readonly", "scalar") else None
+        if c is Binary and e.op == "|" and e.r.__class__ is Name and e.r.name == "collect":
+            return "T"
+        if c is Call:
+            if e.fn.__class__ is Field and e.fn.name == "collect":
+                return "T"
+            if any(getattr(a, "expr", None).__class__ is CompE for a in (e.args or [])):
+                return "T"
+            return self.call_class(e)
         return None
 
     def grows_string(self, v, name):

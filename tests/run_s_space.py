@@ -50,5 +50,13 @@ chk("a readonly concatenation passes",
     'name = "a"\nfor i in 0..2\n  name = "x" + "y"\nprintln(name)\n', 0)
 chk("an S concatenation fails",
     'name = "a"\nfor i in 0..2\n  name = "x" + "$i"\nprintln(name)\n', 1, "can't carry it on")
+chk("a callee that returns an interpolated string fails (return class)",
+    'fn describe(i Int) String\n  "n=$i"\n\nname = "a"\nfor i in 0..2\n  name = describe(i)\nprintln(name)\n', 1, "can't carry it on")
+chk("a callee that returns a literal passes",
+    'fn label(i Int) String\n  "fixed"\n\nname = "a"\nfor i in 0..2\n  name = label(i)\nprintln(name)\n', 0)
+chk("a callee that returns a local S value fails",
+    'fn tail(i Int) String\n  s = "n=$i"\n  return s\n\nname = "a"\nfor i in 0..2\n  name = tail(i)\nprintln(name)\n', 1, "can't carry it on")
+chk("a callee that returns a parameter is unknown and passes",
+    'fn pick(s String) String\n  s\n\nname = "a"\nfor i in 0..2\n  in name\n  name = pick(name)\nprintln(name)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
