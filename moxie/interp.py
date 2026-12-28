@@ -323,7 +323,12 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         import re
         bad = {m.group(1) for d in diags if d.kind == "error" for m in [re.match(r"package '([^']+)': ", d.msg)] if m}
         if bad:
-            diags = [d for d in diags if not (d.kind == "error" and any(d.msg.startswith(f"evaluating `{k}.") for k in bad))]
+            # a name imported by name from such a package (`import names (f) from util`) is also a call into it
+            bare = {nm for st in prog.stmts if st.__class__ is ImportDecl and ".".join(st.pkg) in bad for nm in (st.names or [])}
+            from .check_base import import_pair
+            bare = {import_pair(x)[1] for x in bare}
+            diags = [d for d in diags if not (d.kind == "error" and (
+                any(d.msg.startswith(f"evaluating `{k}.") for k in bad) or any(d.msg.startswith(f"evaluating `{f}(") for f in bare)))]
         return diags
 
     def package_syntax_diags(self, prog, Diag):

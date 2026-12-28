@@ -595,7 +595,7 @@ fn min[T Ordered](xs Collection[T]) Result[T, Error]</code><br><br>The smaller o
 <dt id="fn-move_right"><a href="ref/move_right.html"><code>move_right</code></a> <span class="tag">function</span></dt>
 <dd><code class="sig">fn move_right[T](xs DLList[T]) Result[DLList[T], Error]</code><br><br>A new DLList with the focus one element to the right, or an Err at the right end. <a href="spec.html#s14">Pipelines and streams</a> <a href="ref/move_right.html">Full description</a></dd>
 <dt id="kw-mutable"><code>mutable</code> <span class="tag">soft keyword</span></dt>
-<dd>Opens a block in which names may be updated in place and cannot leak out. <a href="spec.html#s3">Memory model: S-space, T-space, resets, and the heap</a></dd>
+<dd>Opens a block in which names may be updated in place and cannot leak out. <a href="spec.html#s3">Memory model: the `strings` and `temps` stacks, resets, and the heap</a></dd>
 </dl>
 
 ## N {#n}

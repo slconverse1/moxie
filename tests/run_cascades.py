@@ -53,5 +53,18 @@ def chk_pkg():
     if not ok: fails.append("package call")
 
 chk_pkg()
+chk("a unit whose declaration fails gives one error",
+    'unit km = nosuch\nx = 5.0 km\nprintln(x + 1)\n', 1, errors=1)
+def chk_names_pkg():
+    d = tempfile.mkdtemp(prefix="mxnames")
+    open(os.path.join(d, "Moxie.toml"), "w").write('name = "app"\nmode = "gc-off"\n')
+    open(os.path.join(d, "util.mxi"), "w").write('export fn f(i Int) Int\n  return 1 + "x"\n')
+    open(os.path.join(d, "main.mxi"), "w").write('import names (f) from util\nprintln(f(1) + 1)\n')
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, env=dict(os.environ, PYTHONPATH=ROOT), capture_output=True, timeout=60)
+    out = r.stdout.decode() + r.stderr.decode()
+    ok = r.returncode == 1 and out.count(": error:") == 1 and "evaluating" not in out
+    print(("ok    " if ok else "FAIL  ") + "a name imported from a package with an error gives no evaluation abort" + ("" if ok else f"  {out[:300]!r}"))
+    if not ok: fails.append("names package")
+chk_names_pkg()
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

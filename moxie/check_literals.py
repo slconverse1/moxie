@@ -151,6 +151,7 @@ class LiteralsMixin:
         if st.text is None:
             self.unit_dims[st.name] = ((st.name, 1),)
             self.unit_scale[st.name] = 1
+            self.failed_units().add(st.name)
             return
         lead, rest = units.split_scale(st.text)
         pairs = units.parse_text(rest)
@@ -159,18 +160,26 @@ class LiteralsMixin:
             if not pairs:
                 self.err(st.line, f"`unit {st.name} = {st.text}` is not a unit expression: write units joined by `*` and `/`, with `^2` for a power (`kg * m / s^2`), "
                                   f"or a number and a unit for a scaled unit (`km = 1000 m`)")
+            self.failed_units().add(st.name)
             return
         if lead is not None and not d:
             self.err(st.line, f"`unit {st.name} = {st.text}` has no unit after the number: write what it is a multiple of, such as `1000 m`")
+            self.failed_units().add(st.name)
             return
         self.unit_dims[st.name] = d
         self.unit_scale[st.name] = units.decl_scale(st.text, self.unit_scale)
+
+    def failed_units(self):
+        """Names whose `unit` declaration has an error: later uses of them are not reported again."""
+        return self.__dict__.setdefault("_failed_units", set())
 
     def dims_of(self, pairs, line):
         """The dimension of [(unit, exp)] written in a program, or None (with an error) when a unit is not declared."""
         d = ()
         for nm, e in pairs:
             if nm not in self.unit_dims:
+                if nm in self.failed_units():
+                    return None                  # its declaration has an error, which is already reported
                 self.err(line, f"`{nm}` is not a unit: declare it first with `unit {nm}`")
                 return None
             d = units.mul(d, units.power(self.unit_dims[nm], e))
