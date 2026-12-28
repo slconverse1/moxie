@@ -452,7 +452,10 @@ class LiteralsMixin:
         return None, None
 
     def e_Unary(self, n, sc):
-        t, c = self.ev(n.e, sc)
+        if n.op == "not":                    # `is` bindings under `not` are not visible (spec: `is`)
+            t, c = self.with_is_hidden(True, lambda: self.ev(n.e, sc))
+        else:
+            t, c = self.ev(n.e, sc)
         if n.op == "-" and t.__class__ is tuple and t[0] == "unionv":
             self.err(n.line, f"`-` can't take `{t[1]}`: test which member it is first (`if x is T` or a `when`)")
             return None, None
@@ -482,15 +485,25 @@ class LiteralsMixin:
 
     def bool_op(self, n, sc, word, truth):
         """`a and b`: `b` runs only when `a` is true, so `a is T and b` narrows `b`; `a or b`: `b` runs only when `a` is false."""
+        # `is` bindings are visible under `and` only; under `or` (and `not`) they are not bound at all
         for x in (n.l, n.r):
             if x is n.r:
                 rsc, paths = self.apply_facts(sc, self.fact_set(n.l, sc, truth))
-                t = self.eval_with_paths(paths, lambda: self.t(x, rsc))
+                t = self.with_is_hidden(not truth, lambda: self.eval_with_paths(paths, lambda: self.t(x, rsc)))
             else:
-                t = self.t(x, sc)
+                t = self.with_is_hidden(not truth, lambda: self.t(x, sc))
             if t is not None and t != "Bool":
                 self.err(n.line, f"`{word}` needs `Bool` operands, found `{tshow(t)}`")
         return "Bool", None
+
+    def with_is_hidden(self, hidden, fn):
+        """Run `fn` with `is` bindings hidden (or shown again), restoring the setting after."""
+        old = getattr(self, "hide_is", False)
+        self.hide_is = hidden
+        try:
+            return fn()
+        finally:
+            self.hide_is = old
 
     def e_InOp(self, n, sc):
         lt = self.ev(n.l, sc)[0]

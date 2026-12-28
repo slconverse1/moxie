@@ -5,7 +5,7 @@ title: "Lists · Moxie Mixer’s Guide"
 ---
 # 23. Lists
 
-In the Spec: [Collections](../spec.html#s8), [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3)
+In the Spec: [Collections](../spec.html#s8), [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3)
 {: .specref}
 
 A `List` holds a sequence of values of one type. It is the collection you will use most. Moxie has two ways to build one, `List(...)` and `DLList(...)`, and the second gives the list a focus.

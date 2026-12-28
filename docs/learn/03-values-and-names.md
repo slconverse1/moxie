@@ -5,7 +5,7 @@ title: "Values and names · Moxie Mixer’s Guide"
 ---
 # 5. Values and names
 
-In the Spec: [Principles](../spec.html#s0), [Source, blocks, bindings](../spec.html#s1), [Names and keywords](../spec.html#s2), [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3)
+In the Spec: [Principles](../spec.html#s0), [Source, blocks, bindings](../spec.html#s1), [Names and keywords](../spec.html#s2), [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3)
 {: .specref}
 
 A moxie program is mostly *values* and the *names* you give them. This lesson covers the building blocks: how to bind a name, what kinds of value there are, and the one rule about names that surprises people coming from other languages.

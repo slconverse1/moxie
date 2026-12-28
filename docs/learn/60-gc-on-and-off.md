@@ -5,7 +5,7 @@ title: "Moxie with GC on and off, side by side · Moxie Mixer’s Guide"
 ---
 # 80. Moxie with GC on and off, side by side
 
-In the Spec: [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s28)
+In the Spec: [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s28)
 {: .specref}
 
 Moxie is one language with two modes. The same language runs with GC off, where sizes are worked out ahead of time, or with GC on, where one shared heap and a generational collector manage memory. This lesson lists what changes between the modes, with a short example of each, so you can read code written for either one. Every example below runs in both modes.

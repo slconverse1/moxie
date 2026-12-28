@@ -394,9 +394,10 @@ class FactsMixin:
         self.check_pat_fit(n.pat, et, n.line)
         self.check_constant_is(n, sc)
         nt = self.narrowed_type(sc.find(n.e.name), n.pat) if n.e.__class__ is Name else None
-        for nm in self.pat_names(n.pat):
-            sc.vars[nm] = Var(nt if (nt is not None and n.pat.__class__ is PAs and n.pat.name == nm) else None, False, self.loop_depth)
-        self.bind_payloads(n.pat, self.decl_node(n.e, sc), sc)
+        if not getattr(self, "hide_is", False):          # under `or` or `not` the names are not bound
+            for nm in self.pat_names(n.pat):
+                sc.vars[nm] = Var(nt if (nt is not None and n.pat.__class__ is PAs and n.pat.name == nm) else None, False, self.loop_depth)
+            self.bind_payloads(n.pat, self.decl_node(n.e, sc), sc)
         return "Bool", None
 
 

@@ -248,6 +248,41 @@ missing
 
 `is` also appears with the right side of `and`: `r is Value(n) and n > 5` is safe, because `n` is bound once the first half is true.
 
+The pattern can be anything a `when` arm takes: a literal, a range (`in 2..9`), a tuple, an enum case, or a list shape. Names bound by the test can be used after `and` and in the then-branch. Here, `u` is the user from an `Option`:
+
+```moxie
+tuple User
+  name String
+  active Bool
+  role String
+
+fn get_user(id Int) Option[User]
+  if id == 1
+    Some(User(name: "Ada", active: true, role: "admin"))
+  elif id == 2
+    Some(User(name: "Bo", active: false, role: "guest"))
+  else
+    None
+
+for id in 1..3
+  user = get_user(id)
+  if user is Some(u) and u.active and u.role == "admin"
+    name = u.name
+    println("$id: admin $name can log in")
+  elif user is Some(u)
+    name = u.name
+    println("$id: $name is not an active admin")
+  else
+    println("$id: no such user")
+```
+```output
+1: admin Ada can log in
+2: Bo is not an active admin
+3: no such user
+```
+
+Unlike `when`, an `is` test has no check that every case is covered, so an `else` is what handles the rest. A name bound by `is` is not visible under `or` or `not`: using it there is a compile error.
+
 ## let-else: leave if it doesn't match
 
 A binding with a pattern that can fail takes an `else`. If the pattern matches, the names are bound and the function continues. If not, the `else` value is what the whole function returns:
