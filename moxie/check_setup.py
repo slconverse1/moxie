@@ -483,8 +483,10 @@ class SetupMixin:
             self.ev(st, top)
         if CT[0] is not None:
             seen = {(d.line, d.msg) for d in self.diags}
+            failed = {d.line for d in self.diags if d.kind == "error"}
             for line, msg in CT[0].errors:
-                if (line, msg) not in seen:
+                # an evaluation that aborts on a line where a checker error already stands is a consequence of that error: not reported again
+                if (line, msg) not in seen and line not in failed:
                     self.diags.append(Diag(line, msg))
             for line, msg in CT[0].warnings:
                 if (line, msg) not in seen:
@@ -1395,6 +1397,9 @@ class SetupMixin:
                 self.err(st.line, refusal(st.pkg))
             for nm in st.names or []:
                 self.globals.add(import_pair(nm)[1])
+            if st.pkg != ["session"] and self.package_program(st.pkg) is None:
+                # the package is missing (reported at the import line): its names are unknown, not "used before defined"
+                self.missing_import_names = getattr(self, "missing_import_names", set()) | {import_pair(nm)[1] for nm in st.names or []}
             self.import_signatures(st)
         elif c is UsingDecl:
             if st.name:

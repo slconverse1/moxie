@@ -1001,8 +1001,11 @@ class ControlMixin:
     # ------------------------------------------------------------ when
     def e_WhenE(self, n, sc):
         st = None
+        scrut_failed = False
         if n.scrut is not None:
+            nd0 = len(self.diags)
             st = self.t(n.scrut, sc)
+            scrut_failed = len(self.diags) > nd0      # a subject that failed to check: no coverage error follows from it
         base = dict(self.moved)
         arm_ts = []
         tail = id(n) in self.tail_whens and self.fn_ret is not None
@@ -1064,8 +1067,9 @@ class ControlMixin:
             self.union_cover(n, sc, st)
             self.generic_union_cover(n, sdn)
             nd = len(self.diags)
-            self.exhaustive(n, st)
-            if len(self.diags) == nd and not gadt:
+            if not scrut_failed:
+                self.exhaustive(n, st)
+            if len(self.diags) == nd and not gadt and not scrut_failed:
                 self.nested_cover(n, st)
         if n.scrut is not None and not gadt:
             self.check_branch_types(arm_ts, n.line, "`when`", n)

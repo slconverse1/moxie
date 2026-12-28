@@ -1676,7 +1676,8 @@ class CallsMixin:
                     self.err(n.line, f"undefined function `{fn.name}`")
                     return None, None
                 if fn.name in self.globals and fn.name not in self.fns and fn.name not in self.tuples and fn.name not in self.cases \
-                        and fn.name not in self.prelude and not sc.open and fn.name[:1].islower():
+                        and fn.name not in self.prelude and not sc.open and fn.name[:1].islower() \
+                        and fn.name not in getattr(self, "missing_import_names", ()):
                     x, infn = sc, False
                     while x is not None:
                         if getattr(x, "fnb", False):

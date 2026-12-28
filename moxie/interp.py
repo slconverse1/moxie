@@ -368,8 +368,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 seen.add(k)
                 if id(st) in unused:
                     continue                      # an unused import's package is not checked, compiled or loaded
-                found = self.find_package(st.pkg)
+                from .packages import package_files, PackageError
+                try:
+                    found = package_files(self.search_dir, st.pkg)
+                except PackageError:
+                    continue                      # reported by package_syntax_diags
                 if found is None:
+                    if st.pkg != ["session"]:
+                        diags.append(Diag(st.line, f"cannot find package '{k}'"))   # reported here, not only when the program runs
                     continue
                 try:
                     pp = parse_package(found[0])[1]
