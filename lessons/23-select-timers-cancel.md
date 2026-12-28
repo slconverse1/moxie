@@ -109,11 +109,104 @@ done
 ```
 
 @nogc
-A daemon has one special property with GC off: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Anything that must last longer than one cycle is carried in the loop's own bindings.
+**With GC off.** A daemon has one special property: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Values built at run time do not live in the frame. They live in two stacks, one per fiber:
+
+- **S-space** holds strings built at run time: `$` interpolations, `+` concatenations, and text from `read`.
+- **T-space** holds temporaries from functional transformations: the results of `collect()` and comprehensions, and copies made by `set`.
+
+At the end of each cycle both stacks are rewound, so a name bound to a value in either one is unbound and can't be used in a later cycle. The compiler checks that the loop never depends on such a value. A name bound before the loop can't be given one inside the loop:
+
+```moxie
+label = "start"
+n = 0
+
+daemon
+  n += 1
+  label = "tick $n"
+  println(label)
+  if n == 2
+    break daemon
+```
+```error
+was bound before the loop, so the loop can't carry it on
+```
+
+A name bound inside the cycle is fine, because it is used only within that cycle, and a value that is passed on unchanged is fine too:
+
+```moxie
+label = "start"
+n = 0
+
+daemon
+  n += 1
+  line = "tick $n"
+  println("$line from $label")
+  if n == 2
+    break daemon
+```
+```output
+tick 1 from start
+tick 2 from start
+```
 @end
+
 @gc
-With GC on, the collector reclaims what a cycle no longer needs, so a daemon runs for ever in bounded memory without any special rule.
+**With GC on.** The collector reclaims what a cycle no longer needs, so a daemon runs for ever in bounded memory without any special rule. There are no S-space or T-space stacks: every value lives on the heap for as long as something can reach it, so a loop can carry a value from one cycle to the next. The growing string that the GC-off version rejects is fine here:
+
+```moxie
+acc = ""
+n = 0
+
+daemon
+  acc = acc + "x"
+  n += 1
+  println("tick $n $acc")
+  if n == 3
+    break daemon
+```
+```output
+tick 1 x
+tick 2 xx
+tick 3 xxx
+```
 @end
+
+@nogc
+The same growing string is rejected with GC off, because the reset would reclaim it:
+
+```moxie
+acc = ""
+n = 0
+
+daemon
+  acc = acc + "x"
+  n += 1
+  println("tick $n $acc")
+  if n == 3
+    break daemon
+```
+```error
+can't grow `acc` by rebinding it
+```
+@end
+
+**Values after the loop.** A daemon can't exit with a value, so a name the loop changes is not changed outside it. The `total` below starts at 0 and goes up to 3 inside the loop, but the `println` after it still sees 0:
+
+```moxie
+total = 0
+
+daemon
+  total = total + 1
+  if total == 3
+    break daemon
+
+println("after: $total")
+```
+```output
+after: 0
+```
+
+To get a value out of a loop, use a `for` loop with `break(value)` or an `else`, which hand the value back. A value handed out that way is not reclaimed at the reset, so it may be built in the loop.
 
 Here is a typical shape: wait for a message or a timeout, and leave the loop either way:
 
