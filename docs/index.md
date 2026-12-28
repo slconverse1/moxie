@@ -12,7 +12,7 @@ Allow us to introduce you to moxie.
 
 First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. Everything below describes the design.
 
-In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
+In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar keeps parsing simple, and with no macros and no bytecode step to slow a build, compiles stay fast, so the burdensome build times of other languages become somebody else's problem.
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, you choose the memory model. With GC-off it's GC-off, and with GC-on you never have to give a thought about memory, because a collector built for short pauses handles it.
 
@@ -92,7 +92,7 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 Moxie is a software project undertaken by me, Steve Converse (language design), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (language design, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
-Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint and the GC-off no-collector constraint are especially informative), and its promises should be kept in a real programming language.
+Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-off no-collector constraint is especially informative), and its promises should be kept in a real programming language.
 
 In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. In the repo you’ll also find the Moxie Spec, the reference interpreter, and a set of sample programs.
 
@@ -1684,7 +1684,7 @@ With UFCS:
 
 ## 13. DSLs, and why moxie has no macros
 
-Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
+Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse it with a fixed, simple grammar, and a macro would rewrite the grammar in the middle of the parse.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2775,7 +2775,7 @@ Change any of those annotations to the wrong type and the compiler stops at that
 - **Types that belong to a value.** An `any Container` hides its type, so each one has an `Item` of its own: `to.put(from.first())` is an error when `to` and `from` are different values, even if both hold the same kind of container. `a.Item` names it, with no new syntax.
 - **No cost, and no run-time rule.** Type functions exist only while the compiler checks; they leave nothing in the program, like every other type.
 
-Scala does much of this with implicits and inline code, and C++ with templates. In moxie it is the same `when` you use on values, one pass, with the same error messages as the rest of the checker.
+Scala does much of this with implicits and inline code, and C++ with templates. In moxie it is the same `when` you use on values, checked by the same checker, with the same error messages.
 
 </details>
 
@@ -2809,7 +2809,7 @@ This is the superpower the whole language is built around.
 <details markdown="1">
 <summary>Details</summary>
 
-**Fast compilation.** The grammar is context-free, and the compiler parses and type-checks in a single pass. There are no macros to expand and no bytecode step. The whole program is linked statically from source, with everything unreachable pruned.
+**Fast compilation.** The grammar is context-free, so parsing is simple. The compiler then checks the program over several passes of its tree, and there are no macros to expand and no bytecode step. The whole program is linked statically from source, with everything unreachable pruned.
 
 **Fast execution.** Take the humble `map`:
 
