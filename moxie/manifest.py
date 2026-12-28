@@ -95,6 +95,9 @@ def load(path):
             raise ManifestError(f"{m}: [memory] slice must be a time such as \"2ms\"")
     if "header" in out["pools"] and not isinstance(out["pools"]["header"], str):
         raise ManifestError(f"{m}: [pools] header must be a file name")
+    wt = out["pools"].get("warn_threshold")
+    if wt is not None and (not isinstance(wt, int) or isinstance(wt, bool) or wt < 1):
+        raise ManifestError(f"{m}: [pools] warn_threshold must be a whole number of at least 1")
     fb = out["fibers"]
     if "strings" in fb or "temps" in fb:
         sp, tp, mem = parse_size(fb.get("strings")), parse_size(fb.get("temps")), parse_size(fb.get("memory"))

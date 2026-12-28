@@ -248,6 +248,13 @@ def main(argv=None):
         from .tally import Tally, format_tally, format_fibers, format_header
         t = Tally(prog, man.get("fibers", {}).get("limit"), I.search_dir)
         cnt = t.program()
+        # [pools] apply only without a collector, so the threshold warns only then
+        wt = man.get("pools", {}).get("warn_threshold")
+        if wt is not None and man.get("mode") != "gc-on":
+            for kind in sorted(cnt.k):
+                n = cnt.k[kind][0]
+                if n >= wt:
+                    t.warnings.append(f"{kind} is created at {n} sites, at or above warn_threshold {wt}")
         sys.stdout.write(format_tally(cnt))
         sys.stdout.write(format_fibers(t))
         for w in t.warnings:
