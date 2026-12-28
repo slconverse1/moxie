@@ -200,6 +200,9 @@ class ControlMixin:
                     ov = sc.parent.find(tgt.name) if sc.parent is not None else None      # a name that was bound when the loop began
                     if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.s_space_text(n.value):
                         self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a string built with `$` in the body lives in S-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and ov.ty == "String" \
+                            and self.grows_string(n.value, tgt.name):
+                        self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown string (C3 of docs/memory-spaces-design.md). Use `reduce`, or an Atom holding fixed-size data")
                     nt = ann or t
                     shape = lambda x: x.__class__ is tuple and x[0] in ("named", "app") and not self.has_unsettled(x)
                     if ov is not None and ov.depth < self.loop_depth and ov.ty != "Unit" and nt != "Unit" and (
@@ -575,6 +578,10 @@ class ControlMixin:
             self.ev(b, sc)
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
+
+    def grows_string(self, v, name):
+        """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""
+        return v.__class__ is Binary and v.op == "+" and v.l.__class__ is Name and v.l.name == name
 
     def s_space_text(self, v):
         """True for a string built at run time in S-space: an interpolated string with a variable in it (C1 of docs/memory-spaces-design.md)."""

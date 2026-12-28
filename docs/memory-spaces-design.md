@@ -51,7 +51,9 @@ The checker must treat a name bound in the body as local to the body: a use in t
 
 ### C3: accumulation by rebinding
 
-A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. A rebinding such as `acc += x` where `acc` is an S or T value bound before the loop, and where the new value is built from `acc`, is an error. The fix the error suggests is `reduce`, or an Atom holding fixed-size data.
+A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. Implemented for strings in a `daemon:` body: `acc = acc + e`, where `acc` was bound before the daemon and is a `String`, is an error. A daemon can't exit with a value, so no value built there can be exempt.
+
+Not yet covered: a `for` loop. There, a grown string that leaves through `break(value)` is exempt (the exit makes no reset), so the check must know whether the body can exit with a value before it flags a rebinding. The implementation skips `for` loops for that reason, so a valid hand-back program is never rejected. Lists are not covered either.
 
 This is the check for the spec's "Accumulation" rule under GC off. Under GC on the same rebinding is allowed.
 
@@ -92,12 +94,9 @@ else
 
 ```
 acc = ""
-acc = for i in 0..3
-  in acc
-  acc = acc + "x"      # C3: S value grown and handed back by break: an accumulation
-  break(acc)
-else
-  acc
+daemon
+  acc = acc + "x"      # C3: a daemon can't exit with a value, so the grown string is reclaimed
+  sleep(1ms)
 ```
 
 ```

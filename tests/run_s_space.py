@@ -28,5 +28,11 @@ chk("an interpolated string bound inside the body passes",
     'for i in 0..2\n  s = "n=$i"\n  println(s)\n', 0)
 chk("GC on does not apply the rule",
     'name = "a"\nfor i in 0..2\n  name = "n=$i"\nprintln(name)\n', 0, mode="gc-on")
+chk("a daemon body can't grow a string by rebinding it (C3)",
+    'acc = ""\ndaemon\n  acc = acc + "x"\n  sleep(1ms)\n', 1, "can't grow `acc`")
+chk("a for loop that hands a string back with break passes",
+    'acc = ""\nfor i in 0..2\n  acc = acc + "x"\n  break(acc)\nelse\n  acc\nprintln(acc)\n', 0)
+chk("a daemon counter of Int passes",
+    'n = 0\ndaemon\n  n = n + 1\n  sleep(1ms)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
