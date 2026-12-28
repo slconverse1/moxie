@@ -1224,7 +1224,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 **Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
 
 - **Memory spaces and pool sizing**, and **package manifests**. If GC is on, there are no pools to size.
-- **`json`:** a map type that is quick on a large document. **`read`** reads generic-parameter fields loosely, and a field with a default is still required in the text.
+- **`json`:** a map type that is quick on a large document.
 - **No automatic projection** (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
 - **GC-on allocation report** (see the memory model in [Memory](#s3)), and **`moxie build`**, which the spec describes but the reference interpreter does not provide.
 - **Formatting, grouping, currency, and shape type parameters in compound types** are proposals in the [design notes](design-notes.html), not in this Spec.

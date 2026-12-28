@@ -1363,25 +1363,53 @@ def read_text(self, s, ta):
         return err_reserved("MISSING", "cannot read")
 
 
-def read_tuple(self, name, s):
-    """Parse `Name(f: v, ...)` against the declared fields. Raises ValueError with the reason."""
+def subst_ty(node, env):
+    """The written type `node` with each type parameter in `env` (name -> type node) replaced by its argument."""
+    if node.__class__ is TName and len(node.path) == 1 and not node.groups and node.path[0] in env:
+        return env[node.path[0]]
+    if node.__class__ is TName and node.groups:
+        return TName(node.path, [[subst_ty(x, env) for x in g] for g in node.groups], line=getattr(node, "line", 0))
+    return node
+
+
+def default_value(self, info, default, ftype):
+    """A field's default, evaluated as the constructor does, in the tuple's own scope. A default that needs a run-time step
+    (a park, a read) is an error here."""
+    gen = self.evh(default, info.env.child(), ftype)
+    try:
+        while True:
+            next(gen)
+    except StopIteration as e:
+        return e.value
+
+
+def read_tuple(self, name, s, node=None):
+    """Parse `Name(f: v, ...)` against the declared fields. The type arguments of `node` (`Box[Int]`) stand for the
+    declared type parameters in the field types. Raises ValueError with the reason."""
     import re
     info = self.tuples[name]
     m = re.match(r"^" + re.escape(name) + r"\((.*)\)$", s, re.S)
     if not m:
         raise ValueError(f"expected `{name}(...)`")
-    vals = self.read_fields([f.name for f in info.fields], [f.type for f in info.fields], m.group(1))
+    args = node.groups[0] if node is not None and node.groups and node.groups[0] else []
+    tps = [tp.name for tp in (info.tparams or [])]
+    env = dict(zip(tps, args)) if len(tps) == len(args) else {}
+    types = [subst_ty(f.type, env) for f in info.fields]
+    defaults = [(f.default, f.type) for f in info.fields]
+    vals = self.read_fields([f.name for f in info.fields], types, m.group(1), defaults=defaults, info=info)
     return TupleV(vals, info.names, name)
 
 
-def read_fields(self, declared, types, body):
+def read_fields(self, declared, types, body, defaults=None, info=None):
     """The text between a constructor's parentheses, read against its declared field names and types: labels must be
-    declared fields, none missing or repeated, and each value is read at its declared type, however deep."""
+    declared fields, none repeated, and each value is read at its declared type, however deep. A field left out takes its
+    default when it has one, and is missing otherwise."""
     import re
     parts = split_top(body)
     labelled = [re.match(r"^[A-Za-z_]\w*\s*:", p) is not None for p in parts]
     if any(labelled) and not all(labelled):
         raise ValueError("write every field with its name or none of them")
+    has_default = [d is not None and d[0] is not None for d in (defaults or [None] * len(declared))]
     if all(labelled) and parts:
         got = {}
         for p in parts:
@@ -1392,18 +1420,26 @@ def read_fields(self, declared, types, body):
             if k in got:
                 raise ValueError(f"field `{k}` is given twice")
             got[k] = v.strip()
-        for d in declared:
-            if d not in got:
+        texts = []
+        for i, d in enumerate(declared):
+            if d in got:
+                texts.append(got[d])
+            elif has_default[i]:
+                texts.append(None)
+            else:
                 raise ValueError(f"missing field `{d}`")
-        texts = [got[d] for d in declared]
     else:
-        if len(parts) < len(declared):
-            raise ValueError(f"missing field `{declared[len(parts)]}`")
         if len(parts) > len(declared):
             raise ValueError(f"{len(parts) - len(declared)} more value(s) than the {len(declared)} field(s)")
-        texts = parts
+        texts = list(parts) + [None] * (len(declared) - len(parts))
+        for i in range(len(parts), len(declared)):
+            if not has_default[i]:
+                raise ValueError(f"missing field `{declared[i]}`")
     vals = []
-    for d, ft, txt in zip(declared, types, texts):
+    for i, (d, ft, txt) in enumerate(zip(declared, types, texts)):
+        if txt is None:
+            vals.append(self.default_value(info, defaults[i][0], defaults[i][1]))
+            continue
         try:
             vals.append(self.read_value(ft, txt))
         except ValueError as e:
@@ -1417,7 +1453,7 @@ def read_value(self, ft, txt):
     txt = txt.strip()
     fname = ft.path[-1] if isinstance(ft, TName) and len(ft.path) == 1 else None
     if fname in self.tuples:
-        return self.read_tuple(fname, txt)
+        return self.read_tuple(fname, txt, ft)
     if fname in self.enums:
         return self.read_enum(fname, txt)
     if fname in ("List", "Array") and ft.groups and ft.groups[0]:
@@ -1574,6 +1610,7 @@ def parse_scalar(self, s):
 
 _I.read_text = read_text
 _I.read_tuple = read_tuple
+_I.default_value = default_value
 _I.read_fields = read_fields
 _I.read_value = read_value
 _I.read_enum = read_enum
