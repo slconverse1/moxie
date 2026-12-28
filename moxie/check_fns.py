@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    CT,
     SESS,
     _endpoint_state,
     Sc,
@@ -39,6 +40,13 @@ class FnsMixin:
                 self.err(ln, f"a condition must be `Bool`, found `{tshow(ct)}`: `{text}`")
 
     def e_FnDecl(self, n, sc):
+        before = len(self.diags)
+        r = self.e_FnDecl_body(n, sc)
+        if len(self.diags) > before and CT[0] is not None:
+            CT[0].bad_names.add(n.name)     # a function whose body has an error is not run by the compiler (no cascade of run-time aborts)
+        return r
+
+    def e_FnDecl_body(self, n, sc):
         later, self._later = self._later, False         # a later clause of a function takes the first clause's return type
         if n.body is None and "forward" in (n.flags or ()) and self.fns.get(n.name) and self.fns[n.name][0] is n:
             self.err(n.line, f"`forward fn {shown_signature(n)}` is never defined: write the function with its body later in the file")

@@ -492,4 +492,6 @@ class LiteralsMixin:
             plain = ("Int", "Float", "String", "Char", "Bool")
             if lt in plain and elem in plain and lt != elem and not (lt in ("Int", "Float") and elem in ("Int", "Float")):
                 self.err(n.line, f"`in` looks for a `{lt}` in a `{rt[1]}[{elem}]`: the elements are `{elem}`, so the value has to be one too")
+        if lt is None or rt is None:
+            return None, None          # an operand that failed to check: the test's type is unknown, so no second error follows from it
         return "Bool", None
