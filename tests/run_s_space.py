@@ -77,5 +77,7 @@ chk("a daemon that rebinds a name to the builtin set copy fails (T-space)",
     'xs = List(0, 0)\ndaemon\n  xs = set(xs, 0, 1)\n  sleep(1ms)\n', 1, "T-space")
 chk("a set copy handed out by break is exempt",
     'xs = List(0, 0)\nfor i in 0..2\n  in xs\n  xs = set(xs, i, i)\n  break(xs)\nelse\n  xs\nprintln(xs)\n', 0)
+chk("a daemon that grows a list by rebinding it fails (C3, lists)",
+    'xs = List(0)\ndaemon\n  xs = xs + List(1)\n  sleep(1ms)\n', 1, "can't grow `xs`")
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

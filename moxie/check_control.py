@@ -204,9 +204,9 @@ class ControlMixin:
                         what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives in S-space" if cls == "S"
                                 else "a collection built in the body (`collect()`, a comprehension), which lives in T-space")
                         self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: {what}, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
-                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and ov.ty == "String" \
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and self.grows_kind(ov.ty) \
                             and self.grows_string(n.value, tgt.name):
-                        self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown string (C3 of docs/memory-spaces-design.md). Use `reduce`, or an Atom holding fixed-size data")
+                        self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown value (C3 of docs/memory-spaces-design.md). Use an Atom holding fixed-size data, or build the value before the daemon")
                     nt = ann or t
                     shape = lambda x: x.__class__ is tuple and x[0] in ("named", "app") and not self.has_unsettled(x)
                     if ov is not None and ov.depth < self.loop_depth and ov.ty != "Unit" and nt != "Unit" and (
@@ -737,6 +737,10 @@ class ControlMixin:
                 return "T"
             return self.call_class(e, tables)
         return None
+
+    def grows_kind(self, t):
+        """A String or a List: the values that a `+` grows by rebinding (C3 of docs/memory-spaces-design.md)."""
+        return t == "String" or (t.__class__ is tuple and len(t) > 1 and t[0] == "app" and t[1] == "List")
 
     def grows_string(self, v, name):
         """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""

@@ -53,7 +53,7 @@ The checker must treat a name bound in the body as local to the body: a use in t
 
 A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. Implemented for strings in a `daemon:` body: `acc = acc + e`, where `acc` was bound before the daemon and is a `String`, is an error. A daemon can't exit with a value, so no value built there can be exempt.
 
-Not yet covered: a `for` loop. There, a grown string that leaves through `break(value)` is exempt (the exit makes no reset), so the check must know whether the body can exit with a value before it flags a rebinding. The implementation skips `for` loops for that reason, so a valid hand-back program is never rejected. Lists are not covered either.
+Lists are covered the same way: `xs = xs + e`, where `xs` is a `List` bound before the daemon. Not yet covered: a `for` loop. There, a grown string that leaves through `break(value)` is exempt (the exit makes no reset), so the check must know whether the body can exit with a value before it flags a rebinding. The implementation skips `for` loops for that reason, so a valid hand-back program is never rejected.
 
 This is the check for the spec's "Accumulation" rule under GC off. Under GC on the same rebinding is allowed.
 
