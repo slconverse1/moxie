@@ -126,6 +126,11 @@ class MatchMixin:
         if st.__class__ is str and st in SCALARS_FOR_PAT and p.__class__ is PCon and len(p.path) == 1 \
                 and p.path[0] not in ("Ok", "Err", "Some", "None"):
             nm = p.path[0]
+            if nm in self.aliases:                       # `type Id = Int`: the name is a type, as written
+                at = self.ty_of_type(TName([nm], []))
+                if at is not None and at != st:
+                    self.err(line, f"`{nm}` is `{tshow(at)}`, but the value is `{tshow(st)}`, so it can never match")
+                return
             if nm in self.cases or nm in self.tuples:
                 self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tshow(st)}`, so it can never match")
             elif nm not in self.local_tables()[2]:      # a name an import brings in (`import names (Matches) from regex`) is a case of its package

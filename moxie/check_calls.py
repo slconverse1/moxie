@@ -62,6 +62,8 @@ class CallsMixin:
     def e_Call(self, n, sc, *a, **k):
         if n.fn.__class__ is Field and self.missing_export(n.fn.obj, n.fn.name, sc, n.line):
             return None, None
+        if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and n.fn.obj.name in self.fn_tparams:
+            self.check_tparam_name(n.line, n.fn.obj.name, n.fn.name)     # `T.make()`: make must come from T's bounds
         pfd = self.pack_fn_for_call(n, sc)
         if pfd is not None and not self.specialise_pack_call(n, sc, pfd):
             return None, None

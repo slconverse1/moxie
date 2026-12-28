@@ -3,13 +3,13 @@
 ## Open items (regrouped 2026-11-16; re-checked 2026-12-28 against the interpreter; the dated entries below are the history)
 
 **Checker: mistakes still found only at run time**
-* `impl` for a type parameter's bounds beyond one level: embedded interfaces, prelude interfaces such as `Monad`, `where` bounds (`tparam_static_call`).
-* Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`).
-* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Enum-case patterns with the wrong number of fields are an error (fixed 2026-12-28). Left: aliases.
+* `impl` for a type parameter's bounds beyond one level: embedded interfaces, prelude interfaces such as `Monad`, `where` bounds (`tparam_static_call`). Checked 2026-12-28: a method missing from the bound is an error for an embedded interface, and a static call `T.m()` missing from the bound is now an error too (`run_checker_gaps`). Still open: `where` bounds and prelude interfaces, not re-probed.
+* Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`). Checked 2026-12-28: a declared tuple member without the method is an error, and an `Int` member is an error too. Still open: prelude value types as members, not re-probed.
+* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Enum-case patterns with the wrong number of fields are an error (fixed 2026-12-28), and an alias named in an `is` test is the type it names (fixed 2026-12-28, `run_checker_gaps`).
 * `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Left: relations, `is`-types or binary patterns (the check stops without an error), and GADT enums (skipped). Ranges: a `when` over an `Int` with range arms and no `_` arm is an error (checked 2026-12-28).
 * Late-tagged collections: 2026-11-16 probes (`+=`, concatenation, `List[Data](e)`, declared Dict values) all tag correctly; no failing case found. A lambda with no expected function type is untagged.
 * Operator sections and placeholders are typed (2026-11-16, `e_PH`). `x in set` checks that `x` fits the element type (checked 2026-12-28).
-* A `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field.
+* A `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field. Checked 2026-12-28: type errors inside a closure in a loop, a closure returned from a function, and a closure capturing a parameter are reported. The captured-unknown case is not reproduced.
 * Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact.
 
 **Data and serialization**
