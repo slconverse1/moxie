@@ -198,8 +198,11 @@ class ControlMixin:
                     self.warn_shadow(tgt.name, sc, n)
                 if n.op == "=" and sc.loopbody and tgt.name not in sc.vars and not isinstance(n.targets, list):
                     ov = sc.parent.find(tgt.name) if sc.parent is not None else None      # a name that was bound when the loop began
-                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.s_space_text(n.value):
+                    handed_out = bool(self.break_names) and tgt.name in self.break_names[-1]     # break(value) leaves without a reset: exempt
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and self.s_space_text(n.value):
                         self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a string built with `$` in the body lives in S-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and self.t_space_value(n.value):
+                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a collection built in the body (`collect()`, or a comprehension) lives in T-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
                     if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and ov.ty == "String" \
                             and self.grows_string(n.value, tgt.name):
                         self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown string (C3 of docs/memory-spaces-design.md). Use `reduce`, or an Atom holding fixed-size data")
@@ -578,6 +581,14 @@ class ControlMixin:
             self.ev(b, sc)
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
+
+    def t_space_value(self, v):
+        """True for a temporary built in T-space: `.collect()`, `|collect`, or a call with a comprehension argument (C1 of docs/memory-spaces-design.md)."""
+        if v.__class__ is Call:
+            if v.fn.__class__ is Field and v.fn.name == "collect":
+                return True
+            return any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or []))
+        return v.__class__ is Binary and v.op == "|" and v.r.__class__ is Name and v.r.name == "collect"
 
     def grows_string(self, v, name):
         """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""

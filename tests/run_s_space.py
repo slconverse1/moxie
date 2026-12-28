@@ -34,5 +34,13 @@ chk("a for loop that hands a string back with break passes",
     'acc = ""\nfor i in 0..2\n  acc = acc + "x"\n  break(acc)\nelse\n  acc\nprintln(acc)\n', 0)
 chk("a daemon counter of Int passes",
     'n = 0\ndaemon\n  n = n + 1\n  sleep(1ms)\n', 0)
+chk("a string handed out by break is exempt (no reset on that path)",
+    'name = "a"\nres = for i in 0..2\n  name = "n=$i"\n  break(name)\nelse\n  name\nprintln(res)\n', 0)
+chk("a comprehension rebound to a name bound before the loop fails (T-space)",
+    'ys = List(0)\nfor i in 0..2\n  ys = List(x * i for x in 0..3)\nprintln(ys)\n', 1, "T-space")
+chk("collect() rebound to a name bound before the loop fails (T-space)",
+    'ys = List(0)\nfor i in 0..2\n  ys = (0..3).collect()\nprintln(ys)\n', 1, "T-space")
+chk("a body-local comprehension passes",
+    'ys = List(0)\nfor i in 0..2\n  zs = List(x * i for x in 0..3)\n  println(zs)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
