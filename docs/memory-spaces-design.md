@@ -1,0 +1,118 @@
+# Design: compile-time checks for S-space and T-space
+
+Status: design only. The spec's checker-gap list (item 3) says memory spaces are not checked by the reference interpreter. This note says what the compiler must check, so the checks can be built and tested against fixed examples. The rules come from the spec's memory section ([Memory model](../docs/spec.md#s3)) and apply only when GC is off.
+
+## Goal
+
+A program that the rules forbid is a compile-time error, not a run-time surprise. A program the rules allow must run exactly as the rules say. The checks must reject no valid program.
+
+## Classes of values
+
+Each expression gets one class:
+
+- **scalar**: `Int`, `Double`, `Bool`, `Unit`, enums of scalars, and fixed-size tuples of scalars. Lives in the frame. Always safe.
+- **readonly**: a string literal or a constant. Lives in the static region. Always safe.
+- **handle**: a file, socket, channel, atom, timer, or future. Lives in a pool. Safe to bind and pass, since it is an owned handle.
+- **S**: a string built at runtime, or a node of a recursive value. Lives in the fiber's S-space. Reclaimed at the next reset.
+- **T**: a temporary from a functional transformation (`collect()`, a comprehension, a `set` copy). Lives in the fiber's T-space. Reclaimed at the next reset.
+
+A composite value takes the least safe class of its parts. A tuple holding an S string is S.
+
+## Where classes come from
+
+- A literal, a constant, or a `readonly` string: readonly or scalar.
+- An interpolation, a concatenation, a value from `read`, or a string copied out of an atom with `@`: S.
+- A call's result has the class the callee returns. The callee's own frame is gone on return, so a returned S or T value stays valid in the caller until the next reset. The class of a call's result is therefore the class of what the callee returns, and the checker must follow the callee's return expression (or, across packages, its exported signature). If the checker cannot tell, it uses S, the conservative choice.
+
+## Current behaviour (checked 2026-12-27)
+
+Run against the reference interpreter as it is on `dev`:
+
+- C1 is **not** enforced. A passed S value (`next_s = s` inside a loop) runs and prints.
+- C2 is already rejected, but as a plain `undefined name` error, not a memory-space error.
+- C3 is **not** enforced. The rebinding `acc = acc + "x"` needs `in acc` on the first line of the loop block; with that, `check` passes.
+- Observed, not yet understood: with `in acc` in a loop, `println` after the loop printed nothing for the one case tried, and a rebinding inside the loop did not reach the name outside it (`after a` printed for `acc = "a"` plus two iterations). Both need checking against the spec's `in` rule before C3 is built, because the expected output of C3 depends on it.
+- The `break(value)` example runs and prints `n=0`.
+
+## The checks
+
+### C1: daemon-safe loop entry bindings
+
+A `for` or `daemon` loop passes its entry bindings to the next iteration. A passed value must survive the reset, so it must be scalar, readonly, handle, `Error`, or a closure built before the loop. A value of class S or T bound inside the body, and then passed, is an error. A value of class S or T bound before the loop is fine, because the reset rewinds only to the loop-entry position.
+
+Error message: the name, its class, and the loop. The spec already says the compiler rejects such a value, so this check implements an existing rule.
+
+### C2: unbinding
+
+A name of class S or T bound inside an iteration is unbound at the next reset. Using it after the reset (in the next iteration, or after the loop without an exit value) is an error. A `break(value)` or `else` value is exempt, since no reset happens on that path.
+
+The checker must treat a name bound in the body as local to the body: a use in the body is fine, and a use that reaches the loop's next iteration through a passed binding is C1.
+
+### C3: accumulation by rebinding
+
+A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. A rebinding such as `acc += x` where `acc` is an S or T value bound before the loop, and where the new value is built from `acc`, is an error. The fix the error suggests is `reduce`, or an Atom holding fixed-size data.
+
+This is the check for the spec's "Accumulation" rule under GC off. Under GC on the same rebinding is allowed.
+
+## Defaults for the open points
+
+These are the choices I am making, since the spec does not settle them. Each can be changed in review.
+
+1. **Unknown class is S.** If the checker cannot tell a value's class, it uses S, so it reports more errors, never fewer. A valid program could be rejected by this default; the test suite must show that no existing example is rejected. If one is, the fix is to make the class inference more precise, not to relax the default.
+2. **Cross-package calls use the exported signature.** The checker does not look into a package's bodies for classes. A package function's return class comes from a declared annotation where one exists, else S.
+3. **Exit values are exempt from C2 only.** C1 and C3 still apply to a loop whose exit value is built in its body, since the exit value is not passed on.
+4. **Errors, not warnings.** The spec says the compiler rejects these values, so each check is an error.
+
+## Examples that must pass
+
+```
+for i in 0..3
+  s = "n=$i"           # S, bound in the body and not passed on: fine
+  println(s)
+```
+
+```
+label = "start"        # readonly, bound before the loop
+for i in 0..3
+  println("$label $i") # passing a readonly string into the body: fine
+```
+
+```
+result = for i in 0..3
+  s = "n=$i"
+  break(s)            # exit value built in the body: exempt from C2 (runs today)
+else
+  "none"
+```
+
+## Examples that must fail
+
+```
+acc = ""
+for i in 0..3
+  in acc
+  acc = acc + "x"      # C3: S value grown by rebinding inside the loop
+```
+
+```
+for i in 0..3
+  s = "n=$i"
+  next_s = s           # C1: an S value passed on
+```
+
+```
+for i in 0..3
+  s = "n=$i"
+  _ = s
+println(s)             # C2: used after the loop, unbound at the reset
+```
+
+## Tests
+
+Each example above becomes a case in `tests/run_memory_spaces.py`: the passing ones must run and print the expected output, and the failing ones must exit with the compile error that names the value and the rule. The existing example suite (`tests/run_learn.py`) must still pass unchanged, which is the check on defaults 1 and 2.
+
+## Out of scope
+
+- GC on. Nothing here applies to it.
+- The run-time exhaustion aborts (an S-space or T-space overflow, a stack overflow). Those stay run-time aborts, as the spec says.
+- Changing what a program can express. The checks only reject programs the spec already forbids.
