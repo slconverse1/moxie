@@ -109,12 +109,12 @@ done
 ```
 
 @nogc
-**With GC off.** A daemon has one special property: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Values built at run time do not live in the frame. They live in two stacks, one per fiber:
+**With GC off.** A daemon has one special property: memory used within a cycle is freed at the end of the cycle, so the loop runs for ever in constant memory. Values built at run time do not live in the frame. They live in two stacks, one per fiber, and a fiber's `memory` budget is split between them (the manifest keys `strings` and `temps`, see [the memory budget]({{L:limits-pools-memory}})):
 
-- **S-space** holds strings built at run time: `$` interpolations, `+` concatenations, and text from `read`.
-- **T-space** holds temporaries from functional transformations: the results of `collect()` and comprehensions, and copies made by `set`.
+- **The `strings` stack** holds strings built at run time: `$` interpolations, `+` concatenations, and text from `read`.
+- **The `temps` stack** holds the temporaries of functional transformations: the results of `collect()` and comprehensions, and copies made by `set`.
 
-At the end of each cycle both stacks are rewound, so a name bound to a value in either one is unbound and can't be used in a later cycle. The compiler checks that the loop never depends on such a value. A name bound before the loop can't be given one inside the loop:
+At the end of each cycle both stacks are rewound, which is the reset. A name bound to a value in either stack is unbound by the reset, so it can't be used in a later cycle. The compiler checks that the loop never depends on such a value. A name bound before the loop can't be given one inside the loop:
 
 ```moxie
 label = "start"

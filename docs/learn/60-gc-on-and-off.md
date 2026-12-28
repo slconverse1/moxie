@@ -91,6 +91,8 @@ Ring[2](2, 3)
 
 **With GC off.**
 
+With GC off, a daemon's cycle ends with a reset that empties the `strings` and `temps` stacks, so a value built in a cycle is used within that cycle. [The daemon section of lesson 23](23-select-timers-cancel.html) shows the reset and the rules it implies.
+
 With GC off, an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
 
 ```moxie

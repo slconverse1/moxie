@@ -44,9 +44,9 @@ chk("a daemon counter of Int passes",
 chk("a string handed out by break is exempt (no reset on that path)",
     'name = "a"\nres = for i in 0..2\n  name = "n=$i"\n  break(name)\nelse\n  name\nprintln(res)\n', 0)
 chk("a comprehension rebound to a name bound before the loop fails (T-space)",
-    'ys = List(0)\nfor i in 0..2\n  ys = List(x * i for x in 0..3)\nprintln(ys)\n', 1, "T-space")
+    'ys = List(0)\nfor i in 0..2\n  ys = List(x * i for x in 0..3)\nprintln(ys)\n', 1, "temps")
 chk("collect() rebound to a name bound before the loop fails (T-space)",
-    'ys = List(0)\nfor i in 0..2\n  ys = (0..3).collect()\nprintln(ys)\n', 1, "T-space")
+    'ys = List(0)\nfor i in 0..2\n  ys = (0..3).collect()\nprintln(ys)\n', 1, "temps")
 chk("a body-local comprehension passes",
     'ys = List(0)\nfor i in 0..2\n  zs = List(x * i for x in 0..3)\n  println(zs)\n', 0)
 chk("an S value reached through a body-local name fails (propagation)",
@@ -74,7 +74,7 @@ chk("an imported name that returns an interpolated string fails",
 chk("a call that relays a private interpolated string fails (nested resolution)",
     'import util\nname = "a"\nfor i in 0..2\n  name = util.relay(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
 chk("a daemon that rebinds a name to the builtin set copy fails (T-space)",
-    'xs = List(0, 0)\ndaemon\n  xs = set(xs, 0, 1)\n  sleep(1ms)\n', 1, "T-space")
+    'xs = List(0, 0)\ndaemon\n  xs = set(xs, 0, 1)\n  sleep(1ms)\n', 1, "temps")
 chk("a set copy handed out by break is exempt",
     'xs = List(0, 0)\nfor i in 0..2\n  in xs\n  xs = set(xs, i, i)\n  break(xs)\nelse\n  xs\nprintln(xs)\n', 0)
 chk("a daemon that grows a list by rebinding it fails (C3, lists)",

@@ -203,8 +203,8 @@ class ControlMixin:
                     handed_out = bool(self.break_names) and tgt.name in self.break_names[-1]     # break(value) leaves without a reset: exempt
                     cls = self.space_of(n.value, sc)
                     if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and cls in ("S", "T"):
-                        what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives in S-space" if cls == "S"
-                                else "a collection built in the body (`collect()`, a comprehension), which lives in T-space")
+                        what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives on the `strings` stack" if cls == "S"
+                                else "a collection built in the body (`collect()`, a comprehension), which lives on the `temps` stack")
                         self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: {what}, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
                     if self.in_daemon and ov is not None:
                         self.check_grow(n, tgt, ov)          # a daemon body grows an outer name by rebinding: C3
