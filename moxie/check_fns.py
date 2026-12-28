@@ -119,7 +119,11 @@ class FnsMixin:
                     self.tp_vars[inner.vars[p.name]] = tp
             if p.pat is not None:
                 self.bind_pat(p.pat, inner)
-            self.ev(p.default, inner)
+            if p.default is not None:
+                dt, dc = self.ev(p.default, inner)
+                pt = self.ty_of_type(p.type) if p.type is not None else None
+                if pt is not None and dt is not None and not self.has_unsettled(pt):
+                    self.compat(pt, dt, dc, n.line)      # a default must be a value of the parameter's type
             self.check_type_arity(p.type, n.line)
         for nm in n.locals or []:
             inner.vars[nm] = Var(None, False, 0)

@@ -1400,6 +1400,27 @@ class SetupMixin:
             if st.pkg != ["session"] and self.package_program(st.pkg) is None:
                 # the package is missing (reported at the import line): its names are unknown, not "used before defined"
                 self.missing_import_names = getattr(self, "missing_import_names", set()) | {import_pair(nm)[1] for nm in st.names or []}
+            if st.names is None and st.pkg != ["session"]:
+                pkg_stmts = self.package_program(st.pkg)
+                if pkg_stmts is not None:
+                    decl = set()
+
+                    def bound(pat):                       # the names a pattern binds: `a`, `(a, b)`
+                        if pat is None:
+                            return
+                        if pat.__class__ is PBind:
+                            decl.add(pat.name)
+                        for item in getattr(pat, "items", None) or []:
+                            bound(item[1] if isinstance(item, tuple) and len(item) == 3 else item)
+                    for x in pkg_stmts:
+                        if getattr(x, "name", None):
+                            decl.add(x.name)
+                        for c in getattr(x, "cases", None) or []:
+                            decl.add(c.name)              # an enum's cases are names the package exports too
+                        if x.__class__ is Assign:         # `export greeting = "hi"`, `export times2 = util.twice`
+                            for t in (x.targets if isinstance(x.targets, list) else [x.targets]):
+                                bound(t)
+                    self.__dict__.setdefault("pkg_decl_names", {})[st.alias or st.pkg[-1]] = decl
             self.import_signatures(st)
         elif c is UsingDecl:
             if st.name:

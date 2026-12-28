@@ -285,6 +285,9 @@ class ControlMixin:
                 if tgt.__class__ is PTuple and vt.__class__ is tuple and vt[0] == "tup" and not any(q.__class__ is PRest for _, q in tgt.items or []) \
                         and not any(x.__class__ is tuple and x and x[0] == "spread" for x in vt[1]) and len(vt[1]) != len(tgt.items or []):
                     self.err(n.line, f"this pattern has {len(tgt.items or [])} names, but the value has {len(vt[1])} fields")
+                elif tgt.__class__ is PTuple and vt is not None and (vt in INTS or vt in ("String", "Bool", "Float", "Decimal", "Char")) \
+                        and not any(q.__class__ is PRest for _, q in tgt.items or []):
+                    self.err(n.line, f"this pattern takes the value apart into {len(tgt.items or [])} names, but the value is `{tshow(vt)}`, not a tuple")
                 self.bind_pat(tgt, sc, vt, res)
                 if tgt.__class__ is PCon and "'hid'" not in repr(vt):          # a payload of an `any` value's hidden type keeps that type
                     self.bind_payloads(tgt, self.var_node_of(n, sc), sc)       # `P(a) = p`: `a` is written as `P`'s field is

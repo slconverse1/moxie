@@ -49,7 +49,19 @@ def dl_callee(fn):
 
 class CallsMixin:
 
+    def missing_export(self, obj, name, sc, line):
+        """`util.g` where `util` is an imported package with no declaration `g`: an error here, not an abort when the program runs."""
+        if obj.__class__ is not Name or sc.find(obj.name) is not None or obj.name in self.tuples or obj.name in self.enums:
+            return False
+        names = self.__dict__.get("pkg_decl_names", {}).get(obj.name)
+        if names is None or name in names or f"{obj.name}.{name}" in self.pkg_calls:
+            return False
+        self.err(line, f"package {obj.name} has no export '{name}'")
+        return True
+
     def e_Call(self, n, sc, *a, **k):
+        if n.fn.__class__ is Field and self.missing_export(n.fn.obj, n.fn.name, sc, n.line):
+            return None, None
         pfd = self.pack_fn_for_call(n, sc)
         if pfd is not None and not self.specialise_pack_call(n, sc, pfd):
             return None, None

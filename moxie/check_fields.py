@@ -22,6 +22,8 @@ class FieldsMixin:
 
     def e_Field(self, n, sc):
         o = n.obj
+        if self.missing_export(o, n.name, sc, n.line):
+            return None, None
         if o.__class__ is Name and sc.find(o.name) is None and n.name in BUILTIN_CONSTS.get(o.name, {}):
             return BUILTIN_CONSTS[o.name][n.name][0], None       # `Int.MAX`, `Double.INF`: a constant of its type's namespace
         if o.__class__ is Name and sc.find(o.name) is None and f"{o.name}.{n.name}" in self.pkg_calls:
