@@ -18,6 +18,25 @@ from .check_base import (
 )
 
 
+def _builtin_iface_members(name):
+    """The member names of a built-in interface (`Ordered`, `Numeric`, ...), read from the source the checker compiles them from;
+    None for a name that is not built in."""
+    from .check import Checker as _C
+    src = getattr(_C, "BUILTIN_IFACE_SRC", "")
+    cur, out = None, {}
+    for line in src.split("\n"):
+        m = re.match(r"interface (\w+)", line)
+        if m:
+            cur = m.group(1)
+            out[cur] = set()
+            continue
+        m = re.match(r"\s+(?:static )?fn (\S+?)[\(\[]", line)
+        if m and cur is not None:
+            out[cur].add(m.group(1))
+    got = out.get(name)
+    return None if got is None else set(got)
+
+
 class OperatorsMixin:
 
     def duration_op(self, n, a, b, dur):
@@ -157,7 +176,7 @@ class OperatorsMixin:
         seen = set() if seen is None else seen
         d = self.iface_decls.get(name)
         if d is None:
-            return None
+            return _builtin_iface_members(name)
         if name in seen:
             return set()
         seen.add(name)

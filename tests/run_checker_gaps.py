@@ -28,5 +28,15 @@ chk("a static call on a bounded type parameter, from its bound, is fine",
     'interface Maker\n  static fn make() Int\nfn f[T Maker]() Int\n  T.make()\nprintln("x")\n', 0)
 chk("a static call on a bounded type parameter, not in its bound, is an error",
     'interface Maker\n  static fn make() Int\nfn f[T Maker]() Int\n  T.nothere()\nprintln("x")\n', 1)
+chk("a method missing from a prelude bound (Ordered) is an error",
+    'fn f[T Ordered](x T) String\n  x.nope()\nprintln("x")\n', 1)
+chk("a method missing from a prelude bound (Numeric) is an error",
+    'fn f[T Numeric](x T) String\n  x.nope()\nprintln("x")\n', 1)
+chk("an element of a List of T is T, so its missing method is an error",
+    'interface Named\n  fn name(self) String\nfn f[T Named](xs List[T]) String\n  x = xs(0)\n  x.nope()\nprintln("x")\n', 1)
+chk("a loop variable over a List of T is T, so its missing method is an error",
+    'interface Named\n  fn name(self) String\nfn f[T Named](xs List[T]) String\n  for x in xs\n    x.nope()\n  "a"\nprintln("x")\n', 1)
+chk("an Ordered function over a List of T with an element compare runs",
+    'fn f[T Ordered](xs List[T]) T\n  best = xs(0)\n  r = for x in xs\n    in best\n    best = if x > best then x else best\n  else\n    best\n  r\nprintln(f(List(3, 9, 2)))\n', 0, "9\n")
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

@@ -1364,8 +1364,8 @@ class CallsMixin:
                     if pk is not None and pk in self.narrow_paths:
                         return self.narrow_paths[pk]
                     return ("unionv", " | ".join(um))
-            if el is None or self.has_unsettled(el):
-                return None
+            if el is None or (self.has_unsettled(el) and not (el.__class__ is tuple and el[0] == "rigid")):
+                return None                                   # an element of type parameter T is `T`, checked against T's bounds
             if ex.__class__ is RangeE:
                 return ("app", "List" if ct[1] == "List" else "Array", (el,))        # a slice of a List is a List, of anything else an Array
             ixt = self.quiet(ex, sc)[0]

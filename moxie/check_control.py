@@ -784,8 +784,8 @@ class ControlMixin:
         if msg:
             self.err(n.line, msg)
         if it.__class__ is tuple and it[0] == "app" and it[1] in ("List", "Array", "Ring", "Set", "Stream", "ChanR") and len(it[2]) == 1 \
-                and it[2][0] is not None and not self.has_unsettled(it[2][0]):
-            el = it[2][0]                                   # the loop variable has the collection's element type
+                and it[2][0] is not None and (not self.has_unsettled(it[2][0]) or (it[2][0].__class__ is tuple and it[2][0][0] == "rigid")):
+            el = it[2][0]                                   # the loop variable has the collection's element type (a type parameter `T` too)
         elif n.iter.__class__ is RangeE and n.pat.__class__ is PBind and all(
                 b is None or self.quiet(b, sc)[0] == "Int" for b in (n.iter.lo, n.iter.hi)) and (n.iter.lo is not None or n.iter.hi is not None):
             el = "Int"                                      # `for n in 1..6`: the variable is an Int
