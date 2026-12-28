@@ -32,7 +32,7 @@ Run against the reference interpreter as it is on `dev`:
 - C2 is already rejected, but as a plain `undefined name` error, not a memory-space error.
 - C3 is **not** enforced. The rebinding `acc = acc + "x"` needs `in acc` on the first line of the loop block; with that, `check` passes.
 - The spec's `in` rule (line 845): an `in name` block changes an outer name only when its result is handed back with `break` or `else`. So a rebinding with no hand-back leaves the outer name unchanged, which matches `after a`. With the hand-back (`acc = for ... in acc ... break(acc) else acc`), the program prints `got ax`.
-- Still unexplained: for one no-hand-back case, the whole output was empty, not even the newline that `println("")` prints elsewhere. This needs its own investigation before C3's expected output is written.
+- Resolved: the no-hand-back case prints a single newline (`println("")`), which the earlier display had trimmed. There is no bug.
 - The `break(value)` example runs and prints `n=0`.
 
 ## The checks
