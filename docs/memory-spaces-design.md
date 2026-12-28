@@ -55,11 +55,13 @@ A loop may not grow a string or list by rebinding a name it passes on, because t
 
 This is the check for the spec's "Accumulation" rule under GC off. Under GC on the same rebinding is allowed.
 
+Status of C1 (implemented, `tests/run_s_space.py`): the check is syntactic. It rejects an interpolated string (one with a `$` variable) rebound to a name bound before the loop, in GC off only. It does not yet track a value through a name, a call, or a collection, so it is narrower than the rule above. The gap is recorded, not closed.
+
 ## Defaults for the open points
 
 These are the choices I am making, since the spec does not settle them. Each can be changed in review.
 
-1. **Unknown class is S.** If the checker cannot tell a value's class, it uses S, so it reports more errors, never fewer. A valid program could be rejected by this default; the test suite must show that no existing example is rejected. If one is, the fix is to make the class inference more precise, not to relax the default.
+1. **Unknown class is S.** (Not used yet: the implemented C1 reports only the syntactic case, so unknown values are accepted. Making unknown S would need the class inference this note describes.) If the checker cannot tell a value's class, it uses S, so it reports more errors, never fewer. A valid program could be rejected by this default; the test suite must show that no existing example is rejected. If one is, the fix is to make the class inference more precise, not to relax the default.
 2. **Cross-package calls use the exported signature.** The checker does not look into a package's bodies for classes. A package function's return class comes from a declared annotation where one exists, else S.
 3. **Exit values are exempt from C2 only.** C1 and C3 still apply to a loop whose exit value is built in its body, since the exit value is not passed on.
 4. **Errors, not warnings.** The spec says the compiler rejects these values, so each check is an error.
@@ -99,9 +101,9 @@ else
 ```
 
 ```
+name = "a"
 for i in 0..3
-  s = "n=$i"
-  next_s = s           # C1: an S value passed on
+  name = "n=$i"        # C1: an S string built in the body, rebound to a name bound before the loop
 ```
 
 ```

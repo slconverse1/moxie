@@ -1,0 +1,32 @@
+"""C1 of docs/memory-spaces-design.md: a name bound before a loop can't be given an S-space string in the body (GC off only).  Run: python3 tests/run_s_space.py"""
+import os, subprocess, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = []
+
+def project(src, mode="gc-off"):
+    d = tempfile.mkdtemp(prefix="mxsspace")
+    open(os.path.join(d, "Moxie.toml"), "w").write(f'name = "app"\nmode = "{mode}"\n')
+    open(os.path.join(d, "main.mxi"), "w").write(src)
+    return d
+
+def check(d):
+    env = dict(os.environ, PYTHONPATH=ROOT)
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
+    return r.returncode, r.stdout.decode() + r.stderr.decode()
+
+def chk(name, src, rc_want, want=None, mode="gc-off"):
+    rc, out = check(project(src, mode))
+    ok = rc == rc_want and (want is None or want in out)
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  (rc {rc}) {out[:300]!r}"))
+    if not ok: fails.append(name)
+
+chk("an interpolated string into a name bound before the loop fails",
+    'name = "a"\nfor i in 0..2\n  name = "n=$i"\nprintln(name)\n', 1, "`name` was bound before the loop")
+chk("a readonly string into that name passes",
+    'label = "start"\nfor i in 0..2\n  label = "fixed"\nprintln(label)\n', 0)
+chk("an interpolated string bound inside the body passes",
+    'for i in 0..2\n  s = "n=$i"\n  println(s)\n', 0)
+chk("GC on does not apply the rule",
+    'name = "a"\nfor i in 0..2\n  name = "n=$i"\nprintln(name)\n', 0, mode="gc-on")
+print("all passed" if not fails else f"{len(fails)} failed")
+sys.exit(1 if fails else 0)

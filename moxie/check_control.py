@@ -5,7 +5,7 @@ import os
 import re
 from .ast import *
 from .pexpr import MUT_RE
-from .values import UTAGS
+from .values import UTAGS, GC
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
@@ -198,6 +198,8 @@ class ControlMixin:
                     self.warn_shadow(tgt.name, sc, n)
                 if n.op == "=" and sc.loopbody and tgt.name not in sc.vars and not isinstance(n.targets, list):
                     ov = sc.parent.find(tgt.name) if sc.parent is not None else None      # a name that was bound when the loop began
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.s_space_text(n.value):
+                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a string built with `$` in the body lives in S-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
                     nt = ann or t
                     shape = lambda x: x.__class__ is tuple and x[0] in ("named", "app") and not self.has_unsettled(x)
                     if ov is not None and ov.depth < self.loop_depth and ov.ty != "Unit" and nt != "Unit" and (
@@ -573,6 +575,10 @@ class ControlMixin:
             self.ev(b, sc)
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
+
+    def s_space_text(self, v):
+        """True for a string built at run time in S-space: an interpolated string with a variable in it (C1 of docs/memory-spaces-design.md)."""
+        return v.__class__ is StrLit and any(p.__class__ is Interp for p in v.parts)
 
     def e_ForE(self, n, sc):
         it = self.ev(n.iter, sc)[0]
