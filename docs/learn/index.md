@@ -190,3 +190,9 @@ You don't need to know any functional programming. If you do, the lessons point 
 <ol class="lessons" start="94">
 <li><a href="91-unit-parameters.html">Unit parameters</a></li>
 </ol>
+
+## Putting it together
+
+<ol class="lessons" start="95">
+<li><a href="94-practical-functional.html">Why moxie is a practical functional language</a></li>
+</ol>

@@ -97,3 +97,4 @@ typed-rows: 35a-typed-rows.html
 combinatorics-and-combinators: 88-combinatorics-and-combinators.html
 unit-parameters: 91-unit-parameters.html
 variance: 93-variance.html
+practical-functional: 94-practical-functional.html

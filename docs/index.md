@@ -373,6 +373,10 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 
 </details>
 
+## A practical functional language
+
+Moxie is a *practical* functional language. Values never change, but effects such as printing and channel waits are allowed almost everywhere, and the compiler tracks them, so a function can be checked for purity when you want that. Where changing state is the simplest design, moxie offers `Atom`s for shared state, `ref` parameters for state passed through a call, and `mutable` blocks for in-place work inside a pure function. The trade-offs are covered in [Why moxie is a practical functional language](learn/94-practical-functional.html).
+
 ## Function declarations and signatures
 
 You'll see a lot of function declarations from here on, so here's how to read one.

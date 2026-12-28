@@ -41,4 +41,4 @@ Inside the body `U` is an unknown unit, so `x + x` is `Double[U]` and `x * x` is
 
 ---
 
-[← Combinators and combinatorics](88-combinatorics-and-combinators.html) · [Contents](./)
+[← Combinators and combinatorics](88-combinatorics-and-combinators.html) · [Contents](./) · [Why moxie is a practical functional language →](94-practical-functional.html)
