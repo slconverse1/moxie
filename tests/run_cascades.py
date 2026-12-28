@@ -39,5 +39,19 @@ chk("names from a missing package are unknown, not used before defined",
     'import names (f) from nosuchpkg\nprintln(f(1) + 1)\n', 1, errors=1)
 chk("a real standard package is still found",
     'import names (Matches) from regex\nprintln(Matches("a", "b") and true)\n', 0)
+def chk_pkg():
+    d = tempfile.mkdtemp(prefix="mxpkg")
+    open(os.path.join(d, "Moxie.toml"), "w").write('name = "app"\nmode = "gc-off"\n')
+    open(os.path.join(d, "util.mxi"), "w").write('export fn bad(i Int) Int\n  return 1 + "x"\n')
+    open(os.path.join(d, "main.mxi"), "w").write('import util\n\nx = util.bad(1)\nprintln(x + 1)\nprintln(util.bad(2) + 1)\n')
+    env = dict(os.environ, PYTHONPATH=ROOT)
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
+    out = r.stdout.decode() + r.stderr.decode()
+    n = out.count(": error:")
+    ok = r.returncode == 1 and n == 1 and "evaluating" not in out
+    print(("ok    " if ok else "FAIL  ") + "a call into a package with an error gives no evaluation abort" + ("" if ok else f"  ({n} errors) {out[:300]!r}"))
+    if not ok: fails.append("package call")
+
+chk_pkg()
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

@@ -319,6 +319,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if self.pkg_ceilings:
             diags.extend(self.package_diags(prog, Diag))
         diags.extend(self.native_diags(prog, Diag))
+        # a call into a package that has an error is not evaluated at compile time: its abort is a consequence of that error
+        import re
+        bad = {m.group(1) for d in diags if d.kind == "error" for m in [re.match(r"package '([^']+)': ", d.msg)] if m}
+        if bad:
+            diags = [d for d in diags if not (d.kind == "error" and any(d.msg.startswith(f"evaluating `{k}.") for k in bad))]
         return diags
 
     def package_syntax_diags(self, prog, Diag):
