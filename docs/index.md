@@ -296,7 +296,7 @@ Beyond that, the Runtime is small, and it hates surprises:
 - **If GC is off, strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-off.
 - **If GC is on, memory is one shared heap, collected for you.** All fibers allocate from the same heap, and a generational collector reclaims what nothing can reach. New values are collected often and cheaply. A channel end, write handle, or connection is released when its owner lets go of it, never whenever the collector runs. The Manifest sets a limit on the heap, and when a fiber needs memory after a full collection and the limit is reached, the Runtime prints a diagnostic and ends the program. Memory can leak again: a loop that keeps adding to a list, or an Atom that keeps every message, keeps its memory.
 - **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
-- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
+- **Everything is linked statically from source,** Go style. No code is loaded at run time.
 
 </details>
 
@@ -2809,7 +2809,7 @@ This is the superpower the whole language is built around.
 <details markdown="1">
 <summary>Details</summary>
 
-**Fast compilation.** The grammar is context-free, so parsing is simple. The compiler then checks the program over several passes of its tree, and there are no macros to expand and no bytecode step. The whole program is linked statically from source, with everything unreachable pruned.
+**Fast compilation.** The grammar is context-free, so parsing is simple. The compiler then checks the program over several passes of its tree, and there are no macros to expand and no bytecode step. The whole program is linked statically from source.
 
 **Fast execution.** Take the humble `map`:
 

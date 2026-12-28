@@ -445,7 +445,10 @@ class FnsMixin:
             self.err(getattr(last.e, "line", 0) or last.line, f"this `if` has no `else`, so the function can reach its end without a value of type `{tshow(self.fn_ret)}`: "
                                                                "add an `else`, or end the function with the value")
         self.check_extend_tail(body, sc)
-        for e in self.tails(body):
+        # a body that leaves early (`return`, `break`, `continue` on a line before its last) never reaches its last line: that line
+        # is not a result (it is reported as dead code, and the early exit is checked where it is written)
+        dead_tail = body.__class__ is Block and any(self.exits_here(x) for x in (body.stmts or [])[:-1])
+        for e in ([] if dead_tail else self.tails(body)):
             esc, epaths = self.tail_ctx.get(id(e), (sc, {}))
             t, c = self.eval_with_paths(epaths, lambda: self.quiet(e, esc))
             self.settle_mixed(e, self.fn_ret)
