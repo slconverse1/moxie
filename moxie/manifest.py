@@ -5,7 +5,7 @@ FIBER_KEYS = {"limit", "memory", "strings", "temps", "stack"}
 POOL_KEYS = {"warn_threshold", "header"}
 PROGRAM_KEYS = {"memory", "key_warning", "type_fuel", "eval_fuel", "safety"}
 DATABASE_KEYS = {"schema", "driver"}
-CONTRACT_KEYS = {"prove"}
+CONTRACT_KEYS = {"prove", "keep_in_release"}
 NATIVE_KEYS = {"libs", "paths"}
 MEMORY_KEYS = {"heap", "slice"}
 SIZE_UNITS = {"": 1, "B": 1, "KB": 1000, "MB": 1000 ** 2, "GB": 1000 ** 3, "KIB": 1024, "MIB": 1024 ** 2, "GIB": 1024 ** 3}
@@ -78,6 +78,8 @@ def load(path):
             raise ManifestError(f"{m}: [{table}] {key} must be a size such as \"64KiB\" (1024-based) or \"64KB\" (1000-based)")
     if "prove" in out["contracts"] and not isinstance(out["contracts"]["prove"], bool):
         raise ManifestError(f"{m}: [contracts] prove must be true or false")
+    if "keep_in_release" in out["contracts"] and not isinstance(out["contracts"]["keep_in_release"], bool):
+        raise ManifestError(f"{m}: [contracts] keep_in_release must be true or false")
     if "type_fuel" in out["program"]:
         tf = out["program"]["type_fuel"]
         if not isinstance(tf, int) or isinstance(tf, bool) or tf < 1:

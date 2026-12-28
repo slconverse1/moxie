@@ -3,7 +3,9 @@ import os
 import sys
 
 USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FILE] [args...]   run a program (--gc: GC on rules; --release: contracts off; --prove: a condition the checker cannot prove is an error; --quiet: no warnings)
-                                    with no FILE: the entry in Moxie.toml, else main.mxi (check, test, pools, and doc work the same way)
+                                    with no FILE: the entry in Moxie.toml, else main.mxi (check, build, test, pools, and doc work the same way)
+       moxie build [--release] [FILE]
+                                    check the package under the debug profile, or the release profile (contracts removed unless [contracts] keep_in_release)
        moxie [--allow-read[=PATHS]] [--allow-write[=PATHS]] [--allow-connect[=HOST:PORT]] [--allow-listen[=PORTS]]
              [--allow-ffi[=LIBS]] [--allow-run[=PROGRAMS]] [--allow-stdin] [--allow-env] [--allow-all] [--deny-all] run FILE
                                     restrict what the program may touch (default: a [permissions] table in Moxie.toml, else everything)
@@ -266,7 +268,7 @@ def main(argv=None):
             with open(argv[i + 1], "w") as hf:
                 hf.write(format_header(t, cnt, src))
         return 1 if t.problems else 0
-    if cmd not in ("run", "test", "check"):
+    if cmd not in ("run", "test", "check", "build"):
         cmd, argv = "run", ["run"] + argv
     if len(argv) < 2 or not (argv[1].endswith((".mxi", ".mx")) or os.path.isfile(argv[1])):
         entry, why = default_entry()
@@ -329,10 +331,17 @@ def main(argv=None):
                 print(("ok    " if ok else "FAIL  ") + f"doctest {it.name}: {e}" + ("" if ok else f" ({msg})"))
                 code = code or (0 if ok else 1)
         return code
-    if cmd == "check":
+    if cmd in ("check", "build"):
         I = make_interp(path, [], perms, ceilings)
         I.manifest = manifest
         code = I.check_source(src, os.path.basename(path))
+        if cmd == "build" and code == 0:
+            # the profile: --release removes contracts unless [contracts] keep_in_release is true
+            release = "--release" in original_argv
+            keep = manifest.get("contracts", {}).get("keep_in_release", False)
+            prof = "debug (contracts checked)" if not release else (
+                "release (contracts kept by [contracts] keep_in_release)" if keep else "release (contracts removed)")
+            print(f"{os.path.basename(path)}: built, {prof}")
         if want_report:
             from .values import GC
             if GC[0]:
