@@ -1,7 +1,7 @@
 //! toml: TOML configuration text (v1.0), as `import toml`.  `parse` reads text into a `json.Dyn` map, and `write` makes text from one.
 
 import json
-import names (DBool, DInt, DFloat, DText, DList, DMap, Entry) from json
+import names (DBool, DInt, DFloat, DText, DList, DMap, Entry, dict_of, entries_of) from json
 
 /// The character at position `i` of `s`.
 /// The character at byte `i` when it is ASCII, or "?" when it is part of a longer character (which no TOML syntax uses).
@@ -317,7 +317,7 @@ fn inline_of(t String) Result[json.Dyn, Error]
       if failure ~= ""
         Err(Error(code: 14, message: failure))
       else
-        Ok(DMap(out))
+        Ok(DMap(dict_of(out)))
 
 forward fn key_path(parts List[String]) Result[List[String], Error]
 forward fn contains_char(s String, c String) Bool
@@ -379,9 +379,9 @@ fn find_index(entries List[Entry], k String) Int
 /// The table chain `path` ending in `v`: wrap(["a", "b"], v) is `a.b = v`, as a table.
 fn wrap(path List[String], v json.Dyn) json.Dyn
   if len(path) == 1
-    DMap(List(Entry(key: path(0), value: v)))
+    DMap(dict_of(List(Entry(key: path(0), value: v))))
   else
-    DMap(List(Entry(key: path(0), value: wrap(path(1..), v))))
+    DMap(dict_of(List(Entry(key: path(0), value: wrap(path(1..), v)))))
 
 fn replace_value(entries List[Entry], idx Int, v json.Dyn) List[Entry]
   entries(..<idx) + List(Entry(key: entries(idx).key, value: v)) + entries(idx + 1..)
@@ -407,9 +407,9 @@ fn place(entries List[Entry], path List[String], v json.Dyn, header Bool) Result
       Ok(entries + List(Entry(key: head, value: wrap(tail, v))))
     else
       when entries(idx).value
-        DMap(es) ->
-          when place(es, tail, v, header)
-            Ok(es2) -> Ok(replace_value(entries, idx, DMap(es2)))
+        DMap(fs) ->
+          when place(entries_of(fs), tail, v, header)
+            Ok(es2) -> Ok(replace_value(entries, idx, DMap(dict_of(es2))))
             Err(e) -> Err(e)
         _ -> Err(Error(code: 15, message: "key is not a table: " + head))
 
@@ -447,7 +447,7 @@ export fn parse(text String) Result[json.Dyn, Error]
               else
                 headers = headers + List(dotted(path))
                 prefix = path
-                when place(entries, path, DMap(List()), true)
+                when place(entries, path, DMap(dict_of(List())), true)
                   Ok(es2) ->
                     entries = es2
                   Err(e) ->
@@ -475,7 +475,7 @@ export fn parse(text String) Result[json.Dyn, Error]
     if failure ~= ""
       Err(Error(code: 15, message: failure))
     else
-      Ok(DMap(entries))
+      Ok(DMap(dict_of(entries)))
 
 fn bare_ok(k String) Bool
   mutable
@@ -556,7 +556,8 @@ fn inline_text(v json.Dyn) Result[String, Error]
           Err(Error(code: 16, message: failure))
         else
           Ok("[" + join_text(parts, ", ") + "]")
-    DMap(es) ->
+    DMap(fs) ->
+      es = entries_of(fs)
       mutable
         parts List[String] = List()
         failure = ""
@@ -600,7 +601,7 @@ fn write_table(es List[Entry], path List[String]) Result[String, Error]
       if failure == "" and is_table(e.value)
         when e.value
           DMap(sub) ->
-            when write_table(sub, path + List(e.key))
+            when write_table(entries_of(sub), path + List(e.key))
               Ok(t) ->
                 out = out + "\n" + t
               Err(err) ->
@@ -622,5 +623,5 @@ fn keys_text(path List[String]) List[String]
 /// Makes TOML text from a `json.Dyn` table. Lists of tables are written as inline arrays of inline tables.
 export fn write(d json.Dyn) Result[String, Error]
   when d
-    DMap(es) -> write_table(es, List())
+    DMap(fs) -> write_table(entries_of(fs), List())
     _ -> Err(Error(code: 16, message: "only a table can be written as TOML"))

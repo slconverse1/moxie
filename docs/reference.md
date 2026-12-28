@@ -1241,7 +1241,7 @@ Packages that are not part of a library, each imported by name, such as `import 
 - [CSV: comma-separated values](libraries/csv.html): 4 declared names.
 - [Digest: SHA-256 and HMAC (unreviewed)](libraries/digest.html): 4 declared names.
 - [Encoding](libraries/encoding.html): 8 declared names.
-- [JSON and data from outside](libraries/json.html): 4 declared names.
+- [JSON and data from outside](libraries/json.html): 6 declared names.
 - [Logging](libraries/logging.html): 9 declared names.
 - [Machine learning, lite](libraries/ml.html): 7 declared names.
 - [Networking: the http package](libraries/http.html): 14 declared names.

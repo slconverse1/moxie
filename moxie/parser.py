@@ -2176,7 +2176,7 @@ def expand_dyn(stmts, file=None):
                 else:
                     reads.append(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?')
             src = (f"{head}\n"
-                   f"  fn to_dyn(self) json.Dyn\n    json.Dyn.DMap(List({', '.join(entries)}))\n"
+                   f"  fn to_dyn(self) json.Dyn\n    json.Dyn.DMap(json.dict_of(List({', '.join(entries)})))\n"
                    f"  static dynamic fn from_dyn(d json.Dyn) Result[{self_t}, Error]\n    Ok({s.name}({', '.join(reads)}))\n")
         else:
             if not s.cases:
@@ -2188,7 +2188,7 @@ def expand_dyn(stmts, file=None):
                     fail(f"case `{c.name}` has unnamed fields; name them (`{c.name}(w Float, h Float)`) so the map has a key for each")
                 pat = f"{c.name}({', '.join(f.name for f in flds)})" if flds else c.name
                 ents = [entry("case", f'json.Dyn.DText("{c.name}")')] + [entry(f.name, to_(f.type, f.name, 0, f.name)) for f in flds]
-                to_arms.append(f"      {pat} -> json.Dyn.DMap(List({', '.join(ents)}))")
+                to_arms.append(f"      {pat} -> json.Dyn.DMap(json.dict_of(List({', '.join(ents)})))")
                 if flds:
                     args = ", ".join(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?' for f in flds)
                     from_arms.append(f'      "{c.name}" -> Ok({s.name}.{c.name}({args}))')

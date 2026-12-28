@@ -57,6 +57,8 @@ println(sum_squares(Array(1, 2, 3, 4)))
 
 Inside the block, `total += ...` writes in place. Outside it, `sum_squares` is a pure function, and a `pure` declaration on it is accepted.
 
+The standard package `algo` is written this way: quicksort, heapsort, sieve and others each take an array, write into a copy in place, and give back an immutable result. See [In-place algorithms: `mutable` blocks]({{L:mutable-blocks}}).
+
 ## `ref` parameters for threaded state
 
 A function can change a variable in the caller without the caller ever holding two names for one changing thing. A `ref` parameter gets a copy, rebinds it, and the final value is written back to the caller's variable:

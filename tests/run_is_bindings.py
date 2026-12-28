@@ -45,5 +45,11 @@ chk("is binding in an elif is not visible in the else",
     'config = Some(3)\nif config is Some(level)\n  println("a")\nelif config is Some(other)\n  println(level)\n', 1)
 chk("is binding in an elif is visible in its own then-branch",
     'config = None\nif config is Some(level)\n  println("a")\nelif config is Some(other)\n  println(other)\n', 0)
+chk("an is pattern with too many fields for an enum case is an error",
+    'enum S\n  Circle(r Int)\n  Sq(w Int)\ns = Circle(2)\nif s is Circle(r, x)\n  println(r)\n', 1)
+chk("an is pattern with too few fields for an enum case is an error",
+    'enum S\n  Rect(w Int, h Int)\n  Sq(w Int)\ns = Sq(2)\nif s is Rect(w)\n  println(w)\n', 1)
+chk("an is pattern with the right field count is fine",
+    'enum S\n  Circle(r Int)\n  Sq(w Int)\ns = Circle(2)\nif s is Circle(r)\n  println(r)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

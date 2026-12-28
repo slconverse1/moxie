@@ -1,9 +1,9 @@
 //! json: data from outside as an ordinary closed type, with no run-time reflection, as `import json`.
-//! `Dyn` is a plain enum: null, bool, int, float, text, list, and a map kept as a list of `Entry` in the order written.
+//! `Dyn` is a plain enum: null, bool, int, float, text, list, and a map kept as a `Dict` from key to value, in the order written.
 
 forward enum Dyn
 
-/// One entry of a `DMap`: its key and its value. A map keeps its entries in the order they were written.
+/// One entry of a `DMap`, as a list: its key and its value. `entries_of` gives a map's entries in the order they were written.
 export tuple Entry deriving eq, show
   key String
   value Dyn
@@ -17,19 +17,30 @@ export enum Dyn deriving eq, show
   DFloat(x Float)
   DText(s String)
   DList(items List[Dyn])
-  DMap(fields List[Entry])
+  DMap(fields Dict[String, Dyn])
 
 
+
+fn value_of(fs Dict[String, Dyn], k String) Dyn
+  when fs(k)
+    Ok(v) -> v
+    Err(_) -> DNull
+
+/// A map's entries as a list, in the order written.
+export fn entries_of(fs Dict[String, Dyn]) List[Entry]
+  keys(fs) |> map((k) -> Entry(key: k, value: value_of(fs, k))) |> collect()
+
+/// A map from a list of entries: a key written twice keeps its first value and place, as `field` always found the first.
+export fn dict_of(es List[Entry]) Dict[String, Dyn]
+  _json_map(es)
 
 impl Dyn
   export fn field(self, key String) Result[Dyn, Error]
     when self
-      DMap(es) ->
-        i = _json_find(es, key)
-        if i < 0
-          Err(Error(code: 4, message: "no key \"$key\""))
-        else
-          Ok(es(i).value)
+      DMap(fs) ->
+        when fs(key)
+          Ok(v) -> Ok(v)
+          Err(_) -> Err(Error(code: 4, message: "no key \"$key\""))
       _ -> Err(Error(code: 1, message: "not a map"))
   export fn at(self, i Int) Result[Dyn, Error]
     when self
@@ -175,14 +186,16 @@ impl Dyn
       DFloat(x) -> "$x"
       DText(s) -> json_quote(s)
       DList(xs) -> "[" + xs.map((d) -> d.to_json()).join(",") + "]"
-      DMap(es) -> "{" + es.map((e) -> json_quote(e.key) + ":" + e.value.to_json()).join(",") + "}"
+      DMap(fs) -> "{" + entries_of(fs).map((e) -> json_quote(e.key) + ":" + e.value.to_json()).join(",") + "}"
   /// The same text laid out one entry to a line, indented two spaces a level; an empty list or map is `[]` or `{}`.
   /// A value inside this one by a dotted path: a key for a map, a number for a list, as in `d.path("user.tags.0")`; `""` is `self`.
   forward fn walk(self, segs List[String], k Int) Result[Dyn, Error]
   fn pretty_at(self, pad String) String
     when self
       DList(xs) -> if len(xs) == 0 then "[]" else "[\n" + xs.map((x) -> pad + "  " + x.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "]"
-      DMap(es) -> if len(es) == 0 then "{}" else "{\n" + es.map((e) -> pad + "  " + json_quote(e.key) + ": " + e.value.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "}"
+      DMap(fs) ->
+        es = entries_of(fs)
+        if len(es) == 0 then "{}" else "{\n" + es.map((e) -> pad + "  " + json_quote(e.key) + ": " + e.value.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "}"
       _ -> self.to_json()
   fn step(self, seg String) Result[Dyn, Error]
     when self

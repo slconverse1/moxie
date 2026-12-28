@@ -1,20 +1,20 @@
 # Fix list: status
 
-## Open items (regrouped 2026-11-16; the dated entries below are the history)
+## Open items (regrouped 2026-11-16; re-checked 2026-12-28 against the interpreter; the dated entries below are the history)
 
 **Checker: mistakes still found only at run time**
 * `impl` for a type parameter's bounds beyond one level: embedded interfaces, prelude interfaces such as `Monad`, `where` bounds (`tparam_static_call`).
 * Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`).
-* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Left: enum-case patterns (`Circle(r)`) and aliases.
-* `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Left: patterns with ranges, relations, `is`-types or binary patterns (the check stops without an error), and GADT enums (skipped).
+* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Enum-case patterns with the wrong number of fields are an error (fixed 2026-12-28). Left: aliases.
+* `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Left: relations, `is`-types or binary patterns (the check stops without an error), and GADT enums (skipped). Ranges: a `when` over an `Int` with range arms and no `_` arm is an error (checked 2026-12-28).
 * Late-tagged collections: 2026-11-16 probes (`+=`, concatenation, `List[Data](e)`, declared Dict values) all tag correctly; no failing case found. A lambda with no expected function type is untagged.
-* Operator sections and placeholders are typed (2026-11-16, `e_PH`). Left: `x in set` does not check that `x` fits the element type (plain or as a section).
+* Operator sections and placeholders are typed (2026-11-16, `e_PH`). `x in set` checks that `x` fits the element type (checked 2026-12-28).
 * A `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field.
 * Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact.
 
 **Data and serialization**
 * `deriving dyn`: `Option` fields (no built-in `Option`; absence is a `Result`).
-* `json`: `\u` escapes, pretty printing, a path lookup helper, a map type that is quick in a large document.
+* `json`: done 2026-12-28. A map is a `Dict`, so a lookup no longer scans every key (8,000 keys: 12.5 s before, 1.1 s after). `\u` escapes, `to_pretty` and `path` were already done.
 * `read`: generic-parameter fields are read loosely; a field with a default is still required in the text.
 * No automatic projection (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
 
@@ -23,7 +23,6 @@
 * GADTs built 2026-11-16 (Spec 6, Guide 24o, tests/run_gadt.py). Existential type variables built the same day (one-letter case variables; `case_scheme`, `case_env`, `gadt_call`). Case-level variables with bounds, `when self` in methods, `if x is Case` refinement, and result types on header enums (constant and payload cases) built the same day: full GADT capability. Left: nothing known.
 * `proxy` for a prelude interface other than the six built-ins; a forwarding that adds a `Self`-returning wrapper.
 * Short form `go fn (tx)` only when every argument is a bare name; an anonymous `fn` can't be written inline in a call.
-* Local constants built by a call (`N = fib(10)` inside a function).
 * Memory spaces and pool sizing; package manifests; partly applied constructors against `M[_]`.
 
 **Decided not to do**
@@ -47,14 +46,13 @@ Remaining interpreter limits (not language changes)
 To do (Steve, 2026-11-09)
 * Calls into an imported package are checked from its signatures, types, and functions used as values; higher-kinded parameters and nested generics are checked in the common shapes, and a delegate from another module gets `set_NAME`. Left: partly applied constructors against `M[_]`, memory spaces and pool sizing, SQL column and row types, package manifests.
 
-* Warnings cover the gaps that remain in Spec 24a. To do: warn for any expression whose type the checker cannot work out (the stronger form; noisy until the checker leaves fewer types unknown). `--strict` / `strict = true` in `Moxie.toml` would turn the warnings into errors.
+* Warnings cover the gaps that remain in Spec 24a. To do: warn for any expression whose type the checker cannot work out (the stronger form; noisy until the checker leaves fewer types unknown). A `--strict` mode that turns the warnings into errors is not built. `[program] safety = "strict"` in `Moxie.toml` is a different setting: it makes `dynamic` and `unsafe` marks travel to callers.
 
-* Self-hosting: write the compiler in moxie, one piece at a time, run on the reference interpreter and tested against the Python version. Order: the lexer, then the type unifier (`tys.py`), then the parser and checker. Status: the lexer is ported (`tests/run_selfhost.py`); `join` on scalar types and `join_ty` on applied types, tuples and function types (enum `Ty`, `moxie/selfhost/tys.mxi`; `tests/run_selfhost_tys.py` checks 81 scalar and 441 structured pairs against `tys.join`). Still to port in `tys.py`: the labels, size arguments and `with` clauses of `join`, `unify`, `match`, `compatible`. A compiled build of the compiler is delayed until the language is final (decided by Steve, 2026-11-09). Expect to find moxie bugs this way; each goes on this list.
+* Self-hosting: write the compiler in moxie, one piece at a time, run on the reference interpreter and tested against the Python version. Order: the lexer (done), then the type unifier (`tys.py`, checked by `tests/run_selfhost_tys.py`, which passes 2026-12-28), then the parser and checker (not started: no files under `moxie/selfhost/` yet). Status: the lexer is ported (`tests/run_selfhost.py`); `join` on scalar types and `join_ty` on applied types, tuples and function types (enum `Ty`, `moxie/selfhost/tys.mxi`; `tests/run_selfhost_tys.py` checks 81 scalar and 441 structured pairs against `tys.join`). Still to port in `tys.py`: the labels, size arguments and `with` clauses of `join`, `unify`, `match`, `compatible`. A compiled build of the compiler is delayed until the language is final (decided by Steve, 2026-11-09). Expect to find moxie bugs this way; each goes on this list.
 * Found while porting the lexer to moxie (moxie/selfhost/lexer.mxi, checked against `moxie/lexer.py` by `tests/run_selfhost.py`): (1) `join` crashed on a stream (fixed: it now drains any source); (2) a scanner loop needs its state to leave the loop: settled with no new syntax, as one state tuple that each step returns (`Lx(...st, i: st.i + 1)`) and `while cond: st = step(st)` with `else: st`, or `for ... break(k)` with `else:`; the shadow warning stays quiet when the loop's `else:` reads the name; (3) speed: appending to a list in a loop and matching operators one text slice at a time make the moxie lexer about 100 times slower than the Python one on the interpreter (900 tokens take about 25 seconds), which the compiled build is meant to fix. Covered by the moxie lexer since 2026-11-29: interpolated strings, and `sql(...)` blocks (the SQL token and its line break match the Python lexer; `tests/run_selfhost.py` compares them).
 
-- `fill(v)` as a declaration initializer (`a Array[Int][3] = fill(7)`, `MultiArray`) is in the spec (section on declarations) but the reference interpreter only returns a marker, so the program aborts with "tuple is not callable". Implement it, or remove it from the spec. (Found 2026-11-17.)
 
-- `mutable` blocks: a library of in-place algorithms (quicksort, in-place heapsort, union-find, sieve) is proposed but not written; the pattern is `mutable` with `in a` and a last line that hands back `(a, result)`. (2026-11-17)
+- `mutable` blocks: the in-place algorithm library exists as `algo` (`moxie/std/algo.mxi`, `tests/run_algo.py` passes 2026-12-28) with quicksort, heapsort and sieve. Union-find is not in it; `components` may cover it, unverified.
 
 ## Decisions 2026-11-10 (Steve)
 - No UI kit: coders will use a native toolkit.

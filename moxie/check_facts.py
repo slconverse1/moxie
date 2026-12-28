@@ -389,9 +389,23 @@ class FactsMixin:
         st = self.quiet(cond.e, sc)[0]
         return self.gadt_facts(cond.pat, st)
 
+    def check_is_arity(self, p):
+        """The field count of every case pattern inside an `is` pattern (the `when` arms get this from check_pat_names)."""
+        c = p.__class__
+        if c is PCon:
+            self.check_pat_arity(p)
+            for _, q in p.args or []:
+                self.check_is_arity(q)
+        elif c is PTuple:
+            for _, q in p.items or []:
+                self.check_is_arity(q)
+        elif c is PAs:
+            self.check_is_arity(p.pat)
+
     def e_IsOp(self, n, sc):
         et = self.ev(n.e, sc)[0]
         self.check_pat_fit(n.pat, et, n.line)
+        self.check_is_arity(n.pat)
         self.check_constant_is(n, sc)
         nt = self.narrowed_type(sc.find(n.e.name), n.pat) if n.e.__class__ is Name else None
         if not getattr(self, "hide_is", False):          # under `or` or `not` the names are not bound

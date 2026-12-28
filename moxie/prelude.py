@@ -3814,11 +3814,6 @@ def _json_case(I, name, vals):
     raise _JsonErr(f"json: no case {name}")
 
 
-def _json_entry(I, key, value):
-    info = I.tuples["Entry"]
-    return TupleV([key, value], info.names, "Entry")
-
-
 class _JsonParser:
     """The reader behind `json.parse`: the same grammar and messages as the package's Moxie code, run at native speed."""
 
@@ -3880,8 +3875,8 @@ class _JsonParser:
     def obj(self, i0):
         i = self.ws(i0)
         if i < self.n and self.s[i] == "}":
-            return _json_case(self.I, "DMap", [ListV([])]), i + 1
-        entries = []
+            return _json_case(self.I, "DMap", [DictV({})]), i + 1
+        entries = {}
         j = i
         while True:
             a = self.ws(j)
@@ -3892,12 +3887,13 @@ class _JsonParser:
             if c >= self.n or self.s[c] != ":":
                 self.err("expected `:`", c)
             v, pi = self.value(c + 1)
-            entries.append(_json_entry(self.I, key, v))
+            if key not in entries:            # a key written twice keeps its first value and place
+                entries[key] = v
             k = self.ws(pi)
             if k >= self.n:
                 self.err("unterminated map", k)
             if self.s[k] == "}":
-                return _json_case(self.I, "DMap", [ListV(entries)]), k + 1
+                return _json_case(self.I, "DMap", [DictV(entries)]), k + 1
             if self.s[k] != ",":
                 self.err("expected `,` or `}`", k)
             j = k + 1
@@ -3976,11 +3972,11 @@ def b_json_parse(I, a, kw, ta):
         return Err(make_error(1, str(e)))
 
 
-@bi("_json_find")
-def b_json_find(I, a, kw, ta):
-    """The index of the first entry of a `json.Dyn` map whose key is the text given, or -1."""
-    key = a[1]
-    for i, e in enumerate(a[0].items):
-        if e.vals[0] == key:
-            return i
-    return -1
+@bi("_json_map")
+def b_json_map(I, a, kw, ta):
+    """The `Dict` of a list of `json.Entry`: a key written twice keeps its first value and place."""
+    d = {}
+    for e in a[0].items:
+        if e.vals[0] not in d:
+            d[e.vals[0]] = e.vals[1]
+    return DictV(d)
