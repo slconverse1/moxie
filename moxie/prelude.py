@@ -1,5 +1,6 @@
 """The Moxie prelude: built-in functions and types."""
 import math
+import re
 import os
 from functools import cmp_to_key
 from .ast import *   # noqa
@@ -3792,3 +3793,194 @@ from . import pipes  # noqa: E402,F401  (Unix sockets and pipes)
 from . import watch  # noqa: E402,F401  (file watching)
 from . import secret  # noqa: E402,F401  (Secret[T])
 
+
+
+# ---------------------------------------------------------------- json (the `json` package's parser, native)
+class _JsonErr(Exception):
+    """A parse failure: the message is the one the package gives, with its character position."""
+
+
+_JSON_WS = " \n\t\r"
+_JSON_NUM = set("0123456789-+.eE")
+_JSON_NUMBER = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?")
+_JSON_ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\u0008", "f": "\u000c"}
+
+
+def _json_case(I, name, vals):
+    """A `json.Dyn` value of the case `name`, found among the enums that declare it (the one named Dyn)."""
+    for et in I.cases.get(name, ()):
+        if et.name == "Dyn":
+            return I.enum_instance(et, et.cases[name], vals)
+    raise _JsonErr(f"json: no case {name}")
+
+
+def _json_entry(I, key, value):
+    info = I.tuples["Entry"]
+    return TupleV([key, value], info.names, "Entry")
+
+
+class _JsonParser:
+    """The reader behind `json.parse`: the same grammar and messages as the package's Moxie code, run at native speed."""
+
+    def __init__(self, I, text):
+        self.I = I
+        self.s = text
+        self.n = len(text)
+
+    def err(self, msg, i):
+        raise _JsonErr(f"{msg} at character {i}")
+
+    def ws(self, i):
+        s, n = self.s, self.n
+        while i < n and s[i] in _JSON_WS:
+            i += 1
+        return i
+
+    def value(self, i0):
+        s, n = self.s, self.n
+        i = self.ws(i0)
+        if i >= n:
+            self.err("unexpected end of text", i)
+        c = s[i]
+        if c == "{":
+            return self.obj(i + 1)
+        if c == "[":
+            return self.arr(i + 1)
+        if c == '"':
+            text, j = self.string(i + 1)
+            return _json_case(self.I, "DText", [text]), j
+        if s.startswith("true", i):
+            return _json_case(self.I, "DBool", [True]), i + 4
+        if s.startswith("false", i):
+            return _json_case(self.I, "DBool", [False]), i + 5
+        if s.startswith("null", i):
+            return _json_case(self.I, "DNull", []), i + 4
+        if c in _JSON_NUM:
+            return self.number(i)
+        self.err(f"unexpected `{c}`", i)
+
+    def arr(self, i0):
+        i = self.ws(i0)
+        if i < self.n and self.s[i] == "]":
+            return _json_case(self.I, "DList", [ListV([])]), i + 1
+        items = []
+        j = i
+        while True:
+            v, pi = self.value(j)
+            items.append(v)
+            k = self.ws(pi)
+            if k >= self.n:
+                self.err("unterminated list", k)
+            if self.s[k] == "]":
+                return _json_case(self.I, "DList", [ListV(items)]), k + 1
+            if self.s[k] != ",":
+                self.err("expected `,` or `]`", k)
+            j = k + 1
+
+    def obj(self, i0):
+        i = self.ws(i0)
+        if i < self.n and self.s[i] == "}":
+            return _json_case(self.I, "DMap", [ListV([])]), i + 1
+        entries = []
+        j = i
+        while True:
+            a = self.ws(j)
+            if a >= self.n or self.s[a] != '"':
+                self.err("expected a string key", a)
+            key, b = self.string(a + 1)
+            c = self.ws(b)
+            if c >= self.n or self.s[c] != ":":
+                self.err("expected `:`", c)
+            v, pi = self.value(c + 1)
+            entries.append(_json_entry(self.I, key, v))
+            k = self.ws(pi)
+            if k >= self.n:
+                self.err("unterminated map", k)
+            if self.s[k] == "}":
+                return _json_case(self.I, "DMap", [ListV(entries)]), k + 1
+            if self.s[k] != ",":
+                self.err("expected `,` or `}`", k)
+            j = k + 1
+
+    def hex4(self, i):
+        if i + 3 >= self.n:
+            return -1
+        v = 0
+        for d in self.s[i:i + 4]:
+            x = "0123456789abcdef".find(d.lower())
+            if x < 0:
+                return -1
+            v = v * 16 + x
+        return v
+
+    def string(self, i):
+        s, n = self.s, self.n
+        acc = []
+        k = i
+        while True:
+            if k >= n:
+                self.err("unterminated string", i)
+            c = s[k]
+            if c == '"':
+                return "".join(acc), k + 1
+            if c != "\\":
+                acc.append(c)
+                k += 1
+                continue
+            if k + 1 >= n:
+                self.err("unterminated string", i)
+            e = s[k + 1]
+            if e == "u":
+                h = self.hex4(k + 2)
+                if h < 0:
+                    self.err("bad \\u escape", k + 1)
+                if 55296 <= h <= 56319 and k + 7 < n and s[k + 6] == "\\" and s[k + 7] == "u" \
+                        and 56320 <= self.hex4(k + 8) <= 57343:
+                    lo = self.hex4(k + 8)
+                    acc.append(chr(65536 + (h - 55296) * 1024 + (lo - 56320)))
+                    k += 12
+                elif 55296 <= h <= 57343:
+                    acc.append("\ufffd")            # a lone surrogate is U+FFFD
+                    k += 6
+                else:
+                    acc.append(chr(h))
+                    k += 6
+                continue
+            acc.append(_JSON_ESC.get(e, e))
+            k += 2
+
+    def number(self, i):
+        s, n = self.s, self.n
+        j = i
+        while j < n and s[j] in _JSON_NUM:
+            j += 1
+        text = s[i:j]
+        if not _JSON_NUMBER.fullmatch(text):           # the JSON grammar: no `+`, no leading zero, no bare `.`
+            self.err("bad number", i)
+        if "." in text or "e" in text or "E" in text:
+            return _json_case(self.I, "DFloat", [float(text)]), j
+        return _json_case(self.I, "DInt", [int(text)]), j
+
+
+@bi("_json_parse")
+def b_json_parse(I, a, kw, ta):
+    """`json.parse`: the whole text is one value, followed by nothing but white space."""
+    p = _JsonParser(I, a[0])
+    try:
+        v, k = p.value(0)
+        k = p.ws(k)
+        if k < p.n:
+            p.err("extra text after the value", k)
+        return Ok(v)
+    except _JsonErr as e:
+        return Err(make_error(1, str(e)))
+
+
+@bi("_json_find")
+def b_json_find(I, a, kw, ta):
+    """The index of the first entry of a `json.Dyn` map whose key is the text given, or -1."""
+    key = a[1]
+    for i, e in enumerate(a[0].items):
+        if e.vals[0] == key:
+            return i
+    return -1

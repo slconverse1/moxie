@@ -1118,7 +1118,7 @@ A small HTTP/1.1 client and server over the language's own sockets, in both mode
 (a built-in package written in moxie, `moxie/std/json.mxi`; `import json`)
 A closed data type for data whose shape is not known until it arrives, in both modes. It needs no reflection: `Dyn` is an ordinary enum.
 - **`enum Dyn`** has the cases `DNull`, `DBool(b)`, `DInt(i)`, `DFloat(x)`, `DText(s)`, `DList(items List[Dyn])` and `DMap(fields List[Entry])`, and derives `eq` and `show`. `tuple Entry` has `key String` and `value Dyn`. A map is a list of entries in the order written, not a `Dict`, because a `Dict` has a fixed capacity. If GC is on, a `Dict` grows as needed, but the list still keeps the order written.
-- **Reading:** `json.parse(text) Result[Dyn, Error]` (an `Err` that gives the character position for bad JSON, including text after the value). `d.field(key)`, `d.at(i)`, `d.as_bool()`, `d.as_int()`, `d.as_float()` (an `Int` converts), `d.as_text()` and `d.as_list()` each return a `Result` and never abort. `d.is_null() Bool`.
+- **Reading:** `json.parse(text) Result[Dyn, Error]` (an `Err` that gives the character position for bad JSON, including text after the value). Numbers follow the JSON grammar: no leading `+`, no leading zero, no bare `.`. The reader runs natively, so a large document parses in seconds, and `d.field(key)` finds the first entry with that key by a native scan. `d.field(key)`, `d.at(i)`, `d.as_bool()`, `d.as_int()`, `d.as_float()` (an `Int` converts), `d.as_text()` and `d.as_list()` each return a `Result` and never abort. `d.is_null() Bool`.
 - **Writing:** `d.to_json() String`, compact, entries in order, strings escaped for `"`, `\`, newline, tab and return, and any other control character below U+0020 as `\u00XX`. Other text is written as UTF-8.
 - **Pretty output:** `d.to_pretty() String` lays the value out one entry to a line, indented two spaces a level; an empty list or map is `[]` or `{}`.
 - **Paths:** `d.path(p) Result[Dyn, Error]` walks a dotted path: a key for a map, a number for a list, so `d.path("user.tags.0")`. `""` gives `d` itself. A missing key, a segment that is not all digits for a list, or an index past the end is an `Err`.
@@ -1224,7 +1224,7 @@ Everything else in this Spec is settled, including every call that earlier draft
 **Not yet.** These are built in part or not at all in the reference interpreter. Each is a gap, not a design choice:
 
 - **Memory spaces and pool sizing**, and **package manifests**. If GC is on, there are no pools to size.
-- **`json`:** a map type that is quick on a large document.
+
 - **No automatic projection** (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
 - **GC-on allocation report** (see the memory model in [Memory](#s3)), and **`moxie build`**, which the spec describes but the reference interpreter does not provide.
 - **Formatting, grouping, currency, and shape type parameters in compound types** are proposals in the [design notes](design-notes.html), not in this Spec.

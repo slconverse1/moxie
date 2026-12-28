@@ -172,9 +172,14 @@ class TypesMixin:
             return False
         if base in self.tuples or base in self.enums or base in self.aliases:
             return False
-        if ".".join(t.path) in self.pkg_types or ".".join(t.path) in self.aliases or ".".join(t.path) in self.iface_decls:
-            return False
-        known = {n.split(".")[0] for n in set(self.pkg_types) | set(self.iface_decls) | set(self.pkg_calls) if "." in n}
+        dn = ".".join(t.path)
+        if dn in self.pkg_types or dn in self.aliases or dn in self.iface_decls or dn in self.tuples or dn in self.enums:
+            return False                                      # a package's own type, interface, alias or enum or tuple
+        known = {n.split(".")[0] for n in set(self.pkg_types) | set(self.iface_decls) | set(self.pkg_calls)
+                 | set(self.tuples) | set(self.enums) | set(self.aliases) if "." in n}
+        from .stdpkg import find_std
+        if find_std([base]) is not None:
+            return False                                      # a package that ships with Moxie: its types load when it is used
         return base not in known
 
     def fn_param_ty(self, t, depth, keep):

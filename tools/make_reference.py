@@ -623,7 +623,7 @@ def prelude_env_names():
     """Every name the prelude environment binds that the Mixer can use: not the interpreter's __ names, nor bin_build."""
     from moxie import interp
     internal = {"bin_build"}   # the target of the Bin(...) form: the parser writes the call, the Mixer never does
-    return {n for n in interp.Interp().prelude.vars if not n.startswith("__") and n not in internal}
+    return {n for n in interp.Interp().prelude.vars if not n.startswith("_") and n not in internal}   # `_` names are internal
 
 def spec_sections(path):
     """name -> the id of the first spec section whose text names it in backticks."""
