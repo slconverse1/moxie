@@ -585,6 +585,10 @@ class ControlMixin:
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
 
+    def is_builtin_set(self, fn, tables):
+        """A call of the builtin `set`, which copies into T-space, not a function the program or a package defines."""
+        return fn.__class__ is Name and fn.name == "set" and "set" not in tables[0] and "set" not in tables[2]
+
     def space_of(self, v, sc):
         """The memory class of an expression: "S" (built at run time in S-space), "T" (a temporary in T-space), "readonly", "scalar", or None when not known.
         A name bound before the innermost loop has no class here: it passes through the loop untouched (docs/memory-spaces-design.md)."""
@@ -611,6 +615,8 @@ class ControlMixin:
             if v.fn.__class__ is Field and v.fn.name == "collect":
                 return "T"
             if any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or [])):
+                return "T"
+            if self.is_builtin_set(v.fn, self.local_tables()):
                 return "T"
             return self.call_class(v)
         return None
@@ -726,6 +732,8 @@ class ControlMixin:
             if e.fn.__class__ is Field and e.fn.name == "collect":
                 return "T"
             if any(getattr(a, "expr", None).__class__ is CompE for a in (e.args or [])):
+                return "T"
+            if self.is_builtin_set(e.fn, tables):
                 return "T"
             return self.call_class(e, tables)
         return None

@@ -73,5 +73,9 @@ chk("an imported name that returns an interpolated string fails",
     'import names (describe) from util\nname = "a"\nfor i in 0..2\n  name = describe(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
 chk("a call that relays a private interpolated string fails (nested resolution)",
     'import util\nname = "a"\nfor i in 0..2\n  name = util.relay(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
+chk("a daemon that rebinds a name to the builtin set copy fails (T-space)",
+    'xs = List(0, 0)\ndaemon\n  xs = set(xs, 0, 1)\n  sleep(1ms)\n', 1, "T-space")
+chk("a set copy handed out by break is exempt",
+    'xs = List(0, 0)\nfor i in 0..2\n  in xs\n  xs = set(xs, i, i)\n  break(xs)\nelse\n  xs\nprintln(xs)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
