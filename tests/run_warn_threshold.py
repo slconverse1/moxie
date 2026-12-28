@@ -22,10 +22,10 @@ def chk(name, manifest, rc_want, warn):
     print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  (rc {rc}) {out[:300]!r}"))
     if not ok: fails.append(name)
 
-chk("at the threshold it warns", 'name = "app"\n[pools]\nwarn_threshold = 2\n', 0, True)
-chk("below the count it stays quiet", 'name = "app"\n[pools]\nwarn_threshold = 3\n', 0, False)
+chk("at the threshold it warns", 'name = "app"\nmode = "gc-off"\n[pools]\nwarn_threshold = 2\n', 0, True)
+chk("below the count it stays quiet", 'name = "app"\nmode = "gc-off"\n[pools]\nwarn_threshold = 3\n', 0, False)
 chk("unset means no warning", 'name = "app"\n', 0, False)
-chk("gc-on ignores it", 'name = "app"\nmode = "gc-on"\n[pools]\nwarn_threshold = 2\n', 0, False)
+chk("gc-on rejects it: a GC-off setting", 'name = "app"\nmode = "gc-on"\n[pools]\nwarn_threshold = 2\n', 2, False)
 chk("zero is rejected", 'name = "app"\n[pools]\nwarn_threshold = 0\n', 2, False)
 chk("a negative value is rejected", 'name = "app"\n[pools]\nwarn_threshold = -1\n', 2, False)
 chk("a string is rejected", 'name = "app"\n[pools]\nwarn_threshold = "2"\n', 2, False)

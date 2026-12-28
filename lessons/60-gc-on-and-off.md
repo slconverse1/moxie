@@ -73,7 +73,10 @@ Ring[2](2, 3)
 @nogc
 With GC off, a daemon's cycle ends with a reset that empties the `strings` and `temps` stacks, so a value built in a cycle is used within that cycle. [The daemon section of lesson 23]({{L:select-timers-cancel}}) shows the reset and the rules it implies.
 
-With GC off, an update of a `List` builds the new version in the space the program set aside, so the old and new versions are separate values, and the compiler counts both:
+With GC off, a `List` is a block of storage with a fixed capacity, the room for its elements. An update that fits in that room does not need new memory, so there is no new object each time. It depends on whether another name still holds the old value:
+
+- If the old value is no longer needed, `xs = xs + 4` writes into the same block.
+- If another name still holds it, the update copies the list into a new block, so each name keeps its own value. Here `a` is still used after the update, so it keeps its three elements:
 
 ```moxie
 a = List[Int][4](1, 2, 3)
@@ -83,6 +86,17 @@ println(b)
 ```
 ```output
 List(1, 2, 3)
+List(1, 2, 3, 4)
+```
+
+An update that would go past the capacity aborts the program, as the `Dict` example above shows for a full `Dict`. Here the old value is not used again, so the same block is updated in place:
+
+```moxie
+xs = List[Int][4](1, 2, 3)
+xs = xs + 4
+println(xs)
+```
+```output
 List(1, 2, 3, 4)
 ```
 @end

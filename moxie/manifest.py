@@ -76,6 +76,14 @@ def load(path):
     for table, key in (("fibers", "memory"), ("fibers", "strings"), ("fibers", "temps"), ("fibers", "stack"), ("program", "memory"), ("program", "key_warning"), ("memory", "heap")):
         if key in out[table] and parse_size(out[table][key]) is None:
             raise ManifestError(f"{m}: [{table}] {key} must be a size such as \"64KiB\" (1024-based) or \"64KB\" (1000-based)")
+    if out["mode"] in (None, "gc-on"):
+        # pools and memory budgets are not part of the language with GC on (lesson 53): a setting for them is an error, not ignored
+        off_only = [f"[{t}] {k}" for t, k in (("fibers", "memory"), ("fibers", "strings"), ("fibers", "temps"), ("fibers", "stack"),
+                    ("program", "memory"), ("pools", "warn_threshold"), ("pools", "header")) if k in out[t]]
+        if off_only:
+            what = "is a setting" if len(off_only) == 1 else "are settings"
+            raise ManifestError(f"{m}: {', '.join(off_only)} {what} for GC off only (pools and memory budgets apply only with mode = \"gc-off\"): "
+                                f"remove {'it' if len(off_only) == 1 else 'them'}, or set mode = \"gc-off\"")
     if "prove" in out["contracts"] and not isinstance(out["contracts"]["prove"], bool):
         raise ManifestError(f"{m}: [contracts] prove must be true or false")
     if "keep_in_release" in out["contracts"] and not isinstance(out["contracts"]["keep_in_release"], bool):
