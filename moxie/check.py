@@ -106,6 +106,7 @@ def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel, sql_sch
     if type_fuel:
         ck.tf_fuel = type_fuel
     ck.search_dir = search_dir
+    ck.program = prog
     ck.sql_schema = sql_schema
     diags = ck.check(prog)
     diags.extend(check_package_access_diags(prog, search_dir))

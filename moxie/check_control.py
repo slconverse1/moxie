@@ -615,16 +615,63 @@ class ControlMixin:
             return self.call_class(v)
         return None
 
-    def call_class(self, v):
-        """The class of a call's result: the class of what the callee returns, when the callee is a function of this program
-        (one declaration, by name). A call into another package or through a function value is unknown (None)."""
-        if v.fn.__class__ is not Name or len(self.fns.get(v.fn.name, [])) != 1:
-            return None
-        return self.return_class(self.fns[v.fn.name][0])
+    def call_class(self, v, tables=None):
+        """The class of a call's result: the class of what the callee returns, when the callee can be resolved (see resolve_call)."""
+        decl, dtables = self.resolve_call(v.fn, tables or self.local_tables())
+        return None if decl is None else self.return_class(decl, dtables)
 
-    def return_class(self, decl):
+    def local_tables(self):
+        """(functions by name, import aliases, imported names) of this program: an alias or name maps to a package key."""
+        if "_local_tables" not in self.__dict__:
+            _, aliases, names = self.tables_of(getattr(self, "program", None) and self.program.stmts or [])
+            self._local_tables = (self.fns, aliases, names)
+        return self._local_tables
+
+    def tables_of(self, stmts):
+        """The function declarations, import aliases and imported names of a list of top-level statements."""
+        fns, aliases, names = {}, {}, {}
+        for st in stmts:
+            if st.__class__ is FnDecl:
+                fns.setdefault(st.name, []).append(st)
+            elif st.__class__ is ImportDecl:
+                key = tuple(st.pkg)
+                aliases[st.alias or st.pkg[-1]] = key
+                for nm in (st.names or []):
+                    orig, local = import_pair(nm)
+                    names[local] = (key, orig)
+        return fns, aliases, names
+
+    def foreign_tables(self, key):
+        """The tables of an imported package, read once (the package is parsed by package_program)."""
+        cache = self.__dict__.setdefault("_foreign_tables", {})
+        if key not in cache:
+            stmts = self.package_program(list(key))
+            cache[key] = self.tables_of(stmts) if stmts else ({}, {}, {})
+        return cache[key]
+
+    def resolve_call(self, fn, tables):
+        """The one declaration a call's callee names, and the tables it is read in, or (None, None) when it is not known: a
+        function value, a name with more than one declaration, or a package this checker cannot read."""
+        fns, aliases, names = tables
+        if fn.__class__ is Name:
+            if fn.name in names:                 # an imported name is also registered here as a stub without a body: read the package
+                key, orig = names[fn.name]
+                return self.resolve_in(key, orig)
+            if fn.name in fns:
+                return (fns[fn.name][0], tables) if len(fns[fn.name]) == 1 else (None, None)
+        if fn.__class__ is Field and fn.obj.__class__ is Name and fn.obj.name in aliases and fn.obj.name not in fns:
+            return self.resolve_in(aliases[fn.obj.name], fn.name)
+        return (None, None)
+
+    def resolve_in(self, key, name):
+        t = self.foreign_tables(key)
+        lst = t[0].get(name)
+        return (lst[0], t) if lst and len(lst) == 1 else (None, None)
+
+    def return_class(self, decl, tables=None):
         """The class a function returns: the join of its `return` values and its final expression, where a name is classed by
         the assignments in its body. S wins over T, T over readonly; a parameter or an unknown call makes it unknown."""
+        tables = tables or self.local_tables()
         cache = self.__dict__.setdefault("_ret_cache", {})
         busy = self.__dict__.setdefault("_ret_busy", set())
         if id(decl) in cache:
@@ -636,16 +683,16 @@ class ControlMixin:
             env = {}
             for x in self.iter_nodes(decl.body):
                 if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind:
-                    k = self.static_class(x.value, env)
+                    k = self.static_class(x.value, env, tables)
                     if k is not None:
                         env[x.targets.name] = k if env.get(x.targets.name) not in ("S", "T") else env[x.targets.name]
             kinds = []
             for x in self.iter_nodes(decl.body):
                 if x.__class__ is Return and x.e is not None:
-                    kinds.append(self.static_class(x.e, env))
+                    kinds.append(self.static_class(x.e, env, tables))
             stmts = decl.body.stmts if decl.body.__class__ is Block else []
             if stmts and stmts[-1].__class__ is ExprStmt:
-                kinds.append(self.static_class(stmts[-1].e, env))
+                kinds.append(self.static_class(stmts[-1].e, env, tables))
             if not kinds or any(k is None for k in kinds):
                 res = None
             elif "S" in kinds:
@@ -659,7 +706,7 @@ class ControlMixin:
         cache[id(decl)] = res
         return res
 
-    def static_class(self, e, env):
+    def static_class(self, e, env, tables):
         """The class of an expression inside a function body, with names classed from `env` (no scope needed)."""
         c = e.__class__
         if c is StrLit:
@@ -669,7 +716,7 @@ class ControlMixin:
         if c is Name:
             return env.get(e.name)
         if c is Binary and e.op == "+":
-            a, b = self.static_class(e.l, env), self.static_class(e.r, env)
+            a, b = self.static_class(e.l, env, tables), self.static_class(e.r, env, tables)
             if "S" in (a, b):
                 return "S"
             return "readonly" if a in ("readonly", "scalar") and b in ("readonly", "scalar") else None
@@ -680,7 +727,7 @@ class ControlMixin:
                 return "T"
             if any(getattr(a, "expr", None).__class__ is CompE for a in (e.args or [])):
                 return "T"
-            return self.call_class(e)
+            return self.call_class(e, tables)
         return None
 
     def grows_string(self, v, name):

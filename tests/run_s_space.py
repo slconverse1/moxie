@@ -3,10 +3,17 @@ import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
 
-def project(src, mode="gc-off"):
+UTIL = ('fn pick(i Int) String\n  "p=$i"\n\n'
+        'export fn describe(i Int) String\n  "n=$i"\n\n'
+        'export fn label(i Int) String\n  "fixed"\n\n'
+        'export fn relay(i Int) String\n  pick(i)\n')
+
+def project(src, mode="gc-off", util=False):
     d = tempfile.mkdtemp(prefix="mxsspace")
     open(os.path.join(d, "Moxie.toml"), "w").write(f'name = "app"\nmode = "{mode}"\n')
     open(os.path.join(d, "main.mxi"), "w").write(src)
+    if util:
+        open(os.path.join(d, "util.mxi"), "w").write(UTIL)
     return d
 
 def check(d):
@@ -14,8 +21,8 @@ def check(d):
     r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
     return r.returncode, r.stdout.decode() + r.stderr.decode()
 
-def chk(name, src, rc_want, want=None, mode="gc-off"):
-    rc, out = check(project(src, mode))
+def chk(name, src, rc_want, want=None, mode="gc-off", util=False):
+    rc, out = check(project(src, mode, util))
     ok = rc == rc_want and (want is None or want in out)
     print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  (rc {rc}) {out[:300]!r}"))
     if not ok: fails.append(name)
@@ -58,5 +65,13 @@ chk("a callee that returns a local S value fails",
     'fn tail(i Int) String\n  s = "n=$i"\n  return s\n\nname = "a"\nfor i in 0..2\n  name = tail(i)\nprintln(name)\n', 1, "can't carry it on")
 chk("a callee that returns a parameter is unknown and passes",
     'fn pick(s String) String\n  s\n\nname = "a"\nfor i in 0..2\n  in name\n  name = pick(name)\nprintln(name)\n', 0)
+chk("a call through an import alias that returns an interpolated string fails",
+    'import util\nname = "a"\nfor i in 0..2\n  name = util.describe(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
+chk("an imported name that returns a literal passes",
+    'import names (label) from util\nname = "a"\nfor i in 0..2\n  name = label(i)\nprintln(name)\n', 0, util=True)
+chk("an imported name that returns an interpolated string fails",
+    'import names (describe) from util\nname = "a"\nfor i in 0..2\n  name = describe(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
+chk("a call that relays a private interpolated string fails (nested resolution)",
+    'import util\nname = "a"\nfor i in 0..2\n  name = util.relay(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)
