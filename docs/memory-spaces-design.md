@@ -57,7 +57,7 @@ Not yet covered: a `for` loop. There, a grown string that leaves through `break(
 
 This is the check for the spec's "Accumulation" rule under GC off. Under GC on the same rebinding is allowed.
 
-Status of C1 (implemented, `tests/run_s_space.py`): the check is syntactic and runs in GC off only. It rejects two forms rebound to a name bound before the loop: an interpolated string (S-space), and `.collect()`, `|collect`, or a call with a comprehension argument (T-space). A name that the loop hands out through `break(value)` is exempt, as the exit rule requires. It does not yet track a value through another name, a general call, or a `set` copy, so it is narrower than the rule above. The gap is recorded, not closed.
+Status of C1 (implemented, `tests/run_s_space.py`): the checker records a memory class on each variable bound inside a loop (`Var.space`, set by `space_of` in `check_control.py`). A class comes from the expression: an interpolated string or a `+` with an S operand is S, a readonly string is readonly, `.collect()`, `|collect` and a call with a comprehension argument are T, and a name bound inside the loop carries its variable's class. A name bound before the loop has no class, so it passes through untouched, as the spec says. The check runs in GC off only, and a name that the loop hands out through `break(value)` is exempt. Not yet: a general call's result (its class needs the callee's return), a `set` copy, and a value from another package. Those are unknown, so they are accepted; this is the gap the defaults below would close.
 
 ## Defaults for the open points
 

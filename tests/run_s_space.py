@@ -42,5 +42,13 @@ chk("collect() rebound to a name bound before the loop fails (T-space)",
     'ys = List(0)\nfor i in 0..2\n  ys = (0..3).collect()\nprintln(ys)\n', 1, "T-space")
 chk("a body-local comprehension passes",
     'ys = List(0)\nfor i in 0..2\n  zs = List(x * i for x in 0..3)\n  println(zs)\n', 0)
+chk("an S value reached through a body-local name fails (propagation)",
+    'name = "a"\nfor i in 0..2\n  s = "n=$i"\n  name = s\nprintln(name)\n', 1, "can't carry it on")
+chk("a string bound before the loop passes through untouched",
+    'name = "a"\nfor i in 0..2\n  s = name\n  name = s\nprintln(name)\n', 0)
+chk("a readonly concatenation passes",
+    'name = "a"\nfor i in 0..2\n  name = "x" + "y"\nprintln(name)\n', 0)
+chk("an S concatenation fails",
+    'name = "a"\nfor i in 0..2\n  name = "x" + "$i"\nprintln(name)\n', 1, "can't carry it on")
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

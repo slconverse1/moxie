@@ -199,10 +199,11 @@ class ControlMixin:
                 if n.op == "=" and sc.loopbody and tgt.name not in sc.vars and not isinstance(n.targets, list):
                     ov = sc.parent.find(tgt.name) if sc.parent is not None else None      # a name that was bound when the loop began
                     handed_out = bool(self.break_names) and tgt.name in self.break_names[-1]     # break(value) leaves without a reset: exempt
-                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and self.s_space_text(n.value):
-                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a string built with `$` in the body lives in S-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
-                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and self.t_space_value(n.value):
-                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: a collection built in the body (`collect()`, or a comprehension) lives in T-space, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
+                    cls = self.space_of(n.value, sc)
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and cls in ("S", "T"):
+                        what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives in S-space" if cls == "S"
+                                else "a collection built in the body (`collect()`, a comprehension), which lives in T-space")
+                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: {what}, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
                     if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and ov.ty == "String" \
                             and self.grows_string(n.value, tgt.name):
                         self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown string (C3 of docs/memory-spaces-design.md). Use `reduce`, or an Atom holding fixed-size data")
@@ -219,7 +220,9 @@ class ControlMixin:
             return None, None
         for tgt in (n.targets if isinstance(n.targets, list) else [n.targets]):
             if tgt.__class__ is PBind:
+                space = self.space_of(n.value, sc) if n.op == "=" and not isinstance(n.targets, list) else None
                 sc.vars[tgt.name] = Var(ann or t, res, self.loop_depth)
+                sc.vars[tgt.name].space = space
                 if n.ann is not None:
                     self.var_node[sc.vars[tgt.name]] = n.ann
                 else:
@@ -582,13 +585,34 @@ class ControlMixin:
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
 
-    def t_space_value(self, v):
-        """True for a temporary built in T-space: `.collect()`, `|collect`, or a call with a comprehension argument (C1 of docs/memory-spaces-design.md)."""
-        if v.__class__ is Call:
+    def space_of(self, v, sc):
+        """The memory class of an expression: "S" (built at run time in S-space), "T" (a temporary in T-space), "readonly", "scalar", or None when not known.
+        A name bound before the innermost loop has no class here: it passes through the loop untouched (docs/memory-spaces-design.md)."""
+        if GC[0] or v is None:
+            return None
+        c = v.__class__
+        if c is StrLit:
+            return "S" if any(p.__class__ is Interp for p in v.parts) else "readonly"
+        if c is IntLit or c is FloatLit or c is BoolLit:
+            return "scalar"
+        if c is Name:
+            var = sc.find(v.name)
+            if var is None or var.depth < self.loop_depth:
+                return None
+            return var.space
+        if c is Binary and v.op == "+":
+            a, b = self.space_of(v.l, sc), self.space_of(v.r, sc)
+            if "S" in (a, b):
+                return "S"
+            return "readonly" if a == b == "readonly" else None
+        if c is Binary and v.op == "|" and v.r.__class__ is Name and v.r.name == "collect":
+            return "T"
+        if c is Call:
             if v.fn.__class__ is Field and v.fn.name == "collect":
-                return True
-            return any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or []))
-        return v.__class__ is Binary and v.op == "|" and v.r.__class__ is Name and v.r.name == "collect"
+                return "T"
+            if any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or [])):
+                return "T"
+        return None
 
     def grows_string(self, v, name):
         """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""

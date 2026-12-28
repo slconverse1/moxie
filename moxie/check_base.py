@@ -286,13 +286,14 @@ SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal"
 
 
 class Var:
-    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "elwt", "caps")
+    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "elwt", "caps", "space")
 
     def __init__(self, ty=None, resource=False, depth=0):
         self.ty, self.resource, self.depth = ty, resource, depth
         if SESS["on"] and _is_endpoint(ty):
             SESS["vars"].append(self)
         self.size = None                 # the element count of a fixed-size Array known from the text
+        self.space = None                # the memory class of the value (S, T, readonly, scalar), set when it is bound inside a loop; None when unknown
         self.inttype = None              # the written integer type (`UInt8`) of an annotated binding or parameter: its width for shift checks
         self.elwt = None                 # the written sized-integer element type of a List/Array/Ring (`List[Int8]`)
         self.cv = None                   # the constant value of an annotated sized-integer binding written as a constant (`a Int8 = 100`), outside any loop
