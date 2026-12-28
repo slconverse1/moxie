@@ -186,6 +186,8 @@ class ControlMixin:
                     ft_ = self.ty_of_type(fd_.type)
                     if ft_ is not None and not self.has_unsettled(ft_) and not self.has_unsettled(t):
                         self.compat(ft_, t, c, n.line)
+            if sc.loopbody and n.op in ("=", "+=") and tgt.__class__ is PBind and tgt.name in getattr(sc, "carried", ()):
+                self.check_grow(n, tgt, sc.vars[tgt.name])      # C3: a name copied in by an `in` line, grown by rebinding each iteration
             if tgt.__class__ is PBind:
                 carried = sc.loopbody and tgt.name not in sc.vars and self.else_names and sc.parent is not None \
                     and sc.parent.find(tgt.name) is not None \
@@ -204,9 +206,8 @@ class ControlMixin:
                         what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives in S-space" if cls == "S"
                                 else "a collection built in the body (`collect()`, a comprehension), which lives in T-space")
                         self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: {what}, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
-                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and self.in_daemon and self.grows_kind(ov.ty) \
-                            and self.grows_string(n.value, tgt.name):
-                        self.err(n.line, f"a `daemon:` body can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown value (C3 of docs/memory-spaces-design.md). Use an Atom holding fixed-size data, or build the value before the daemon")
+                    if self.in_daemon and ov is not None:
+                        self.check_grow(n, tgt, ov)          # a daemon body grows an outer name by rebinding: C3
                     nt = ann or t
                     shape = lambda x: x.__class__ is tuple and x[0] in ("named", "app") and not self.has_unsettled(x)
                     if ov is not None and ov.depth < self.loop_depth and ov.ty != "Unit" and nt != "Unit" and (
@@ -741,6 +742,22 @@ class ControlMixin:
     def grows_kind(self, t):
         """A String or a List: the values that a `+` grows by rebinding (C3 of docs/memory-spaces-design.md)."""
         return t == "String" or (t.__class__ is tuple and len(t) > 1 and t[0] == "app" and t[1] == "List")
+
+    def check_grow(self, n, tgt, ov):
+        """C3 for a loop: a `String` or `List` copied in by `in` and grown by rebinding (`acc = acc + e` or `acc += e`) is carried to the
+        next iteration, and the reset at the end of each iteration reclaims it, unless the loop hands it out (`break(acc)` or an `else`
+        that gives `acc`). A daemon hands nothing out."""
+        if GC[0] or ov.depth >= self.loop_depth or not self.grows_kind(ov.ty):
+            return
+        grows = n.op == "+=" or self.grows_string(n.value, tgt.name)
+        if not grows:
+            return
+        handed = not self.in_daemon and (bool(self.break_names) and tgt.name in self.break_names[-1]
+                                         or bool(self.else_names) and tgt.name in self.else_names[-1])
+        if handed:
+            return
+        where = "a `daemon:` body" if self.in_daemon else "a loop"
+        self.err(n.line, f"{where} can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown value (C3 of docs/memory-spaces-design.md). Use an Atom holding fixed-size data, build the value before the loop, or hand it out with `break({tgt.name})` or an `else` that gives `{tgt.name}`")
 
     def grows_string(self, v, name):
         """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""

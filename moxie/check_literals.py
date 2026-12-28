@@ -435,6 +435,7 @@ class LiteralsMixin:
                     continue                              # the error is already reported
                 pass                                  # a label stays a name: the interpreter finds the scope by it
             sc.vars[it.name] = copy.copy(v) if v is not None else Var(None)
+            sc.carried = getattr(sc, "carried", set()) | {it.name}      # a copy of an outer name (C3 checks its growth)
         return None, None
 
     def e_Gimme(self, n, sc):
