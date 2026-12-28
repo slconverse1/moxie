@@ -39,5 +39,11 @@ chk("and inside or keeps its bindings for its right side",
     'user = Some(3)\nif user is Some(n) or (user is Some(m) and m > 1)\n  println("yes")\n', 0)
 chk("a literal is test under not is fine",
     'x = 3\nif not (x is 4)\n  println("not four")\n', 0, "not four\n")
+chk("is binding used after the if is an error",
+    'config = Some(3)\nif config is Some(level)\n  println("a")\nprintln(level)\n', 1)
+chk("is binding in an elif is not visible in the else",
+    'config = Some(3)\nif config is Some(level)\n  println("a")\nelif config is Some(other)\n  println(level)\n', 1)
+chk("is binding in an elif is visible in its own then-branch",
+    'config = None\nif config is Some(level)\n  println("a")\nelif config is Some(other)\n  println(other)\n', 0)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

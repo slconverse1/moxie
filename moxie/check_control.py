@@ -427,10 +427,11 @@ class ControlMixin:
         eqs = []                     # the type equations each branch's `is` test teaches (GADTs)
         acc = {}                     # what the tests before this branch being false say
         for cond, body in n.branches:
-            ct = self.t(cond, sc)
+            csc = Sc(sc)                     # names an `is` test binds stay in this test: not after the `if`
+            ct = self.t(cond, csc)
             if ct is not None and ct != "Bool":
                 self.err(n.line, f"`if` condition must be `Bool`, found `{tshow(ct)}`")
-            scopes.append(self.apply_facts(sc, self.merge_facts(acc, self.fact_set(cond, sc, True))))
+            scopes.append(self.apply_facts(csc, self.merge_facts(acc, self.fact_set(cond, sc, True))))
             eqs.append(self.is_eqs(cond, sc))
             acc = self.merge_facts(acc, self.fact_set(cond, sc, False))
         cur = self.apply_facts(sc, acc)        # the scope of the `else`: what every test before it ruled out
