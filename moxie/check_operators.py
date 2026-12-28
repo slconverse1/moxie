@@ -104,7 +104,7 @@ class OperatorsMixin:
             self.err(n.line, "`?` cannot be used in an inline fiber (`go fn`): it has no return type to carry the error; handle it with `when`, or write a `fiber fn` that returns a `Result`")
             return
         if self.in_daemon and self.fn_ret is None:
-            self.err(n.line, "`?` cannot be used in a `daemon:` body: handle the error with `when`, so a failure is a decision and not a silent exit")
+            self.err(n.line, "`?` cannot be used in a `daemon` body: handle the error with `when`, so a failure is a decision and not a silent exit")
             return
         fr = self.base(self.fn_ret) if self.fn_ret is not None else None
         if is_opt(t):                                               # `o?` gives the value, or returns `None` from the function

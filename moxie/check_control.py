@@ -381,7 +381,7 @@ class ControlMixin:
 
     def e_ElseLet(self, n, sc):
         if self.fn_ret is None and (self.in_daemon or self.in_fiber):
-            self.err(n.line, "a let-else leaves the whole function, and " + ("a `daemon:` body" if self.in_daemon else "an inline fiber (`run fn`)")
+            self.err(n.line, "a let-else leaves the whole function, and " + ("a `daemon` body" if self.in_daemon else "an inline fiber (`run fn`)")
                      + " has no function to leave: handle the other shape with `when`")
         vt = self.ev(n.value, sc)[0]
         self.check_pat_fit(n.pat, vt, getattr(n, "line", 0))
@@ -756,7 +756,7 @@ class ControlMixin:
                                          or bool(self.else_names) and tgt.name in self.else_names[-1])
         if handed:
             return
-        where = "a `daemon:` body" if self.in_daemon else "a loop"
+        where = "a `daemon` body" if self.in_daemon else "a loop"
         self.err(n.line, f"{where} can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown value (C3 of docs/memory-spaces-design.md). Use an Atom holding fixed-size data, build the value before the loop, or hand it out with `break({tgt.name})` or an `else` that gives `{tgt.name}`")
 
     def grows_string(self, v, name):

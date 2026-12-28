@@ -51,7 +51,7 @@ The checker must treat a name bound in the body as local to the body: a use in t
 
 ### C3: accumulation by rebinding
 
-A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. Implemented for strings in a `daemon:` body: `acc = acc + e`, where `acc` was bound before the daemon and is a `String`, is an error. A daemon can't exit with a value, so no value built there can be exempt.
+A loop may not grow a string or list by rebinding a name it passes on, because the reset reclaims the growth. Implemented for strings in a `daemon` body: `acc = acc + e`, where `acc` was bound before the daemon and is a `String`, is an error. A daemon can't exit with a value, so no value built there can be exempt.
 
 Lists are covered the same way: `xs = xs + e`, where `xs` is a `List` bound before the daemon. A `for` loop (including `for true`) is covered too, for a name copied in by an `in` line: `acc = acc + e` and `acc += e` are errors, unless the loop hands the name out with `break(acc)` or an `else` that gives `acc` (the exit makes no reset, so those are exempt).
 
