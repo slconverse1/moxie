@@ -26,6 +26,25 @@ WARN_QUIET = [False]            # `--quiet` and `--release`: `moxie run` does no
 FOR_SKIP = object()      # a failed `if` line in `for:`: the List item is skipped
 
 
+def declaration_stmts():
+    """The top-level statement classes that declare names and run nothing: a file made only of these has no code to run."""
+    from .ast import (AliasDecl, EnumDecl, FnDecl, ForeignDecl, ForwardDecl, IfaceDecl, ImplDecl, ImportDecl,
+                      PropertyDecl, ProtocolDecl, TestDecl, TupleDecl, UnitDecl, UsingDecl)
+    return (AliasDecl, EnumDecl, FnDecl, ForeignDecl, ForwardDecl, IfaceDecl, ImplDecl, ImportDecl,
+            PropertyDecl, ProtocolDecl, TestDecl, TupleDecl, UnitDecl, UsingDecl)     # an `init` block is code: it runs at start
+
+
+MAX_ERRORS_SHOWN = 3       # a run prints at most this many errors, then says how many more there are (the whole program is still checked)
+
+
+def write_errors(out, file, errs):
+    """Print the first MAX_ERRORS_SHOWN errors, then how many more there are."""
+    for d in errs[:MAX_ERRORS_SHOWN]:                   # in the order the checker finds them, as the guide describes
+        out.write(f"{file}:{d.line}: error: {d.msg}\n")
+    if len(errs) > MAX_ERRORS_SHOWN:
+        out.write(f"{file}: and {len(errs) - MAX_ERRORS_SHOWN} more errors not shown\n")
+
+
 class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     depth = 0                                       # nesting of user function calls; set per call in run_bound
     def __init__(self, out=None, err=None, search_dir=None, test_mode=False, inp=None):
@@ -158,9 +177,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 if d.kind == "warning" and (getattr(d, "unverified", False) or not WARN_QUIET[0]):   # warnings print before the program runs
                     self.err.write(f"{file}:{d.line}: warning: {d.msg}\n")
             if errs:
-                for d in errs:
-                    self.err.write(f"{file}:{d.line}: error: {d.msg}\n")
+                write_errors(self.err, file, errs)
                 return 2
+        if not any(st.__class__ not in declaration_stmts() for st in prog.stmts):
+            self.err.write(f"{file}: this file has no top-level code to run. Check it with `moxie check`, or add an entry file\n")
+            return 2
         env = self.new_module_env()
         self.module_env = env
         self.main_prog = prog
@@ -491,8 +512,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return 2
         diags = self.static_check(prog)
         for d in diags:
-            self.err.write(f"{file}:{d.line}: {d.kind}: {d.msg}\n")
+            if d.kind != "error":
+                self.err.write(f"{file}:{d.line}: {d.kind}: {d.msg}\n")
         errs = [d for d in diags if d.kind == "error"]
+        write_errors(self.err, file, errs)
         if not errs:
             self.out.write(f"{file}: ok\n")
         return 1 if errs else 0
