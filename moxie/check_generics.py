@@ -405,6 +405,9 @@ class GenericsMixin:
             if self.unknown_type_name(nm):
                 self.err(line, f"unknown type `{nm}`")
                 return
+        if len(t.path) == 2 and not t.groups and not self.sig_mode and self.unknown_qualified(t):
+            self.err(line, f"unknown type `{'.'.join(t.path)}`")
+            return
         if len(t.path) == 1 and t.path[0] in self.BUILTIN_GENERICS and t.path[0] != "Collection" and t.groups and t.groups[0] \
                 and not any(t.path[0] in d for d in (self.tuples, self.enums, self.aliases, self.iface_decls)):
             want, got = self.BUILTIN_GENERICS[t.path[0]], len(t.groups[0])

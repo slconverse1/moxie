@@ -165,6 +165,18 @@ class TypesMixin:
             return self.dual_ty(r[2][0])               # `session.Peer[Client]` is the type of the other end of `Client`
         return r
 
+    def unknown_qualified(self, t, keep=None):
+        """True when the qualified name `t` (`pkg.T`, `Names.Item`) names no package, type, interface, alias or type parameter."""
+        base = t.path[0]
+        if (keep and base in keep) or base in self.fn_tparams or base in self.pv or base in self.any_params:
+            return False
+        if base in self.tuples or base in self.enums or base in self.aliases:
+            return False
+        if ".".join(t.path) in self.pkg_types or ".".join(t.path) in self.aliases or ".".join(t.path) in self.iface_decls:
+            return False
+        known = {n.split(".")[0] for n in set(self.pkg_types) | set(self.iface_decls) | set(self.pkg_calls) if "." in n}
+        return base not in known
+
     def fn_param_ty(self, t, depth, keep):
         """A parameter of a written function type: an `any I` parameter is the checker's `any` type, so an argument of a concrete
         type that implements I fits it, and a function that takes only a concrete type does not fit it."""
@@ -228,7 +240,10 @@ class TypesMixin:
         if c is TName and len(t.path) == 2 and ".".join(t.path) in self.pkg_types:
             return self.ty_of_type(TName([".".join(t.path)], t.groups, line=getattr(t, "line", 0)), depth, keep, top)
         if c is TName and len(t.path) == 2 and not t.groups:
-            return self.assoc_type(t.path[0], t.path[1], keep)
+            r = self.assoc_type(t.path[0], t.path[1], keep)
+            if r is None and self.unknown_qualified(t, keep):
+                self.err(getattr(t, "line", 0) or self.cur_line, f"unknown type `{'.'.join(t.path)}`")
+            return r
         if c is TName and len(t.path) == 2 and not t.groups:
             dn = ".".join(t.path)                        # `pkg.Meters`: an opaque type another package exports keeps its name
             al = self.aliases.get(dn)
