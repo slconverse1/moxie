@@ -949,6 +949,13 @@ def import_bound(st):
 
 def check_import_use(prog):
     """Every import must be used (Spec section 4): each name it binds must appear somewhere else in the file."""
+    return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
+            for st in unused_imports(prog) for b in import_bound(st)]
+
+
+def unused_imports(prog):
+    """The import statements none of whose names is used (or whose package exports a unit the file uses). The compiler does
+    not check or load the package of such an import: the import is an error, and its package is not compiled."""
     from .effects import _children
     used = set()
     origins = getattr(prog, "unit_origin", {})
@@ -967,9 +974,8 @@ def check_import_use(prog):
                 used.add(v[0])
         stack.extend(_children(n))
     # a units-only use: `2.5 km` counts as a use of the package that exports km
-    return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
-            for st in prog.stmts if st.__class__ is ImportDecl for b in import_bound(st)
-            if b not in used and not (not st.names and tuple(st.pkg) in used_pkgs)]
+    return [st for st in prog.stmts if st.__class__ is ImportDecl
+            if any(b not in used for b in import_bound(st)) and not (not st.names and tuple(st.pkg) in used_pkgs)]
 
 
 def check_package_access_diags(prog, search_dir):

@@ -334,8 +334,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         from .packages import parse_package
         checked = self.__dict__.setdefault("checked_pkgs", {})    # the checked program of each package, which the loader runs
         diags, seen, queue = [], set(), [(prog, 0)]
+        from .check_base import unused_imports
         while queue:
             cur, via = queue.pop(0)
+            unused = {id(x) for x in unused_imports(cur)}
             for st in cur.stmts:
                 if st.__class__ is not ImportDecl:
                     continue
@@ -343,6 +345,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 if k in seen:
                     continue
                 seen.add(k)
+                if id(st) in unused:
+                    continue                      # an unused import's package is not checked, compiled or loaded
                 found = self.find_package(st.pkg)
                 if found is None:
                     continue
