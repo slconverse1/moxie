@@ -31,7 +31,8 @@ Run against the reference interpreter as it is on `dev`:
 - C1 is **not** enforced. A passed S value (`next_s = s` inside a loop) runs and prints.
 - C2 is already rejected, but as a plain `undefined name` error, not a memory-space error.
 - C3 is **not** enforced. The rebinding `acc = acc + "x"` needs `in acc` on the first line of the loop block; with that, `check` passes.
-- Observed, not yet understood: with `in acc` in a loop, `println` after the loop printed nothing for the one case tried, and a rebinding inside the loop did not reach the name outside it (`after a` printed for `acc = "a"` plus two iterations). Both need checking against the spec's `in` rule before C3 is built, because the expected output of C3 depends on it.
+- The spec's `in` rule (line 845): an `in name` block changes an outer name only when its result is handed back with `break` or `else`. So a rebinding with no hand-back leaves the outer name unchanged, which matches `after a`. With the hand-back (`acc = for ... in acc ... break(acc) else acc`), the program prints `got ax`.
+- Still unexplained: for one no-hand-back case, the whole output was empty, not even the newline that `println("")` prints elsewhere. This needs its own investigation before C3's expected output is written.
 - The `break(value)` example runs and prints `n=0`.
 
 ## The checks
@@ -89,9 +90,12 @@ else
 
 ```
 acc = ""
-for i in 0..3
+acc = for i in 0..3
   in acc
-  acc = acc + "x"      # C3: S value grown by rebinding inside the loop
+  acc = acc + "x"      # C3: S value grown and handed back by break: an accumulation
+  break(acc)
+else
+  acc
 ```
 
 ```
