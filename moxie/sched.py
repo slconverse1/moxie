@@ -42,7 +42,7 @@ class EventSink:
 
 
 class Fiber:
-    __slots__ = ("gen", "id", "name", "state", "sendval", "done", "result", "error", "entry", "owned", "wake", "scope")
+    __slots__ = ("gen", "id", "name", "state", "sendval", "done", "result", "error", "entry", "owned", "wake", "scope", "stack")
 
     def __init__(self, gen, fid, name, entry=False):
         self.gen = gen
@@ -57,6 +57,7 @@ class Fiber:
         self.owned = []
         self.wake = 0
         self.scope = None
+        self.stack = 0                  # bytes of call frames the fiber holds (checked against [fibers] stack when GC is off)
 
 
 class CancelV:

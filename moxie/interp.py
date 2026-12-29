@@ -69,6 +69,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.cur_mod = None
         self.manifest = {}
         self.heap_limit = None        # moxie/gc: [memory] heap, in bytes (heap.py)
+        self.stack_limit = None       # [fibers] stack in bytes, GC off only: a fiber whose call frames exceed it aborts
+        self.progs = []               # parsed programs, for the type declarations that frame sizes need
+        self.frame_cache = {}
         self.heap_count = 0
         self.heap_gap = heap.EVERY
         self.tuples = {}
@@ -557,9 +560,22 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         from . import parser as _parser
         _parser.SEARCH_DIR[0] = self.search_dir
         try:
-            return parse_program(src, file)
+            prog = parse_program(src, file)
+            self.progs.append(prog)
+            return prog
         finally:
             _parser.SEARCH_DIR[0] = None
+
+    def frame_size(self, node):
+        """Bytes of the parameter slots of a user function's call frame (layout.frame_bytes), cached per declaration."""
+        v = self.frame_cache.get(id(node))
+        if v is None:
+            from .layout import frame_bytes, type_decls
+            decls = {}
+            for pr in self.progs:
+                decls.update(type_decls(pr))
+            v = self.frame_cache[id(node)] = frame_bytes(getattr(node, "params", None), decls)
+        return v
 
     # ------------------------------------------------------------ literals / names
     def ev_IntLit(self, n, env):

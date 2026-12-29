@@ -75,6 +75,10 @@ def prepare(I, src, name, manifest, header_flag=None):
         if hp is not None:
             I.heap_limit = parse_size(hp)
         return
+    from .manifest import parse_size as _size
+    stk = _size(manifest.get("fibers", {}).get("stack"))
+    if stk is not None:
+        I.stack_limit = stk
     if manifest.get("memory"):
         raise HeaderError("[memory] belongs to GC on (run with --gc); moxie without a collector sizes memory with [fibers] and [pools]")
     if path is None and manifest.get("pools", {}).get("header"):

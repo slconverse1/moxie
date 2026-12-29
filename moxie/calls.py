@@ -1403,6 +1403,12 @@ class CallsMixin:
                         raise Abort(f"precondition failed in {getattr(node, 'name', None) or 'a function value'}: {text} (caller bug)", line)
         if self.heap_limit is not None:
             heap.tick(self)
+        fib, fs = self.cur_fiber, 0
+        if self.stack_limit is not None and getattr(fib, "stack", None) is not None and node.__class__ is FnDecl:
+            fs = self.frame_size(node)
+            if fib.stack + fs > self.stack_limit:
+                raise Abort(f"stack overflow in {node.name}: the fiber's [fibers] stack of {self.stack_limit:,} bytes is full", line)
+            fib.stack += fs
         depth = self.depth = self.depth + 1          # Interp.depth is 0 until the first call
         try:
             if node.__class__ is FnDecl and node.ret is not None:
@@ -1422,6 +1428,8 @@ class CallsMixin:
                 v = r.value
         finally:
             self.depth = depth - 1
+            if fs:
+                fib.stack -= fs
         if node.__class__ is FnDecl and node.ret is not None:
             if not self.no_convert(v, node.ret):      # the result already has the declared type: no coerce call
                 v = self.coerce(v, node.ret, c.env)

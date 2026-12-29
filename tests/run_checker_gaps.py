@@ -75,6 +75,10 @@ chk("a union name bound accepts any member as an argument, nested ones too",
     "Lit(value: 5)\nAdd(left: Lit(value: 1), right: Lit(value: 2))\n")
 chk("a union name bound refuses a definition that returns a member it was not matched on",
     'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn lit[U Arith](n Int) U = Lit(n)\nprintln(lit[Arith](1))\n', 1)
+chk("Has in a bound is the built-in even when the program declares its own Has",
+    'interface Has[E]\n  fn show(self) String\n\ntuple Lit deriving show\n  value Int\nfn lit[U Has[Lit]](n Int) U = Lit(n)\nprintln(lit[Lit](1))\n', 1)
+chk("a program may declare a tuple named Has outside a bound",
+    'tuple Has deriving show\n  value Int\nprintln(Has(1))\n', 0, "Has(value: 1)\n")
 chk("a self-referential member bound is met by a union that lists the member",
     'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn add[U Add[U]](a U, b U) U = Add[U](a, b)\nprintln(add[Arith](Add(Lit(1), Lit(2))))\n', 0, "Add(left: Lit(value: 1), right: Lit(value: 2))\n")
 chk("a self-referential member bound refuses a union that does not list the member",

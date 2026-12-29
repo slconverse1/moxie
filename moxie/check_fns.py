@@ -78,6 +78,7 @@ class FnsMixin:
         impl_tps = getattr(self, "impl_tps", ())
         self.fn_tparams = tuple(t.name for t in (n.tparams or [])) + tuple(x for x in impl_tps if x not in {t.name for t in (n.tparams or [])})
         self.loop_depth, self.exit_ctx, self.moved = 0, False, {}
+        self.check_has_bounds(n.tparams or [], n.line)
         for tp in n.tparams or []:
             inner.vars[tp.name] = Var(None, False, 0)
         for nm in impl_tps:                       # an impl's type parameters are in scope in its members, as the function's are
@@ -571,6 +572,15 @@ class FnsMixin:
         if c is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn" and len(self.fn_ret) > 3:
             return [e]                       # a closure returned where the result type is written with a capture layout
         return []
+
+    def check_has_bounds(self, tparams, line):
+        """In a bound, `Has` is always the built-in union bound (`U Has[X]`). A program that declares its own `Has` cannot use it there."""
+        own = "Has" in self.iface_decls or "Has" in self.tuples or "Has" in self.enums or "Has" in self.aliases
+        for tp in tparams:
+            for b in tp.bounds or []:
+                if own and _tn(b) == "Has":
+                    self.err(line, f"`{tp.name} Has[...]` is the built-in union bound, but this program declares its own `Has`: rename that declaration, since `Has` in a bound is always the built-in")
+                    return
 
     def ctor_callee(self, f):
         """True when `f` names a tuple or enum constructor, with or without type arguments (`Add`, `Add[U]`)."""

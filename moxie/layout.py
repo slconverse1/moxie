@@ -137,3 +137,15 @@ def slot_bytes(kind, call, decls):
                 return base + lit, None
         return None, f"write the type of the {kind}, as in {kind}[Int]" + ("(0)" if kind == "Atom" else "()")
     return base, None
+
+
+REF = 2 * WORD          # a String, a collection or a type with no fixed layout takes a 16-byte reference in a frame slot
+
+
+def frame_bytes(params, decls):
+    """Bytes of the parameter slots of one call frame: each parameter's layout, or REF when its type has no fixed size."""
+    total = 0
+    for p in params or []:
+        r = layout(p.type, decls) if getattr(p, "type", None) is not None else None
+        total += r[0] if r is not None else REF
+    return total
