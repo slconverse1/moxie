@@ -89,8 +89,40 @@ class CallsMixin:
             return tys.dl_tag(r[0]), r[1]           # `DLList(...)` and `DLList[Int](...)` make a DLList, not a List
         return r
 
+    def ctor_lambda_hints(self, n, sc):
+        """A lambda given to a field of a non-generic tuple or case takes the field's function type (`Op(apply: (n) -> n * 2)`), so its
+        parameters are known before it is checked."""
+        fn, args = n.fn, n.args or []
+        if not args or n.trailing is not None:
+            return
+        if fn.__class__ is Name and sc.find(fn.name) is None and fn.name not in self.fns:
+            if fn.name in self.tuples:
+                d, fields = self.tuples[fn.name], self.tuples[fn.name].fields
+            elif fn.name in self.cases and len(self.cases[fn.name]) == 1:
+                ed = self.enums[self.cases[fn.name][0]]
+                d, fields = ed, next((c.fields for c in ed.cases if c.name == fn.name), None)
+            else:
+                return
+        else:
+            return
+        if getattr(d, "tparams", None):
+            return
+        flds = [f for f in fields or [] if getattr(f, "name", None) not in (None, "...")]
+        for i, a in enumerate(args):
+            x = getattr(a, "expr", None)
+            if x.__class__ is not Lambda or id(x) in self.lam_hint:
+                continue
+            f = next((f for f in flds if f.name == getattr(a, "label", None)), None) if getattr(a, "label", None) \
+                else (flds[i] if i < len(flds) else None)
+            if f is None or getattr(f, "type", None) is None:
+                continue
+            ft = self.ty_of_type(f.type)
+            if ft.__class__ is tuple and ft[0] == "fn" and not self.has_unsettled(ft):
+                self.lam_hint[id(x)] = ft
+
     def e_Call_main(self, n, sc, *a, **k):
         self.check_range_calls(n, sc)
+        self.ctor_lambda_hints(n, sc)
         self.note_safety(n, sc, self.pipe_ty, k.get("extra", a[0] if a else 0))
         self.rf_check_call(n, sc, k.get("extra", a[0] if a else 0))
         self.rf_check_construct(n, sc)
@@ -673,6 +705,13 @@ class CallsMixin:
             if nm is not None and tp.name in self.has_wants(fd):
                 self.check_has(fd, nm, n.line)
         for tp, ta in zip(fd.tparams, g.groups[0]):
+            if ta.__class__ is not THole:
+                self.check_self_member_bound(fd, tp, ta, n.line)
+        for tp, ta in zip(fd.tparams, g.groups[0]):
+            mb = self.member_bound_text(tp)
+            if mb is not None and ta.__class__ is not THole and self.type_node_text(ta).replace(" ", "") != mb.replace(" ", ""):
+                self.err(n.line, f"`{fd.name}` bounds `{tp.name}` to `{mb}`, so write `{mb}` here, not `{self.type_node_text(ta)}`")
+        for tp, ta in zip(fd.tparams, g.groups[0]):
             if ta.__class__ is THole:
                 return None
             t = self.ty_of_type(ta)
@@ -1107,11 +1146,19 @@ class CallsMixin:
             at = self.quiet(a.expr, sc)[0]
             if at is not None:
                 tys.unify(fts[i], at, binds)
+        names = [getattr(x, "name", None) for x in flds]
         for i, a in enumerate(n.args or []):
-            if a in lams and not getattr(a, "label", None) and i < len(fts) and fts[i] is not None:
-                ex = self.holes(fts[i], binds)
-                if ex.__class__ is tuple and ex[0] == "fn" and all(x is not None and not self.has_unsettled(x) for x in ex[1]):
-                    self.lam_hint[id(a.expr)] = ex
+            if a not in lams:
+                continue
+            if getattr(a, "label", None):                       # `Op(apply: (n) -> n * 2)`: the field the label names
+                slot = names.index(a.label) if a.label in names else None
+            else:
+                slot = i if i < len(fts) else None
+            if slot is None or slot >= len(fts) or fts[slot] is None:
+                continue
+            ex = self.holes(fts[slot], binds)
+            if ex.__class__ is tuple and ex[0] == "fn" and all(x is not None and not self.has_unsettled(x) for x in ex[1]):
+                self.lam_hint[id(a.expr)] = ex
 
     def has_member(self, tn, name):
         """Does the type `tn` have a method `name` (its own, or from an impl)?  A type with impls we cannot list is given the benefit of the doubt."""

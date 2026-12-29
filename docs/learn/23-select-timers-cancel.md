@@ -175,7 +175,7 @@ tick 2 from start
 
 **With GC on.**
 
-**With GC on.** The collector reclaims what a cycle no longer needs, so a daemon runs for ever in bounded memory without any special rule. There are no S-space or T-space stacks: every value lives on the heap for as long as something can reach it, so a loop can carry a value from one cycle to the next. The growing string that the GC-off version rejects is fine here:
+**With GC on.** The collector reclaims what a cycle no longer needs, so a daemon runs for ever in bounded memory without any special rule. There are no `strings` or `temps` stacks: every value lives on the heap for as long as something can reach it, so a loop can carry a value from one cycle to the next. The growing string that the GC-off version rejects is fine here:
 
 ```moxie
 acc = ""

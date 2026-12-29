@@ -624,11 +624,11 @@ class ControlMixin:
         self.loop_depth, self.exit_ctx = saved
 
     def is_builtin_set(self, fn, tables):
-        """A call of the builtin `set`, which copies into T-space, not a function the program or a package defines."""
+        """A call of the builtin `set`, which copies onto the temps stack, not a function the program or a package defines."""
         return fn.__class__ is Name and fn.name == "set" and "set" not in tables[0] and "set" not in tables[2]
 
     def space_of(self, v, sc):
-        """The memory class of an expression: "S" (built at run time in S-space), "T" (a temporary in T-space), "readonly", "scalar", or None when not known.
+        """The memory class of an expression: "S" (built at run time on the strings stack), "T" (a temporary on the temps stack), "readonly", "scalar", or None when not known.
         A name bound before the innermost loop has no class here: it passes through the loop untouched (docs/memory-spaces-design.md)."""
         if GC[0] or v is None:
             return None
@@ -801,7 +801,7 @@ class ControlMixin:
         return v.__class__ is Binary and v.op == "+" and v.l.__class__ is Name and v.l.name == name
 
     def s_space_text(self, v):
-        """True for a string built at run time in S-space: an interpolated string with a variable in it (C1 of docs/memory-spaces-design.md)."""
+        """True for a string built at run time on the strings stack: an interpolated string with a variable in it (C1 of docs/memory-spaces-design.md)."""
         return v.__class__ is StrLit and any(p.__class__ is Interp for p in v.parts)
 
     def e_ForE(self, n, sc):
@@ -1050,22 +1050,35 @@ class ControlMixin:
             self.ev(a.body, inner)
         return None, None
 
+    def iter_elem(self, it, iter_node):
+        """The type a loop variable gets when it walks `it` (the type of its iterable), or None when it is not known: the same
+        rule as `for`: a collection's element, an Int for a range, and a (key, value) pair for a Dict."""
+        if it.__class__ is tuple and it[0] == "app" and it[1] in ("List", "Array", "Ring", "Set", "Stream", "ChanR") and len(it[2]) == 1 \
+                and it[2][0] is not None and (not self.has_unsettled(it[2][0]) or (it[2][0].__class__ is tuple and it[2][0][0] == "rigid")):
+            return it[2][0]
+        if iter_node.__class__ is RangeE and it is not None and it in ("Int",):
+            return "Int"
+        if it.__class__ is tuple and it[0] == "app" and it[1] == "Dict" and len(it[2]) == 2 and None not in it[2] \
+                and not any(self.has_unsettled(x) for x in it[2]):
+            return ("tup", (it[2][0], it[2][1]))
+        return None
+
     def e_ForM(self, n, sc):
         inner = Sc(sc)
         for line in n.lines or []:
             kind, pat, expr, else_ = line
-            self.ev(expr, inner)
+            et = self.ev(expr, inner)[0]
             if pat is not None:
-                self.bind_pat(pat, inner)
+                self.bind_pat(pat, inner, self.iter_elem(et, expr))
             self.ev(else_, inner)
         self.ev(n.yield_, inner)
         return None, None
 
     def e_CompE(self, n, sc):
         inner = Sc(sc)
-        self.ev(n.iter, sc)
+        it = self.ev(n.iter, sc)[0]
         if n.pat is not None:
-            self.bind_pat(n.pat, inner)
+            self.bind_pat(n.pat, inner, self.iter_elem(it, n.iter))
         self.ev(n.cond, inner)
         self.ev(n.elem, inner)
         self.ev(n.key, inner)
@@ -1151,11 +1164,15 @@ class ControlMixin:
                 self.bind_pat(p, inner, st if n.scrut is not None else None)
                 self.bind_payloads(p, sdn, inner)
                 self.check_pat_names(p, inner)
+            ufacts_mark = None
             if n.scrut.__class__ is Name and len(a.pats or []) == 1:
                 v0 = sc.find(n.scrut.name)
                 nt = self.narrowed_type(v0, a.pats[0])
                 if nt is not None:
                     inner.vars[n.scrut.name] = Var(nt, v0.resource, v0.depth)      # inside this arm the value has the narrowed type
+                    if v0.ty.__class__ is tuple and len(v0.ty) == 2 and v0.ty[0] == "rigid" and self.ty_head(nt) is not None:
+                        ufacts_mark = len(getattr(self, "u_facts", []))
+                        self.u_facts = getattr(self, "u_facts", []) + [(v0.ty[1], self.ty_head(nt))]   # this arm: `U` admits that member
                     if a.pats[0].__class__ is PAs:
                         inner.vars[a.pats[0].name] = Var(nt, v0.resource, v0.depth)
             for p in a.pats or []:
@@ -1173,6 +1190,8 @@ class ControlMixin:
             if tail and at is not None and (not self.has_unsettled(at) or self.mentions_case_rigid(at)) and not (a.body.__class__ is WhenE or a.body.__class__ is IfE):
                 self.settle_mixed(a.body, self.fn_ret)
                 self.compat(self.fn_ret, at, ac, getattr(a.body, "line", 0) or n.line)       # an arm's value is the function's result
+            if ufacts_mark is not None:                    # the arm's `U` facts hold while its value is checked, and no longer
+                self.u_facts = self.u_facts[:ufacts_mark]
             self.tp_eq = old_eq
             self.tp_decl = old_decl
         self.moved = base

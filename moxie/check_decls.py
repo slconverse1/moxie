@@ -284,6 +284,7 @@ class DeclsMixin:
         saved_derived, self.in_derived = getattr(self, "in_derived", None), getattr(n, "origin", None)
         first_diag = len(self.diags)
         saved_g = (getattr(self, "impl_tps", ()), getattr(self, "impl_gadt", None))
+        saved_target, self.impl_target = getattr(self, "impl_target", None), n.target
         self.impl_tps = tuple(t.name for t in (n.tparams or []))
         ed = self.enums.get(self.impl_ty) if n.target.__class__ is TName and len(n.target.path) == 1 else None
         self.impl_gadt = n.target if ed is not None and getattr(ed, "tparams", None) and any(getattr(c, "ret", None) is not None for c in ed.cases) else None
@@ -294,6 +295,7 @@ class DeclsMixin:
         finally:
             self.impl_tp_decl = saved_itd
             self.impl_ty = saved_impl
+            self.impl_target = saved_target
             self.impl_tps, self.impl_gadt = saved_g
             if self.in_derived is not None:
                 for d in self.diags[first_diag:]:      # a generated impl reports at the blanket impl it came from

@@ -1193,7 +1193,7 @@
  ],
  [
   2356,
-  "fn calculate_yield(base Int, factor Int) Int\n  base * factor\n",
+  "fn calculate_yield(base Int, factor Int) Int\n  base * factor\nprintln(\"${calculate_yield(100, 5)}\")\n",
   [
    "500"
   ]
@@ -1610,7 +1610,7 @@
  ],
  [
   3143,
-  "last = \"none\"\ndaemon\n  last = \"got: $msg\"    // ERROR: an S-space string can't be an entry name\n",
+  "last = \"none\"\ndaemon\n  last = \"got: $msg\"    // ERROR: a string built at run time can't be an entry name\n",
   null
  ],
  [

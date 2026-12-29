@@ -197,7 +197,7 @@ impl Dyn
         es = entries_of(fs)
         if len(es) == 0 then "{}" else "{\n" + es.map((e) -> pad + "  " + json_quote(e.key) + ": " + e.value.pretty_at(pad + "  ")).join(",\n") + "\n" + pad + "}"
       _ -> self.to_json()
-  fn step(self, seg String) Result[Dyn, Error]
+  dynamic fn step(self, seg String) Result[Dyn, Error]
     when self
       DMap(_) -> self.field(seg)
       DList(_) ->

@@ -109,7 +109,7 @@ class MatchMixin:
             if nm not in mine and known:
                 self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tn}`, so it can never match")
                 return
-            if nm not in mine:
+            if nm not in mine and nm not in self.recs:           # a `pattern fn` can match any value, so its name is not a case
                 names = [c.name for c in self.enums[tn].cases or []] if tn in self.enums else [tn]
                 self.err(line, f"`{nm}` is not a case of `{tn}`; its cases are " + ", ".join(f"`{c}`" for c in names))
                 return
@@ -133,7 +133,7 @@ class MatchMixin:
                 return
             if nm in self.cases or nm in self.tuples:
                 self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tshow(st)}`, so it can never match")
-            elif nm not in self.local_tables()[2]:      # a name an import brings in (`import names (Matches) from regex`) is a case of its package
+            elif nm not in self.local_tables()[2] and nm not in self.recs:      # a `pattern fn` matches any value; a name an import brings in (`import names (Matches) from regex`) is a case of its package
                 self.err(line, f"`{nm}(...)` is not a case of any declared type")
             return
         if st.__class__ is tuple and st[0] == "app" and st[1] in ("List", "Array") and len(st[2]) == 1 and p.__class__ is PCon \

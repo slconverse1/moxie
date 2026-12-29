@@ -1164,13 +1164,47 @@ class TypesMixin:
                     return True
         return False
 
+    @staticmethod
+    def ty_head(t):
+        """The name a type is written with (`Lit`, `Add` for `Add[Arith]`), or None."""
+        if t.__class__ is str:
+            return t
+        if t.__class__ is tuple and len(t) >= 2 and t[0] in ("named", "app") and isinstance(t[1], str):
+            return t[1].rsplit(".", 1)[-1]
+        return None
+
+    def union_bounded(self, name):
+        """True when the type parameter `name` is bounded by a union name (`U Arith`)."""
+        tp = self.tp_decl.get(name)
+        return any(_tn(b) in self.aliases and self.aliases[_tn(b)].kind == "union" for b in (getattr(tp, "bounds", None) or []))
+
+    def name_bound(self, name, act):
+        """True when the type parameter `name` is bounded by a name (spec: name bounds): a union name `U Arith` accepts any member of
+        that union, a member name `U Lit` or `U Add[Arith]` accepts exactly that type."""
+        tp = self.tp_decl.get(name)
+        if tp is None or act is None:
+            return False
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is None or n == "Has":
+                continue
+            if n in self.aliases and self.aliases[n].kind == "union":
+                # a member is a `U` only where a `when` on a `U` value has shown that the member is one of `U`'s
+                # members (the arm's narrowing): a body cannot build a member and return it as `U`
+                head = self.ty_head(act)
+                if head is not None and (name, head) in getattr(self, "u_facts", []) and any(self.ty_head(m) == head for m in self.union_member_types(n)):
+                    return True
+            elif (n in self.tuples or n in self.enums) and self.ty_of_type(b) == act:
+                return True
+        return False
+
     def compat(self, exp, act, const, line, what="value"):
         """Report a mismatch between an expected and an actual type."""
         if getattr(self, "tp_eq", None):
             exp, act = self.apply_eq(exp), self.apply_eq(act)
         if exp is None or act is None or (exp == act and not tys.dl_refused(exp, act)):
             return
-        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and self.has_bound(exp[1], act):
+        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and (self.has_bound(exp[1], act) or self.name_bound(exp[1], act)):
             return                      # `U Has[Lit]`: a `Lit` is a `U`, since every language holding `U` holds `Lit`
         if exp.__class__ is tuple and exp[0] == "bounded":
             if act == "Int" or (act.__class__ is tuple and act[0] == "bounded"):
@@ -1223,6 +1257,11 @@ class TypesMixin:
                 and not self.has_unsettled(act):
             self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`: a `{exp[1]}` is whatever type the caller passes, "
                            f"so a new tuple is not one (build it from the argument: `u.update ...` or `(...u, field: v)`)")
+            return
+        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and act.__class__ is tuple and act[0] in ("app", "named") \
+                and (act[1] in self.tuples or act[1] in self.enums) and self.union_bounded(exp[1]):
+            self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`: `{exp[1]}` ranges over the members of its union, "
+                           f"and `{tshow(act)}` is not one of them (write the member as it is listed, or bound `{exp[1]}` with `Has[{tshow(act)}]`)")
             return
         if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and act.__class__ is tuple and act[0] in ("app", "named") \
                 and (act[1] in self.tuples or act[1] in self.enums) and any(_tn(b) == "Has" for b in getattr(self.tp_decl.get(exp[1]), "bounds", None) or []):

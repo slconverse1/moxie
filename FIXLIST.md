@@ -10,19 +10,15 @@
 * Late-tagged collections: 2026-11-16 probes (`+=`, concatenation, `List[Data](e)`, declared Dict values) all tag correctly; no failing case found. A lambda with no expected function type is untagged.
 * Operator sections and placeholders are typed (2026-11-16, `e_PH`). `x in set` checks that `x` fits the element type (checked 2026-12-28).
 * A closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field. Checked 2026-12-28: type errors inside a closure in a loop, a closure returned from a function, and a closure capturing a parameter are reported.
-* Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact. Checked 2026-12-28 (static proof through values, uncommitted): a constant returned through a binding's field (`r = R(n: -2)`, `r.n`) is an error. A call to a pure function of the program with constant arguments is run by the compile-time evaluator (`rf_const_call`), and an unannotated `x = 3` binding records its constant (`Var.cv`). `r = for ... else x` takes the value its `else` arm leaves with, from a constant loop simulation (`loop_const_after`); an outer name a loop copies with `in` keeps its value, as the spec says. Still left: a value that only exists at run time (an input, a loop with `break with value`, or a non-constant call) is checked when the program runs, which is by design.
+* Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact. Checked 2026-12-28 (static proof through values, uncommitted): a constant returned through a binding's field (`r = R(n: -2)`, `r.n`) is an error. A call to a pure function of the program with constant arguments is run by the compile-time evaluator (`rf_const_call`), and an unannotated `x = 3` binding records its constant (`Var.cv`). `r = for ... else x` takes the value its `else` arm leaves with, from a constant loop simulation (`loop_const_after`); an outer name a loop copies with `in` keeps its value, as the spec says.
 
 **Data and serialization**
-* `deriving dyn`: `Option` fields (no built-in `Option`; absence is a `Result`).
 * `json`: done 2026-12-28. A map is a `Dict`, so a lookup no longer scans every key (8,000 keys: 12.5 s before, 1.1 s after). `\u` escapes, `to_pretty` and `path` were already done.
-* `read`: generic-parameter fields are read loosely; a field with a default is still required in the text.
 
 **Language features not built**
-* Session types built 2026-11-16 (Spec 23e, Guide 17a, `tests/run_session.py`). Left: three-party conversations; endpoints held in collections or tuple fields are not tracked; qualified case patterns (`session.Left(e)`) match, helper functions that take over an endpoint use it up without `move`, and branches are checked (2026-11-16 limits pass); a message type is checked only where the endpoint's type is written.
+* Session types built 2026-11-16 (Spec 23e, Guide 17a, `tests/run_session.py`). Checked 2026-12-28: three-party conversations are built (Spec 18b); an endpoint stored in a `List` or a tuple field is an error; a qualified case pattern (`session.Branch.Left(e)`) matches; a helper that takes an endpoint uses it up, so a later use is a move error; and a wrong message type is an error even when the endpoint's type is only inferred. No open session item is known.
 * GADTs built 2026-11-16 (Spec 6, Guide 24o, tests/run_gadt.py). Existential type variables built the same day (one-letter case variables; `case_scheme`, `case_env`, `gadt_call`). Case-level variables with bounds, `when self` in methods, `if x is Case` refinement, and result types on header enums (constant and payload cases) built the same day: full GADT capability. Left: nothing known.
-* `proxy` for a prelude interface other than the six built-ins; a forwarding that adds a `Self`-returning wrapper.
-* Short form `go fn (tx)` only when every argument is a bare name; an anonymous `fn` can't be written inline in a call.
-* Memory spaces and pool sizing; package manifests; partly applied constructors against `M[_]`.
+* Memory spaces: checks C1 to C3 of docs/memory-spaces-design.md are built (checked 2026-12-28: C3 for `daemon` and `for` loops with GC off; C2 by scoping). Not built, and needed before mixers: a fiber that exhausts its call `stack`, `strings` stack or `temps` stack aborts (spec, Exhaustion; checked 2026-12-28: a 5,000-deep recursion under `stack = "1KiB"` runs, and a loop building strings is not limited). Fiber caps (`go` waits, `try_go` gives NO_SLOT) are built. Pool creation never fails at run time (spec, Pools), so there is no run-time pool enforcement to build. Release accounting for the pool report is low priority.
 
 **Decided not to do**
 * A borrow marker for resources; `==` against a literal narrowing a union; range tracking for computed values and a Dict lookup with a missing literal key (these stay run-time aborts).
@@ -37,13 +33,12 @@ All items below are resolved in the Spec and Guide (decisions by Steve, 2026-10-
 6. Guide opening notes that snippets continue from earlier ones; the gravity output is now exact.
 
 Remaining interpreter limits (not language changes)
-* sqlite has no boolean type, so BOOLEAN columns come back as `Int`; NULL becomes `()`.
+* SQL rows without a `[database]` schema are raw: BOOLEAN columns come back as `Int` and NULL as `()`. With a schema, rows are typed (Bool, Option) in the entry file and, since 2026-12-28, in imported packages (`tests/run_sql_packages.py`).
 * The checker's gaps, where a type error is found only at run time, are listed in Spec section 24a (the list to work down).
-* Fragments not run as programs: Guide #103, #132 (deliberate error), #144 (needs a database), #140 (two files).
 
 
 To do (Steve, 2026-11-09)
-* Calls into an imported package are checked from its signatures, types, and functions used as values; higher-kinded parameters and nested generics are checked in the common shapes, and a delegate from another module gets `set_NAME`. Left: partly applied constructors against `M[_]`, memory spaces and pool sizing, SQL column and row types, package manifests.
+* Calls into an imported package are checked from its signatures, types, and functions used as values; higher-kinded parameters and nested generics are checked in the common shapes, and a delegate from another module gets `set_NAME`.
 
 * Warnings cover the gaps that remain in Spec 24a. Done (2026-12-28): `moxie check --types` (and `run --types`) warns for a binding whose type the checker cannot work out; it is opt-in because it is noisy (on the guide's 703 examples, 163 bindings in 117 examples; the misses are real gaps such as Decimal arithmetic with `cast`). `--strict` turns every warning into an error for `check` and `run`. Tests in `tests/run_checker_gaps.py`. The `[program] safety = "strict"` setting in `Moxie.toml` is a different setting: it makes `dynamic` and `unsafe` marks travel to callers.
 

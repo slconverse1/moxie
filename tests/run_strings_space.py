@@ -1,4 +1,4 @@
-"""C1 of docs/memory-spaces-design.md: a name bound before a loop can't be given an S-space string in the body (GC off only).  Run: python3 tests/run_s_space.py"""
+"""C1 of docs/memory-spaces-design.md: a name bound before a loop can't be given a string built at run time in the body (GC off only).  Run: python3 tests/run_strings_space.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
@@ -43,9 +43,9 @@ chk("a daemon counter of Int passes",
     'n = 0\ndaemon\n  n = n + 1\n  sleep(1ms)\n', 0)
 chk("a string handed out by break is exempt (no reset on that path)",
     'name = "a"\nres = for i in 0..2\n  name = "n=$i"\n  break(name)\nelse\n  name\nprintln(res)\n', 0)
-chk("a comprehension rebound to a name bound before the loop fails (T-space)",
+chk("a comprehension rebound to a name bound before the loop fails (temps stack)",
     'ys = List(0)\nfor i in 0..2\n  ys = List(x * i for x in 0..3)\nprintln(ys)\n', 1, "temps")
-chk("collect() rebound to a name bound before the loop fails (T-space)",
+chk("collect() rebound to a name bound before the loop fails (temps stack)",
     'ys = List(0)\nfor i in 0..2\n  ys = (0..3).collect()\nprintln(ys)\n', 1, "temps")
 chk("a body-local comprehension passes",
     'ys = List(0)\nfor i in 0..2\n  zs = List(x * i for x in 0..3)\n  println(zs)\n', 0)
@@ -73,7 +73,7 @@ chk("an imported name that returns an interpolated string fails",
     'import names (describe) from util\nname = "a"\nfor i in 0..2\n  name = describe(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
 chk("a call that relays a private interpolated string fails (nested resolution)",
     'import util\nname = "a"\nfor i in 0..2\n  name = util.relay(i)\nprintln(name)\n', 1, "can't carry it on", util=True)
-chk("a daemon that rebinds a name to the builtin set copy fails (T-space)",
+chk("a daemon that rebinds a name to the builtin set copy fails (temps stack)",
     'xs = List(0, 0)\ndaemon\n  xs = set(xs, 0, 1)\n  sleep(1ms)\n', 1, "temps")
 chk("a set copy handed out by break is exempt",
     'xs = List(0, 0)\nfor i in 0..2\n  in xs\n  xs = set(xs, i, i)\n  break(xs)\nelse\n  xs\nprintln(xs)\n', 0)

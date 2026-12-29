@@ -89,6 +89,8 @@ class FnsMixin:
                 pty = self.ty_of_type(p.type)
                 if p.name == "self" and p.type is None and getattr(self, "impl_gadt", None) is not None:
                     pty = self.ty_of_type(self.impl_gadt)          # `self` of a method in `impl[T] Value[T]`: a `Value[T]` that `when self` can refine
+                elif p.name == "self" and p.type is None and getattr(self, "impl_target", None) is not None and (not impl_tps or self.impl_union_bounded()):
+                    pty = self.ty_of_type(self.impl_target)        # `self` of any other method: the type the `impl` is for
                 if p.type.__class__ is TAny and self.any_names(p.type) and not p.variadic:
                     self.any_params[p.name] = ("any", self.any_names(p.type), f"{p.name}@{n.line}", self.any_keys(p.type))
                 elif pty.__class__ is tuple and pty[0] in ("named", "app"):
@@ -206,6 +208,41 @@ class FnsMixin:
                 if _tn(b) == "Has" and b.groups and b.groups[0]:
                     out.setdefault(tp.name, []).extend(self.type_node_text(x) for x in b.groups[0])
         return out
+
+    def member_bound_text(self, tp):
+        """The written type a type parameter is fixed to by a member name bound (`U Lit`, `U Add[Arith]`), or None."""
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is not None and n != "Has" and (n in self.tuples or n in self.enums) and not self.bound_mentions(b, tp.name):
+                return self.type_node_text(b)
+        return None
+
+    def bound_mentions(self, b, name):
+        """True when the written bound `b` uses the type parameter `name` itself (`Add[U]` in `U Add[U]`)."""
+        return re.search(r"\b" + re.escape(name) + r"\b", self.type_node_text(b)) is not None
+
+    def self_member_bound(self, tp):
+        """The bound of `tp` that names a member of its own union, `Add[U]` in `U Add[U]`: the written type, or None."""
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is not None and n != "Has" and (n in self.tuples or n in self.enums) and self.bound_mentions(b, tp.name):
+                return b
+        return None
+
+    def check_self_member_bound(self, fd, tp, ta, line):
+        """`fn add[U Add[U]]` called as `add[Arith]`: `Arith` must list `Add[Arith]` as a member, since `U` ranges over its members."""
+        b = self.self_member_bound(tp)
+        if b is None:
+            return
+        arg = _tn(ta)
+        if arg is None or arg not in self.aliases or self.aliases[arg].kind != "union":
+            self.err(line, f"`{fd.name}` bounds `{tp.name}` to `{self.type_node_text(b)}`: write a union name here, which lists that member (`{self.type_node_text(ta)}` is not a union)")
+            return
+        arg_t = self.ty_of_type(ta)
+        want = tys.subst(self.ty_of_type(b, 0, {tp.name}), {tp.name: arg_t})
+        if want is not None and want not in self.union_member_types(arg):
+            need = re.sub(r"\b" + re.escape(tp.name) + r"\b", self.type_node_text(ta), self.type_node_text(b))
+            self.err(line, f"`{self.type_node_text(ta)}` has no `{need}`, which `{fd.name}` needs of `{tp.name}` (`{tp.name} {self.type_node_text(b)}`): add it to the union")
 
     def union_name_of(self, ty):
         if ty.__class__ is TName and len(ty.path) == 1 and not ty.groups and self.union_members(ty) is not None:
@@ -455,6 +492,8 @@ class FnsMixin:
         for e in ([] if dead_tail else self.tails(body)):
             esc, epaths = self.tail_ctx.get(id(e), (sc, {}))
             t, c = self.eval_with_paths(epaths, lambda: self.quiet(e, esc))
+            if t is None and e.__class__ is Call and e.fn.__class__ is GenApp and self.ctor_callee(e.fn) and e.fn.base.__class__ is Name:
+                t = self.ty_of_type(TName(path=[e.fn.base.name], groups=e.fn.groups))     # `Add[U](a, b)`: the type it is written with
             self.settle_mixed(e, self.fn_ret)
             old_eq = getattr(self, "tp_eq", {})
             if id(e) in self.tail_eq:
@@ -527,9 +566,17 @@ class FnsMixin:
             return [e]
         if self.plain_tuple(e):
             return [e]                       # a new tuple where a type parameter is the result
+        if c is Call and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "rigid" and self.ctor_callee(e.fn):
+            return [e]                       # `Add[U](a, b)` returned as `U`: checked against the union bound, so it is refused unless a member
         if c is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn" and len(self.fn_ret) > 3:
             return [e]                       # a closure returned where the result type is written with a capture layout
         return []
+
+    def ctor_callee(self, f):
+        """True when `f` names a tuple or enum constructor, with or without type arguments (`Add`, `Add[U]`)."""
+        if f.__class__ is GenApp:
+            f = f.base
+        return f.__class__ is Name and f.name not in (None,) and (f.name in self.tuples or f.name in self.enums)
 
     def simple_tail(self, e):
         """A name, or a call whose arguments are literals and names: checked again for the function's result type without side effects."""

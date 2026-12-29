@@ -70,6 +70,33 @@ chk("a loop's else value that is out of range is an error",
     'type Pos = Int where self > 0\nfn f() Pos\n  x = -10\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 1)
 chk("a loop's else value that is in range is fine",
     'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 0, "8\n")
+chk("a union name bound accepts any member as an argument, nested ones too",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn keep[U Arith](u U) U = u\nprintln(keep[Lit](Lit(5)))\nprintln(keep[Add[Arith]](Add[Arith](Lit(1), Lit(2))))\n', 0,
+    "Lit(value: 5)\nAdd(left: Lit(value: 1), right: Lit(value: 2))\n")
+chk("a union name bound refuses a definition that returns a member it was not matched on",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn lit[U Arith](n Int) U = Lit(n)\nprintln(lit[Arith](1))\n', 1)
+chk("a self-referential member bound is met by a union that lists the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn add[U Add[U]](a U, b U) U = Add[U](a, b)\nprintln(add[Arith](Add(Lit(1), Lit(2))))\n', 0, "Add(left: Lit(value: 1), right: Lit(value: 2))\n")
+chk("a self-referential member bound refuses a union that does not list the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Bad = Lit | Add[Lit]\nfn add[U Add[U]](a U, b U) U = Add[U](a, b)\nprintln(add[Bad](Lit(1), Lit(2)))\n', 1)
+chk("a constructor type with the parameter is not a member, so a body cannot return it as the parameter",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn add[U Arith](a U, b U) U = Add[U](a, b)\nprintln(add[Lit](Lit(1), Lit(2)))\n', 1)
+chk("a match on a union-bounded parameter lets its arm return the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn narrow[U Arith](u U) U\n  when u\n    Lit(value: v) -> Lit(v)\n    Add(left: l, right: r) -> u\nprintln(narrow[Arith](Lit(2)))\n', 0, "Lit(value: 2)\n")
+chk("an impl over a union bound cannot return a member as its parameter",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\ninterface Simp[E]\n  fn simp(self, rec (E) -> E) E\nimpl[E Arith] Simp[E] for Lit\n  override fn simp(self, rec (E) -> E) E\n    self\nprintln(Lit(1).simp((e) -> e))\n', 1)
+chk("a union name bound refuses a type that is not a member",
+    'tuple Lit deriving show\n  value Int\ntuple Dog deriving show\n  name String\nunion type Arith = Lit\nfn lit[U Arith](n Int) U = Dog("x")\nprintln(lit[Arith](1))\n', 1)
+chk("a member name bound fixes the parameter, so the member is accepted",
+    'tuple Lit deriving show\n  value Int\nfn lit[U Lit](n Int) U = Lit(n)\nprintln(lit[Lit](1))\n', 0, "Lit(value: 1)\n")
+chk("a member name bound refuses another type where the parameter is returned",
+    'tuple Lit deriving show\n  value Int\ntuple Dog deriving show\n  name String\nfn bad[U Lit](n Int) U = Dog("x")\nprintln(bad[Lit](1))\n', 1)
+chk("a lambda given to a labeled field takes the field's function type, so a wrong result is an error",
+    'tuple Op\n  apply (Int) -> Int\nop = Op(apply: (n) -> "x")\nprintln(op.apply(1))\n', 1)
+chk("a lambda given to a labeled field of a tuple takes its parameter type",
+    'tuple Op\n  apply (Int) -> Int\nop = Op(apply: (n) -> n * 2)\nprintln(op.apply(4))\n', 0, "8\n")
+chk("a lambda given to a positional field of an enum case takes its parameter type",
+    'enum Shape\n  Scaled(f (Int) -> Int)\ns = Scaled((k) -> k + 1)\nwhen s\n  Scaled(g) -> println(g(2))\n', 0, "3\n")
 chk("an outer name a loop only copies keeps its value, so returning it is checked on that value",
     'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  for i in 0..3\n    in x\n    x += 2\n  x\nprintln(f())\n', 1)
 print("all passed" if not fails else f"{len(fails)} failed")

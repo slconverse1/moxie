@@ -371,6 +371,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         checked = self.__dict__.setdefault("checked_pkgs", {})    # the checked program of each package, which the loader runs
         diags, seen, queue = [], set(), [(prog, 0)]
         from .check_base import unused_imports
+        from .sqlcheck import load_schema, sql_diags
+        sql_schema = load_schema(getattr(self, "manifest", None))
+        if not isinstance(sql_schema, dict):
+            sql_schema = None                 # no [database] schema: the packages' queries are not typed, as for the entry
         while queue:
             cur, via = queue.pop(0)
             unused = {id(x) for x in unused_imports(cur)}
@@ -396,10 +400,12 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                     pp = parse_package(found[0])[1]
                 except (OSError, MoxieSyntaxError):
                     continue                      # reported by package_syntax_diags
-                for d in check_program(pp, set(self.prelude.vars), self.search_dir):
+                for d in check_program(pp, set(self.prelude.vars), self.search_dir, sql_schema=sql_schema):
                     if d.kind != "error":
                         continue                  # warnings are for `moxie check` on the package itself
                     diags.append(Diag(via or st.line, f"package '{k}': line {d.line}: {d.msg}"))
+                for line, msg in sql_diags(pp, getattr(self, "manifest", None)):
+                    diags.append(Diag(via or st.line, f"package '{k}': line {line}: {msg}"))
                 checked[k] = pp                   # rewritten by the check (pack calls), so the loader runs this program
                 queue.append((pp, via or st.line))
         return diags
