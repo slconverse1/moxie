@@ -60,5 +60,17 @@ chk("a refined result returned from a constant struct field that fits is fine",
     'type Pos = Int where self > 0\ntuple R deriving show\n  n Int\nfn f() Pos\n  r = R(n: 2)\n  r.n\nprintln(f())\n', 0, "2\n")
 chk("a reassigned struct binding uses the new field value",
     'type Pos = Int where self > 0\ntuple R deriving show\n  n Int\nfn f() Pos\n  r = R(-2)\n  r = R(n: 4)\n  r.n\nprintln(f())\n', 0, "4\n")
+chk("a result from a pure call with no arguments that is out of range is an error",
+    'type Pos = Int where self > 0\nfn g() Int\n  -1\nfn f() Pos\n  g()\nprintln(f())\n', 1)
+chk("a result from a pure call on constant arguments that is out of range is an error",
+    'type Pos = Int where self > 0\nfn sq(n Int) Int\n  n * n\nfn f() Pos\n  x = 3\n  sq(x) - 10\nprintln(f())\n', 1)
+chk("a result from a pure call on constant arguments that is in range is fine",
+    'type Pos = Int where self > 0\nfn sq(n Int) Int\n  n * n\nfn f() Pos\n  x = 3\n  sq(x) - 5\nprintln(f())\n', 0, "4\n")
+chk("a loop's else value that is out of range is an error",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = -10\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 1)
+chk("a loop's else value that is in range is fine",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 0, "8\n")
+chk("an outer name a loop only copies keeps its value, so returning it is checked on that value",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  for i in 0..3\n    in x\n    x += 2\n  x\nprintln(f())\n', 1)
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

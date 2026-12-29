@@ -52,6 +52,8 @@ class RefineMixin:
             if v is None:
                 k = self.consts.get(e.name)
                 return R.const(k) if isinstance(k, int) and not isinstance(k, bool) else None
+            if isinstance(v.cv, int) and not isinstance(v.cv, bool):
+                return R.const(v.cv)                       # a binding whose constant value is known here
             if self.rf_stable(e.name) and (self.rf_int_ty(v.ty) or id(v) in getattr(self, 'rf_intvars', ())):
                 return R.atom(e.name)
             return None
@@ -82,10 +84,37 @@ class RefineMixin:
             if R.is_const(b):
                 return R.scale(a, b[1])
             return None
+        if c is Call and subst is None and not e.trailing:
+            v = self.rf_const_call(e, sc)
+            if v is not None:
+                return R.const(v)                          # a pure function on constant arguments: its value is known here
         if c is Call and e.fn.__class__ is Name and e.fn.name == "len" and "len" not in self.fns and len(e.args or []) == 1 \
                 and not e.args[0].label and not getattr(e.args[0], "mod", None):
             return self.rf_len(e.args[0].expr, sc, subst)
         return None
+
+    def rf_const_call(self, e, sc):
+        """The value of a call to a pure function of the program whose arguments are all constant integers here (the compile-time
+        evaluator runs it), or None."""
+        from .check_base import CT
+        if CT[0] is None or e.fn.__class__ is not Name or sc.find(e.fn.name) is not None:
+            return None
+        if any(a is None or a.expr is None or a.label or getattr(a, "mod", None) for a in e.args):
+            return None
+        key = CT[0].key_of(e.fn)
+        if key is None:
+            return None
+        saved = getattr(self, "_csc", None)
+        self._csc = sc
+        try:
+            vals = [self.const_int(a.expr) for a in e.args]
+        finally:
+            self._csc = saved
+        if any(v is None for v in vals):
+            return None
+        r = CT[0].call(key, vals, e.line)
+        v = r[0] if r else None
+        return v if isinstance(v, int) and not isinstance(v, bool) else None
 
     def rf_len(self, arg, sc, subst):
         if subst is not None and arg.__class__ is Name:

@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
+    const_eval,
     INTS,
     WARN_UNKNOWN_TYPES,
     MUT_RE,
@@ -266,6 +267,21 @@ class ControlMixin:
                         if v is not None:
                             cf[nm] = v
                     sc.vars[tgt.name].cfields = cf or None
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.value.__class__ is Call and n.value.fn.__class__ is Name \
+                        and n.value.fn.name not in self.tuples and sc.vars.get(tgt.name) is not None:
+                    self._csc = sc
+                    sc.vars[tgt.name].cv = self.rf_const_call(n.value, sc)     # `y = g()` where g is pure and its arguments are constant
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.ann is None and n.op == "=" and sc.vars.get(tgt.name) is not None \
+                        and not (n.value.__class__ is Call and n.value.fn.__class__ is Name and n.value.fn.name in self.tuples):
+                    self._csc = sc
+                    cvv = self.const_int(n.value)
+                    if cvv is None and n.value.__class__ is Call:
+                        cvv = self.rf_const_call(n.value, sc)
+                    if cvv is None and n.value.__class__ is ForE:
+                        lr = getattr(self, "loop_results", {}).get(id(n.value))
+                        if lr is not None:
+                            cvv = const_eval(lr[1], lr[0])          # `r = for ... else x`: the value the loop leaves with
+                    sc.vars[tgt.name].cv = cvv                                   # `x = 3`: the constant value of an unannotated binding
                 sc.vars[tgt.name].elwt = self.elem_wt_of(n.ann)
                 if n.ann is None and n.op == "=" and not isinstance(n.targets, list) and sc.vars[tgt.name].inttype is None:
                     sc.vars[tgt.name].inttype = self.int_wt(n.value, sc)          # `d = wide()` keeps the written width of its value
@@ -789,6 +805,66 @@ class ControlMixin:
         return v.__class__ is StrLit and any(p.__class__ is Interp for p in v.parts)
 
     def e_ForE(self, n, sc):
+        r = self._e_ForE_checked(n, sc)
+        self.loop_const_after(n, sc)
+        return r
+
+    def loop_const_after(self, n, sc):
+        """A `for` over a constant range whose body only assigns constant integers to names outside it: run the loop on constants
+        and give those names their final values (`cv`), so a later `return x` is checked against its real value (`in x` starts from
+        the outer `x`). Anything else in the body, or a name without a constant value, leaves the names unknown."""
+        from .ast import Assign as _Asg
+        if n.else_ is None or n.iter.__class__ is not RangeE or n.iter.step is not None or n.pat.__class__ is not PBind:
+            return
+        body = n.body.stmts if n.body.__class__ is Block else None
+        if not body:
+            return
+        self._csc = sc
+        lo, hi = self.const_int(n.iter.lo) if n.iter.lo is not None else None, self.const_int(n.iter.hi) if n.iter.hi is not None else None
+        if lo is None or hi is None:
+            return
+        names = []
+        body = [st for st in body if st.__class__.__name__ != "Carry"]
+        for st in body:
+            if st.__class__ is not _Asg or st.targets.__class__ is list or st.targets.__class__ is not PBind or st.ann is not None or st.value is None:
+                return
+            if st.op not in ("=", "+=", "-=", "*="):
+                return
+            if st.targets.name not in names:
+                names.append(st.targets.name)
+        outer = {}
+        for nm in names:
+            v = sc.find(nm)
+            if v is None or not isinstance(v.cv, int) or isinstance(v.cv, bool) or v.depth > self.loop_depth:
+                return
+            outer[nm] = v
+        env = dict(((nm, v.cv) for nm, v in outer.items()))
+        env[n.pat.name] = None
+        last = hi if n.iter.incl else hi - 1
+        if last - lo > 10000:
+            return
+        for i in range(lo, last + 1):
+            env[n.pat.name] = i
+            for st in body:
+                val = const_eval(st.value, env)
+                if not isinstance(val, int) or isinstance(val, bool):
+                    return
+                tgt = st.targets.name
+                if st.op == "=":
+                    env[tgt] = val
+                else:
+                    cur = env.get(tgt)
+                    if not isinstance(cur, int):
+                        return
+                    env[tgt] = cur + val if st.op == "+=" else cur - val if st.op == "-=" else cur * val
+        ee = n.else_
+        if ee.__class__ is Block:
+            ee = ee.stmts[0].e if ee.stmts and len(ee.stmts) == 1 and ee.stmts[0].__class__ is ExprStmt else None
+        if ee is not None:
+            self.loop_results = getattr(self, "loop_results", {})
+            self.loop_results[id(n)] = (dict(env), ee)      # the value a loop leaves by its `else` arm, read on the final state
+
+    def _e_ForE_checked(self, n, sc):
         it = self.ev(n.iter, sc)[0]
         if n.iter.__class__ is RangeE:
             for b in (n.iter.lo, n.iter.hi):

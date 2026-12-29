@@ -30,10 +30,13 @@ A call checks the preconditions, runs the body, checks the invariants of any val
 fn inc(x Int where x > 0) Int where result > x
   x + 1
 
-z = 0
-println(inc(z))
+fn bump(z Int) Int
+  inc(z)
+
+println(bump(0))
 ```
 ```error
+main.mxi:5: warning: can't prove `x > 0` for the call to `inc`; it is checked when the program runs (check it first (`if ... then inc(...)`), or give this function the same `where`, or set `[contracts] prove = true` to make this an error)
 abort in fiber main (line 5): precondition failed in inc: x > 0 (caller bug)
 ```
 
