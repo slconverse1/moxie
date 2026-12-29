@@ -64,6 +64,10 @@ class CallsMixin:
             return None, None
         if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and n.fn.obj.name in self.fn_tparams:
             self.check_tparam_name(n.line, n.fn.obj.name, n.fn.name)     # `T.make()`: make must come from T's bounds
+        if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and sc.find(n.fn.obj.name) is not None:
+            vt = sc.find(n.fn.obj.name).ty           # `x.m()` where x is `M[Int]` and M is a type parameter: m must come from M's bounds
+            if vt.__class__ is tuple and vt[0] == "appv" and vt[1] in self.tp_decl:
+                self.check_tparam_name(n.line, vt[1], n.fn.name)
         pfd = self.pack_fn_for_call(n, sc)
         if pfd is not None and not self.specialise_pack_call(n, sc, pfd):
             return None, None

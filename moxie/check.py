@@ -51,7 +51,10 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
         "interface Ordered\n  fn <(self, other Self) Bool\n"
         "interface Addable\n  fn +(self, other Self) Self\n  static fn zero() Self\n"
         "interface Numeric\n  fn -(self, other Self) Self\n  fn *(self, other Self) Self\n  fn /(self, other Self) Self\n  static fn one() Self\n"
-        "interface Contravariant[F[_]]\n  fn contramap[A, B](self F[A], f (B) -> A) F[B]\n")
+        "interface Contravariant[F[_]]\n  fn contramap[A, B](self F[A], f (B) -> A) F[B]\n"
+        "interface Functor[F[_]]\n  fn fmap[A, B](self F[A], f (A) -> B) F[B]\n"
+        "interface Applicative[F[_]]\n  static fn pure[A](a A) F[A]\n  fn ap[A, B](self F[(A) -> B], x F[A]) F[B]\n"
+        "interface Monad[F[_]]\n  static fn pure[A](a A) F[A]\n  fn fmap[A, B](self F[A], f (A) -> B) F[B]\n  fn ap[A, B](self F[(A) -> B], x F[A]) F[B]\n  fn flat_map[A, B](self F[A], f (A) -> F[B]) F[B]\n")
     INTW = {"Int8": (True, 8), "Int16": (True, 16), "Int32": (True, 32), "Int64": (True, 64), "Int": (True, 64),
             "UInt8": (False, 8), "UInt16": (False, 16), "UInt32": (False, 32), "UInt64": (False, 64)}
     SUFFIX_TYPE = {"u8": "UInt8", "u16": "UInt16", "u32": "UInt32", "u64": "UInt64", "i8": "Int8", "i16": "Int16", "i32": "Int32", "i64": "Int64"}

@@ -65,6 +65,7 @@ class ControlMixin:
                 ov_ = sc.find(tg_.name)
                 if ov_ is not None:
                     ov_.cv = None
+                    ov_.cfields = None
         self.rf_prev_stmt = n                              # the `Refine` the parser put after `x Pos = v` reads it
         if n.ann is not None and n.op == "=":
             if n.value.__class__ is Call:
@@ -252,6 +253,19 @@ class ControlMixin:
                     if not isinstance(n.targets, list) and self.loop_depth == 0:
                         self._csc = sc
                         sc.vars[tgt.name].cv = self.const_int(n.value)
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.value.__class__ is Call and n.value.fn.__class__ is Name \
+                        and n.value.fn.name in self.tuples and sc.find(n.value.fn.name) is None:
+                    self._csc = sc
+                    cf = {}
+                    tfs = [f.name for f in self.tuples[n.value.fn.name].fields or []]
+                    for k, a in enumerate(n.value.args or []):
+                        if a is None or a.expr is None or getattr(a, "mod", None):
+                            continue
+                        nm = a.label if getattr(a, "label", None) else (tfs[k] if k < len(tfs) else None)
+                        v = self.const_int(a.expr) if nm is not None else None
+                        if v is not None:
+                            cf[nm] = v
+                    sc.vars[tgt.name].cfields = cf or None
                 sc.vars[tgt.name].elwt = self.elem_wt_of(n.ann)
                 if n.ann is None and n.op == "=" and not isinstance(n.targets, list) and sc.vars[tgt.name].inttype is None:
                     sc.vars[tgt.name].inttype = self.int_wt(n.value, sc)          # `d = wide()` keeps the written width of its value

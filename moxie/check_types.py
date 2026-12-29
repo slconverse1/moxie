@@ -137,6 +137,10 @@ class TypesMixin:
         if c is Call:
             v = const_eval(e, {})
             return v if isinstance(v, int) and not isinstance(v, bool) else None
+        if c is Field and e.obj.__class__ is Name:
+            v = getattr(self, "_csc", None)
+            v = v.find(e.obj.name) if v is not None else None
+            return v.cfields.get(e.name) if v is not None and v.cfields else None
         if c is Binary and e.op in ("+", "-", "*"):
             a, b = self.const_int(e.l), self.const_int(e.r)
             if a is None or b is None:
@@ -266,7 +270,10 @@ class TypesMixin:
             g0 = t.groups[0] if isinstance(t.groups[0], list) else [t.groups[0]]
             return ("appv", n, tuple(self.ty_of_type(x, depth + 1, keep, False) for x in g0))
         if n in self.fn_tparams:
-            return None if t.groups else ("rigid", n)
+            if not t.groups:
+                return ("rigid", n)
+            g0 = t.groups[0] if isinstance(t.groups[0], list) else [t.groups[0]]
+            return ("appv", n, tuple(self.ty_of_type(x, depth + 1, keep, False) for x in g0))
         if n == "Collection" and not self.sig_mode and n not in self.tuples and n not in self.enums and n not in self.aliases \
                 and n not in self.iface_decls:
             return None                                 # written in a program it is already an error, so leave it unknown

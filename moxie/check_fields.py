@@ -86,6 +86,9 @@ class FieldsMixin:
                 return None, None
             self.check_tparam_member(n, t)
             return None, None
+        if t.__class__ is tuple and t[0] == "appv" and t[1] in self.tp_decl and n.name.__class__ is str and id(n) not in self.callee_fields:
+            self.check_tparam_name(n.line, t[1], n.name)       # `x.m` where x is `M[Int]` and M is a type parameter
+            return None, None
         if t.__class__ is tuple and t[0] == "named" and t[1] in self.tuples:
             for f in self.tuples[t[1]].fields or []:
                 if f.name == n.name:

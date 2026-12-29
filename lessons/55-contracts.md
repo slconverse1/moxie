@@ -83,13 +83,16 @@ tuple Account deriving show
   balance Int
   invariant balance >= 0
 
+fn spend(acct Account, amount Int) Account
+  Account(acct*, balance: acct.balance - amount)
+
 a = Account(owner: "Ann", balance: 5)
 println(a)
-b = Account(a*, balance: a.balance - 10)
+b = spend(a, 10)
 println(b)
 ```
 ```error
-abort in fiber main (line 8): invariant of Account failed: balance >= 0 (supplier bug)
+abort in fiber main (line 7): invariant of Account failed: balance >= 0 (supplier bug)
 ```
 
 The second construction would break the rule, so the program stops at the line that built the bad value.

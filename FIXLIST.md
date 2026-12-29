@@ -3,20 +3,19 @@
 ## Open items (regrouped 2026-11-16; re-checked 2026-12-28 against the interpreter; the dated entries below are the history)
 
 **Checker: mistakes still found only at run time**
-* `impl` for a type parameter's bounds beyond one level: embedded interfaces, prelude interfaces such as `Monad`, `where` bounds (`tparam_static_call`). Checked 2026-12-28: a method missing from the bound is an error for an embedded interface, and a static call `T.m()` missing from the bound is now an error too (`run_checker_gaps`). Prelude interfaces (`Ordered`, `Numeric`) and size-parameterized functions are checked too (2026-12-28): a method missing from the bound is an error, and an element or loop variable of a `List[T]` or `Array[T]` is `T`.
+* Type-parameter bounds (2026-12-28, fixed): a static call `M.m()` on a prelude `Monad`, `Functor` or `Applicative` bound is checked, and so is a method called on a value whose type applies a type parameter (`x.m()` with `x M[Int]`), because such a value now has the type `appv` and not unknown. The `MonadState` instance for `ContT` in `moxie/std/fp/trans.mxi` was under-bounded and now says `Monad + MonadState[S]`, as mtl does. Embedded interfaces and `Ordered`/`Numeric` were already checked. Tests in `tests/run_checker_gaps.py`.
 * Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`). Checked 2026-12-28: a declared tuple member without the method is an error, and an `Int` member is an error too. Prelude value types as members are checked (2026-12-28): a method missing from `Int | String` or `Int | Duration` is an error.
 * `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Enum-case patterns with the wrong number of fields are an error (fixed 2026-12-28), and an alias named in an `is` test is the type it names (fixed 2026-12-28, `run_checker_gaps`).
 * `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Checked 2026-12-28: `is`-type arms, binary patterns and GADT enums (a generic match with a missing arm is an error) are reported. Relation patterns are not part of the language.
 * Late-tagged collections: 2026-11-16 probes (`+=`, concatenation, `List[Data](e)`, declared Dict values) all tag correctly; no failing case found. A lambda with no expected function type is untagged.
 * Operator sections and placeholders are typed (2026-11-16, `e_PH`). `x in set` checks that `x` fits the element type (checked 2026-12-28).
-* A `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field. Checked 2026-12-28: type errors inside a closure in a loop, a closure returned from a function, and a closure capturing a parameter are reported. The captured-unknown case is not reproduced (2026-12-28, probes with `id(5)`, `pick(2)` and a `mutable` block value were all reported correctly).
+* A closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field. Checked 2026-12-28: type errors inside a closure in a loop, a closure returned from a function, and a closure capturing a parameter are reported.
 * Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact.
 
 **Data and serialization**
 * `deriving dyn`: `Option` fields (no built-in `Option`; absence is a `Result`).
 * `json`: done 2026-12-28. A map is a `Dict`, so a lookup no longer scans every key (8,000 keys: 12.5 s before, 1.1 s after). `\u` escapes, `to_pretty` and `path` were already done.
 * `read`: generic-parameter fields are read loosely; a field with a default is still required in the text.
-* No automatic projection (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
 
 **Language features not built**
 * Session types built 2026-11-16 (Spec 23e, Guide 17a, `tests/run_session.py`). Left: three-party conversations; endpoints held in collections or tuple fields are not tracked; qualified case patterns (`session.Left(e)`) match, helper functions that take over an endpoint use it up without `move`, and branches are checked (2026-11-16 limits pass); a message type is checked only where the endpoint's type is written.

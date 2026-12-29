@@ -55,6 +55,10 @@ class RefineMixin:
             if self.rf_stable(e.name) and (self.rf_int_ty(v.ty) or id(v) in getattr(self, 'rf_intvars', ())):
                 return R.atom(e.name)
             return None
+        if c is Field and subst is None and e.obj.__class__ is Name:
+            v = sc.find(e.obj.name)
+            if v is not None and v.cfields and e.name in v.cfields:
+                return R.const(v.cfields[e.name])          # a field of a binding to a constructor with a constant there
         if c is Field:
             p = self.rf_path(e, sc, subst)
             if p is None and subst is None and e.obj.__class__ is Call and isinstance(e.name, str):
