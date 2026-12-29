@@ -12,6 +12,7 @@ from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
     INTS,
+    WARN_UNKNOWN_TYPES,
     MUT_RE,
     SESS,
     Sc,
@@ -39,6 +40,8 @@ class ControlMixin:
             v_ = sc.find(n.targets.name)
             if v_ is not None:
                 v_.caps = caps                            # a later assignment of another value clears it
+                if WARN_UNKNOWN_TYPES[0] and v_.ty is None and n.value.__class__ is not Lambda:
+                    self.diags.append(Diag(n.line, f"the checker can't work out the type of `{n.targets.name}`", "warning"))
         return r
 
     def e_Assign_inner(self, n, sc):

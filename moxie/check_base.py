@@ -1051,3 +1051,8 @@ def type_key(t):
     if c is TAny:
         return "any " + " + ".join(type_key(x) for x in [t.iface] + list(t.also or []))
     return repr(t)
+
+# `moxie check --types`: a warning for each binding whose type the checker cannot work out
+WARN_UNKNOWN_TYPES = [False]
+
+STRICT = [False]                # `--strict` on the command line: every warning is an error

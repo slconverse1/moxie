@@ -172,6 +172,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return 2
         if check:
             diags = self.static_check(prog)
+            from .check_base import STRICT
+            if STRICT[0]:
+                for d in diags:
+                    if d.kind == "warning":
+                        d.kind = "error"
             errs = [d for d in diags if d.kind == "error"]
             for d in diags:
                 if d.kind == "warning" and (getattr(d, "unverified", False) or not WARN_QUIET[0]):   # warnings print before the program runs
@@ -527,6 +532,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             self.err.write(str(e) + "\n")
             return 2
         diags = self.static_check(prog)
+        from .check_base import STRICT
+        if STRICT[0]:
+            for d in diags:
+                if d.kind == "warning":
+                    d.kind = "error"
         for d in diags:
             if d.kind != "error":
                 self.err.write(f"{file}:{d.line}: {d.kind}: {d.msg}\n")

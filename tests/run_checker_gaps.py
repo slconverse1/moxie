@@ -4,12 +4,12 @@ import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 fails = []
 
-def chk(name, src, errors, run_out=None):
+def chk(name, src, errors, run_out=None, flags=()):
     d = tempfile.mkdtemp(prefix="mxcg")
     open(os.path.join(d, "Moxie.toml"), "w").write('name = "app"\n')
     open(os.path.join(d, "main.mxi"), "w").write(src)
     env = dict(os.environ, PYTHONPATH=ROOT)
-    r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", *flags, "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
     out = r.stdout.decode() + r.stderr.decode()
     n = out.count(": error:")
     ok = n == errors and (r.returncode == 0) == (errors == 0)
@@ -38,5 +38,13 @@ chk("a loop variable over a List of T is T, so its missing method is an error",
     'interface Named\n  fn name(self) String\nfn f[T Named](xs List[T]) String\n  for x in xs\n    x.nope()\n  "a"\nprintln("x")\n', 1)
 chk("an Ordered function over a List of T with an element compare runs",
     'fn f[T Ordered](xs List[T]) T\n  best = xs(0)\n  r = for x in xs\n    in best\n    best = if x > best then x else best\n  else\n    best\n  r\nprintln(f(List(3, 9, 2)))\n', 0, "9\n")
+chk("--types warns for a binding whose type the checker cannot work out",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 0, flags=("--types",))
+chk("without --types the same binding is silent",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 0)
+chk("--types --strict turns that warning into an error",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 1, flags=("--types", "--strict"))
+chk("--strict alone leaves an ordinary program ok",
+    'x = 3\nprintln(x)\n', 0, flags=("--strict",))
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

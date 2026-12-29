@@ -2,7 +2,7 @@
 import os
 import sys
 
-USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] run [FILE] [args...]   run a program (--gc: GC on rules; --release: contracts off; --prove: a condition the checker cannot prove is an error; --quiet: no warnings)
+USAGE = """usage: moxie [--gc] [--release] [--prove] [--quiet] [--pools] [--types] [--strict] run [FILE] [args...]   run a program (--gc: GC on rules; --release: contracts off; --prove: a condition the checker cannot prove is an error; --quiet: no warnings; --types: warn when the checker cannot work out a binding's type; --strict: every warning is an error)
                                     with no FILE: the entry in Moxie.toml, else main.mxi (check, build, test, pools, and doc work the same way)
        moxie build [--release] [FILE]
                                     check the package under the debug profile, or the release profile (contracts removed unless [contracts] keep_in_release)
@@ -114,6 +114,14 @@ def main(argv=None):
         argv = [a for a in argv if a != "--release"]
         from .interp import WARN_QUIET
         WARN_QUIET[0] = True
+    if "--types" in argv:
+        from .check_base import WARN_UNKNOWN_TYPES
+        WARN_UNKNOWN_TYPES[0] = True
+        argv = [a for a in argv if a != "--types"]
+    if "--strict" in argv:
+        from .check_base import STRICT
+        STRICT[0] = True
+        argv = [a for a in argv if a != "--strict"]
     if "--quiet" in argv:
         from .interp import WARN_QUIET
         WARN_QUIET[0] = True
