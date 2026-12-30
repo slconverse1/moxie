@@ -41,6 +41,7 @@ def run(src,name):
 PREFIX_OK={_remap(33)}
 DEPS={_remap(k):[_remap(x) for x in v] for k,v in {89:[99,162],90:[52,99,162],163:[52,99,162],164:[99,162],171:[37]}.items()}
 FRAG={j:'daemon fragment that never ends' for j,b in enumerate(blocks) if b[1].startswith('last = "none"')}
+FRAG.update({j:'declarations only; the example that calls it is inline text, not a block' for j,b in enumerate(blocks) if b[1].startswith('fn calculate_yield(base Int, factor Int) Int\n')})
 FRAG.update({_remap(k):v for k,v in {105:'illustrative pipe fragment (subtract undefined)',135:'deliberate compile-error example',147:'needs a database connection (sql tested separately)',143:'two-file package (tested separately)'}.items()})
 def judge(code,got,exp,i=None):
     if code!=0: return False

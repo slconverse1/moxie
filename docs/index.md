@@ -10,7 +10,7 @@ title: "Moxie"
 
 Allow us to introduce you to moxie.
 
-First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. Everything below describes the design.
+First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. The interpreter is useful for rapid prototyping and development; the compiler, when available, for production code. Everything below describes the design.
 
 In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar keeps parsing simple, and with no macros and no bytecode step to slow a build, compiles stay fast, so the burdensome build times of other languages become somebody else's problem.
 

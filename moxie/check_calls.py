@@ -1764,7 +1764,7 @@ class CallsMixin:
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and fn.groups[0][0].path[-1] in INTS \
                 and hasattr(args[0], "expr") and not getattr(args[0], "label", None):
             tn = fn.groups[0][0].path[-1]
-            cv = self.const_int(args[0].expr)
+            cv = self.int_literal(args[0].expr)          # a written constant: a variable that holds 300 aborts when it runs
             r = self.FIT.get(tn)
             if cv is not None and r and not r[0] <= cv <= r[1]:
                 self.err(n.line, f"the constant {cv} does not fit `{tn}`, so this `cast` would abort: write a value that fits, or use `try_cast`")

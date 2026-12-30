@@ -50,14 +50,14 @@ b, s, k = session.connect3[{ref}]()
 println(buyer(move b))
 """
 
-def run(files, main):
+def run(files, main, cmd="run"):
     d = tempfile.mkdtemp()
     try:
         for name, text in files.items():
             open(os.path.join(d, name), "w").write(text)
         p = os.path.join(d, "main.mxi")
         open(p, "w").write(main)
-        r = subprocess.run([sys.executable, "-m", "moxie", "run", p], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run([sys.executable, "-m", "moxie", cmd, p], cwd=d, capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=ROOT))
         return r.returncode, r.stdout + r.stderr
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -72,12 +72,12 @@ CASES = [
  ("a protocol imported under an alias runs", {"shop.mxi": SHOP}, "import shop as s\n" + main_src("s.Pay"), True, "Ok(0)"),
  ("a protocol named in an import list runs under its bare name", {"shop.mxi": SHOP}, "import names (Pay) from shop\n" + main_src("Pay"), True, "Ok(0)"),
  ("a protocol that is not exported is refused by name in an import list", {"shop.mxi": PROTO.format(name="Pay")}, "import names (Pay) from shop\n" + main_src("Pay"), False, "`Pay` is not in package shop"),
- ("a protocol that is not exported is not visible", {"shop.mxi": PROTO.format(name="Pay")}, "import shop\n" + main_src("shop.Pay"), False, "is not a protocol of this program"),
+ ("a protocol that is not exported is not visible", {"shop.mxi": PROTO.format(name="Pay")}, "import shop\n" + main_src("shop.Pay"), False, "unknown type `shop.Pay`"),
  ("the importing file's own Pay is kept apart from the package's", {"shop.mxi": SHOP}, "import shop\n" + main_src("Pay", local=True) + USE_PKG, True, "Ok(0)"),
  ("a role of the file's own Pay is refused where shop.Pay is wanted", {"shop.mxi": SHOP}, "import session\nimport shop\n" + PROTO.format(name="Pay") + "\nfn f(b session.Role[Pay, Buyer, session.End]) Result[Unit, Error]\n  Ok(session.finish_role(b))\n\nfn g(b session.Role[shop.Pay, Buyer, session.End]) Result[Unit, Error]\n  f(b)\n\nprintln(1)\n", False, "expected `session.Role[Pay, Buyer, session.End]`, found `session.Role[shop.Pay, Buyer, session.End]`"),
 ]
 for name, files, main, ok_want, word in CASES:
-    rc, out = run(files, main)
+    rc, out = run(files, main, "run" if ok_want else "check")      # a refusal is checked by `check`, which prints every error
     ok = ((rc == 0) == ok_want) and word in out
     print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f" -> rc={rc} {out.strip()[:300]}"))
     if not ok: fails.append(name)

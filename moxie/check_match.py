@@ -133,6 +133,8 @@ class MatchMixin:
                 return
             if nm in self.cases or nm in self.tuples:
                 self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tshow(st)}`, so it can never match")
+            elif nm in (getattr(self, "consts", None) or {}):
+                pass                                    # a constant in a pattern matches by value (spec: Constants in patterns)
             elif nm not in self.local_tables()[2] and nm not in self.recs:      # a `pattern fn` matches any value; a name an import brings in (`import names (Matches) from regex`) is a case of its package
                 self.err(line, f"`{nm}(...)` is not a case of any declared type")
             return

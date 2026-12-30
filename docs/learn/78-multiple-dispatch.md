@@ -118,4 +118,4 @@ If one combination had no function, the program would not compile, and the error
 
 ---
 
-[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)
+[← Unifying tuples and parameter lists](75-unifying-tuples-and-parameters.html) · [Contents](./) · [The interpreter for prototyping →](95-the-interpreter-for-prototyping.html)

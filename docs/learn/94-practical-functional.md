@@ -3,7 +3,10 @@ layout: default
 learn: true
 title: "Why moxie is a practical functional language · Moxie Mixer’s Guide"
 ---
-# 95. Why moxie is a practical functional language
+# 96. Why moxie is a practical functional language
+
+In the Spec: [Functional programming support](../spec.html#s25)
+{: .specref}
 
 Pure functional languages make a promise: a function's result depends only on its arguments, and nothing else happens. Moxie keeps the parts of that promise that pay off, and it doesn't keep the parts that cost too much to use. Values never change, so reasoning about them is easy. Effects such as printing, reading a channel or swapping an `Atom` are allowed almost everywhere, but the compiler tracks them, so you can still ask it to hold a function to purity.
 

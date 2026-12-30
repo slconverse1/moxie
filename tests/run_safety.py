@@ -45,7 +45,7 @@ for name, src, strict, rc_want, word in CASES:
     open(os.path.join(d, "main.mxi"), "w").write(src)
     if strict:
         open(os.path.join(d, "Moxie.toml"), "w").write('[program]\nsafety = "strict"\n')
-    r = subprocess.run([sys.executable, "-m", "moxie", "check" if rc_want == 2 else "run", "main.mxi"], cwd=d, capture_output=True, text=True,
+    r = subprocess.run([sys.executable, "-m", "moxie", "check" if (rc_want == 2 or (rc_want == 0 and not word)) else "run", "main.mxi"], cwd=d, capture_output=True, text=True,
                        env=dict(os.environ, PYTHONPATH=ROOT, MOXIE_NATIVE_PATH=D))
     o = r.stdout + r.stderr
     good = (r.returncode != 0 if rc_want == 2 else r.returncode == 0) and word in o

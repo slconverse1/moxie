@@ -111,8 +111,8 @@ def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel, sql_sch
     ck.search_dir = search_dir
     ck.program = prog
     ck.sql_schema = sql_schema
-    diags = ck.check(prog)
-    diags.extend(check_package_access_diags(prog, search_dir))
+    # an import that names what a package does not export is the root of the errors that follow it, so it is reported first
+    diags = check_package_access_diags(prog, search_dir) + ck.check(prog)
     if search_dir is not None:
         diags.extend(check_package_structure(prog, search_dir))
     if key_warn:

@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import is_choice_state, PRELUDE_VALUE_NAMES
+from .check_base import const_in_ctx
 from .check_base import (
     CT,
     TF_TAIL_FUEL,
@@ -135,7 +136,7 @@ class TypesMixin:
             v = self.const_int(e.e)
             return -v if v is not None else None
         if c is Call:
-            v = const_eval(e, {})
+            v = const_in_ctx(e, {})
             return v if isinstance(v, int) and not isinstance(v, bool) else None
         if c is Field and e.obj.__class__ is Name:
             v = getattr(self, "_csc", None)

@@ -17,16 +17,22 @@ def not_code(src):
     if re.match(r"(mkdir|curl|unzip|python3|git|cd) ", s): return True
     return False
 def run_one(src, gc):
-    cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["run", "--allow-all"]
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "t.mxi")
         open(p, "w").write(src)
+        env = dict(os.environ, PYTHONPATH=ROOT)
+        mode = ["--gc"] if gc else []
         try:
-            r = subprocess.run(cmd + [p], cwd=d, capture_output=True, text=True, timeout=20,
-                               env=dict(os.environ, PYTHONPATH=ROOT), input="")
+            r = subprocess.run([sys.executable, "-m", "moxie"] + mode + ["run", "--allow-all", p], cwd=d, capture_output=True,
+                               text=True, timeout=20, env=env, input="")
+            out = r.stdout + r.stderr
+            if "this file has no top-level code to run" in out:       # a block of declarations only: it is checked, as the guide shows it
+                r = subprocess.run([sys.executable, "-m", "moxie"] + mode + ["check", p], cwd=d, capture_output=True, text=True,
+                                   timeout=20, env=env)
+                out = r.stdout + r.stderr
         except subprocess.TimeoutExpired:
             return -9, ""
-    return r.returncode, (r.stdout + r.stderr)
+    return r.returncode, out
 def norm(s): return re.sub(r"\s+", " ", s).strip()
 tot = {"frag": 0, "ok": 0, "ctx": 0, "skip": 0, "fail": 0, "outdiff": 0}
 bad = []

@@ -139,6 +139,9 @@ class CtEval:
                 msg = "x: " + str(e.msg)
             if "'using' value in scope" in msg:
                 return None          # the `using` values of the call's scope are not known here; the call runs at run time instead
+            from .check_base import CT_CTX
+            if not CT_CTX[0]:
+                return None          # outside a constant context an abort is not a compile error: the call runs at run time
             if msg:
                 msg = msg.split(":", 1)[1].strip() if ":" in msg else msg
                 self.errors.append((line, f"evaluating `{name}({', '.join(map(_show, args))})` at compile time aborts: {msg}"))

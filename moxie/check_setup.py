@@ -10,6 +10,7 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_base import const_in_ctx
 from .check_base import (
     CT,
     Diag,
@@ -534,7 +535,7 @@ class SetupMixin:
             return
         if getattr(self, "top_writes", {}).get(name, 1) > 1:
             return
-        v = const_eval(st.value, self.consts)
+        v = const_in_ctx(st.value, self.consts)
         if v is not NOCONST:
             self.consts[name] = v
 
@@ -598,7 +599,7 @@ class SetupMixin:
         env, out = dict(self.consts), {}
         for nm, val in simple:
             if counts.get(nm, 0) == 1:          # a local bound once is the constant, even when a top-level name has the same spelling
-                v = const_eval(val, env)
+                v = const_in_ctx(val, env)          # a constant binding: a constant context (spec, Compile-time evaluation)
                 if v is not NOCONST:
                     env[nm] = v
                     out[nm] = v

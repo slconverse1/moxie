@@ -96,6 +96,17 @@ NOCONST = object()
 NOANY = object()
 ELEM_INT = set()         # ids of the `Array(...)` calls whose elements the checker found to be Int (the formatter drops a written `[Int]` there)
 CT = [None]            # the compile-time evaluator of the program being checked (cteval.CtEval)
+CT_CTX = [False]       # True only in a constant context (a size, a type-level number, a top-level constant binding): spec, Compile-time evaluation
+
+
+def const_in_ctx(e, env):
+    """const_eval for a constant context: a user function may run at compile time here, and only here."""
+    old = CT_CTX[0]
+    CT_CTX[0] = True
+    try:
+        return const_eval(e, env)
+    finally:
+        CT_CTX[0] = old
 
 
 def names_of(e):
@@ -211,7 +222,7 @@ def const_eval(e, env):
             return NOCONST
         vals = [const_eval(a.expr, env) for a in e.args or []]
         return NOCONST if any(v is NOCONST for v in vals) else fold_builtin(e.fn.name, vals)
-    if c is Call and CT[0] is not None and CT[0].key_of(e.fn) is not None:
+    if c is Call and CT[0] is not None and CT_CTX[0] and CT[0].key_of(e.fn) is not None:
         args = [a.expr for a in e.args or []]
         if e.trailing is not None or any(a is None or getattr(a, "label", None) or getattr(a, "mod", None) for a in e.args or []):
             return NOCONST                              # a trailing lambda is an argument the fold can't evaluate

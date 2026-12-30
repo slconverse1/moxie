@@ -29,6 +29,22 @@ from .check_base import (
 
 
 class ControlMixin:
+    @classmethod
+    def int_literal(cls, e):
+        """The value of a constant written in the text: a whole number, or arithmetic on them (`5`, `-5`, `100 + 100`), else None.
+        A name is never a constant here, even one bound to a constant value: a variable that holds 300 is a value at run time."""
+        if e.__class__ is IntLit:
+            return e.v
+        if e.__class__ is Unary and e.op == "-":
+            v = cls.int_literal(e.e)
+            return None if v is None else -v
+        if e.__class__ is Binary and e.op in ("+", "-", "*"):
+            a, b = cls.int_literal(e.l), cls.int_literal(e.r)
+            if a is None or b is None:
+                return None
+            return a + b if e.op == "+" else a - b if e.op == "-" else a * b
+        return None
+
 
     def e_Assign(self, n, sc):
         caps = None
@@ -1026,8 +1042,9 @@ class ControlMixin:
             sv = self.const_int(n.step)
             if sv == 0:
                 self.err(n.line, "a range step can't be 0")
-            elif sv is not None and n.lo is not None and n.hi is not None:
-                lo, hi = self.const_int(n.lo), self.const_int(n.hi)
+            elif sv is not None and n.lo is not None and n.hi is not None and self.int_literal(n.lo) is not None and self.int_literal(n.hi) is not None:
+                # only written literals decide the direction at compile time: a variable bound is an empty range at run time (spec: Default step)
+                lo, hi = self.int_literal(n.lo), self.int_literal(n.hi)
                 if lo is not None and hi is not None:
                     if sv > 0 and lo > hi:
                         self.err(n.line, f"this range starts at {lo}, above its limit {hi}, but its step {sv} counts up, so it is empty: write `step -{sv}` to count down")

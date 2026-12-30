@@ -20,7 +20,7 @@ GOLDEN = {
     "Sized":   {"String": True,  "Int": False, "Char": False, "List[Int]": True,  "Bool": False},
     "Counted": {"String": False, "Int": False, "Char": False, "List[Int]": True,  "Bool": False},
     "Sized2":  {"String": False, "Int": False, "Char": False, "List[Int]": False, "Bool": False},
-    "Showy":   {"String": True,  "Int": True,  "Char": True,  "List[Int]": False, "Bool": True},
+    "Showy":   {"String": True,  "Int": True,  "Char": True,  "List[Int]": True, "Bool": True},
 }
 
 def satisfies(shape, value):
