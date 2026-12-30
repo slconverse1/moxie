@@ -60,6 +60,19 @@ class CallsMixin:
         return True
 
     def e_Call(self, n, sc, *a, **k):
+        r = self.e_Call_checked(n, sc, *a, **k)
+        g = n.fn
+        if r[0] is None and g.__class__ is GenApp and g.base.__class__ is Name and g.base.name == "read" and "read" not in self.fns \
+                and sc.find("read") is None and g.groups and g.groups[0] and not isinstance(g.groups[0][0], list):
+            t = g.groups[0][0]
+            if t.__class__ is TName and len(t.path) == 1 and not t.groups:
+                want = self.ty_of_type(t)
+                if want is not None and not self.has_unsettled(want):
+                    # `read[T](text)` is `T.read(text)`, a `Result[T, Error]` (Spec, the `Read` interface)
+                    return ("app", "Result", (want, ("named", "Error"))), r[1]
+        return r
+
+    def e_Call_checked(self, n, sc, *a, **k):
         cf = getattr(self, "cur_fn", None)
         if cf is not None and n.fn.__class__ is Name and n.fn.name == cf.name:
             # a call of the function being checked: the memory class of each argument is read here, where the names it uses are in scope
