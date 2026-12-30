@@ -52,8 +52,8 @@ println(Shape.Empty)
 **Output:**
 
 ```
-Shape.Circle(2.0)
-Shape.Rect(3.0, 4.0)
+Shape.Circle(radius: 2.0)
+Shape.Rect(w: 3.0, h: 4.0)
 Shape.Empty
 ```
 
@@ -203,8 +203,8 @@ println(Box.Full("five"))
 **Output:**
 
 ```
-Box.Full(5)
-Box.Full("five")
+Box.Full(value: 5)
+Box.Full(value: "five")
 ```
 
 ---

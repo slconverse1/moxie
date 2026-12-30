@@ -137,8 +137,8 @@ println(Box.pure(6).flat_map(half).flat_map(half))
 **Output:**
 
 ```
-Box.Full(4)
-Box.Full(5)
+Box.Full(v: 4)
+Box.Full(v: 5)
 Box.Empty
 ```
 
@@ -182,10 +182,10 @@ println(hs{lifted <*> Box.Empty})
 **Output:**
 
 ```
-Box.Full(1)
+Box.Full(v: 1)
 Box.Empty
-Box.Full(49)
-Box.Full(9)
+Box.Full(v: 49)
+Box.Full(v: 9)
 Box.Empty
 ```
 

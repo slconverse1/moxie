@@ -334,7 +334,7 @@ println(times_ten(Reading.Missing))
 **Output:**
 
 ```
-Reading.Value(70)
+Reading.Value(n: 70)
 Reading.Missing
 ```
 

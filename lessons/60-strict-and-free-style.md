@@ -45,7 +45,7 @@ println
 21
 ```
 
-Free style can be used in three places:
+Free style can be used in four places:
 
 - **Calls.** The name stands alone, and each argument is indented under it. Named arguments work the same way.
 - **Collections.** `List`, `Array`, `Set`, `Dict`, and tuples all have a free style. Here is a list of three lists:
@@ -68,6 +68,26 @@ println(groups)
 List(List(1, 2), List(3, 4), List(5))
 ```
 
+  Tuples are collections too, so a tuple's constructor takes free style. With named fields, each line is `name: value`:
+
+```moxie
+tuple Point deriving show
+  x Int
+  y Int
+
+p =
+  Point
+    x: 1
+    y: 2
+println(p)
+```
+
+**Output:**
+
+```output
+Point(x: 1, y: 2)
+```
+
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
 ```moxie
@@ -82,6 +102,26 @@ println(box_volume(2, 3, 4))
 ```
 ```output
 24
+```
+
+- **Enum cases.** An enum is not a collection, so it gets its own place: the case name stands alone, and each named field goes on its own line as `name: value`:
+
+```moxie
+enum Shape deriving show
+  Circle(r Int)
+  Rect(w Int, h Int)
+
+shape =
+  Rect
+    w: 3
+    h: 4
+println(shape)
+```
+
+**Output:**
+
+```output
+Shape.Rect(w: 3, h: 4)
 ```
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a placeholder argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style.

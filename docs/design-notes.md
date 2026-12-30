@@ -168,6 +168,8 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 - **GC off:** A fiber's call frames are bounded before the program runs when the bound can be followed: a call chain with no recursion, and any call of a function value counts the largest top-level function of its arity. A bound over `[fibers] stack` is a compile-time refusal.
 - **GC off:** Recursion and calls the bound cannot follow (methods, lambdas of the same arity, nested functions) are counted at run time, as are strings and temps. A static bound for those would need a depth limit or a size model for each value, so they are left to the run-time counters by design.
 
+- **Refined conditions:** The checker refuses a refined value only when its condition can never hold. A value that might fail its condition is checked at run time, and the run time reports the condition. No range prover is planned.
+
 ## Decisions recorded on 2026-12-14
 
 - **Atoms take extra arguments.** `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` take the arguments after the function, and the function is called with the old value first, then those arguments in order. Each extra argument is checked against its own parameter, so mixed types need no tuple. `reset` and `reset_vals` still take one value, as in Clojure.

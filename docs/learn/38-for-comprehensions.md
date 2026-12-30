@@ -54,7 +54,7 @@ println(bad)
 **Output:**
 
 ```
-Box.Full(25)
+Box.Full(v: 25)
 Box.Empty
 ```
 
@@ -124,7 +124,7 @@ when process_batch(List(42, 9), 10)
 ```
 Ok(550000) Ok(550000)
 550000 330000
-PayError.NotFound(9)
+PayError.NotFound(id: 9)
 ```
 
 `pay_one` uses `?`, `pay_for` uses `for`, and `process_batch` runs the first over a list with `traverse`. The three results agree. In the batch, the first error wins: the retired user `9` isn't `Active`, so the batch stops with `NotFound(9)`.

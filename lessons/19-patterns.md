@@ -300,7 +300,7 @@ println(times_ten(Reading.Value(7)))
 println(times_ten(Reading.Missing))
 ```
 ```output
-Reading.Value(70)
+Reading.Value(n: 70)
 Reading.Missing
 ```
 
