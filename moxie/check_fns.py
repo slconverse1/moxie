@@ -11,6 +11,8 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     CT,
+    LOCAL_TYS,
+    LOCAL_VARS,
     SESS,
     _endpoint_state,
     Sc,
@@ -41,7 +43,13 @@ class FnsMixin:
 
     def e_FnDecl(self, n, sc):
         before = len(self.diags)
-        r = self.e_FnDecl_body(n, sc)
+        LOCAL_VARS.append([])
+        try:
+            r = self.e_FnDecl_body(n, sc)
+        finally:
+            found = LOCAL_VARS.pop()
+        # the locals of the body, with the types the checker worked out for them: the interpreter sizes the frame from these (Spec section 3)
+        LOCAL_TYS[id(n)] = (n, [(v.ty, v.inttype) for v in found])
         if len(self.diags) > before and CT[0] is not None:
             CT[0].bad_names.add(n.name)     # a function whose body has an error is not run by the compiler (no cascade of run-time aborts)
         return r
@@ -128,6 +136,8 @@ class FnsMixin:
                 if pt is not None and dt is not None and not self.has_unsettled(pt):
                     self.compat(pt, dt, dc, n.line)      # a default must be a value of the parameter's type
             self.check_type_arity(p.type, n.line)
+        if LOCAL_VARS:
+            LOCAL_VARS[-1].clear()          # the parameters are counted by their own slots, not as locals
         for nm in n.locals or []:
             inner.vars[nm] = Var(None, False, 0)
         saved_ifacts, self.ifacts = self.ifacts, []

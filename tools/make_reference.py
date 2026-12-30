@@ -76,7 +76,6 @@ SOFT = [
  ("wait", "At the start of a statement, waits for the fibers started below it, or for a cancel token.", "s19"),
  ("as", "Renames a name in an import.", "s5"),
  ("type", "Declares a type alias, an opaque type or a union: `type Id = Int`.", "s7"),
- ("alias", "Follows `type` to make a second name for a type.", "s7"),
  ("opaque", "Follows `type` to make a type whose inside is hidden from other packages.", "s7"),
  ("union", "Follows `type` to declare a type that is any one of several types.", "s7"),
  ("step", "After a range, gives the stride: `0..10 step 5`.", "s6"),

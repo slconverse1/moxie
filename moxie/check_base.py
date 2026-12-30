@@ -296,11 +296,17 @@ class Diag:
 SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal", "Byte"}
 
 
+LOCAL_TYS = {}      # id(FnDecl) -> (FnDecl, [(checker type, written int type)] of its locals), read by the interpreter for frame sizes
+LOCAL_VARS = []      # one list per function whose body is being checked: the variables it creates (its locals; the parameters are cleared out)
+
+
 class Var:
     __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "cfields", "elwt", "caps", "space")
 
     def __init__(self, ty=None, resource=False, depth=0):
         self.ty, self.resource, self.depth = ty, resource, depth
+        if LOCAL_VARS:
+            LOCAL_VARS[-1].append(self)
         if SESS["on"] and _is_endpoint(ty):
             SESS["vars"].append(self)
         self.size = None                 # the element count of a fixed-size Array known from the text

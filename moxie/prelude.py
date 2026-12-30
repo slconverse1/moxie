@@ -1333,6 +1333,13 @@ def _timed_read(I, x, d):
 
 @bi("read")
 def b_read(I, a, kw, ta):
+    r = yield from _read_any(I, a, kw, ta)
+    if I.strings_limit is not None and isinstance(r, str):
+        I.charge_space("s", len(r))         # a payload read at run time is built on the strings stack (GC off)
+    return r
+
+
+def _read_any(I, a, kw, ta):
     x = a[0]
     if hasattr(x, "chan_read"):
         if kw.get("timeout") is not None:
@@ -1737,6 +1744,8 @@ def b_unwrap(I, a, kw, ta):
 # ---------------------------------------------------------------- collections
 @bi("set")
 def b_set(I, a, kw, ta):
+    if I.temps_limit is not None:
+        I.charge_space("t", 16 + 8 * len(a[0]) if hasattr(a[0], "__len__") else 16)   # a copy onto the temps stack (GC off)
     return I.set_index(a[0], [a[1]], a[2])
 
 
@@ -2498,6 +2507,8 @@ def b_reduce(I, a, kw, ta):
 @bi("collect", "first", True)
 def b_collect(I, a, kw, ta):
     items = yield from drain(I, a[0])
+    if I.temps_limit is not None:
+        I.charge_space("t", 16 + 8 * len(items))
     return ListV(items, max(len(items), 1) if False else len(items))
 
 

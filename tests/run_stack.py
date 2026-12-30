@@ -11,6 +11,15 @@ DOWN = '''fn down(n Int) Int
     1 + down(n - 1)
 
 '''
+DOWN_LOCAL = '''fn down_l(n Int) Int
+  a = n + 1
+  b = a + 1
+  if n == 0
+    0
+  else
+    1 + down_l(n - 1)
+
+'''
 GC_OFF = 'name = "app"\nentry = "main.mxi"\nmode = "gc-off"\n'
 STACK_1K = GC_OFF + '\n[fibers]\nstack = "1KiB"\n'
 
@@ -32,8 +41,12 @@ def chk(name, got, rc, *words):
         fails.append(name)
 
 
-chk("recursion within the fiber's stack runs",
-    run(DOWN + 'println(down(100))\n', STACK_1K), 0, "100")
+chk("recursion within the fiber's stack runs (8-byte parameter and 8-byte result per frame)",
+    run(DOWN + 'println(down(50))\n', STACK_1K), 0, "50")
+chk("the locals of a frame count too: each frame here is 32 bytes (parameter, two locals, result), so 60 frames abort",
+    run(DOWN_LOCAL + 'println(down_l(60))\n', STACK_1K), 1, "stack overflow in down_l")
+chk("the same frames with the locals in a shorter recursion run",
+    run(DOWN_LOCAL + 'println(down_l(20))\n', STACK_1K), 0, "20")
 chk("recursion past the fiber's stack aborts with the stack message",
     run(DOWN + 'println(down(5000))\n', STACK_1K), 1, "stack overflow in down", "1,024 bytes is full")
 chk("without [fibers] stack the same recursion runs",

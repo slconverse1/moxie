@@ -70,6 +70,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.manifest = {}
         self.heap_limit = None        # moxie/gc: [memory] heap, in bytes (heap.py)
         self.stack_limit = None       # [fibers] stack in bytes, GC off only: a fiber whose call frames exceed it aborts
+        self.strings_limit = None     # [fibers] strings in bytes, GC off only: a fiber whose strings stack exceeds it aborts
+        self.temps_limit = None       # [fibers] temps in bytes, GC off only: a fiber whose temps stack exceeds it aborts
         self.progs = []               # parsed programs, for the type declarations that frame sizes need
         self.frame_cache = {}
         self.heap_count = 0
@@ -567,14 +569,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             _parser.SEARCH_DIR[0] = None
 
     def frame_size(self, node):
-        """Bytes of the parameter slots of a user function's call frame (layout.frame_bytes), cached per declaration."""
+        """Bytes of a user function's call frame: parameters, locals and result (layout.frame_total), cached per declaration."""
         v = self.frame_cache.get(id(node))
         if v is None:
-            from .layout import frame_bytes, type_decls
+            from .layout import frame_total, type_decls
             decls = {}
             for pr in self.progs:
                 decls.update(type_decls(pr))
-            v = self.frame_cache[id(node)] = frame_bytes(getattr(node, "params", None), decls)
+            v = self.frame_cache[id(node)] = frame_total(node, decls)
         return v
 
     # ------------------------------------------------------------ literals / names
@@ -658,7 +660,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                     out.append(apply_spec(v, p.spec, self, self.find_locale(env)))
                 else:
                     out.append(display(v, self))
-        return "".join(out)
+        s = "".join(out)
+        if self.strings_limit is not None:
+            self.charge_space("s", len(s), n.line)
+        return s
 
     def find_locale(self, env):
         e = env
@@ -1074,6 +1079,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return (yield from self.functor_op(op, l, r))
         if op == "+":
             if isinstance(l, str) and isinstance(r, str):
+                if self.strings_limit is not None:
+                    self.charge_space("s", len(l) + len(r), line)
                 return l + r
             if isinstance(l, Collection):
                 if l.__class__ is DLListV and l.has_focus:
@@ -1399,9 +1406,44 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     # ------------------------------------------------------------ loops
     def loop_body(self, body, I):
+        if self.strings_limit is None and self.temps_limit is None:
+            if body.__class__ is Block:
+                return self.exec_stmts(body.stmts, I)
+            return self.exec_stmt(body, I)
+        return self.counted_body(body, I)
+
+    def counted_body(self, body, I):
+        """One iteration with the strings and temps stacks counted (GC off). The iteration rewinds both stacks to where it began,
+        at its end and at `continue`; a `break` keeps them, since its value may live in the enclosing scope (Spec section 3)."""
+        fib = self.cur_fiber
+        if fib is None:
+            return (yield from (self.exec_stmts(body.stmts, I) if body.__class__ is Block else self.exec_stmt(body, I)))
+        ms, mt = fib.strs, fib.tmps
         if body.__class__ is Block:
-            return self.exec_stmts(body.stmts, I)
-        return self.exec_stmt(body, I)
+            gen = self.exec_stmts(body.stmts, I)
+        else:
+            gen = self.exec_stmt(body, I)
+        try:
+            r = yield from gen
+        except ContinueEx:
+            fib.strs, fib.tmps = ms, mt
+            raise
+        fib.strs, fib.tmps = ms, mt
+        return r
+
+    def charge_space(self, kind, n, line=0):
+        """Count n bytes on the current fiber's strings (kind "s") or temps (kind "t") stack; abort when it is over the [fibers] limit."""
+        fib = self.cur_fiber
+        if fib is None:
+            return
+        if kind == "s":
+            fib.strs += n
+            if self.strings_limit is not None and fib.strs > self.strings_limit:
+                raise Abort(f"strings stack overflow: the fiber's [fibers] strings of {self.strings_limit:,} bytes is full", line)
+        else:
+            fib.tmps += n
+            if self.temps_limit is not None and fib.tmps > self.temps_limit:
+                raise Abort(f"temps stack overflow: the fiber's [fibers] temps of {self.temps_limit:,} bytes is full", line)
 
     def carry(self, I, L, env, skip=()):
         for k, v in I.vars.items():
@@ -1762,10 +1804,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     def ev_Deref(self, n, env):
         v = yield from self.ev(n.e, env)
         if hasattr(v, "atom_value"):
-            return v.atom_value
-        if hasattr(v, "snapshot"):
-            return v.snapshot()
-        raise Abort("'@' needs an Atom", n.line)
+            r = v.atom_value
+        elif hasattr(v, "snapshot"):
+            r = v.snapshot()
+        else:
+            raise Abort("'@' needs an Atom", n.line)
+        if self.strings_limit is not None and isinstance(r, str):
+            self.charge_space("s", len(r), n.line)      # a string copied out of an atom lives on the strings stack (GC off)
+        return r
 
     def ev_Lambda(self, n, env):
         return Done(self.make_closure(n, env, None))

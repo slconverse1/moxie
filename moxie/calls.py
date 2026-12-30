@@ -1056,6 +1056,9 @@ class CallsMixin:
         raise Abort(f"no clause of '{grp.name}' matches the arguments", line)
 
     def call_one(self, c, node, pos, named, refspec, cenv, targs, line):
+        fib = self.cur_fiber
+        counted = fib is not None and (self.strings_limit is not None or self.temps_limit is not None)
+        ms, mt = (fib.strs, fib.tmps) if counted else (0, 0)
         while True:
             r = self.try_bind(c, node, pos, named, targs, strict=True)
             if targs and CONTRACTS[0]:
@@ -1064,6 +1067,8 @@ class CallsMixin:
                 return (yield from self.run_bound(c, node, r, refspec, cenv, line))
             except TailCall as t:
                 pos, named = t.pos, t.named
+                if counted:
+                    fib.strs, fib.tmps = ms, mt      # a self tail call is a reset point (GC off): it rewinds to the entry position
 
     def construct_alias_targs(self, t, targs, pos, named, spreads, env, line, hint):
         """`Box[Pos](-1)` with `tuple Box[T]` whose field has type `T`: a field whose type is a type parameter bound to a refined alias
