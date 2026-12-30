@@ -56,7 +56,7 @@ fn inc(x Int) Int
 
 println(twice(inc, 1))
 '''
-chk("a call through a function value is left to run time", run(FNVAL, "16"), 1, "stack overflow in twice")
+chk("a call of a function value is bounded, so twice is refused before it runs", run(FNVAL, "16"), 2, "`twice` can use up to 48 bytes")
 
 GO = '''fiber fn worker(a Int, b Int, c Int) Unit
   println(a + b + c)
@@ -65,5 +65,22 @@ go worker(1, 2, 3)
 println("spawned")
 '''
 chk("a go target is a root, not a callee of its starter", run(GO, "1KiB"), 0, "spawned")
+
+APPLY = '''fn heavy(x Int) Int
+  a = x + 1
+  b = a + 1
+  c = b + 1
+  c
+
+fn apply1(f Fn, x Int) Int
+  f(x)
+
+println(apply1(heavy, 1))
+'''
+chk("a call of a function value is bounded by the functions of its arity", run(APPLY, "60"), 2,
+    "`apply1` can use up to 72 bytes", "error:")
+chk("the same program within the stack runs", run(APPLY, "1000"), 0, "4")
+LAMBDA = APPLY + "g = (k Int) -> k * 2\nprintln(g(3))\n"
+chk("a lambda of the same arity leaves a function value call to run time", run(LAMBDA, "60"), 1, "stack overflow in heavy")
 print("all static stack checks passed" if not fails else f"{len(fails)} failed: {fails}")
 sys.exit(1 if fails else 0)

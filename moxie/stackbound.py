@@ -9,7 +9,7 @@ parameter, a method, a nested function, a recursive cycle) has no bound, and the
 A bound is never an underestimate, so a refusal is always a real overflow on some path.
 Go targets run on their own fiber, so they are roots rather than callees of the function that starts them.
 """
-from .ast import Name, GenApp, Field, FnDecl, RunE, Call
+from .ast import Name, GenApp, Field, FnDecl, RunE, Call, Lambda
 
 
 def _walk(node):
@@ -50,6 +50,21 @@ class _Graph:
                 counts[st.name] = counts.get(st.name, 0) + 1
                 self.uniq[st.name] = st
         self.uniq = {k: v for k, v in self.uniq.items() if counts[k] == 1 and not v.tparams}
+        # a call of a function value can reach any function of its arity: each top-level one, unless a lambda or a
+        # method of that arity could be the value, which the bound does not follow (so the call stays unknown)
+        self.lam_arities = set()
+        self.other_arities = set()
+        top_ids = {id(v) for v in self.uniq.values()}
+        for n in _walk(prog.stmts):
+            if n.__class__ is Lambda:
+                self.lam_arities.add(len(n.params or []))
+            elif n.__class__ is FnDecl and id(n) not in top_ids:
+                self.other_arities.add(len(n.params or []))
+        self.value_fns = {}
+        for name, fd in self.uniq.items():
+            if any(getattr(p, "variadic", False) or getattr(p, "default", None) is not None for p in fd.params or []):
+                continue
+            self.value_fns.setdefault(len(fd.params or []), set()).add(name)
         self.edges = {}            # name -> (callee names, unknown?)
         self.roots = set()
         self.memo = {}
@@ -80,7 +95,11 @@ class _Graph:
             elif node.__class__ is GenApp and node.base.__class__ is Name and node.base.name in local:
                 unknown = True
             elif node.__class__ is Call and node.fn.__class__ is Name and node.fn.name in local:
-                unknown = True                      # a call of a function value: its frames are not followed here
+                n_args = len(node.args or [])       # a call of a function value: any function of its arity may run
+                if n_args in self.lam_arities or n_args in self.other_arities:
+                    unknown = True
+                else:
+                    callees |= self.value_fns.get(n_args, set())
             stack.extend(getattr(node, f, None) for f in node._fields)
         return callees, unknown
 
