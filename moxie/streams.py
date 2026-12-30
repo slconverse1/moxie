@@ -321,6 +321,8 @@ class BufferIter:
                 if x is END:
                     break
                 buf.append(x)
+            if self.I.temps_limit is not None:
+                self.I.charge_space("t", 16 + 8 * len(buf))      # a vertical stage's buffer lives on the temps stack (GC off)
             self.items = yield from self.fn(buf)
         if self.i < len(self.items):
             self.i += 1

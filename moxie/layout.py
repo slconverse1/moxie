@@ -188,6 +188,19 @@ def _fields_sized(sizes):
     return _round(off, al), al
 
 
+def mentions_type(t, name, depth=0):
+    """True when the written type `t` refers to the declared type `name` anywhere in it (a recursive enum's own case payload)."""
+    if t is None or depth > 20:
+        return False
+    if t.__class__ is TName:
+        if len(t.path) == 1 and t.path[0] == name:
+            return True
+        return any(mentions_type(a, name, depth + 1) for g in t.groups for a in g if a.__class__ is TName or a.__class__ is TTuple)
+    if t.__class__ is TTuple:
+        return any(mentions_type(ft, name, depth + 1) for _, ft in t.items)
+    return False
+
+
 def local_bytes(t, inttype, decls):
     """Bytes of one local in a frame: its layout, or REF when the checker does not know a fixed size for it."""
     r = ty_size(t, inttype, decls)

@@ -315,6 +315,7 @@ class PlacesMixin:
         if k is EnumV:
             vals = list(cur.vals)
             vals[cur.names.index(name)] = value
+            self.node_charge(cur.et, cur.et.cases[cur.case])     # an updated node is a new node (GC off)
             return EnumV(cur.et, cur.case, vals, cur.names)
         raise Abort(f"cannot set a field of {type_name(cur)}")
 

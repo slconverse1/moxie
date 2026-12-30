@@ -52,6 +52,31 @@ chk("a loop of temporary collections is reset each iteration",
 chk("a self tail call rewinds the strings stack",
     run('fn spin(n Int) Int\n  s = "a string of about thirty ${n} bytes"\n  if n == 0\n    0\n  else\n    spin(n - 1)\n\nprintln(spin(500))\n', SPACES_1K),
     0, "0")
+TREE = """enum Tree
+  Leaf
+  Node(left Tree, value Int, right Tree)
+
+fn grow(n Int) Tree
+  if n == 0
+    Leaf
+  else
+    t = grow(n - 1)
+    Node(t, n, Leaf)
+
+"""
+chk("the nodes of a recursive enum are on the strings stack",
+    run(TREE + 'println(grow(3) is Node)\nprintln(grow(500) is Node)\n', SPACES_1K), 1, "strings stack overflow")
+chk("a short tree within the strings stack is built",
+    run(TREE + 'println(grow(3) is Node)\n', SPACES_1K), 0, "true")
+chk("a tree built in a loop is reset each iteration",
+    run(TREE + 'for i in 0..3000\n  t = grow(2)\n  println(t is Node)\n', SPACES_1K), 0, "true")
+chk("a vertical stage buffers its elements on the temps stack",
+    run('xs = (0..200).reverse().collect()\nprintln(xs.len())\n', SPACES_1K), 1, "temps stack overflow")
+chk("a vertical stage inside a loop is reset each iteration",
+    run('for i in 0..20\n  xs = (0..10).reverse().collect()\n  println(xs.len())\n', SPACES_1K), 0, "11")
+chk("module-level values rewind the stacks: two values of 40 bytes each fit a 64-byte stack",
+    run('a = "first value, about forty bytes long: ${1}"\nb = "second value, also about forty bytes: ${2}"\nprintln(a)\nprintln(b)\n',
+        'name = "app"\nentry = "main.mxi"\nmode = "gc-off"\n\n[fibers]\nstrings = "64"\ntemps = "1KiB"\n'), 0, "second value, also")
 chk("without the [fibers] limits the same recursion runs",
     run(GROW + 'println(grow(500))\n', NO_LIMITS), 0, "500")
 

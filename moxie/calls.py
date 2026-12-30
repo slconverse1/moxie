@@ -267,6 +267,7 @@ class CallsMixin:
         return (et, et.cases[name])
 
     def enum_instance(self, et, ci, vals):
+        self.node_charge(et, ci)
         v = EnumV(et, ci.name, vals, list(ci.fields) if ci.fields else None)
         return v
 

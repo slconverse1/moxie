@@ -197,8 +197,12 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.main_prog = prog
 
         def body():
-            r = yield from self.exec_stmts(prog.stmts, env)
-            return r
+            last = UNIT
+            for s in prog.stmts:
+                last = yield from self.exec_stmt(s, env)
+                if s.__class__ is Assign or s.__class__ is InitDecl:
+                    self.startup_rewind()      # a module-level value or init block is done: both stacks rewind (GC off, Spec section 3)
+            return last
         try:
             try:
                 self.sched.run_main(body())
@@ -257,7 +261,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                  and not (st.__class__.__name__ == "Assign" and self._has_effect(st.value))]
 
         def setup():
-            return (yield from self.exec_stmts(decls, env))
+            r = yield from self.exec_stmts(decls, env)
+            self.startup_rewind()
+            return r
         try:
             self.sched.run_main(setup())
         except (Abort, ProgramExit) as e:
@@ -568,16 +574,42 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         finally:
             _parser.SEARCH_DIR[0] = None
 
+    def decls_all(self):
+        """The tuple and enum declarations of every loaded program, by name (layout.type_decls)."""
+        from .layout import type_decls
+        decls = {}
+        for pr in self.progs:
+            decls.update(type_decls(pr))
+        return decls
+
     def frame_size(self, node):
         """Bytes of a user function's call frame: parameters, locals and result (layout.frame_total), cached per declaration."""
         v = self.frame_cache.get(id(node))
         if v is None:
-            from .layout import frame_total, type_decls
-            decls = {}
-            for pr in self.progs:
-                decls.update(type_decls(pr))
-            v = self.frame_cache[id(node)] = frame_total(node, decls)
+            from .layout import frame_total
+            v = self.frame_cache[id(node)] = frame_total(node, self.decls_all())
         return v
+
+    def startup_rewind(self):
+        """Both stacks of the current fiber rewind to empty (GC off): after a file's module-level values and init blocks."""
+        fib = self.cur_fiber
+        if fib is not None and (self.strings_limit is not None or self.temps_limit is not None):
+            fib.strs = fib.tmps = 0
+
+    def node_charge(self, et, ci):
+        """A node of a recursive enum built with GC off: its bytes go on the strings stack (Spec section 3, Tuples, enums, aliases, unions)."""
+        if self.strings_limit is None or not et.recursive or not ci.fields:
+            return
+        nb = getattr(ci, "node_bytes", None)
+        if nb is None:
+            from .layout import layout, REF, WORD
+            decls = self.decls_all()
+            nb = 2 * WORD                  # a node's header: its case tag and its link
+            for ft in ci.ftypes or []:
+                r = layout(ft, decls) if ft is not None else None
+                nb += r[0] if r is not None else REF
+            ci.node_bytes = nb
+        self.charge_space("s", nb)
 
     # ------------------------------------------------------------ literals / names
     def ev_IntLit(self, n, env):

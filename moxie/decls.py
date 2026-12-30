@@ -266,6 +266,8 @@ class DeclsMixin:
         et.prelude = env is self.prelude
         et.header = [p.name for p in n.header] if n.header else None
         et.derivs = n.derivs
+        from .layout import mentions_type
+        et.recursive = any(mentions_type(getattr(f, "type", None), n.name) for cd in n.cases for f in (cd.fields or []))   # a header's case gives values, not types
         info = EnumInfo(et, n)
         self.enums[n.name] = info
         header_types = [p.type for p in n.header] if n.header else []
@@ -343,6 +345,7 @@ class DeclsMixin:
                     continue
             if j < len(ci.ftypes) and ci.ftypes[j] is not None:
                 vals[j] = self.coerce(vals[j], ci.ftypes[j], self.module_env)
+        self.node_charge(et, ci)
         if getattr(ci, "hdrvals", None) is not None:
             return EnumV(et, ci.name, list(ci.hdrvals) + vals, list(ci.hdrnames) + list(fields))
         return EnumV(et, ci.name, vals, list(fields))
