@@ -1333,10 +1333,7 @@ def _timed_read(I, x, d):
 
 @bi("read")
 def b_read(I, a, kw, ta):
-    r = yield from _read_any(I, a, kw, ta)
-    if I.strings_limit is not None and isinstance(r, str):
-        I.charge_space("s", len(r))         # a payload read at run time is built on the strings stack (GC off)
-    return r
+    return (yield from _read_any(I, a, kw, ta))
 
 
 def _read_any(I, a, kw, ta):

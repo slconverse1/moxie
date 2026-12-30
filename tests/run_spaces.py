@@ -77,6 +77,9 @@ chk("a vertical stage inside a loop is reset each iteration",
 chk("module-level values rewind the stacks: two values of 40 bytes each fit a 64-byte stack",
     run('a = "first value, about forty bytes long: ${1}"\nb = "second value, also about forty bytes: ${2}"\nprintln(a)\nprintln(b)\n',
         'name = "app"\nentry = "main.mxi"\nmode = "gc-off"\n\n[fibers]\nstrings = "64"\ntemps = "1KiB"\n'), 0, "second value, also")
+chk("a string a builtin builds at run time is on the strings stack",
+    run('fn label(n Int) Int\n  s = List("a", "b", "c").join(", ")\n  if n == 0\n    0\n  else\n    1 + label(n - 1)\n\nprintln(label(3))\nprintln(label(400))\n', SPACES_1K),
+    1, "strings stack overflow")
 chk("without the [fibers] limits the same recursion runs",
     run(GROW + 'println(grow(500))\n', NO_LIMITS), 0, "500")
 

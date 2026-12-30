@@ -1027,9 +1027,23 @@ class CallsMixin:
     def call_builtin(self, f, pos, named, targs, line):
         if line:
             self.line = line
+        if self.strings_limit is not None:
+            if f.gen:
+                return self.charged_builtin(f.fn(self, pos, named, targs), pos)
+            return Done(self.charge_fresh(f.fn(self, pos, named, targs), pos))
         if f.gen:
             return f.fn(self, pos, named, targs)
         return Done(f.fn(self, pos, named, targs))
+
+    def charge_fresh(self, r, args):
+        """A string a builtin returns that is not one of its arguments was built at run time: it goes on the strings stack (GC off)."""
+        if r.__class__ is str and not any(r is a for a in args):
+            self.charge_space("s", len(r))
+        return r
+
+    def charged_builtin(self, gen, args):
+        r = yield from gen
+        return self.charge_fresh(r, args)
 
     def path_get(self, p, v):
         for s in p.segs:
