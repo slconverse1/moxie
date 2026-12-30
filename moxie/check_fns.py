@@ -138,8 +138,11 @@ class FnsMixin:
             self.check_type_arity(p.type, n.line)
         if LOCAL_VARS:
             LOCAL_VARS[-1].clear()          # the parameters are counted by their own slots, not as locals
+        mark = len(LOCAL_VARS[-1]) if LOCAL_VARS else 0
         for nm in n.locals or []:
             inner.vars[nm] = Var(None, False, 0)
+        if LOCAL_VARS:
+            del LOCAL_VARS[-1][mark:]        # these placeholders are replaced by the assignments that bind the names: not locals of their own
         saved_ifacts, self.ifacts = self.ifacts, []
         self.rf_enter_fn(n, inner)
         saved_rf = self.rf_begin_fn(n)
@@ -178,7 +181,8 @@ class FnsMixin:
             if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary, Field):
                 self.width_assign(tail, inner, n.ret, n.line)      # the value a function returns narrows only by a `cast`, as elsewhere
             self.tag_tails(n)
-            self.check_tailrec(n, "tailrec" in (n.flags or ()))        # any function: a self-call in tail position runs as a loop
+            for call in self.check_tailrec(n, "tailrec" in (n.flags or ())) or []:        # any function: a self-call in tail position runs as a loop
+                self.check_tail_args(call)
         if SESS["on"]:
             self.check_endpoints_finished(n, sess_start)
         self.fn_ret, self.fn_tparams, self.loop_depth, self.exit_ctx, self.moved, self.tp_vars = saved
@@ -402,11 +406,22 @@ class FnsMixin:
                 self.when_tails(a.body, out)
         return out
 
+    def check_tail_args(self, call):
+        """With GC off, a self tail call resets the strings and temps stacks (Spec section 3), so an argument built at run time
+        (a string, or a temporary collection) would be reclaimed by the call that receives it: the checker refuses that.
+        The classes were read where the call was checked (e_Call), when the names it uses were in scope."""
+        rec = self.self_call_spaces.get(id(call))
+        for k in (rec[1] if rec is not None else []):
+            if k in ("S", "T"):
+                what = "a string built at run time (`$`, `+`, or a value that holds one)" if k == "S" else "a temporary collection (`collect()`, a comprehension, or `set`)"
+                self.err(call.line, f"this tail call passes {what}: the call resets the strings and temps stacks, which reclaim it; pass a fixed-size value, or build the value in the call")
+                return
+
     def check_tailrec(self, n, strict=True):
         """`tailrec fn`: every call to the function itself must be in tail position.  Any other function gets the same loop for the
         self-calls that are in tail position (the language runs a tail call in constant stack), and no error for the rest."""
         if not strict and ("fiber" in (n.flags or ()) or getattr(n, "name", None) is None):
-            return
+            return []
         ok = set()
 
         def mark(e):
@@ -457,11 +472,12 @@ class FnsMixin:
         if strict:
             for b in bad:
                 self.err(b.line or n.line, f"`{n.name}` is marked `tailrec`, but this recursive call is not in tail position")
+        tails = [call for call in selfcalls if id(call) in ok]
         if (not bad or not strict) and not getattr(n, "contracts", None):
             from .values import TAILSELF
-            for call in selfcalls:
-                if id(call) in ok:
-                    TAILSELF[id(call)] = n   # the interpreter turns these calls into a loop
+            for call in tails:
+                TAILSELF[id(call)] = n   # the interpreter turns these calls into a loop
+        return tails
 
     def loop_yields(self, loop):
         """True when `break(value)` appears in the loop's body (any depth, so a nested loop's break counts too: the answer errs toward not reporting)."""

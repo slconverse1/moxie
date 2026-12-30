@@ -168,6 +168,7 @@ class SetupMixin:
         self.narrow_paths = {}           # (id of a Var, field names) -> the narrowed type inside an `if p.f is T` branch
         self.union_paths = {}            # id of a `p.f` node whose field has a union type -> its members
         self.union_vars = {}             # Var of a parameter typed with a union type -> the names of its members
+        self.self_call_spaces = {}       # id(call) -> (call, memory classes of its arguments), for calls of the function being checked
         self.assoc = {}                  # (type name, member) -> the written type of an associated type
         self.consts = {}                 # top-level constant bindings the compiler could evaluate
         self.tf_fuel = TF_FUEL

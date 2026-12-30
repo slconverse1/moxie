@@ -60,6 +60,10 @@ class CallsMixin:
         return True
 
     def e_Call(self, n, sc, *a, **k):
+        cf = getattr(self, "cur_fn", None)
+        if cf is not None and n.fn.__class__ is Name and n.fn.name == cf.name:
+            # a call of the function being checked: the memory class of each argument is read here, where the names it uses are in scope
+            self.self_call_spaces[id(n)] = (n, [self.space_of(getattr(x, "expr", None), sc) for x in n.args or []])
         if n.fn.__class__ is Field and self.missing_export(n.fn.obj, n.fn.name, sc, n.line):
             return None, None
         if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and n.fn.obj.name in self.fn_tparams:

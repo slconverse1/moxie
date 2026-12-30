@@ -80,6 +80,22 @@ chk("module-level values rewind the stacks: two values of 40 bytes each fit a 64
 chk("a string a builtin builds at run time is on the strings stack",
     run('fn label(n Int) Int\n  s = List("a", "b", "c").join(", ")\n  if n == 0\n    0\n  else\n    1 + label(n - 1)\n\nprintln(label(3))\nprintln(label(400))\n', SPACES_1K),
     1, "strings stack overflow")
+def check_only(src, manifest):
+    d = tempfile.mkdtemp()
+    open(os.path.join(d, "main.mxi"), "w").write(src)
+    open(os.path.join(d, "Moxie.toml"), "w").write(manifest)
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", "main.mxi"], cwd=d, capture_output=True, text=True,
+                       env=dict(os.environ, PYTHONPATH=ROOT), timeout=60)
+    return r.returncode, r.stdout + r.stderr
+
+
+SPIN = 'fn spin(n Int, s String) Int\n  if n == 0\n    0\n  else\n    spin(n - 1, "count ${n}")\n\nprintln(spin(3, "start"))\n'
+chk("a self tail call that passes a string built at run time is refused with GC off",
+    check_only(SPIN, SPACES_1K), 1, "this tail call passes a string built at run time")
+chk("a self tail call that passes a static string is accepted with GC off",
+    check_only(SPIN.replace('"count ${n}"', '"count"'), SPACES_1K), 0)
+chk("the same tail call is accepted with GC on",
+    check_only(SPIN, 'name = "app"\nentry = "main.mxi"\nmode = "gc-on"\n'), 0)
 chk("without the [fibers] limits the same recursion runs",
     run(GROW + 'println(grow(500))\n', NO_LIMITS), 0, "500")
 
