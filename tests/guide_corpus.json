@@ -958,7 +958,7 @@
   1826,
   "fn double_in[F[_] Monad](m F[Int]) F[Int]\n  m.flat_map((x) -> F.pure(x * 2))\nr Result[Int, Error] = Ok(21)\nprintln(\"${double_in(Box.Full(21))} ${double_in(r)}\")\n",
   [
-   "Box.Full(v: 42) Ok(42)"
+   "Box.Full(value: 42) Ok(42)"
   ]
  ],
  [
@@ -2160,7 +2160,7 @@
   4412,
   "impl Monad[Box]\n  fn fmap[A, B](self Box[A], f (A) -> B) Box[B]\n    when self\n      Full(v) -> Box.Full(f(v))\n      Empty -> Box.Empty\n  static fn pure[A](a A) Box[A]\n    Box.Full(a)\n  fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]\n    when self\n      Full(g) -> x.fmap(g)\n      Empty -> Box.Empty\n  fn flat_map[A, B](self Box[A], f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nprint(\"${Box.Full(3).map((x) -> x + 1)} \")\nprintln(\"${Box.pure(20).flat_map(half).flat_map(half)}\")\n",
   [
-   "Box.Full(4) Box.Full(5)"
+   "Box.Full(value: 4) Box.Full(value: 5)"
   ]
  ],
  [
@@ -2172,7 +2172,7 @@
   4463,
   "good = for\n  a in Box.Full(20)\n  b in half(a)\n  c in half(b)\n  yield a + c\nbad = for\n  a in Box.Full(10)\n  b in half(a)\n  c in half(b)\n  yield a + c\nprintln(\"$good $bad\")\n",
   [
-   "Box.Full(25) Box.Empty"
+   "Box.Full(value: 25) Box.Empty"
   ]
  ],
  [
@@ -2181,7 +2181,7 @@
   [
    "Ok(550000) Ok(550000)",
    "550000 330000",
-   "PayError.NotFound(9)"
+   "PayError.NotFound(id: 9)"
   ]
  ],
  [
@@ -2281,7 +2281,7 @@
   4833,
   "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nenum Tree deriving show\n  Lit(n Int)\n  Add(a Tree, b Tree)\n  Neg(a Tree)\n\nimpl Expr for Tree\n  override static fn lit(n Int) Tree\n    Tree.Lit(n)\n  override static fn add(a Tree, b Tree) Tree\n    Tree.Add(a, b)\n  override static fn neg(a Tree) Tree\n    Tree.Neg(a)\n\nfn interpret[R Expr](t Tree) R\n  when t\n    Lit(n) -> R.lit(n)\n    Add(a, b) -> R.add(interpret[R](a), interpret[R](b))\n    Neg(a) -> R.neg(interpret[R](a))\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  override static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nt = example[Tree]()\nprintln(t)\nprintln(interpret[Eval](t).value)\n",
   [
-   "Tree.Add(Tree.Lit(8), Tree.Neg(Tree.Add(Tree.Lit(1), Tree.Lit(2))))",
+   "Tree.Add(a: Tree.Lit(n: 8), b: Tree.Neg(a: Tree.Add(a: Tree.Lit(n: 1), b: Tree.Lit(n: 2))))",
    "5"
   ]
  ],
@@ -2427,7 +2427,7 @@
   "import json\n\nenum Shape deriving dyn, show\n  Circle(r Float)\n  Rect(w Float, h Float)\n  Empty\n\ndynamic fn parse_shape(text String) Result[Shape, Error]\n  Shape.from_dyn(json.parse(text)?)\n\ns = Shape.Rect(w: 2.0, h: 3.0)\nprintln(s.to_dyn().to_json())\nprintln(parse_shape(s.to_dyn().to_json()))\nprintln(parse_shape(\"{\\\"case\\\": \\\"Blob\\\"}\"))\n",
   [
    "{\"case\":\"Rect\",\"w\":2.0,\"h\":3.0}",
-   "Ok(Shape.Rect(2.0, 3.0))",
+   "Ok(Shape.Rect(w: 2.0, h: 3.0))",
    "Err(Error(code: 1, message: \"unknown case \\\"Blob\\\" for Shape\"))"
   ]
  ],
@@ -2437,7 +2437,7 @@
   [
    "{\"first\":1,\"second\":\"a\"}",
    "Ok(Pair(first: 1, second: \"a\"))",
-   "Ok(Tree.Node(Tree.Leaf(1), Tree.Leaf(2)))"
+   "Ok(Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2)))"
   ]
  ],
  [
