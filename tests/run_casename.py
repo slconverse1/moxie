@@ -34,7 +34,7 @@ fn show(e Event) String
 println(show(Key("a")))
 println(show(Click(3)))
 println(Key("b"))
-''', 0, "key a\nclick 3\nEvent.Key(\"b\")")
+''', 0, "key a\nclick 3\nEvent.Key(c: \"b\")")
 chk("the prelude's own Key cases still work", 'k = Key.Enter\nprintln(k)\n', 0, "Key.Enter")
 chk("a bare case named Option is the program's own case", '''enum Mode deriving eq, show
   Option

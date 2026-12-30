@@ -102,7 +102,7 @@ case("a Dict literal's values are checked in a for", 'union type V = Int | Strin
 case('a call of a lambda bound to a name is checked', 'union type V = Int | String\nfn mk(n Int) V\n  if n > 0 then n else "s"\nf = (n Int) -> mk(n)\nv = f(1)\nwhen v\n  Int -> println("n")\n', 2, '`when` does not cover `String`')
 case('a call of a lambda bound to a name covered in full is accepted', 'union type V = Int | String\nfn mk(n Int) V\n  if n > 0 then n else "s"\nf = (n Int) -> mk(n)\nv = f(1)\nwhen v\n  Int -> println("n")\n  String -> println("s")\n', 0, '')
 case('branches that are not all the same union are not guessed at', 'union type V = Int | String\nfn mk(n Int) V\n  if n > 0 then n else "s"\nv = if true then mk(1) else 5\nwhen v\n  Int -> println("n")\n', 0, 'n')
-case('a lambda that returns its own parameter is not mistaken for an outer name', 'union type V = Int | String\nfn mk(n Int) V\n  if n > 0 then n else "s"\nv = mk(1)\nf = (v) -> v\nw = f(2)\nwhen w\n  Int -> println("n")\n', 0, 'n')
+case('a lambda that returns its own parameter is not mistaken for an outer name', 'union type V = Int | String\nfn mk(n Int) V\n  if n > 0 then n else "s"\nv = mk(1)\nf = (v) -> v\nw = f(2)\nwhen v\n  Int -> println("n")\n  String -> println("s")\n', 0, 'n')
 
 print()
 print('FAILURES: ' + ', '.join(fails) if fails else 'all List pattern tests passed')

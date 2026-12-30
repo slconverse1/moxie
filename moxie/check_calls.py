@@ -68,6 +68,8 @@ class CallsMixin:
             if ft.__class__ is tuple and ft[0] == "fn" and len(ft) > 2 and ft[2] is not None and self.arity_known(ft) \
                     and len(n.args or []) == len(ft[1]) and not self.has_unsettled(ft[2]):
                 return ft[2], None
+        if r[0] is None and id(n) in self.call_ret_at:
+            return self.call_ret_at[id(n)], None
         if r[0] is None and g.__class__ is Name and n.trailing is None and not getattr(n, "extra", None) and g.name not in self.fns:
             # `h = (x Int) -> x * 2` then `h(3)`: a call of a local function value has the type its lambda returns
             v = sc.find(g.name)
@@ -272,7 +274,7 @@ class CallsMixin:
         saved = (self.fn_ret, self.loop_depth, self.exit_ctx, self.in_fiber)
         self.fn_ret = None
         try:
-            self.ev(body, inner)
+            bt = self.ev(body, inner)[0]
         finally:
             self.fn_ret, self.loop_depth, self.exit_ctx, self.in_fiber = saved
         new = self.diags[len(seen):]
@@ -281,6 +283,11 @@ class CallsMixin:
             if not any(o.msg == d.msg for o in seen):
                 self.err(n.line, f"`{n.fn.name}` is called with an argument its body can't take: {d.msg}")
                 break
+        else:
+            # the body takes these arguments: this call's result is the type the body gives them (`h = (x) -> x * 2`, `h(3)`)
+            rt = self.base(bt) if bt is not None else None
+            if rt is not None and not self.has_unsettled(rt):
+                self.call_ret_at[id(n)] = rt
 
     def check_nullary_called(self, n, sc):
         """`None()`: a case without fields is written without parentheses."""

@@ -105,5 +105,7 @@ chk("an outer name a loop only copies keeps its value, so returning it is checke
     'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  for i in 0..3\n    in x\n    x += 2\n  x\nprintln(f())\n', 1)
 chk("a call of a typed lambda takes the type it returns", 'h = (x Int) -> x * 2\nprintln(h(3) + "z")\n', 1)
 chk("a call of a typed lambda that returns what it should runs", 'h = (x Int) -> x * 2\nprintln(h(3) + 1)\n', 0, "7\n")
+chk("a call of an untyped lambda takes the type its body gives the argument", 'h = (x) -> x * 2\nn = h(3)\nm = n + "z"\nprintln(m)\n', 1)
+chk("a call of an untyped lambda with a matching argument runs", 'h = (x) -> x * 2\nprintln(h(3) + 1)\n', 0, "7\n")
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

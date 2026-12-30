@@ -446,6 +446,8 @@ class SigsMixin:
             r = self.check_call(fd, n, args, ats, extra)
             if fd.contracts and not extra and n.trailing is None:
                 self.check_const_requires(fd, n, args)
+            if not extra and n.trailing is None:
+                self.check_list_literal_elems(fd, n, args)
             return r
         return None, None
 
@@ -472,6 +474,35 @@ class SigsMixin:
                 continue
             if const_eval(ad.where, {"self": v}) is False:
                 self.err(n.line, f"`{fd.name}` takes `{aname}` for `{p.name}`, which needs `{ad.wtext}`, but the value given can never satisfy it")
+
+    def check_list_literal_elems(self, fd, n, args):
+        """`f(List(1, -2))` where a parameter is `List[Pos]` and `type Pos = Int where self > 0`: a constant element that can never
+        meet the alias is a compile error, as a constant argument is."""
+        params = [q for q in fd.params or [] if q.name != "self"]
+        for p, a in zip(params, args):
+            if p.variadic or getattr(a, "label", None) or getattr(a, "mod", None) or not hasattr(a, "expr"):
+                continue
+            t = p.type
+            if t.__class__ is not TName or t.path != ["List"] or not t.groups or not t.groups[0]:
+                continue
+            el = t.groups[0][0]
+            if el.__class__ is not TName or len(el.path) != 1 or el.groups:
+                continue
+            ad = self.aliases.get(el.path[0])
+            if ad is None or getattr(ad, "where", None) is None:
+                continue
+            lit = a.expr
+            if lit.__class__ is not Call or lit.fn.__class__ is not Name or lit.fn.name != "List" or "List" in self.fns:
+                continue
+            for i, e in enumerate(lit.args or []):
+                if getattr(e, "mod", None) or getattr(e, "spread", None) or getattr(e, "label", None) or not hasattr(e, "expr"):
+                    continue
+                v = const_eval(e.expr, {})
+                if v is NOCONST:
+                    continue
+                if const_eval(ad.where, {"self": v}) is False:
+                    self.err(n.line, f"`{fd.name}` takes `List[{el.path[0]}]` for `{p.name}`, but element {i + 1} ({show_const(v)}) can never satisfy `{ad.wtext}`")
+                    break
 
     def check_const_requires(self, fd, n, args):
         """A `requires` whose arguments are all constants and that fails is a compile error (Spec 9b)."""

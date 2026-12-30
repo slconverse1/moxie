@@ -212,7 +212,7 @@
   "forward enum Tree\ntuple Node deriving show\n  kids List[Tree]\nenum Tree deriving show\n  Leaf\n  Branch(n Node)\nprintln(Node(kids: List(Leaf)))\nprintln(Branch(Node(kids: List(Leaf, Leaf))))\n",
   [
    "Node(kids: List(Tree.Leaf))",
-   "Tree.Branch(Node(kids: List(Tree.Leaf, Tree.Leaf)))"
+   "Tree.Branch(n: Node(kids: List(Tree.Leaf, Tree.Leaf)))"
   ]
  ],
  [
@@ -958,14 +958,14 @@
   1826,
   "fn double_in[F[_] Monad](m F[Int]) F[Int]\n  m.flat_map((x) -> F.pure(x * 2))\nr Result[Int, Error] = Ok(21)\nprintln(\"${double_in(Box.Full(21))} ${double_in(r)}\")\n",
   [
-   "Box.Full(42) Ok(42)"
+   "Box.Full(v: 42) Ok(42)"
   ]
  ],
  [
   1835,
   "fn lift2[F[_] Applicative, A, B, C](f (A, B) -> C, a F[A], b F[B]) F[C]\n  a.map(curry(f)).ap(b)\nnone Box[Int] = Box.Empty\nprint(\"${lift2(add, Box.Full(2), Box.Full(3))} \")\nprintln(\"${lift2(add, none, Box.Full(3))}\")\n",
   [
-   "Box.Full(5) Box.Empty"
+   "Box.Full(value: 5) Box.Empty"
   ]
  ],
  [
@@ -1160,7 +1160,7 @@
   2286,
   "enum Box[A] deriving show\n  Full(value A),\n  Empty\nimpl[A] Box[A]\n  fn |>>[B](self, f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nfn half(n Int) Box[Int]\n  if n % 2 == 0 then Box.Full(n / 2) else Box.Empty\nx = Box.Full(20) |>> half |>> half\ny = Box.Full(10) |>> half |>> half\nprintln(\"$x $y\")\n",
   [
-   "Box.Full(5) Box.Empty"
+   "Box.Full(value: 5) Box.Empty"
   ]
  ],
  [
@@ -1289,7 +1289,7 @@
   2519,
   "fn times_ten(r Reading) Reading\n  Value(n) = r else Reading.Missing\n  Reading.Value(n * 10)\nprint(\"${times_ten(Reading.Value(7))} \")\nprintln(\"${times_ten(Reading.Missing)}\")\n",
   [
-   "Reading.Value(70) Reading.Missing"
+   "Reading.Value(n: 70) Reading.Missing"
   ]
  ],
  [
@@ -1695,8 +1695,8 @@
   "enum ParseError deriving show\n  Empty,\n  BadDigit(ch Char)\nenum AppError deriving show\n  Parse(why ParseError),\n  TooOld(limit Int)\nimpl From[ParseError] for AppError\n  static fn from(e ParseError) AppError\n    Parse(why: e)\nfn parse_age(text String) Result[Int, ParseError]\n  if text == \"\" then Err(Empty) elif text == \"ancient\" then Ok(150) else Ok(30)\nfn check_age(text String) Result[Int, AppError]\n  age = parse_age(text)?\n  if age > 99 then Err(TooOld(limit: 99)) else Ok(age)\nfor t in List(\"30\", \"\", \"ancient\")\n  when check_age(t)\n    Ok(a) -> println(\"age $a\")\n    Err(e) -> println(\"$e\")\n",
   [
    "age 30",
-   "AppError.Parse(ParseError.Empty)",
-   "AppError.TooOld(99)"
+   "AppError.Parse(why: ParseError.Empty)",
+   "AppError.TooOld(limit: 99)"
   ]
  ],
  [

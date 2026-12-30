@@ -160,6 +160,7 @@ class SetupMixin:
         self.recs = {}                   # `pattern fn` name -> its FnDecl
         self.unit_scale = {}             # unit name -> its factor to the base unit (`km` is 1000 `m`)
         self.unit_dims = {}              # unit name -> its dimension (a sorted tuple of (base unit, exponent))
+        self.call_ret_at = {}            # id(Call) -> the type its untyped lambda's body gives those arguments
         self.lam_node = {}               # Var -> the Lambda written in its binding, for the call-site recheck of unannotated parameters
         self.lam_ret = {}                # Var -> the written type of what a lambda bound to it returns
         self.var_node = {}               # Var -> the written type of a parameter, annotated local or loop variable over one

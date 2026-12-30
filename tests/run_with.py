@@ -17,9 +17,9 @@ def case(name, src, rc_want, want, args=()):
     if not ok:
         fails.append(name)
 
-case('do with opens the cases of an enum', 'enum Figure deriving show\n  Circle(r Double)\n  Rect(w Double, h Double)\n  Dot\nenum Mode deriving show\n  Fast\n  Slow\ndo with Figure\n  println(Circle(r: 2.0))\n  println(Dot)\n', 0, 'Figure.Circle(2.0)\nFigure.Dot')
+case('do with opens the cases of an enum', 'enum Figure deriving show\n  Circle(r Double)\n  Rect(w Double, h Double)\n  Dot\nenum Mode deriving show\n  Fast\n  Slow\ndo with Figure\n  println(Circle(r: 2.0))\n  println(Dot)\n', 0, 'Figure.Circle(r: 2.0)\nFigure.Dot')
 case('do with tells apart a case two enums share', 'enum Light deriving show\n  Red\n  Green\nenum Signal deriving show\n  Red\n  Stop\ndo with Light\n  println(Red)\ndo with Signal\n  println(Red)\n  println(Stop)\n', 0, 'Light.Red\nSignal.Red\nSignal.Stop')
-case('do with opens several enums', 'enum Figure deriving show\n  Circle(r Double)\n  Rect(w Double, h Double)\n  Dot\nenum Mode deriving show\n  Fast\n  Slow\nx = do with Figure, Mode\n  m = Fast\n  f = Circle(r: 1.0)\n  "${m} ${f}"\nprintln(x)\n', 0, 'Mode.Fast Figure.Circle(1.0)')
+case('do with opens several enums', 'enum Figure deriving show\n  Circle(r Double)\n  Rect(w Double, h Double)\n  Dot\nenum Mode deriving show\n  Fast\n  Slow\nx = do with Figure, Mode\n  m = Fast\n  f = Circle(r: 1.0)\n  "${m} ${f}"\nprintln(x)\n', 0, 'Mode.Fast Figure.Circle(r: 1.0)')
 case('do with rewrites patterns', 'enum Figure deriving show\n  Circle(r Double)\n  Rect(w Double, h Double)\n  Dot\nenum Mode deriving show\n  Fast\n  Slow\nfn d(f Figure) String\n  do with Figure\n    when f\n      Circle(r) -> "circle ${r}"\n      Rect(_, _) -> "rect"\n      Dot -> "dot"\nprintln(d(Figure.Circle(r: 1.5)))\nprintln(d(Figure.Dot))\n', 0, 'circle 1.5\ndot')
 case('do with can be inline and nested', 'enum A deriving show\n  X\nenum B deriving show\n  Z\ndo with A\n  do with B\n    println(X)\n    println(Z)\ndo with A -> println(X)\n', 0, 'A.X\nB.Z\nA.X')
 case('do with Option opens Some and None', 'do with Option\n  println(Some(3))\n  println(None)\n', 0, 'Some(3)\nNone')
