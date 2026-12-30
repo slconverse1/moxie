@@ -43,13 +43,13 @@ class FnsMixin:
 
     def e_FnDecl(self, n, sc):
         before = len(self.diags)
-        LOCAL_VARS.append([])
+        LOCAL_VARS.append({})
         try:
             r = self.e_FnDecl_body(n, sc)
         finally:
             found = LOCAL_VARS.pop()
-        # the locals of the body, with the types the checker worked out for them: the interpreter sizes the frame from these (Spec section 3)
-        LOCAL_TYS[id(n)] = (n, [(v.ty, v.inttype) for v in found])
+        # the locals of the body, each once, with the types the checker worked out for them: the interpreter sizes the frame from these (Spec section 3)
+        LOCAL_TYS[id(n)] = (n, [(v.ty, v.inttype) for v in found.values()])
         if len(self.diags) > before and CT[0] is not None:
             CT[0].bad_names.add(n.name)     # a function whose body has an error is not run by the compiler (no cascade of run-time aborts)
         return r
@@ -138,11 +138,12 @@ class FnsMixin:
             self.check_type_arity(p.type, n.line)
         if LOCAL_VARS:
             LOCAL_VARS[-1].clear()          # the parameters are counted by their own slots, not as locals
-        mark = len(LOCAL_VARS[-1]) if LOCAL_VARS else 0
+        before = set(LOCAL_VARS[-1]) if LOCAL_VARS else set()
         for nm in n.locals or []:
             inner.vars[nm] = Var(None, False, 0)
         if LOCAL_VARS:
-            del LOCAL_VARS[-1][mark:]        # these placeholders are replaced by the assignments that bind the names: not locals of their own
+            for key in set(LOCAL_VARS[-1]) - before:
+                del LOCAL_VARS[-1][key]      # these placeholders are replaced by the assignments that bind the names: not locals of their own
         saved_ifacts, self.ifacts = self.ifacts, []
         self.rf_enter_fn(n, inner)
         saved_rf = self.rf_begin_fn(n)

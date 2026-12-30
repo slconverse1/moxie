@@ -297,7 +297,7 @@ SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal"
 
 
 LOCAL_TYS = {}      # id(FnDecl) -> (FnDecl, [(checker type, written int type)] of its locals), read by the interpreter for frame sizes
-LOCAL_VARS = []      # one list per function whose body is being checked: the variables it creates (its locals; the parameters are cleared out)
+LOCAL_VARS = []      # one registry per function whose body is being checked: its locals, keyed by (name, line) (the parameters are cleared out)
 
 
 class Var:
@@ -305,8 +305,6 @@ class Var:
 
     def __init__(self, ty=None, resource=False, depth=0):
         self.ty, self.resource, self.depth = ty, resource, depth
-        if LOCAL_VARS:
-            LOCAL_VARS[-1].append(self)
         if SESS["on"] and _is_endpoint(ty):
             SESS["vars"].append(self)
         self.size = None                 # the element count of a fixed-size Array known from the text
@@ -362,6 +360,13 @@ class VarDict(dict):
     def __setitem__(self, k, v):
         if SESS["on"] and v.__class__ is Var and _is_endpoint(v.ty):
             SESS["names"][v] = (k, SESS["line"])
+        if LOCAL_VARS and v.__class__ is Var:
+            # one local per name per source line: a body checked twice, or a placeholder replaced by its assignment, is one local
+            reg = LOCAL_VARS[-1]
+            key = (k, SESS["line"])
+            old = reg.get(key)
+            if old is None or (old.ty is None and v.ty is not None):
+                reg[key] = v
         f = FORGET[0]
         if f is not None and (k in self or (self.owner.parent is not None and self.owner.parent.find(k) is not None)):
             f(k)
