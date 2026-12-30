@@ -79,6 +79,23 @@ Unix is the main platform for moxie (macOS, Linux and similar). Check `python3 -
 
 Any text editor works. A [VS Code extension](https://github.com/slconverse1/moxie/tree/main/tools/editor/vscode-moxie) and a [vim syntax file](https://github.com/slconverse1/moxie/tree/main/tools/editor/vim) give colors and 2-space indentation. Indentation matters in moxie: a block is written by indenting its lines two spaces, as you will see in a few lessons.
 
+## The tools that come with moxie
+
+Every tool is a command of the same `moxie` program, and each one works on the same files `moxie run` does.
+
+- `moxie fmt FILE-or-FOLDER` is the pretty printer. It rewrites each file into one layout: two spaces per level of indentation, no trailing spaces, and no extra blank lines. `moxie fmt --check` reports the files that would change and writes nothing. `moxie fmt --stdout FILE` prints the formatted text instead of writing it.
+- `moxie check FILE` reads the whole program and reports mistakes without running it. `moxie test FILE` runs the test blocks. `moxie run FILE` runs the program, and `moxie -e 'code'` runs a snippet.
+- `moxie repl` starts an interactive session. Each expression prints its value and its type, and the newest result is `$res1`, then `$res2`, and so on.
+- `moxie doc FILE -o FOLDER` writes documentation from the `///` comments in a file, and it checks the examples in those comments. `--format md` writes Markdown instead of HTML, and `--check` checks without writing.
+- `moxie pools FILE` counts the resources the program creates, and `moxie lsp` starts a language server, which an editor uses for errors, formatting, and an outline.
+- `moxie schema SAMPLE` writes tuple declarations from a sample JSON or CSV file, and `moxie bindgen HEADER` writes foreign declarations from a C header.
+
+## Reading the documentation offline
+
+The documentation comes with the source, so you do not need the website. In a clone of the repository, `docs/reference.md` lists every keyword, type, and function, `docs/spec.md` is the language specification, and `docs/learn/` holds this guide as one page per lesson. They are plain Markdown, so any text viewer works. The `moxie.zip` download holds only the interpreter, so clone the repository to have the documentation with it.
+
+For your own code, write a `///` comment above a function, and `moxie doc` turns those comments into a page you can open in a browser or read as Markdown.
+
 ---
 
 [Contents](./) · [Your first program →](02-first-program.html)
