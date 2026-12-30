@@ -297,6 +297,17 @@ SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal"
 
 
 LOCAL_TYS = {}      # id(FnDecl) -> (FnDecl, [(checker type, written int type)] of its locals), read by the interpreter for frame sizes
+ARM_PATH = []        # the `when` arms and `if` branches being checked, outermost first: (id(node), index) per level
+
+def arm_iter(group, iterable):
+    """Iterate the arms (or branches) of `group`, with each one on ARM_PATH while its body is checked (for frame sizes)."""
+    for i, item in enumerate(iterable):
+        ARM_PATH.append((id(group), i))
+        try:
+            yield item
+        finally:
+            ARM_PATH.pop()
+
 LOCAL_VARS = []      # one registry per function whose body is being checked: its locals, keyed by (name, line) (the parameters are cleared out)
 
 
@@ -363,7 +374,7 @@ class VarDict(dict):
         if LOCAL_VARS and v.__class__ is Var:
             # one local per name per source line: a body checked twice, or a placeholder replaced by its assignment, is one local
             reg = LOCAL_VARS[-1]
-            key = (k, SESS["line"])
+            key = (k, SESS["line"], tuple(ARM_PATH))
             old = reg.get(key)
             if old is None or (old.ty is None and v.ty is not None):
                 reg[key] = v

@@ -49,7 +49,7 @@ class FnsMixin:
         finally:
             found = LOCAL_VARS.pop()
         # the locals of the body, each once, with the types the checker worked out for them: the interpreter sizes the frame from these (Spec section 3)
-        LOCAL_TYS[id(n)] = (n, [(v.ty, v.inttype) for v in found.values()])
+        LOCAL_TYS[id(n)] = (n, [(key[2], v.ty, v.inttype) for key, v in found.items()])
         if len(self.diags) > before and CT[0] is not None:
             CT[0].bad_names.add(n.name)     # a function whose body has an error is not run by the compiler (no cascade of run-time aborts)
         return r

@@ -11,6 +11,7 @@ from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
+    arm_iter,
     const_eval,
     INTS,
     WARN_UNKNOWN_TYPES,
@@ -490,7 +491,7 @@ class ControlMixin:
         # evaluate for types separately from move-merging
         base = dict(self.moved)
         rf_sets = self.rf_if_branches(n, sc)
-        for bi, (b, (bsc, bpaths), rf) in enumerate(zip(bodies, scopes, rf_sets)):
+        for bi, (b, (bsc, bpaths), rf) in enumerate(arm_iter(n, zip(bodies, scopes, rf_sets))):
             self.moved = dict(base)
             old_eq = getattr(self, "tp_eq", {})
             if bi < len(eqs) and eqs[bi]:
@@ -1158,7 +1159,7 @@ class ControlMixin:
         gadt = False
         if not hasattr(self, "ifacts"):
             self.ifacts = []
-        for ai, a in enumerate(n.arms):
+        for ai, a in enumerate(arm_iter(n, n.arms)):
             inner = Sc(sc)
             self.moved = dict(base)
             sess_a = len(SESS["vars"])

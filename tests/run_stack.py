@@ -45,6 +45,22 @@ chk("recursion within the fiber's stack runs (8-byte parameter and 8-byte result
     run(DOWN + 'println(down(50))\n', STACK_1K), 0, "50")
 chk("the locals of a frame count too: each frame here is 32 bytes (parameter, two locals, result), so 60 frames abort",
     run(DOWN_LOCAL + 'println(down_l(60))\n', STACK_1K), 1, "stack overflow in down_l")
+BRANCHY = """fn branchy(n Int) Int
+  if n == 0
+    a = n + 1
+    b = a + 1
+    b
+  else
+    c = n + 2
+    d = c + 2
+    e = d + 2
+    1 + branchy(n - 1)
+
+"""
+chk("the arms of an if share frame slots: 40 bytes a frame, so 22 frames run",
+    run(BRANCHY + 'println(branchy(22))\n', STACK_1K), 0, "24")
+chk("...and 30 frames overflow",
+    run(BRANCHY + 'println(branchy(30))\n', STACK_1K), 1, "stack overflow in branchy")
 chk("the same frames with the locals in a shorter recursion run",
     run(DOWN_LOCAL + 'println(down_l(20))\n', STACK_1K), 0, "20")
 chk("recursion past the fiber's stack aborts with the stack message",

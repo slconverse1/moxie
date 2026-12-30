@@ -207,13 +207,28 @@ def local_bytes(t, inttype, decls):
     return r[0] if r is not None else REF
 
 
+def locals_bytes(entries, decls, depth=0):
+    """Bytes of the locals of a frame. `entries` are (arm path, checker type, written int type): the locals outside every
+    `when` arm and `if` branch add up, and at each such construct only one arm runs, so it takes the largest arm (arms share slots)."""
+    total = 0
+    groups = {}
+    for path, t, inttype in entries:
+        if len(path) == depth:
+            total += local_bytes(t, inttype, decls)
+        else:
+            g, a = path[depth]
+            groups.setdefault(g, {}).setdefault(a, []).append((path, t, inttype))
+    for arms in groups.values():
+        total += max(locals_bytes(es, decls, depth + 1) for es in arms.values())
+    return total
+
+
 def frame_total(node, decls):
     """Bytes of a function's whole frame: its parameter slots, its locals (LOCAL_TYS, set by the checker) and its result
     (Spec section 3; `frame_bytes` for the parameters)."""
     total = frame_bytes(getattr(node, "params", None), decls)
     from .check_base import LOCAL_TYS
-    for t, inttype in LOCAL_TYS.get(id(node), (None, []))[1]:
-        total += local_bytes(t, inttype, decls)
+    total += locals_bytes(LOCAL_TYS.get(id(node), (None, []))[1], decls)
     ret = getattr(node, "ret", None)
     if ret is not None:
         r = layout(ret, decls)
