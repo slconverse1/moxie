@@ -452,6 +452,13 @@ class CallsMixin:
         t = g.groups[0][0]
         if t.__class__ is not TName or len(t.path) != 1 or t.groups:
             return
+        if len(n.args or []) == 1:
+            a = getattr(n.args[0], "expr", n.args[0])
+            k = len(self.diags)
+            at = self.ev(a, sc)[0]
+            del self.diags[k:]
+            if at in INTS or at in ("Int", "Float", "Bool", "Char"):
+                self.err(n.line, f"`read` takes its text as a `String`, not `{tshow(at)}`")
         name = t.path[0]
         if name in self.tuples or name in self.enums:
             if self.implements(("named", name), "Read") is False:

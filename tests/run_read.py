@@ -52,5 +52,7 @@ case('a colon inside a key is part of the key', H + 'println(read[Dict[String, I
 case('a bad Set item names its index', H + 'println(read[Set[Int]]("Set(1, x)"))' + '\n', 0, 'item 1')
 case('show then read round-trips a Dict and a Set', H + 'c = Conf(names: Set("n"), limits: Dict("a" -> 1), level: Level.Low)\nprintln(read[Conf](show(c)) == Ok(c))' + '\n', 0, 'true')
 
+case('read of an Int is a check error, not a silent value', 'println(read[Int](5))\n', 1, 'takes its text as a `String`', args=('check',))
+
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)
