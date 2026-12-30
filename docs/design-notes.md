@@ -163,6 +163,11 @@ The helpers are ordinary typed prelude functions. The existing `${expr:spec}` an
 4. Decided with item 6: the built-in table is the prelude, read from `sigs.py`. A change to the prelude can change which programs satisfy a shape, and that is accepted.
 
 
+## Decisions recorded on 2026-12-30 (GC off)
+
+- **GC off:** A fiber's call frames are bounded before the program runs when the bound can be followed: a call chain with no recursion, and any call of a function value counts the largest top-level function of its arity. A bound over `[fibers] stack` is a compile-time refusal.
+- **GC off:** Recursion and calls the bound cannot follow (methods, lambdas of the same arity, nested functions) are counted at run time, as are strings and temps. A static bound for those would need a depth limit or a size model for each value, so they are left to the run-time counters by design.
+
 ## Decisions recorded on 2026-12-14
 
 - **Atoms take extra arguments.** `swap`, `swap_vals`, `try_swap`, and `try_swap_vals` take the arguments after the function, and the function is called with the old value first, then those arguments in order. Each extra argument is checked against its own parameter, so mixed types need no tuple. `reset` and `reset_vals` still take one value, as in Clojure.

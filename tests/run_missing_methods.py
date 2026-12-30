@@ -13,6 +13,10 @@ CASES = [
  ("program's interface not implemented by List", SIZED + "fn total(x List[Int]) Int\n  x.size()\n\nprintln(total(List(1)))\n", 2,
   "no method or function `size` for a `List[Int]`"),
  ("interface implemented by Int runs", SIZED + "impl Sized for Int\n  override fn size(self) Int\n    self\n\nfn total(x Int) Int\n  x.size()\n\nprintln(total(3))\n", 0, "3"),
+ ("union of an interface and a type without its method", "interface Named\n  fn label(self) String\n\nfn show_it(x Named | Option[Int]) String\n  x.label()\n\nprintln(show_it(Some(3)))\n", 2,
+  "may be a `Option`, which has no method `label`"),
+ ("union of an interface and a type with its method", "interface Named\n  fn label(self) String\n\ntuple A\n  x Int\n\nimpl Named for A\n  override fn label(self) String\n    \"a\"\n\nfn show_it(x Named | Int) String\n  x.label()\n\nprintln(show_it(A(1)))\n", 2,
+  "may be a `Int`"),
  ("union where no member has the method", "fn total(x Int | Float) Int\n  x.zzqq()\n\nprintln(total(3))\n", 2,
   "none of them has a method `zzqq`"),
  ("union where a member has a default method", "interface Named\n  fn label(self) String\n    \"default\"\n\ntuple A\n  x Int\n\nimpl Named for A\n\nimpl Named for Int\n\n"

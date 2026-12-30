@@ -62,6 +62,19 @@ class CallsMixin:
     def e_Call(self, n, sc, *a, **k):
         r = self.e_Call_checked(n, sc, *a, **k)
         g = n.fn
+        if r[0] is None and g.__class__ is UpdCur and n.trailing is None and not getattr(n, "extra", None):
+            # `&(x)` on an update line: the field's old function value, so the call has its return type
+            ft = getattr(self, "upd_cur", None)
+            if ft.__class__ is tuple and ft[0] == "fn" and len(ft) > 2 and ft[2] is not None and self.arity_known(ft) \
+                    and len(n.args or []) == len(ft[1]) and not self.has_unsettled(ft[2]):
+                return ft[2], None
+        if r[0] is None and g.__class__ is Name and n.trailing is None and not getattr(n, "extra", None) and g.name not in self.fns:
+            # `h = (x Int) -> x * 2` then `h(3)`: a call of a local function value has the type its lambda returns
+            v = sc.find(g.name)
+            ft = getattr(v, "ty", None) if v is not None else None
+            if ft.__class__ is tuple and ft[0] == "fn" and len(ft) > 2 and ft[2] is not None and self.arity_known(ft) \
+                    and len(n.args or []) == len(ft[1]) and not self.has_unsettled(ft[2]):
+                return ft[2], None
         if r[0] is None and g.__class__ is GenApp and g.base.__class__ is Name and g.base.name == "read" and "read" not in self.fns \
                 and sc.find("read") is None and g.groups and g.groups[0] and not isinstance(g.groups[0][0], list):
             t = g.groups[0][0]

@@ -507,6 +507,12 @@ class SigsMixin:
         method `mname` (or implements `iface`), None when the member is not a declared type or this can't be told."""
         base = member.split("[")[0].strip()
         last = base.split(".")[-1]
+        if mname is not None and base in self.iface_decls:
+            # an interface as a member: every value of it has the methods the interface declares, and those are the ones it can call
+            d = self.iface_decls[base]
+            if any(getattr(x, "name", None) == mname for x in d.members or []):
+                return True
+            return None
         if mname is not None and base in BUILTIN_HEADS:
             # a built-in type (a collection, Ring, Option, Result, Stream) has the prelude's methods and the ones a program writes for
             # it: a name the prelude gives is unknown here, and any other name is a method the type lacks

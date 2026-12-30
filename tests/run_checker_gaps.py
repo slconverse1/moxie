@@ -103,5 +103,7 @@ chk("a lambda given to a positional field of an enum case takes its parameter ty
     'enum Shape\n  Scaled(f (Int) -> Int)\ns = Scaled((k) -> k + 1)\nwhen s\n  Scaled(g) -> println(g(2))\n', 0, "3\n")
 chk("an outer name a loop only copies keeps its value, so returning it is checked on that value",
     'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  for i in 0..3\n    in x\n    x += 2\n  x\nprintln(f())\n', 1)
+chk("a call of a typed lambda takes the type it returns", 'h = (x Int) -> x * 2\nprintln(h(3) + "z")\n', 1)
+chk("a call of a typed lambda that returns what it should runs", 'h = (x Int) -> x * 2\nprintln(h(3) + 1)\n', 0, "7\n")
 print("all passed" if not fails else f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

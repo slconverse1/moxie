@@ -9,6 +9,7 @@ CASES = [
  ("a closure reading the field's old value is refused without GC", OP + 'fn main() Unit\n  o = Op(f: (x Int) -> x * 2, label: "a")\n  p = o.update\n    f: (x Int) -> &(x) + 1,\n  println(p.f(5))\nmain()\n', False, 2, "old value `&`"),
  ("a capture-free closure on an update line runs without GC", OP + 'fn main() Unit\n  o = Op(f: (x Int) -> x * 2, label: "a")\n  p = o.update\n    f: (x Int) -> x * 3,\n  println(p.f(5))\nmain()\n', False, 0, "15"),
  ("a closure reading the field's old value runs with GC", OP + 'fn main() Unit\n  o = Op(f: (x Int) -> x * 2, label: "a")\n  p = o.update\n    f: (x Int) -> &(x) + 1,\n  println(p.f(5))\nmain()\n', True, 0, "11"),
+ ("a call of the field's old value is typed by the field's function type", OP + 'fn main() Unit\n  o = Op(f: (x Int) -> x * 2, label: "a")\n  p = o.update\n    f: (x Int) -> &(x) + "s",\n  println(p.f(5))\nmain()\n', False, 2, "cannot apply `+`"),
 ]
 for name, src, gc, rc_want, word in CASES:
     f = make(src, gc)
