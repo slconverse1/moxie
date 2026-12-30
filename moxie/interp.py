@@ -189,6 +189,13 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             if errs:
                 write_errors(self.err, file, errs)
                 return 2
+            if self.stack_limit is not None:
+                from .stackbound import static_stack_errors
+                serrs = static_stack_errors(self, prog)
+                for line, msg in serrs:
+                    self.err.write(f"{file}:{line}: error: {msg}\n")
+                if serrs:
+                    return 2
         if not any(st.__class__ not in declaration_stmts() for st in prog.stmts):
             self.err.write(f"{file}: this file has no top-level code to run. Check it with `moxie check`, or add an entry file\n")
             return 2
