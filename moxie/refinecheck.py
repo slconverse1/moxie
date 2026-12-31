@@ -356,10 +356,28 @@ class RefineMixin:
             return None
         if not self.rf_stable(t.name):
             return None
+        parts = []
         lin = self.rf_lin(n.value, sc)
-        if lin is None or t.name in {a for a in lin[0] if a.__class__ is str}:
+        if lin is not None and t.name not in {a for a in lin[0] if a.__class__ is str}:
+            parts.append(R.compare("==", R.atom(t.name), lin))
+        size = self.rf_literal_len(n.value)
+        if size is not None:
+            parts.append(R.compare("==", R.atom(("len", t.name)), R.const(size)))   # `nums = Array[Int][5](...)`: len(nums) is 5
+        return R.conj(*parts) if parts else None
+
+    def rf_literal_len(self, e):
+        """The length of an array literal written with its size, `Array[Int][5](...)`, or without one, `Array(...)`; else None."""
+        if e.__class__ is not Call or any(getattr(a, "mod", None) or getattr(a, "spread", None) or a.expr.__class__ is CompE for a in e.args or []):
             return None
-        return R.compare("==", R.atom(t.name), lin)
+        f = e.fn
+        if f.__class__ is Name and f.name == "Array" and "Array" not in self.fns:
+            return len(e.args or [])
+        if f.__class__ is GenApp and f.base.__class__ is Name and f.base.name == "Array" and len(f.groups or []) == 2:
+            sz = f.groups[1]
+            x = sz[0] if isinstance(sz, list) and sz else sz
+            if x.__class__ is TExpr and x.expr.__class__ is IntLit and not x.expr.suffix and x.expr.v == len(e.args or []):
+                return x.expr.v
+        return None
 
     # ------------------------------------------------------------ values entering a refined alias
     def e_ElemCheck(self, n, sc):
@@ -555,6 +573,16 @@ class RefineMixin:
                 return m, f.obj, True
         return None
 
+    def one_dim_size_name(self, p):
+        """The size name `n` of a parameter declared `Array[T][n]`, or None."""
+        t = p.type
+        if t.__class__ is not TName or t.path != ["Array"] or not t.groups or len(t.groups) != 2:
+            return None
+        sizes = t.groups[1] if isinstance(t.groups[1], list) else [t.groups[1]]
+        if len(sizes) != 1 or sizes[0].__class__ is not TName or len(sizes[0].path) != 1 or sizes[0].groups:
+            return None
+        return sizes[0].path[0]
+
     def rf_check_call(self, n, sc, extra):
         found = self.rf_callee(n, sc, extra)
         if found is None:
@@ -601,6 +629,13 @@ class RefineMixin:
                 elif path is not None:
                     ln = R.atom(("len", path))
             subst[("len", p.name)] = ln if ln is not None else self.rf_fresh()
+            size = self.one_dim_size_name(p)
+            if size is not None:
+                st = self.quick_ty(expr, sc) if expr is not None else None
+                if st.__class__ is tuple and st[0] == "app" and st[1] == "Array" and len(st) == 4 and isinstance(st[3], int):
+                    subst[("v", size)] = R.const(st[3])     # the argument's type says its size
+                elif ln is not None:
+                    subst[("v", size)] = ln                # `n` in `Array[T][n]` is the length of the argument
         facts = list(self.ifacts) + self.rf_call_result_facts([a.expr for a in args], sc)
         for p in params:
             w = getattr(p, "where", None)

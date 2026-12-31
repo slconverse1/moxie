@@ -1584,6 +1584,22 @@ class ExprParser(PBase):
                 self.err("a default may not come before a pack parameter (`...rest Ps`): the call could not tell which argument fills it", None)
         return out
 
+    def index_range_where(self, typ, name, line):
+        """`i Int[lo..<hi]` with a bound that is not two literals: the condition `lo <= i < hi`, as a `where` (Spec 9c), so each call
+        proves it and the branches of the body know it. The type keeps its range; the checker reads the range only when both ends are literals."""
+        if typ.__class__ is not TName or typ.path != ["Int"] or not typ.groups or not typ.groups[0]:
+            return None
+        g = typ.groups[0]
+        x = g[0] if isinstance(g, list) else g
+        if x.__class__ is not TExpr or x.expr.__class__ is not RangeE or x.expr.lo is None or x.expr.hi is None:
+            return None
+        r = x.expr
+        if r.lo.__class__ is IntLit and r.hi.__class__ is IntLit:
+            return None
+        lo = Binary(">=", Name(name, line=line), r.lo, line=line)
+        hi = Binary("<=" if r.incl else "<", Name(name, line=line), r.hi, line=line)
+        return AndE(lo, hi, line=line)
+
     def parse_param(self):
         t = self.peek()
         line = t.line
@@ -1621,7 +1637,11 @@ class ExprParser(PBase):
             if self.at_op("..."):
                 self.dots_removed()
                 variadic = True
+            tstart = self.p
             typ = self.parse_type()
+            type_text = ""
+            for tk in self.toks[tstart:self.p]:
+                type_text += (" " if tk.sp and type_text else "") + str(tk.val)
             if self.at_op("*") and self.star_ends_item(1) and not is_block and mod is None:
                 self.next()                                 # `numbers Int*` (variadic), or `rest Ps*` for a pack named in [...]
                 if typ.__class__ is TName and len(typ.path) == 1 and typ.path[0] in getattr(self, "_pack_names", set()):
@@ -1637,6 +1657,14 @@ class ExprParser(PBase):
             wtext = ""
             for tk in self.toks[wstart:self.p]:
                 wtext += (" " if tk.sp and wtext else "") + str(tk.val)
+        bound = self.index_range_where(typ, name, line) if typ is not None and isinstance(name, str) else None
+        if bound is not None:
+            where = bound if where is None else AndE(bound, where, line=line)
+            if bound.r.op == "<":
+                type_text = type_text.replace("..", "..<", 1)     # the lexer reads `..<` as `..`; the bound's operator says which it was
+            typ = TName(["Int"], [], line=line)         # the range is now the `where`; a symbolic bound is not evaluated as a type
+            btext = f"{name} in {type_text}"
+            wtext = btext if wtext is None else f"{btext} and {wtext}"
         if self.at_op("="):
             self.next()
             default = self.parse_expr()

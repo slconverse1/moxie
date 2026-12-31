@@ -21,6 +21,33 @@ def dims_only_array(ann):
     return ann
 
 
+def array_size_name(ann):
+    """The size `n` of a one-dimensional `Array[T][n]` annotation, or None."""
+    if ann.__class__ is not TName or ann.path != ["Array"] or not ann.groups or len(ann.groups) != 2:
+        return None
+    sizes = ann.groups[1] if isinstance(ann.groups[1], list) else [ann.groups[1]]
+    if len(sizes) != 1 or sizes[0].__class__ is not TName or len(sizes[0].path) != 1 or sizes[0].groups:
+        return None
+    return sizes[0].path[0]
+
+
+def rename_names(e, env):
+    """`e` with each name in `env` (name -> expression) replaced. The nodes it changes are copied, not shared."""
+    import copy
+    if e.__class__ is Name and e.name in env:
+        return copy.copy(env[e.name])
+    if isinstance(e, list):
+        return [rename_names(x, env) for x in e]
+    if isinstance(e, tuple):
+        return tuple(rename_names(x, env) for x in e)
+    if hasattr(e, "_fields"):
+        c = copy.copy(e)
+        for f in e._fields:
+            setattr(c, f, rename_names(getattr(e, f), env))
+        return c
+    return e
+
+
 DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape", "protocol"}
 
 
@@ -1088,9 +1115,17 @@ class Parser(ExprParser):
                 stmts = self.parse_stmts_until_dedent()
                 self.expect_dedent()
                 body = Block(stmts, line=bline)
+        own_names = {q.name for q in params if q.name}
+        size_env = {}                                   # `n` in `Array[T][n]` is the length of its parameter, at run time too
+        for q in params:
+            sz = array_size_name(q.type) if q.name else None
+            if sz is not None and sz not in own_names:
+                size_env[sz] = Call(Name("len", line=q.line), [Arg(None, Name(q.name, line=q.line), None, line=q.line)],
+                                    None, None, None, line=q.line)
         for prm in params:
             if getattr(prm, "where", None) is not None and prm.name and (body is not None or getattr(self, "in_iface", False)):
-                contracts = [("requires", prm.where, prm.line, prm.wtext)] + list(contracts)      # also checked on entry, for a function used as a value
+                cond = rename_names(prm.where, size_env)
+                contracts = [("requires", cond, prm.line, prm.wtext)] + list(contracts)      # also checked on entry, for a function used as a value
         if rwhere is not None:
             contracts = list(contracts) + [rwhere]
         return FnDecl(name, tparams, params, ret, locals_, body, flags, None, None, guard, contracts, line=line)
