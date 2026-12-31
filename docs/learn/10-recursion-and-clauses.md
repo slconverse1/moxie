@@ -41,6 +41,7 @@ Moxie lets you write a function as several *clauses*, each handling one case, wi
 fn route_status(200) String = "Success"
 fn route_status(404) String = "Not Found"
 fn route_status(_) String = "Unknown Error"
+
 println(route_status(200))
 println(route_status(404))
 println(route_status(500))
@@ -60,6 +61,7 @@ A clause can use a name to bind its argument, and it can refer to the other para
 ```moxie
 fn sum_to(0, total Int) Int = total
 fn sum_to(n, total Int) Int = sum_to(n - 1, total + n)
+
 println(sum_to(4, 0))
 ```
 **Output:**
@@ -76,6 +78,7 @@ A clause can also have a *guard*, an `if` before the body:
 fn classify(n Int) String if n < 0 = "negative"
 fn classify(n) if n == 0 = "zero"
 fn classify(n) = "positive"
+
 println(classify(-5))
 println(classify(0))
 println(classify(8))
@@ -95,6 +98,7 @@ A recursive call that is the very last thing a function does is a *[tail call](.
 ```moxie
 fn sum_to(0, total Int) Int = total
 fn sum_to(n, total Int) Int = sum_to(n - 1, total + n)
+
 println(sum_to(3000, 0))
 ```
 **Output:**
@@ -125,6 +129,7 @@ The tail-recursive form passes the product along instead:
 ```moxie
 tailrec fn factorial(0, acc Int) Int = acc
 tailrec fn factorial(n, acc) = factorial(n - 1, acc * n)
+
 println(factorial(10, 1))
 ```
 **Output:**

@@ -9,6 +9,7 @@ A number written without a point is an `Int`, and one written with a point is a 
 ```moxie
 whole = 42
 fraction = 3.14
+
 println("$whole $fraction")
 ```
 ```output
@@ -86,6 +87,7 @@ Moxie won't turn an `Int` into a `Double` for you when information could be lost
 ```moxie
 count = 3
 price = 2.5
+
 println(price * count)
 ```
 ```error
@@ -95,6 +97,7 @@ error: cannot apply `*` to `Int` and `Double`: an integer this wide does not fit
 ```moxie
 count = 3
 price = 2.5
+
 println(price * cast[Double](count))
 ```
 ```output
@@ -107,6 +110,7 @@ A literal is different: a bare number takes the type of the other side, so `pric
 
 ```moxie
 price = 2.5
+
 println(price * 2)
 ```
 ```output
@@ -155,6 +159,7 @@ and if the problem only shows up when the program runs, the running fiber aborts
 
 ```moxie
 zero = 0.0
+
 println(1.0 / zero)
 println(is_inf(1.0 / zero))
 ```
@@ -171,6 +176,7 @@ When you need a particular size, write the type: `Int8`, `Int16`, `Int32`, `Int6
 small = 100i8
 big = 4_000_000_000u32
 ratio = 0.5f
+
 println("$small $big $ratio")
 ```
 ```output
@@ -192,6 +198,7 @@ Two numbers of different sizes combine when every value of one fits in the other
 a Int8 = 100
 b Int16 = 1000
 c = a + b
+
 println(c)
 ```
 ```output
@@ -207,6 +214,7 @@ Ordinary `+`, `-`, and `*` abort on overflow. When you want something else, ask 
 ```moxie
 a UInt8 = 250
 b UInt8 = 10
+
 println(int_add(a, b, overflow: Overflow.Wrap))
 println(int_add(a, b, overflow: Overflow.Saturate))
 println(int_add(a, b, overflow: Overflow.Checked))
@@ -228,6 +236,7 @@ An integer type can be limited to a range, and the compiler enforces it:
 ```moxie
 type Percent = Int[0..100]
 ok Percent = 85
+
 println(ok)
 ```
 ```output
@@ -250,6 +259,7 @@ For numbers beyond 64 bits there is `BigInt[n]`, a signed integer of `n` bits (a
 price = 19.99d
 qty = 3
 total = price * cast[Decimal[2, 0]](qty)
+
 println(total)
 println(0.1 + 0.2)
 println(0.10d + 0.20d)

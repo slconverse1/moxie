@@ -14,15 +14,20 @@ words =
     "banana"
     "fig"
     "kiwi"
+
 println(words |> distinct() |> collect())
+
 joined = words
   |> distinct()
   |> intersperse("|")
   |> reduce("", _1 + _2)
+
 println(joined)
 println(words |> min_by(len))
 println(words |> max_by(len))
+
 (short, rest) = words |> span((w) -> len(w) < 6)
+
 println("${short} ${len(rest)}")
 ```
 ```output
@@ -40,6 +45,7 @@ sums = zip_with(_1 + _2, List(1, 2, 3), List(10, 20, 30)) |> collect()
 flat = List(List(1, 2), List(3)) |> flatten() |> collect()
 loop3 = List(1, 2) |> cycle() |> take(5) |> collect()
 (head, tail) = List(1, 2, 3, 4) |> split_at(1)
+
 println("${sums} ${flat} ${loop3} ${head} ${tail}")
 ```
 ```output
@@ -52,6 +58,7 @@ List(11, 22, 33) List(1, 2, 3) List(1, 2, 1, 2, 1) List(1) List(2, 3, 4)
 
 ```moxie
 words = List("pear", "fig", "plum", "kiwi", "apple")
+
 println(words |> count_by(len))
 println(words |> distinct_by(len) |> collect())
 println(List(1, 2, 1, 3, 1) |> frequencies())
@@ -101,9 +108,12 @@ impl Countdown
   fn to_stream(self) Stream[Int] = (1..self.from) |> reverse()
 
 c = Countdown(3)
+
 println(c |> map(_ * 2) |> collect())
+
 for n in c
   println("${n}...")
+
 println("liftoff ${c |> sum()}")
 ```
 ```output

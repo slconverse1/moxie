@@ -8,6 +8,7 @@ A program is a file, and `run` executes it:
 
 ```moxie
 name = "moxie"
+
 println("hello, " + name)
 ```
 ```output

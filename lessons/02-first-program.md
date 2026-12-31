@@ -48,6 +48,7 @@ A `$` in a string inserts a value. `$name` inserts the name's value, and `${...}
 ```moxie
 name = "Ada"
 year = 1843
+
 println("$name wrote the first program in $year")
 println("two plus two is ${2 + 2}")
 ```
@@ -71,7 +72,9 @@ A comment is text the interpreter ignores. `//` starts a comment that runs to th
 
 ```moxie
 // this line is ignored
+
 println("before") // so is the end of this one
+
 /* a comment
    over two lines */
 println("after")

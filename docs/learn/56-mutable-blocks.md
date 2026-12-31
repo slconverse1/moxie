@@ -92,6 +92,7 @@ import algo
 
 xs = Array(5, 2, 9, 1, 7)
 sorted = algo.quicksort(xs)
+
 println(sorted)
 println(algo.binary_search(sorted, 7))
 println(algo.binary_search(sorted, 4))
@@ -115,7 +116,7 @@ The original `xs` is unchanged: `quicksort` worked on its own copy. And a sieve:
 ```moxie
 import algo
 
-flags Array[Bool][12] = Array
+flags Array[12] = Array
   false
   false
   true
@@ -132,6 +133,7 @@ primes = algo.sieve(flags)
 for i in 0..<12
   if primes(i)
     print("${i} ")
+
 println("")
 ```
 **Output:**
@@ -155,6 +157,7 @@ impl Counter
 c = Counter(hits: 0)
 ref c.hit(2)
 ref c.hit(3)
+
 println(c)
 ```
 **Output:**

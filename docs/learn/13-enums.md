@@ -19,7 +19,9 @@ enum Color deriving show, eq
   Red
   Green
   Blue
+
 fav = Color.Blue
+
 println(fav)
 println(fav == Color.Red)
 println(Color.values())
@@ -42,9 +44,10 @@ A case can hold values, declared like the fields of a tuple:
 
 ```moxie
 enum Shape deriving show
-  Circle(radius Double),
-  Rect(w Double, h Double),
+  Circle(radius Double)
+  Rect(w Double, h Double)
   Empty
+
 println(Shape.Circle(radius: 2.0))
 println(Shape.Rect(3.0, 4.0))
 println(Shape.Empty)
@@ -59,14 +62,60 @@ Empty
 
 `Circle` has a radius, `Rect` has two sides, and `Empty` has nothing. Each value is exactly one of the three.
 
+## Free style
+
+A case's fields can also go on indented lines under its name, one field to a line, with no parentheses and no commas. This is the free style of the [lesson on strict and free style](60-strict-and-free-style.html), and it reads well when a case has several fields:
+
+```moxie
+enum Shape deriving show
+  Circle
+    r Double
+  Rect
+    w Double
+    h Double
+  Empty
+
+println(Shape.Rect(3.0, 4.0))
+```
+**Output:**
+
+```
+Rect(w: 3.0, h: 4.0)
+```
+
+A header's values go under each case the same way, one `name: value` to a line:
+
+```moxie
+enum Planet(
+  mass Double
+  radius Double
+)
+  MERCURY
+    mass: 3.303e23
+    radius: 2.4397e6
+  EARTH
+    mass: 5.976e24
+    radius: 6.3781e6
+
+println(len(Planet.values()))
+```
+**Output:**
+
+```
+2
+```
+
 ## Taking an enum apart: when
 
 `when` looks at which case a value is, and names the data inside it. This is the main way to use an enum:
 
 ```moxie
 enum Shape
-  Circle(radius Double),
-  Rect(w Double, h Double),
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
   Empty
 
 fn area(s Shape) Double
@@ -112,8 +161,11 @@ Behavior that belongs to a type goes in an `impl` block. Methods are called with
 
 ```moxie
 enum Shape
-  Circle(radius Double),
-  Rect(w Double, h Double),
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
   Empty
 
 impl Shape
@@ -124,6 +176,7 @@ impl Shape
       Empty -> 0.0
   fn is_empty(self) Bool
     self is Empty
+
 shapes = List(Shape.Circle(1.0), Shape.Rect(2.0, 5.0), Shape.Empty)
 for s in shapes
   println("${s.area()} ${s.is_empty()}")
@@ -144,13 +197,14 @@ When every case has the same fields, put them in a header after the enum's name.
 
 ```moxie
 enum Planet(mass Double, radius Double)
-  MERCURY(mass: 3.303e23, radius: 2.4397e6),
-  VENUS(mass: 4.869e24, radius: 6.0518e6),
+  MERCURY(mass: 3.303e23, radius: 2.4397e6)
+  VENUS(mass: 4.869e24, radius: 6.0518e6)
   EARTH(mass: 5.976e24, radius: 6.3781e6)
 
 impl Planet
   fn surface_gravity() Double
     6.673e-11 * mass / (radius * radius)
+
 println(len(Planet.values()))
 println(Planet.EARTH.surface_gravity())
 ```
@@ -175,8 +229,10 @@ enum Light
 enum Signal
   Red
   Stop
+
 do with Light
   println(Red)
+
 do with Signal
   println(Red)
   println(Stop)
@@ -195,8 +251,9 @@ An enum can take a type parameter, which lets one declaration describe a whole f
 
 ```moxie
 enum Box[A] deriving show
-  Full(value A),
+  Full(value A)
   Empty
+
 println(Box.Full(5))
 println(Box.Full("five"))
 ```

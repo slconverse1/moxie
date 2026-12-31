@@ -97,6 +97,7 @@ fn double(x Int) Int
   x * 2
 
 total = dbg(double(2)) * 2
+
 println(total)
 ```
 **Output:**

@@ -7,16 +7,15 @@ Patterns, pipes, generics, interfaces, results, fibers, and channels are the sam
 ## Collections grow
 
 @nogc
-A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it. Adding a new key to a full `Dict` aborts the program, and `put` is the form that hands back `Err(ErrorCode.NO_SLOT)` for you to handle instead:
+A `List`, `Dict`, or `Set` has a capacity, written in brackets when you create it, and adding a key to a full `Dict` aborts the program. `set(d, k, v)` updates the Dict in place when nothing else holds it. To keep the old Dict, spread it into a new literal, which is sized to fit:
 
 ```moxie
 d = Dict[String, Int][1]("a" -> 1)
-when put(d, "b", 2)
-  Ok(_) -> println("stored")
-  Err(e) -> println("full")
+
+println(Dict(d*, "b" -> 2))
 ```
 ```output
-full
+Dict("a" -> 1, "b" -> 2)
 ```
 @end
 
@@ -27,6 +26,7 @@ A `List`, `Dict`, or `Set` grows as needed. A size in brackets is only a hint fo
 xs = List(1, 2)
 xs += 3
 xs += 4
+
 println(xs)
 println(xs.len())
 ```
@@ -51,15 +51,20 @@ With GC on, `List`, `Array`, `Dict`, `Set`, and `Ring` are persistent: an update
 ```moxie
 a = List(1, 2, 3)
 b = a + 4
+
 println(a)
 println(b)
+
 d = Dict("x" -> 1, "y" -> 2)
-e = put(d, "z", 3)
+e = Dict(d*, "z" -> 3)
+
 println(e)
+
 r = Ring[Int](2)
 r = r + 1
 r = r + 2
 r = r + 3
+
 println(r)
 ```
 ```output
@@ -81,6 +86,7 @@ With GC off, a `List` is a block of storage with a fixed capacity, the room for 
 ```moxie
 a = List[Int][4](1, 2, 3)
 b = a + 4
+
 println(a)
 println(b)
 ```
@@ -94,6 +100,7 @@ An update that would go past the capacity aborts the program, as the `Dict` exam
 ```moxie
 xs = List[Int][4](1, 2, 3)
 xs = xs + 4
+
 println(xs)
 ```
 ```output
@@ -108,6 +115,7 @@ Text with GC off comes in more than one form. A `String[n]` holds at most `n` by
 
 ```moxie
 name String[8] = "Ada"
+
 println(name)
 println(len(name))
 ```
@@ -122,6 +130,7 @@ With GC on, there is a single `String` type. There is no `String[n]`, no `readon
 
 ```moxie
 name = "Ada"
+
 println(name)
 println(len(name))
 ```
@@ -143,6 +152,7 @@ fn pick(flag Bool, k Int) (Int) -> Int
     false -> (n) -> n * k
 
 fns = List(pick(true, 3), pick(false, 3))
+
 println("${fns(0)(10)} ${fns(1)(10)}")
 ```
 ```output
@@ -168,6 +178,7 @@ println
     Add
     3
     10
+
 println
   apply
     Mul

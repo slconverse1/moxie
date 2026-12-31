@@ -84,6 +84,7 @@ fn pick(xs List[Int], i Int where i >= 0 and i < len(xs)) Int
   xs(i)
 
 f (List[Int], Int) -> Int = pick
+
 println(f(List(1, 2), 1))
 ```
 **Output:**
@@ -137,8 +138,10 @@ type Pos = Int where self > 0
 tuple Account deriving show
   balance Pos
   name String
+
 fn half(n Pos) Int
   n / 2
+
 fn open_amount(n Int) Int
   if n > 0 then
     x Pos = n

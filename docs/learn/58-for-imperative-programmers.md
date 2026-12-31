@@ -20,7 +20,9 @@ xs =
     1
     2
     3
+
 total = xs |> reduce(0, _1 + _2)
+
 println(total)
 ```
 **Output:**
@@ -44,6 +46,7 @@ found = for x in List(3, 8, 12)
   if x > 5 then break(x)
 else
   -1
+
 println(first_negative(List(4, -2, 7)))
 println(found)
 ```
@@ -66,16 +69,20 @@ tuple Player deriving show
 
 p = Player(name: "Ann", score: 0, level: 1)
 p.score += 10
+
 println(p)
+
 q = p.update
   score: 99,
   level: 2
+
 println(q)
 
 fn bump(ref who Player) Unit
   who.score += 1
 
 bump(ref p)
+
 println(p.score)
 ```
 **Output:**
@@ -97,6 +104,7 @@ a, b = b, a
 numbers = Array(10, 20, 30)
 numbers(1) = 99
 numbers(2) += 1
+
 println("${a} ${b} ${numbers}")
 ```
 **Output:**
@@ -112,6 +120,7 @@ println("${a} ${b} ${numbers}")
 ```moxie
 list = List(1, 2, 3)
 list += 4
+
 println(list)
 println(get(list, 10))
 ```
@@ -150,7 +159,9 @@ Use a recursive enum, a bounded `Dict` of ids, or a fiber that owns the data. A 
 
 ```moxie
 enum Chain deriving show
-  Link(value Int, next Chain)
+  Link
+    value Int
+    next Chain
   End
 
 fn total(c Chain) Int
@@ -159,6 +170,7 @@ fn total(c Chain) Int
     End -> 0
 
 c = Chain.Link(1, Chain.Link(2, Chain.Link(3, Chain.End)))
+
 println(total(c))
 ```
 **Output:**
@@ -178,6 +190,7 @@ A habit from another language is usually caught by name, with the fix in the mes
 ```moxie
 list = List(1, 2, 3)
 list.push(4)
+
 println(list)
 ```
 **The compiler says:**
@@ -190,6 +203,7 @@ error: no method or function `push` for a `List[Int]`
 total = 0
 for i in 1..3
   total += i
+
 println(total)
 ```
 **The compiler says:**
@@ -200,6 +214,7 @@ error: `total += ...` needs a `total` to start from: write `in total` on the fir
 
 ```moxie
 x = null
+
 println(x)
 ```
 **The compiler says:**

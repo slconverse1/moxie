@@ -44,6 +44,7 @@ enum Value[T]
   Add(a Value[Int], b Value[Int]) Value[Int]
 
 x = Add(Num(1), Flag(true))
+
 println("built")
 ```
 ```error
@@ -101,7 +102,9 @@ A generic type may have a parameter that no field uses. It exists only so the ty
 
 ```moxie
 tuple Open()
+
 tuple Closed()
+
 tuple File[S]
   name String
 
@@ -110,8 +113,11 @@ fn rd(f File[Open]) String = "read " + f.name
 fn cl(f File[Open]) File[Closed] = File(name: f.name)
 
 f = mk("a.txt")
+
 println(rd(f))
+
 g = cl(f)
+
 println(g.name)
 ```
 ```output
@@ -123,7 +129,9 @@ Now `rd(g)` is a compile error, and so is closing `g` a second time:
 
 ```moxie
 tuple Open()
+
 tuple Closed()
+
 tuple File[S]
   name String
 
@@ -132,6 +140,7 @@ fn rd(f File[Open]) String = "read " + f.name
 fn cl(f File[Open]) File[Closed] = File(name: f.name)
 
 g = cl(mk("a.txt"))
+
 println(rd(g))
 ```
 ```error

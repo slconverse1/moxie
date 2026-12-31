@@ -5,6 +5,7 @@ A modifier is a word placed before `fn` (or another declaration) that changes wh
 ```moxie
 inline pure fn sq(x Int) Int
   x * x
+
 println(sq(4))
 ```
 ```output
@@ -31,6 +32,7 @@ A modifier that makes a promise is checked. Here `pure` is violated by a call to
 ```moxie
 pure fn f(x Int) Int
   println(x)
+
   x
 ```
 ```error
@@ -93,6 +95,7 @@ Here is a declaration that uses slots 1, 3, and 4 in that order:
 ```moxie
 export inline pure fn sq(x Int) Int
   x * x
+
 println(sq(4))
 ```
 ```output

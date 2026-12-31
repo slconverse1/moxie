@@ -18,6 +18,7 @@ An `Atom` holds one value. `@` reads it, `swap` updates it by applying a functio
 counter = Atom[Int](0)
 \swap(counter, _ + 1)
 \swap(counter, _ + 1)
+
 println(@counter)
 ```
 **Output:**
@@ -35,6 +36,7 @@ fn mul3(x Int, a Int, b Int) Int
   x * a + b
 
 hits = Atom[Int](0)
+
 println(swap(hits, mul3, 2, 1))
 println(swap_vals(hits, mul3, 3, 0))
 println(compare_and_set(hits, 1, 9))
@@ -58,6 +60,7 @@ fn add(x Int, y Int) Int = x + y
 hits = Atom[Int](0)
 a = swap(hits, _ + 1)
 b = swap(hits, add(_, 5))
+
 println("$a $b ${@hits}")
 ```
 **Output:**
@@ -79,6 +82,7 @@ for n in 1..3
 go worker(4, total, move tx)
 for v in rx
   println("worker $v finished")
+
 println(@total)
 ```
 **Output:**
@@ -99,6 +103,7 @@ Give an atom a `valid:` function and every new value is checked before it is sto
 
 ```moxie
 level = Atom[Int](0, valid: (n) -> n in 0..100)
+
 println(swap(level, _ + 30))
 println(try_swap(level, _ + 90))
 println(try_reset(level, 50))
@@ -128,6 +133,7 @@ tok = on_change(level, note)
 \swap(level, _ + 5)
 off_change(level, tok)
 \reset(level, 0)
+
 println(@level)
 ```
 **Output:**

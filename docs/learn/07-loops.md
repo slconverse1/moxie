@@ -31,6 +31,7 @@ I like plum
 ```moxie
 for i in 1..3
   println("up $i")
+
 for i in 0..<3
   println("index $i")
 ```
@@ -50,6 +51,7 @@ A step is written after the range. A negative step counts down:
 ```moxie
 for i in 10..<1 step -4
   println(i)
+
 for i in 0..10 step 5
   println(i)
 ```
@@ -69,6 +71,7 @@ A range of characters walks too:
 ```moxie
 for c in 'a'..'e'
   print(c)
+
 println()
 ```
 **Output:**
@@ -98,6 +101,7 @@ for i, name in List("Ann", "Bo").enumerate()
 n = 1
 for n < 100
   println(n)
+
   n = n * 3
 ```
 **Output:**
@@ -126,6 +130,7 @@ allowed = Set(1, 2)
 n = 1
 for (n in allowed)
   println(n)
+
   n = n + 1
 ```
 **Output:**
@@ -147,6 +152,7 @@ for n in 1..10
     continue
   if n > 6
     break
+
   println("even $n")
 ```
 **Output:**
@@ -168,6 +174,7 @@ found = for x in xs
     break(x)
 else
   -1
+
 println(found)
 ```
 **Output:**
@@ -185,6 +192,7 @@ found = for x in xs
     break(x)
 else
   -1
+
 println(found)
 ```
 **Output:**
@@ -198,13 +206,16 @@ A loop on a condition works the same way, and a loop used only for its effects c
 ```moxie
 for x in List(1, 2, 3)
   println(x)
+
 else
   println("ran out")
+
 for x in List(1, 2, 3)
   if x == 2
     break
 else
   println("not printed")
+
 println("end")
 ```
 **Output:**
@@ -245,6 +256,7 @@ When the loop computes *one* value, it is usually simpler to let the value carry
 
 ```moxie
 total = List(70, 85, 90) |> reduce(0, (acc, s) -> acc + s)
+
 println(total)
 ```
 **Output:**
@@ -263,6 +275,7 @@ outer: for row in rows
   for cell in row
     if cell < 0
       break outer
+
     println(cell)
 ```
 **Output:**
@@ -279,6 +292,7 @@ outer: for row in rows
   for cell in row
     if cell < 0
       continue outer
+
     println(cell)
 ```
 **Output:**

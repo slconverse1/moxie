@@ -12,7 +12,9 @@ old =
     1
     2
     3
+
 new = old + 4
+
 println("${len(old)} ${len(new)}")
 println(old)
 println(new)
@@ -47,6 +49,7 @@ pure fn area(w Int, h Int) Int
 
 pure fn noisy(w Int) Int
   println("w is ${w}")
+
   w
 
 println(area(3, 4))
@@ -82,6 +85,7 @@ fn square(x Int) Int = x * x
 
 pipeline = inc ~> twice ~> square
 out List[Int][3] = List(1, 2, 3) |> map(pipeline) |> collect()
+
 println("${pipeline(2)} ${out(0)} ${out(1)} ${out(2)}")
 ```
 ```output
@@ -97,6 +101,7 @@ fn square(x Int) Int = x * x
 
 steps Array[(Int) -> Int] = (inc, twice, square)
 result = steps |> reduce(0)(acc, f) -> f(acc)
+
 println(result)
 ```
 ```output
@@ -114,6 +119,7 @@ fn add(a Int, b Int) Int = a + b
 
 add5 = curry(add)(5)
 make_adder = (k Int) -> (n Int) -> n + k
+
 println("${add5(1)} ${make_adder(10)(1)}")
 ```
 ```output
@@ -133,8 +139,10 @@ fn add(a Int, b Int) Int = a + b
 fn add4(a Int, b Int, c Int, d Int) Int = a + b + c + d
 
 add_c = curry(add)
+
 println
   zip_with(uncurry[2](add_c), List(1, 2, 3), List(10, 20, 30)) |> collect()
+
 println(uncurry[4](curry(add4))(1, 2, 3, 4))
 ```
 ```output

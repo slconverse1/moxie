@@ -66,6 +66,7 @@ sums = for
   a in List(1, 2)
   b in List(10, 20)
   yield a + b
+
 println(sums |> collect())
 ```
 **Output:**
@@ -80,6 +81,7 @@ A generator takes a starting state and a step, and produces items for as long as
 
 ```moxie
 evens = unfold(0)(n) -> Ok((n, n + 2))
+
 println(evens |> take(4) |> collect())
 ```
 **Output:**

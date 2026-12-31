@@ -18,6 +18,7 @@ An alias gives a type another name. It is the same type, so the two can be used 
 type Meters = Double
 fn half(m Meters) Meters = m / 2.0
 distance Double = 100.0
+
 println(half(distance))
 ```
 **Output:**
@@ -53,6 +54,7 @@ A `Meters` and a `Feet` are different types, even though both are doubles undern
 opaque type Meters = Double
 opaque type Feet = Double
 fn describe(m Meters) String = "a distance"
+
 println(describe(Feet(1.0)))
 ```
 **The compiler says:**
@@ -70,8 +72,10 @@ A tuple can take type parameters, like a function can. The compiler infers them 
 ```moxie
 tuple Container[T]
   item T
+
 a = Container(item: 5.59)
 b = Container(item: "hello")
+
 println("${a.item} ${b.item}")
 ```
 **Output:**
@@ -175,6 +179,7 @@ for x in xs
     Int -> println("number $x")
     String -> println("text $x")
 settings Dict[String, Int | Bool] = Dict("retries" -> 3, "verbose" -> true)
+
 println(len(settings))
 ```
 **Output:**
@@ -196,11 +201,14 @@ When tuples contain tuples, getting at a deep field and making a copy with it ch
 tuple Firm
   name String
   floor Int
+
 tuple User
   id Int
   firm Firm
+
 a = User(1, Firm("Initech", 2))
 firm_name = /User/firm/name
+
 println(firm_name(a))
 println((/User/firm/floor)(a))
 ```
@@ -217,15 +225,18 @@ A path is a function from a `User` to the value it names, so it can be stored, p
 tuple Firm deriving show
   name String
   floor Int
+
 tuple User deriving show
   id Int
   firm Firm
+
 a = User(1, Firm("Initech", 2))
 b = replace
   a
   /User/firm/name
   "Acme"
 c = modify(a, /User/firm/name, (s) -> "$s Ltd")
+
 println(a)
 println(b)
 println(c)

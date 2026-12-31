@@ -31,6 +31,7 @@ fn client(c session.Endpoint[Client]) Result[Int, Error]
 
 c, s = session.connect[Client]()
 go serve(move s)
+
 println(client(c))
 ```
 **Output:**
@@ -87,6 +88,7 @@ fiber fn serve(e session.Endpoint[session.Peer[Client]]) Result[Unit, Error]
       (b, e4) = session.recv(e3)?
       e5 = session.send(e4, a + b)?
       Ok(session.finish(e5))
+
     session.Branch.Right(e2) -> Ok(session.finish(e2))
 
 fn client(c session.Endpoint[Client]) Result[Int, Error]
@@ -99,6 +101,7 @@ fn client(c session.Endpoint[Client]) Result[Int, Error]
 
 c, s = session.connect[Client]()
 go serve(move s)
+
 println(client(c))
 ```
 **Output:**
@@ -124,6 +127,7 @@ fn serve(e session.Endpoint[EchoServer]) Result[Unit, Error]
       (n, e3) = session.recv(e2)?
       e4 = session.send(e3, n * 2)?
       serve(e4)
+
     session.Branch.Right(e2) -> Ok(session.finish(e2))
 
 fn ask(c session.Endpoint[EchoClient], n Int, total Int) Result[Int, Error]
@@ -145,6 +149,7 @@ fiber fn server(e session.Endpoint[EchoServer]) Result[Unit, Error]
 
 c, s = session.connect[EchoClient]()
 go server(move s)
+
 println
   ask
     c
@@ -183,6 +188,7 @@ session.finish(mc2)
 pc2 = session.send(pc, 5)?
 (r, pc3) = session.recv(pc2)?
 session.finish(pc3)
+
 println(r)
 ```
 **Output:**
@@ -213,6 +219,7 @@ fn buyer(b session.Role[Pay, Buyer, session.SendTo[Seller, Int, session.Offer[Ba
     ok(r3) ->
       session.finish_role(r3)
       Ok(0)
+
     no(r3) ->
       (v, r4) = session.recv_from[Bank](r3)?
       session.finish_role(r4)
@@ -224,6 +231,7 @@ fiber fn seller(s session.Role[Pay, Seller, session.RecvFrom[Buyer, Int, session
     ok(s3) ->
       (w, s4) = session.recv_from[Bank](s3)?
       Ok(session.finish_role(s4))
+
     no(s3) -> Ok(session.finish_role(s3))
 
 fiber fn bank(k session.Role[Pay, Bank, session.Decide[k1, ok, session.SendTo[Seller, Int, session.End], no, session.SendTo[Buyer, Int, session.End]]]) Result[Unit, Error]
@@ -234,6 +242,7 @@ fiber fn bank(k session.Role[Pay, Bank, session.Decide[k1, ok, session.SendTo[Se
 b, s, k = session.connect3[Pay]()
 \go seller(move s)
 \go bank(move k)
+
 println(buyer(move b))
 ```
 **Output:**

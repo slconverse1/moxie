@@ -29,6 +29,7 @@ no arguments
 
 ```moxie
 editor = env("MOXIE_LESSON_EDITOR").get_or("vi")
+
 println("editor ${editor}")
 ```
 **Output:**
@@ -45,6 +46,7 @@ There is no `set_env`. A program's environment is something it receives, not som
 
 ```moxie
 println("the answer")
+
 eprintln("a warning, on stderr")
 ```
 **Output:**
@@ -75,8 +77,11 @@ hello, mixer
 The examples below set their input with a `stdin` directive; at a terminal, the input is whatever is typed.
 
 ```moxie
+
 print("name? ")
+
 name = read_line().get_or("nobody")
+
 println("hello, ${name}")
 ```
 **Output:**
@@ -88,7 +93,11 @@ name? hello, Ada
 Reading all the lines as a stream:
 
 ```moxie
-total = stdin_lines() |> map((s) -> read[Int](s).get_or(0)) |> reduce(0, _1 + _2)
+total =
+  stdin_lines() |>
+  map((s) -> read[Int](s).get_or(0)) |>
+  reduce(0, _1 + _2)
+
 println(total)
 ```
 **Output:**
@@ -121,11 +130,15 @@ All of these *park*: while a fiber waits for input, only that fiber is held up. 
 ```moxie
 fn ask(question String) String
   print("${question} ")
+
   read_line().get_or("nobody")
 
-asker = fn () String
-  ask("name?")
+asker =
+  fn () String
+    ask("name?")
+
 answer = with_stdin("Ada\n", asker)
+
 println("hi ${answer}")
 ```
 **Output:**
@@ -143,6 +156,7 @@ A file is an `Io` too, so code that reads lines does not care whether it was giv
 ```moxie
 write_file("notes.txt", "one\ntwo\n")?
 text = read_file("notes.txt")?
+
 print(text)
 println("${len(text)} bytes")
 ```
@@ -159,12 +173,15 @@ For a larger file, or to add to one, open it. `open_file(path, mode)` takes a mo
 ```moxie
 write_file("notes.txt", "one\ntwo\n")?
 f = open_file("notes.txt", Append)?
+
 println(f, "three")
+
 close(f)
 
 r = open_file("notes.txt", ReadOnly)?
 letters = lines(r) |> map(len) |> reduce(0, _1 + _2)
 close(r)
+
 println("${letters} letters, ${len(read_file("notes.txt")?)} bytes")
 ```
 **Output:**
@@ -209,9 +226,12 @@ Five more work on the *text* of a path and touch nothing, so they cannot fail: `
 make_dir("out/logs")?
 write_file(path_join("out", "report.txt"), "done")?
 write_file("out/logs/run.log", "ok")?
+
 println(list_dir("out"))
+
 for name in list_dir("out")?
   info = file_info(path_join("out", name))?
+
   println("${name}: ${info.kind}")
 ```
 **Output:**
@@ -226,6 +246,7 @@ The path functions, on their own:
 
 ```moxie
 p = "out/logs/run.log"
+
 println(path_parent(p))
 println(path_name(p))
 println(path_stem(p))
@@ -248,9 +269,12 @@ Moving and removing:
 make_dir("tmp_lesson")?
 write_file("tmp_lesson/a.txt", "x")?
 rename_path("tmp_lesson/a.txt", "tmp_lesson/b.txt")?
+
 println(list_dir("tmp_lesson"))
+
 remove_file("tmp_lesson/b.txt")?
 remove_dir("tmp_lesson")?
+
 println(path_exists("tmp_lesson"))
 ```
 **Output:**

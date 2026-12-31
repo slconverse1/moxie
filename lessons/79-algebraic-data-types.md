@@ -10,6 +10,7 @@ A tuple combines values. A `Pair` holds an `Int` and a `String`, so it has a fie
 tuple Pair(first Int, second String)
 
 p = Pair(1, "x")
+
 println(p.second)
 ```
 ```output
@@ -24,8 +25,11 @@ An enum chooses one of several cases. A `Shape` is a circle or a rectangle, and 
 
 ```moxie
 enum Shape
-  Circle(radius Double)
-  Rect(w Double, h Double)
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
 
 fn area(s Shape) Double
   when s
@@ -53,7 +57,10 @@ A type can refer to itself. A tree is a leaf, or a node with two subtrees. In an
 ```moxie
 enum Tree
   Leaf
-  Node(left Tree, value Int, right Tree)
+  Node
+    left Tree
+    value Int
+    right Tree
 
 fn total(t Tree) Int
   when t
@@ -61,6 +68,7 @@ fn total(t Tree) Int
     Node(l, v, r) -> total(l) + v + total(r)
 
 t = Node(Node(Leaf, 1, Leaf), 2, Node(Leaf, 3, Leaf))
+
 println(total(t))
 ```
 ```output
@@ -75,8 +83,11 @@ A `when` over a sum type must cover every case, so a new case can't be forgotten
 
 ```moxie
 enum Shape
-  Circle(radius Double)
-  Rect(w Double, h Double)
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
 
 fn name(s Shape) String
   when s

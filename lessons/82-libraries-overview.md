@@ -8,6 +8,7 @@ You access a library with `import`. Three forms cover most cases:
 
 ```moxie
 import stats
+
 println(stats.mean(Array(1.0, 2.0, 3.0)))
 ```
 ```output
@@ -18,6 +19,7 @@ println(stats.mean(Array(1.0, 2.0, 3.0)))
 
 ```moxie
 import stats as s
+
 println(s.mean(Array(1.0, 2.0, 3.0)))
 ```
 ```output
@@ -28,6 +30,7 @@ Or you can name just the things you need, and call them without a prefix:
 
 ```moxie
 import names (mean) from stats
+
 println(mean(Array(1.0, 2.0, 3.0)))
 ```
 ```output
@@ -79,6 +82,7 @@ Here is a regular expression, imported like any other package:
 
 ```moxie
 import regex
+
 println(regex.is_match(regex.must("a+"), "caaat"))
 ```
 ```output

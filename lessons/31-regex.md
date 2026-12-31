@@ -126,8 +126,10 @@ Given a `Regex`, the package's functions take it as the first argument:
 import regex
 
 words = regex.must("\\w+")
+
 println
   regex.find_all(words, "to be or not to be").map((m) -> m.text) |> collect()
+
 println(regex.replace_all(regex.must("\\d+"), "a1b22", (m) -> "<${m.text}>"))
 println(regex.split(regex.must(",\\s*"), "a, b,c"))
 println(regex.is_match(regex.must("^[a-z]+$"), "hello"))
@@ -162,6 +164,7 @@ And a pattern that makes a backtracking engine take exponential time answers at 
 import regex
 
 text = (0..<300) |> map((_) -> "a") |> join("")
+
 println(regex.is_match(regex.must("(a+)+b"), text))
 ```
 ```output

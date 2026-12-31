@@ -11,6 +11,7 @@ Most functions in a moxie program may print, wait on a channel, or write a file.
 ```moxie
 pure fn double(x Int) Int
   println("doubling $x")
+
   x * 2
 
 println(double(4))
@@ -29,6 +30,7 @@ Shared state that changes is held in an `Atom`. It holds an immutable value, and
 counter = Atom(0)
 for i in 1..4
   \swap(counter, _ + i)
+
 println(@counter)
 ```
 ```output
@@ -43,6 +45,7 @@ Some algorithms are clearer when you write into an array as you go. A `mutable` 
 
 ```moxie
 pure fn sum_squares(xs Array[Int][4]) Int
+
   mutable
     total = 0
     for i in 0..<4
@@ -70,6 +73,7 @@ fn tick(ref n Int) Unit
 count = 0
 tick(ref count)
 tick(ref count)
+
 println(count)
 ```
 ```output

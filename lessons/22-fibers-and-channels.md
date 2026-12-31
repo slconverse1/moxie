@@ -24,6 +24,7 @@ A channel carries values of one type from one place to another. `Chan[T][n]()` m
 rx, tx = Chan[String][2]()
 \write(tx, "a")
 \write(tx, "b")
+
 println(read(rx))
 println(read(rx))
 ```
@@ -45,6 +46,7 @@ rx, tx = Chan[String][2]()
 \write(tx, "a")
 \write(tx, "b")
 close(tx)
+
 println(read(rx))
 println(read(rx))
 println(read(rx))
@@ -118,6 +120,7 @@ go worker(3, move tx)
 a = read(rx).get_or(0)
 b = read(rx).get_or(0)
 c = read(rx).get_or(0)
+
 println(a + b + c)
 ```
 ```output
@@ -161,6 +164,7 @@ If every fiber is waiting for something that only another waiting fiber could pr
 
 ```moxie
 rx, tx = Chan[Int][1]()
+
 println(read(rx))
 ```
 ```error
@@ -183,6 +187,7 @@ when try_go slow(2, clone(tx))
   Ok(_) -> println("2 started")
   Err(e) -> println("2 would have to wait")
 go slow(2, move tx)
+
 println(read(rx))
 println(read(rx))
 ```

@@ -12,6 +12,7 @@ The reference page for this library, with every function and its description, is
 import json
 
 doc = json.parse("[1, 2.5, true, null, \"hi\"]")?
+
 println(doc.to_json())
 ```
 ```output
@@ -45,6 +46,7 @@ text = "{\"name\": \"Al\", \"scores\": [90, 85.5], \"admin\": false}"
 doc = json.parse(text)?
 name = doc.field("name").flat_map((d) -> d.as_text())?
 first = doc.field("scores").flat_map((d) -> d.at(0)).flat_map((d) -> d.as_int())?
+
 println("${name} ${first}")
 println(doc.field("email"))
 println(doc.field("name").flat_map((d) -> d.as_int()))
@@ -81,6 +83,7 @@ dynamic fn load(text String) Result[User, Error]
   User.from_dyn(json.parse(text)?)
 
 u = User(name: "Al", tags: List("a", "b"), addr: Addr(city: "Oslo", zip: 150))
+
 println(u.to_dyn().to_json())
 println(load(u.to_dyn().to_json()))
 println(load("{\"name\": \"Al\", \"tags\": [1]}"))
@@ -101,14 +104,18 @@ An enum becomes a map with the case name under `"case"` and the case's named fie
 import json
 
 enum Shape deriving dyn, show
-  Circle(r Float)
-  Rect(w Float, h Float)
+  Circle
+    r Float
+  Rect
+    w Float
+    h Float
   Empty
 
 dynamic fn parse_shape(text String) Result[Shape, Error]
   Shape.from_dyn(json.parse(text)?)
 
 s = Shape.Rect(w: 2.0, h: 3.0)
+
 println(s.to_dyn().to_json())
 println(parse_shape(s.to_dyn().to_json()))
 println(parse_shape("{\"case\": \"Blob\"}"))
@@ -131,13 +138,19 @@ tuple Pair[A, B] deriving dyn, show
   second B
 
 enum Tree[T] deriving dyn, show
-  Leaf(v T)
-  Node(l Tree[T], r Tree[T])
+  Leaf
+    v T
+  Node
+    l Tree[T]
+    r Tree[T]
 
 p = Pair(first: 1, second: "a")
+
 println(p.to_dyn().to_json())
 println(Pair[Int, String].from_dyn(p.to_dyn()))
+
 t = Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2))
+
 println(Tree[Int].from_dyn(t.to_dyn()))
 ```
 ```output

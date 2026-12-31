@@ -16,6 +16,7 @@ fn multiply(factor Int, value Int) Int
 final_score = 10
   |> add(5, &)
   |> multiply(2, &)
+
 println(final_score)
 ```
 ```output
@@ -29,6 +30,7 @@ fn subtract(a Int, b Int) Int
   a - b
 
 x = 10 |> subtract(3)
+
 println(x)
 ```
 ```error
@@ -59,6 +61,7 @@ The dot form is the same call, and you may use either:
 numbers = Array(1, 2, 3, 4)
 a = numbers |> map(_ * 2) |> take(3) |> sum()
 b = numbers.map(_ * 2).take(3).sum()
+
 println("${a} ${b}")
 ```
 ```output
@@ -105,6 +108,7 @@ shrunk = 500
   |> seq
     is_big -> halve()
     is_big -> halve()
+
 println(shrunk)
 ```
 ```output
@@ -142,7 +146,8 @@ A grid of paths (move right or down, count the ways to the far corner) carries o
 
 ```moxie
 fn next_row(prev List[Int]) List[Int]
-  1..<len(prev) |> reduce(List(prev(0)), (acc, j) -> acc + (prev(j) + acc(j - 1)))
+  1..<len(prev) |>
+  reduce(List(prev(0)), (acc, j) -> acc + (prev(j) + acc(j - 1)))
 
 fn paths(rows Int, cols Int) Int
   first = List(1 for _ in 0..<cols)
@@ -170,7 +175,9 @@ fn lcs_row(prev List[Int], x Char, ys List[Char]) List[Int]
 fn lcs(a String, b String) Int
   xs = List(c for c in chars(a))
   ys = List(c for c in chars(b))
-  last = xs |> reduce(List(0 for _ in 0..len(ys)), (prev, x) -> lcs_row(prev, x, ys))
+  last =
+  xs |>
+  reduce(List(0 for _ in 0..len(ys)), (prev, x) -> lcs_row(prev, x, ys))
   last(len(ys))
 
 println(lcs("ABCBDAB", "BDCABA"))

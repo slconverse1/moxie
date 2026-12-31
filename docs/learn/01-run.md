@@ -16,6 +16,7 @@ Before any language, you need a way to run programs. There are three, from least
 
 ```moxie
 name = "world"
+
 println("Hello, $name!")
 ```
 **Output:**
@@ -84,6 +85,7 @@ Any text editor works. A [VS Code extension](https://github.com/slconverse1/moxi
 Every tool is a command of the same `moxie` program, and each one works on the same files `moxie run` does.
 
 - `moxie fmt FILE-or-FOLDER` is the pretty printer. It rewrites each file into one layout: two spaces per level of indentation, no trailing spaces, and no extra blank lines. `moxie fmt --check` reports the files that would change and writes nothing. `moxie fmt --stdout FILE` prints the formatted text instead of writing it.
+`moxie fmt --suggest FILE` lists places where the code could be written better, such as a bare `Array` line under a typed binding that repeats its type. It writes nothing, and the formatter never makes these changes itself.
 - `moxie check FILE` reads the whole program and reports mistakes without running it. `moxie test FILE` runs the test blocks. `moxie run FILE` runs the program, and `moxie -e 'code'` runs a snippet.
 - `moxie repl` starts an interactive session. Each expression prints its value and its type, and the newest result is `$res1`, then `$res2`, and so on.
 - `moxie doc FILE -o FOLDER` writes documentation from the `///` comments in a file, and it checks the examples in those comments. `--format md` writes Markdown instead of HTML, and `--check` checks without writing.

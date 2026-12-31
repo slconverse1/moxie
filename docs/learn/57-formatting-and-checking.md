@@ -43,6 +43,7 @@ Mistakes: expecting it to join or split lines (it never does, so a long argument
 
 ```moxie
 x Int = 1 + "a"
+
 println(x)
 ```
 **The compiler says:**

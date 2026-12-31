@@ -10,10 +10,12 @@ A block can run with a value as its *receiver*, so the value's fields are in sco
 tuple Limits
   retries Int
   timeout Int
+
 tuple Config
   host String
   port Int
   limits Limits
+
 base =
   Config
     host: "localhost"
@@ -27,6 +29,7 @@ secure =
     port: 443,
     limits:
       retries: & * 2
+
 print("$label ${secure.host} ${secure.port} ${secure.limits.retries} ")
 println("${secure.limits.timeout} ${base.port}")
 ```
@@ -46,10 +49,12 @@ A function can take a *receiver function* and call it on a value. The lambda is 
 tuple Limits
   retries Int
   timeout Int
+
 tuple Config
   host String
   port Int
   limits Limits
+
 base =
   Config
     host: "localhost"
@@ -60,6 +65,7 @@ fn apply(base Config, change Config.() -> Config) Config
   base.change()
 
 bumped = apply(base, () -> Config(self*, port: port + 1))
+
 println("${bumped.port}")
 ```
 ```output
@@ -72,10 +78,12 @@ When the last parameter is a function, the lambda may instead go after the call'
 tuple Limits
   retries Int
   timeout Int
+
 tuple Config
   host String
   port Int
   limits Limits
+
 base =
   Config
     host: "localhost"
@@ -88,6 +96,7 @@ fn apply(base Config, change Config.() -> Config) Config
 again =
   apply(base)() -> self.update
     port: & + 1
+
 println("${again.port}")
 ```
 ```output
@@ -132,6 +141,7 @@ fn step[A Actor](a A) String
 
 r = Robot2(name: "R2", x: 1)
 announce(r)
+
 println(step(r))
 ```
 ```output
@@ -152,6 +162,7 @@ interface Describable
 impl Describable for Int
   override fn describe(self) String
     "the number $self"
+
 println(7.describe())
 ```
 ```output
@@ -170,6 +181,7 @@ interface Named
 tuple User
   id Int
   name String
+
 tuple Pet
   name String
   owner String
@@ -223,6 +235,7 @@ fee = charge
   ref mock
   7
   500
+
 println("$fee ${mock.calls} ${mock.last_user}")
 ```
 ```output

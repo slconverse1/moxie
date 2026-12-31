@@ -100,7 +100,9 @@ fn begin(s Int) Result[(Int, Int), String]
   trans.run_identity(trans.run_except_t(trans.run_state_t(tick[App](5), s)))
 
 println("${begin(1)} ${begin(9)}")
+
 up = trans.lift[[M[_], A] -> trans.StateT[M, Int, A], _, _](Ok(1))
+
 println(trans.run_state_t(up, 7))
 ```
 ```output

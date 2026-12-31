@@ -18,6 +18,7 @@ The simplest tuple is a few values in parentheses. You have already met them: `d
 
 ```moxie
 pair = (3, "three")
+
 println(pair)
 println(pair(0))
 println(pair(1))
@@ -35,6 +36,7 @@ A field of a tuple is read by its position in parentheses, starting at 0. A tupl
 ```moxie
 pair = (3, "three")
 number, word = pair
+
 println("$number is $word")
 ```
 **Output:**
@@ -49,6 +51,7 @@ Positions are easy to mix up. Put names on the fields and the tuple documents it
 
 ```moxie
 user = (name: "Alice", age: 30)
+
 println(user)
 println(user.name)
 println(user.age)
@@ -73,7 +76,9 @@ When you use the same shape in many places, declare it with `tuple`. A declarati
 tuple Point deriving show
   x Double
   y Double
+
 p = Point(x: 1.5, y: 2.0)
+
 println(p)
 println(p.x * 3)
 ```
@@ -90,7 +95,9 @@ A short tuple can go on one line, with the fields in parentheses after the name:
 tuple Point deriving show
   x Int
   y Int
+
 p = Point(3, 4)
+
 println(p)
 println(p.x + p.y)
 ```
@@ -111,9 +118,11 @@ A declared tuple doesn't print or compare until you ask. `deriving` lists what t
 tuple Product deriving show, eq
   name String
   price Int
+
 a = Product(name: "Keyboard", price: 120)
 b = Product(name: "Keyboard", price: 120)
 c = Product(name: "Mouse", price: 25)
+
 println(a)
 println(a == b)
 println(a == c)
@@ -132,6 +141,7 @@ Comparing declared tuples is checked: without `deriving eq`, `==` on them is a c
 tuple Point
   x Int
   y Int
+
 println(Point(1, 2) == Point(1, 2))
 ```
 **The compiler says:**
@@ -150,8 +160,10 @@ Tuples are values, so you never change one in place. You make a new tuple that i
 tuple Point deriving show
   x Int
   y Int
+
 p = Point(3, 4)
 q = Point(p*, y: 9)
+
 println(p)
 println(q)
 ```
@@ -168,9 +180,11 @@ Point(x: 3, y: 9)
 tuple Account deriving show
   name String
   score Int
+
 a = Account("Bob", 150)
 b = a.update
   score: a.score + 10
+
 println(b)
 ```
 **Output:**
@@ -185,14 +199,87 @@ A compound assignment works on a field too: `a.score += 10` means "rebind `a` to
 tuple Account deriving show
   name String
   score Int
+
 a = Account("Bob", 150)
 a.score += 10
+
 println(a)
 ```
 **Output:**
 
 ```
 Account(name: "Bob", score: 160)
+```
+
+## Prepending and joining
+
+Tuples have no `+`. To put a field in front of a tuple, or to join two tuples, spread the old ones into a new tuple literal. This works for unnamed tuples:
+
+```moxie
+t = (1, 2)
+u = (3, 4)
+
+println((0, t*))
+println((t*, u*))
+```
+**Output:**
+
+```
+(0, 1, 2)
+(1, 2, 3, 4)
+```
+
+Named tuples work the same way. A new field can come before or after a spread:
+
+```moxie
+n = (a: 1, b: 2)
+m = (c: 3, d: 4)
+
+println((z: 0, n*))
+println((n*, m*))
+```
+**Output:**
+
+```
+(z: 0, a: 1, b: 2)
+(a: 1, b: 2, c: 3, d: 4)
+```
+
+If two parts give the same name, the later value wins, and the field keeps the place where it first appeared, just as `Point(p*, y: 9)` does:
+
+```moxie
+n = (a: 1, b: 2)
+
+println((n*, b: 7))
+println((b: 7, n*))
+```
+**Output:**
+
+```
+(a: 1, b: 7)
+(b: 2, a: 1)
+```
+
+A declared tuple is built the same way. Its spread supplies the fields it already has, and the new one is written after it:
+
+```moxie
+tuple Pair deriving show
+  a Int
+  b Int
+
+tuple Triple deriving show
+  a Int
+  b Int
+  c Int
+
+p = Pair(1, 2)
+
+println(Triple(p*, c: 9))
+```
+**Output:**
+
+```
+Triple(a: 1, b: 2, c: 9)
 ```
 
 ## Default values
@@ -204,6 +291,7 @@ tuple Options deriving show
   host String = "localhost"
   port Int = 4000
   retries Int = 3
+
 println(Options())
 println(Options(retries: 5))
 println(Options(host: "example.com", port: 80))
@@ -227,6 +315,7 @@ tuple Employee
   salary Int
 
 fn greet(who (name String, *)) String = "hi ${who.name}"
+
 println(greet((name: "Alice", age: 30)))
 println(greet(Employee(name: "Bo", age: 40, salary: 9)))
 ```
@@ -247,7 +336,9 @@ A pattern with the type's name takes a tuple apart in a binding, and can name on
 tuple Point
   x Double
   y Double
+
 Point(x, y) = Point(1.5, 2.0)
+
 println("$x $y")
 ```
 **Output:**
@@ -270,8 +361,10 @@ A tuple may hold another tuple, and a tuple may hold a list of itself, as long a
 tuple Rose
   n Int
   kids List[Rose]
+
 leaf = Rose(3, List[Rose]())
 root = Rose(1, List(leaf, Rose(2, List[Rose]())))
+
 println(len(root.kids))
 println(root.n)
 ```

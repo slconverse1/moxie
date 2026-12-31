@@ -12,11 +12,13 @@ names =
     "ana"
     "zoe"
     "bo"
+
 result = names
   |> filter((n) -> len(n) > 2)
   |> map(upper(_))
   |> sort()
   |> collect()
+
 println(result)
 ```
 ```output
@@ -29,10 +31,14 @@ Every other kind of collection starts a pipeline the same way:
 
 ```moxie
 tags = Set("x", "y")
+
 println(tags |> map(upper(_)) |> sort() |> collect())
+
 scores = Dict("ann" -> 90, "bob" -> 40, "cy" -> 75)
+
 println
   scores |> filter((k, v) -> v > 50) |> map((k, v) -> k) |> sort() |> collect()
+
 println("hello" |> chars() |> filter(_ == 'l') |> count())
 println(1..10 |> filter(_ % 2 == 0) |> collect())
 println(Some(4) |> map(_ + 1) |> collect())
@@ -55,6 +61,7 @@ A `List` is itself a pipeline source, so it is possible to collect in the middle
 names = List("mina", "lee", "ana", "zoe", "bo")
 slow = names |> map((n) -> len(n)) |> collect() |> filter(_ > 2) |> collect()
 fast = names |> map((n) -> len(n)) |> filter(_ > 2) |> collect()
+
 println(slow)
 println(fast)
 println(slow == fast)

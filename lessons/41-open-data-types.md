@@ -14,6 +14,7 @@ With an `enum` this is the **[expression problem]({{FP}}fp.html#expression-probl
 // the library, never edited again
 tuple Lit deriving show
   value Int
+
 tuple Add[E] deriving show
   left E
   right E
@@ -36,6 +37,7 @@ fn eval_arith(e Arith) Int
 tuple Mul[E] deriving show
   left E
   right E
+
 impl[E] Eval[E] for Mul[E]
   override fn eval(self, rec (E) -> Int) Int
     rec(self.left) * rec(self.right)
@@ -62,6 +64,7 @@ fn show_full(e Full) String
 
 a Arith = Add[Arith](Lit(1), Lit(2))
 f Full = Mul[Full](Lit(3), Add[Full](Lit(1), Lit(2)))
+
 println(eval_arith(a))
 println(eval_full(f))
 println(show_full(f))
@@ -93,12 +96,15 @@ A rewrite has to look at a node's children, so it needs one more small interface
 ```moxie
 tuple Lit deriving show
   value Int
+
 tuple Add[E] deriving show
   left E
   right E
+
 tuple Mul[E] deriving show
   left E
   right E
+
 union type Full = Lit | Add[Full] | Mul[Full]
 
 interface AsLit
@@ -135,6 +141,7 @@ fn simplify(e Full) Full
   e.simp(simplify)
 
 f Full = Mul[Full](Add[Full](Lit(0), Lit(4)), Lit(1))
+
 println(simplify(f))
 ```
 ```output
@@ -150,12 +157,15 @@ A smart constructor should build a number in whatever language holds numbers, no
 ```moxie
 tuple Lit deriving show
   value Int
+
 tuple Add[E] deriving show
   left E
   right E
+
 tuple Mul[E] deriving show
   left E
   right E
+
 union type Arith = Lit | Add[Arith]
 union type Full = Lit | Add[Full] | Mul[Full]
 
@@ -164,8 +174,11 @@ fn add[U Has[Add[U]]](a U, b U) U = Add[U](a, b)
 fn mul[U Has[Mul[U]]](a U, b U) U = Mul[U](a, b)
 
 x Full = add(lit(1), mul(lit(2), lit(3)))
+
 println(x)
+
 y Arith = add(lit(1), lit(2))
+
 println(y)
 ```
 ```output

@@ -15,10 +15,12 @@ numbers =
     4
     5
     6
+
 result = numbers
   |> filter(_ % 2 == 0)
   |> map(_ * 10)
   |> sum()
+
 println(result)
 ```
 ```output
@@ -33,6 +35,7 @@ The same pipeline can be written with dots, which reads left to right and means 
 
 ```moxie
 numbers = List(1, 2, 3, 4, 5, 6)
+
 println(numbers.filter(_ % 2 == 0).map(_ * 10).sum())
 ```
 ```output
@@ -75,6 +78,7 @@ A stage takes a stream and gives a stream. The common ones:
 
 ```moxie
 xs = List(5, 3, 8, 1, 9, 2)
+
 println(xs |> sort() |> collect())
 println(xs |> reverse() |> collect())
 println(xs |> take(2) |> collect())
@@ -113,6 +117,7 @@ A **horizontal** stage works on one element at a time, so each element passes th
 
 ```moxie
 xs = List(3, 1, 2, 5)
+
 println(xs |> map((x) -> x * 2) |> take(2) |> collect())
 ```
 ```output
@@ -123,6 +128,7 @@ A **vertical** stage must see every element before it can produce its first resu
 
 ```moxie
 xs = List(3, 1, 2, 5)
+
 println(xs |> sort() |> take(2) |> collect())
 ```
 ```output
@@ -137,6 +143,7 @@ A terminal ends the pipeline and gives a value:
 
 ```moxie
 xs = List(5, 3, 8, 1, 9, 2)
+
 println(xs |> sum())
 println(xs |> count())
 println(xs |> product())
@@ -176,6 +183,7 @@ List(5, 3, 8, 1, 9, 2)
 ```moxie
 xs = List(5, 3, 8, 1, 9, 2)
 evens, odds = xs |> partition(_ % 2 == 0)
+
 println("$evens $odds")
 println(xs |> group_by(_ % 3))
 println(List("a", "b", "a") |> frequencies())
@@ -195,6 +203,7 @@ A `for` loop can iterate over a pipeline, which is useful when you want the loop
 ```moxie
 for (i, name) in List("ann", "bo") |> enumerate()
   println("$i: $name")
+
 for v in List(10, 20, 30) |> map(_ + 1)
   println(v)
 ```
@@ -212,6 +221,7 @@ for v in List(10, 20, 30) |> map(_ + 1)
 
 ```moxie
 fn subtract(x Int, y Int) Int = x - y
+
 println(10 |> subtract(&, 3))
 println(10 |> subtract(3, &))
 ```
@@ -227,6 +237,7 @@ A stage with no arguments written takes the tuple from the stage before it, if i
 ```moxie
 fn coordinates(id Int) (Int, Int) = (id * 2, id * 3)
 fn describe(x Int, y Int) String = "at $x,$y"
+
 println(7 |> coordinates() |> describe())
 ```
 ```output
@@ -240,13 +251,16 @@ A stage doesn't run until a terminal asks for values. This pipeline shows the or
 ```moxie
 fn tag_map(x Int) Int
   println("map $x")
+
   x * 2
 
 fn tag_keep(y Int) Bool
   println("keep $y")
+
   y > 2
 
 n = List(3, 1, 2) |> map(tag_map) |> filter(tag_keep) |> count()
+
 println(n)
 ```
 ```output

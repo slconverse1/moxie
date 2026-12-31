@@ -22,6 +22,7 @@ import io
 io.say(ref stdout, "hello\n")?
 b = io.buffer()
 io.say(ref b, "kept in memory\n")?
+
 println(len(io.contents(b)))
 ```
 **Output:**
@@ -40,6 +41,7 @@ import io
 
 source = io.buffer_of("one\ntwo\n")
 n = io.copy(ref source, ref stdout)?
+
 println("copied $n bytes")
 ```
 **Output:**
@@ -61,6 +63,7 @@ b = io.buffer_of("abcde")
 first = ref b.read(3)?
 second = ref b.read(3)?
 third = ref b.read(3)?
+
 println("${len(first)} ${len(second)} ${len(third)}")
 ```
 **Output:**
@@ -78,9 +81,12 @@ import io
 
 b = io.buffer_of("abcdef")
 head = ref b.read(4)?
+
 println(io.position(b))
+
 ref b.rewind()
 again = ref b.read(2)?
+
 println("${len(head)} ${len(again)} ${io.position(b)}")
 ```
 **Output:**
@@ -103,6 +109,7 @@ fn banner[W io.Writer](ref w W, title String) Result[Unit, Error]
 b = io.buffer()
 banner(ref b, "log")?
 banner(ref stdout, "console")?
+
 println(len(io.contents(b)))
 ```
 **Output:**
@@ -130,6 +137,7 @@ impl io.Writer for Counting
 c = Counting(bytes: 0)
 io.say(ref c, "twelve bytes")?
 io.say(ref c, "!")?
+
 println(c)
 ```
 **Output:**

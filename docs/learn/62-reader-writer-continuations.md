@@ -37,6 +37,7 @@ import fp.reader
 
 greet = reader.asks((n String) -> "hi ${n}")
   .flat_map((g) -> reader.asks((n String) -> "${g}!"))
+
 println(reader.run_reader(greet, "bo"))
 ```
 **Output:**
@@ -57,6 +58,7 @@ import fp.writer
 log = writer.tell("start")
   .flat_map((u) -> writer.tell("end"))
   .map((u) -> 7)
+
 println(writer.run_writer(log))
 ```
 **Output:**
@@ -76,6 +78,7 @@ import fp.cont
 
 safe_div = (a Int, b Int) -> cont.call_cc
   (leave) -> if b == 0 then leave(-1) else cont.Cont.pure(a / b)
+
 println("${cont.eval_cont(safe_div(10, 2))} ${cont.eval_cont(safe_div(1, 0))}")
 ```
 **Output:**

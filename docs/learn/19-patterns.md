@@ -18,8 +18,11 @@ A pattern can stand in a `when` arm, on the left of a binding, in a function par
 tuple Point
   x Int
   y Int
+
 Point(a, b) = Point(3, 4)
+
 println(a + b)
+
 for (name, age) in Dict("ann" -> 30, "bo" -> 25)
   println("$name is $age")
 ```
@@ -123,6 +126,7 @@ Patterns nest: a field's pattern can itself be a pattern.
 tuple Point
   x Int
   y Int
+
 tuple Segment
   from Point
   to Point
@@ -298,10 +302,14 @@ for id in 1..3
   user = get_user(id)
   if user is Some(u) and u.active and u.role == "admin"
     name = u.name
+
     println("$id: admin $name can log in")
+
   elif user is Some(u)
     name = u.name
+
     println("$id: $name is not an active admin")
+
   else
     println("$id: no such user")
 ```

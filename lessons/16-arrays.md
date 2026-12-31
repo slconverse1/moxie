@@ -8,6 +8,7 @@ An array is written as a tuple of values in parentheses, with the type `Array[T]
 
 ```moxie
 numbers Array[Int] = (10, 20, 30, 40, 50)
+
 println(numbers)
 println(len(numbers))
 println(numbers(0))
@@ -28,6 +29,7 @@ Because the size is in the type, an index that is certainly wrong is a compile e
 
 ```moxie
 numbers Array[Int] = (10, 20, 30)
+
 println(numbers(7))
 ```
 ```error
@@ -38,6 +40,7 @@ When the index is only known at run time and turns out wrong, the program aborts
 
 ```moxie
 numbers Array[Int] = (10, 20, 30)
+
 println(get(numbers, 1))
 println(get(numbers, 7))
 ```
@@ -53,6 +56,7 @@ A range in parentheses gives a *slice*, a view of part of the array. A slice is 
 ```moxie
 numbers Array[Int] = (10, 20, 30, 40, 50)
 middle = numbers(1..3)
+
 println(middle)
 println(middle(0))
 println(len(middle))
@@ -68,6 +72,7 @@ With a constant range you can name the elements directly:
 ```moxie
 numbers Array[Int] = (10, 20, 30, 40, 50)
 (a, b, c) = numbers(1..3)
+
 println("$a $b $c")
 ```
 ```output
@@ -91,9 +96,12 @@ changed = set
   numbers
   1
   99
+
 println(changed)
 println(numbers)
+
 numbers(0) += 1
+
 println(numbers)
 ```
 ```output
@@ -151,6 +159,7 @@ grid Array[Int][2, 3] = (
   10, 20, 30 ;
   40, 50, 60
 )
+
 println(grid(1, 2))
 println(grid(0, 0))
 ```
@@ -167,6 +176,7 @@ In free style the parentheses go. Each row is written on its own line, indented 
 grid Array[Int][2, 3] =
   10, 20, 30 ;
   40, 50, 60
+
 println(grid(1, 2))
 println(grid(0, 0))
 ```
@@ -185,6 +195,7 @@ grid Array[Int][2, 3] = (
 row = grid(1, ..)
 col = grid(.., 1)
 block = grid(0..1, 1..2)
+
 println(row)
 println(col)
 println(block)
@@ -206,6 +217,7 @@ An array's shape can come from its literal. In a literal, `;` ends a row, so a d
 
 ```moxie
 g Array[Int] = (1, 2, 3 ; 4, 5, 6)
+
 println(g(1, 2))
 ```
 ```output
@@ -216,6 +228,7 @@ A `fill` needs the shape on the declaration, since there is no literal to take i
 
 ```moxie
 zeros Array[Int][2, 3] = fill(0)
+
 println(zeros(1, 2))
 ```
 ```output
@@ -226,8 +239,11 @@ A parenthesized list with no declared type is a tuple, not an array. Write `Arra
 
 ```moxie
 pair = (1, 2, 3)
+
 println(pair)
+
 numbers Array[Int] = (1, 2, 3)
+
 println(len(numbers))
 ```
 ```output
@@ -248,6 +264,7 @@ fn size_of[N](a Array[Int][N]) Int
 
 x Array[Int] = (1, 2, 3)
 y Array[Int] = (1, 2, 3, 4, 5)
+
 println(total(x))
 println(total(y))
 println(size_of(y))
@@ -265,6 +282,7 @@ fn first_of[T, N where N > 0](a Array[T][N]) T
   a(0)
 
 x Array[Int] = (1, 2, 3)
+
 println(first_of(x))
 ```
 ```output
@@ -279,6 +297,7 @@ fn dot[N](a Array[Int][N], b Array[Int][N]) Int
   |> reduce(0, _1 + _2)
 
 x Array[Int] = (1, 2, 3)
+
 println(dot(x, x))
 ```
 ```output
@@ -300,6 +319,7 @@ tall Array[Int][3, 2] = (
   3, 4 ;
   5, 6
 )
+
 println(corner(grid))
 println(corner(tall))
 ```

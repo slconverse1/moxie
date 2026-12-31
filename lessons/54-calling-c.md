@@ -31,6 +31,7 @@ foreign "m"
 
 e = 0i32
 m = frexp(8.0, ref e)
+
 println("${m} ${e}")
 ```
 ```output
@@ -52,6 +53,7 @@ foreign "c"
 
 xs = Array(5i32, 3i32, 9i32, 1i32, 7i32)
 qsort(ref xs, (a, b) -> a - b)
+
 println(xs)
 ```
 ```output
@@ -90,7 +92,9 @@ foreign "store"
   impure fn store_close(s Store)
 
 s = store_open(cstr("data.db"))?
+
 println(store_get(s, cstr("answer")))
+
 store_close(move s)
 ```
 

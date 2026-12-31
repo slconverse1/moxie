@@ -24,6 +24,7 @@ fn add_one(x Int) Int
   x
 
 count Int = 1
+
 println(add_one(count))
 println(count)
 ```
@@ -46,6 +47,7 @@ fn bump(ref n Int) Unit
 
 count Int = 1
 bump(ref count)
+
 println(count)
 ```
 **Output:**
@@ -63,6 +65,7 @@ A parameter marked `lazy` receives the argument as an expression, not a value. T
 ```moxie
 impure fn noisy(n Int) Int
   println("evaluating $n")
+
   n * 10
 
 fn twice_by_name(lazy x Int) Int
@@ -89,6 +92,7 @@ A function can turn a lazy parameter into call by need by binding it to a `lazy`
 ```moxie
 impure fn noisy(n Int) Int
   println("evaluating $n")
+
   n * 10
 
 fn twice_by_need(lazy x Int) Int
@@ -137,6 +141,7 @@ A top-level name can be declared with `forward` and defined later. A `lazy` bind
 forward y Int
 lazy x = y + 1
 y = 4
+
 println(x)
 ```
 **Output:**
@@ -176,12 +181,14 @@ Two types can refer to each other the same way:
 ```moxie
 forward tuple Pal
 tuple Person(name String, lazy pal Pal)
+
 tuple Pal(name String, lazy who Person)
 
 forward a Person
 forward b Pal
 a = Person("ann", b)
 b = Pal("bo", a)
+
 println(a.pal.who.name)
 ```
 **Output:**
@@ -218,6 +225,7 @@ If an eager definition reads the cycle, the compiler refuses the program, since 
 forward y Int
 lazy x = y + 1
 y = x
+
 println(y)
 ```
 **The compiler says:**
@@ -236,6 +244,7 @@ Two lazy bindings that read each other are not refused, because each is fine on 
 forward y Int
 lazy x = y + 1
 lazy y = x
+
 println(x)
 ```
 **The compiler says:**

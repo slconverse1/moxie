@@ -22,6 +22,7 @@ push(ref s, 3)
 push(ref s, 4)
 a = pop(ref s)
 b = pop(ref s)
+
 println("${a * b} ${len(s)}")
 ```
 ```output
@@ -49,6 +50,7 @@ fn bind_state[S, A, B](m State[S, A], f (A) -> State[S, B], s S) (B, S)
 impl[S] Monad[State[S, _]]
   fn fmap[A, B](self State[S, A], f (A) -> B) State[S, B]
     State(run: (s) -> map_state(self, f, s))
+
   static fn pure[A](a A) State[S, A]
     State(run: (s) -> (a, s))
   fn flat_map[A, B](self State[S, A], f (A) -> State[S, B]) State[S, B]
@@ -59,6 +61,7 @@ impl[S] Monad[State[S, _]]
 next_id = State(run: (c Int) -> (c + 1, c + 1))
 two = next_id.flat_map((a) -> next_id.map((b) -> (a, b)))
 r = two.run(0)
+
 println("${r(0)(0)} ${r(0)(1)} ${r(1)}")
 ```
 ```output
@@ -76,6 +79,7 @@ fn price(base Int, using tax Int) Int
   base + base * tax / 100
 
 using tax = 20
+
 println("${price(100, using)} ${price(100, 5)}")
 ```
 ```output
@@ -93,6 +97,7 @@ fn inc(x Int) (Int, List[String][8])
 
 (a, log1) = double(5)
 (b, log2) = inc(a)
+
 println(b)
 println(log1 + log2)
 ```
@@ -112,6 +117,7 @@ total = 1.. step 1
   |> take(4)
   |> sum()
 under_50 = 1.. step 1 |> map((n) -> n * n) |> take_while(_ < 50) |> count()
+
 println("${total} ${under_50}")
 ```
 ```output
@@ -136,6 +142,7 @@ tuple User deriving show
 a = User(id: 1, firm: Firm(name: "Initech", floor: 2))
 moved = modify(a, /User/firm/floor, _ + 1)
 name_of = /User/firm ~> /Firm/name
+
 println("${(/User/firm/floor)(moved)} ${name_of(moved)}")
 println(a)
 ```

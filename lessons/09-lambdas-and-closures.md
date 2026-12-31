@@ -6,6 +6,7 @@ A function doesn't need a name. An *anonymous function*, which many languages ca
 
 ```moxie
 double = (n Int) -> n * 2
+
 println(double(21))
 ```
 ```output
@@ -19,6 +20,7 @@ When the compiler can tell the parameter types from the context, you can leave t
 ```moxie
 numbers = List(1, 2, 3, 4)
 squares = numbers.map((n) -> n * n).collect()
+
 println(squares)
 ```
 ```output
@@ -31,6 +33,7 @@ A lambda body can also be a block of several lines. Indent it under the arrow, a
 describe = (n Int) ->
   parity = if n % 2 == 0 then "even" else "odd"
   "$n is $parity"
+
 println(describe(7))
 println(describe(10))
 ```
@@ -97,6 +100,7 @@ A lambda can use the names around it. When it does, the function carries those v
 ```moxie
 factor = 5
 scale = (n Int) -> n * factor
+
 println(scale(6))
 ```
 ```output
@@ -113,6 +117,7 @@ fn make_adder(k Int) (Int) -> Int
 
 add10 = make_adder(10)
 add100 = make_adder(100)
+
 println(add10(5))
 println(add100(5))
 ```
@@ -130,8 +135,10 @@ Only plain data can be captured: numbers, text, tuples, lists, and similar. Some
 A lambda written without `fn` is *pure*: it computes a result from its arguments and what it captured, and it can't print, read files, or use the network. That keeps it safe to pass around. To write an anonymous function that does have effects, put `fn` in front and indent the body:
 
 ```moxie
-shout = fn (line String) Unit
-  println(upper(line) + "!")
+shout =
+  fn (line String) Unit
+    println(upper(line) + "!")
+
 shout("hello")
 ```
 ```output
@@ -151,7 +158,9 @@ fn log(level String, message String) Unit
   println("[$level] $message")
 
 add5 = curry(add)(5)
+
 println(add5(10))
+
 log_error = log("ERROR", _)
 log_error("disk full")
 ```
@@ -167,6 +176,7 @@ log_error("disk full")
 ```moxie
 fn inc(x Int) Int = x + 1
 fn twice(x Int) Int = x * 2
+
 println((inc ~> twice)(5))
 println((twice ~> inc)(5))
 ```
@@ -184,7 +194,9 @@ Because a function is a value, a tuple can hold one in a field, and you call it 
 ```moxie
 tuple Op
   apply (Int) -> Int
+
 op = Op(apply: (n) -> n * 2)
+
 println(op.apply(21))
 ```
 ```output

@@ -31,6 +31,7 @@ fn mconcat[T Monoid, N](xs Array[T][N]) T
 
 nums Array[Int] = (1, 2, 3)
 maxes Array[Max] = (Max(3), Max(9), Max(4))
+
 println("${mconcat(nums)} ${mconcat(maxes).value}")
 ```
 ```output
@@ -92,6 +93,7 @@ impl Monad[Box]
     when self
       Full(v) -> Box.Full(f(v))
       Empty -> Box.Empty
+
   static fn pure[A](a A) Box[A]
     Box.Full(a)
   fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]
@@ -107,6 +109,7 @@ fn double_in[F[_] Monad](m F[Int]) F[Int]
   m.flat_map((x) -> F.pure(x * 2))
 
 r Result[Int, Error] = Ok(21)
+
 println("${double_in(Box.Full(21))} ${double_in(r)}")
 ```
 ```output
@@ -125,6 +128,7 @@ impl Monad[Box]
     when self
       Full(v) -> Box.Full(f(v))
       Empty -> Box.Empty
+
   static fn pure[A](a A) Box[A]
     Box.Full(a)
   fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]
@@ -142,6 +146,7 @@ fn lift2[F[_] Applicative, A, B, C](f (A, B) -> C, a F[A], b F[B]) F[C]
   a.map(curry(f)).ap(b)
 
 none Box[Int] = Box.Empty
+
 print("${lift2(add, Box.Full(2), Box.Full(3))} ")
 println("${lift2(add, none, Box.Full(3))}")
 ```
@@ -164,9 +169,11 @@ impl Describable for Int
     "int $self"
 tuple Crate[A]
   value A
+
 impl[A Describable] Describable for Crate[A]
   override fn describe(self) String
     "crate(${self.value.describe()})"
+
 println(Crate(7).describe())
 ```
 ```output
@@ -184,6 +191,7 @@ interface Voice
   fn speak(self) String
 tuple Dog
   name String
+
 tuple Robot
   serial Int
 
@@ -216,6 +224,7 @@ interface Greeter
     "Hello, ${self.name()}"
 tuple Pal
   id String
+
 tuple Boss
   title String
 
@@ -228,6 +237,7 @@ impl Greeter for Boss
     self.title
   override fn greet(self) String
     "Good day, ${self.name()}"
+
 println("${Pal(id: "ada").greet()} / ${Boss(title: "Chief").greet()}")
 ```
 ```output

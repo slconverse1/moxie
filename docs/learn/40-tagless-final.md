@@ -27,6 +27,7 @@ fn example[R Expr]() R
 
 tuple Eval
   value Int
+
 tuple Pretty
   text String
 
@@ -127,6 +128,7 @@ fn total[R Expr](a Int, b Int) R
 
 tuple Eval
   value Int
+
 tuple Pretty
   text String
 
@@ -145,6 +147,7 @@ impl Expr for Pretty
 tuple Both[A, B]
   first A
   second B
+
 impl[A Expr, B Expr] Expr for Both[A, B]
   override static fn lit(n Int) Both[A, B]
     Both(first: A.lit(n), second: B.lit(n))
@@ -152,6 +155,7 @@ impl[A Expr, B Expr] Expr for Both[A, B]
     Both(first: A.add(a.first, b.first), second: B.add(a.second, b.second))
 
 r = total[Both[Eval, Pretty]](4, 5)
+
 println("${r.second.text} = ${r.first.value}")
 ```
 **Output:**
@@ -176,6 +180,7 @@ interface Sym[R[_]]
 
 tuple Id[A]
   value A
+
 tuple Show[A]
   text String
 
@@ -231,9 +236,13 @@ interface Expr
   static fn neg(a Self) Self
 
 enum Tree deriving show
-  Lit(n Int)
-  Add(a Tree, b Tree)
-  Neg(a Tree)
+  Lit
+    n Int
+  Add
+    a Tree
+    b Tree
+  Neg
+    a Tree
 
 impl Expr for Tree
   override static fn lit(n Int) Tree
@@ -264,6 +273,7 @@ impl Expr for Eval
     Eval(value: 0 - a.value)
 
 t = example[Tree]()
+
 println(t)
 println(interpret[Eval](t).value)
 ```

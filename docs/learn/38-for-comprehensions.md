@@ -27,6 +27,7 @@ impl Monad[Box]
     when self
       Full(v) -> Box.Full(f(v))
       Empty -> Box.Empty
+
   static fn pure[A](a A) Box[A]
     Box.Full(a)
   fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]
@@ -48,6 +49,7 @@ bad = for
   b in half(a)
   c in half(b)
   yield a + c
+
 println(good)
 println(bad)
 ```
@@ -76,8 +78,11 @@ enum Rank
   Staff
 
 enum User
-  Active(name String, rank Rank),
-  Retired(name String)
+  Active
+    name String
+    rank Rank
+  Retired
+    name String
 
 enum PayError deriving show
   NotFound(id Int)
@@ -112,6 +117,7 @@ fn process_batch(ids List[Int][8], bonus_pct Int) Result[List[Int][8], PayError]
   ids |> traverse(pay_one(_, bonus_pct))
 
 println("${pay_one(42, 10)} ${pay_for(42, 10)}")
+
 when process_batch(List(42, 7), 10)
   Ok(all) -> println("${all(0)} ${all(1)}")
   Err(e) -> println("${e}")
@@ -163,6 +169,7 @@ xs = List(1, 2, 3, 4)
 squares List[Int][8] = List(x * x for x in xs if x > 1)
 words = List("ab", "cde")
 lens Dict[String, Int][8] = Dict(w -> len(w) for w in words)
+
 println("${len(squares)} ${squares(0)} ${lens("cde")}")
 ```
 **Output:**

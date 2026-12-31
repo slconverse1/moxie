@@ -55,6 +55,7 @@ fn under(n Int) Result[Int, Error]
 
 good = Ok(4) |>> pos |>> under |>> ((v) -> Ok(v * 3))
 bad = Ok(40) |>> pos |>> under |>> ((v) -> Ok(v * 3))
+
 println(good)
 println(is_err(bad))
 ```
@@ -73,6 +74,7 @@ fn add(a Int, b Int) Int = a + b
 r1 Result[Int, Error] = Ok(1)
 r2 Result[Int, Error] = Ok(2)
 bad Result[Int, Error] = fail(9, "bad")
+
 println(hs{curry(add) <$> r1 <*> r2})
 println(is_err(hs{curry(add) <$> bad <*> r2}))
 ```
@@ -92,7 +94,9 @@ dup = (x Int) -> List(x, x)
 sq = (x Int) -> x * x
 
 println(List(1, 2) |>> dup)
+
 ys = List(1, 2, 3) |>> dup
+
 println(hs{sq <$> ys})
 ```
 **Output:**
@@ -119,6 +123,7 @@ impl Monad[Box]
     when self
       Full(v) -> Box.Full(f(v))
       Empty -> Box.Empty
+
   static fn pure[A](a A) Box[A]
     Box.Full(a)
   fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]
@@ -154,6 +159,7 @@ impl Monad[Box]
     when self
       Full(v) -> Box.Full(f(v))
       Empty -> Box.Empty
+
   static fn pure[A](a A) Box[A]
     Box.Full(a)
   fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]
@@ -175,7 +181,9 @@ sq = (x Int) -> x * x
 println(Box.Full(3) |>> dec |>> dec)
 println(Box.Full(1) |>> dec |>> dec)
 println(hs{sq <$> Box.Full(7)})
+
 lifted = hs{curry(add) <$> Box.Full(4)}
+
 println(hs{lifted <*> Box.Full(5)})
 println(hs{lifted <*> Box.Empty})
 ```

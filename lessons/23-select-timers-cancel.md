@@ -75,7 +75,9 @@ Nobody writes to the channel, so the timer wins. Make timers *before* a loop tha
 
 ```moxie
 println("before")
+
 sleep(20ms)
+
 println("after")
 ```
 ```output
@@ -94,7 +96,9 @@ ticks = 0
 
 daemon
   ticks = ticks + 1
+
   println("tick $ticks")
+
   if ticks == 3
     break daemon
   sleep(10ms)
@@ -123,7 +127,9 @@ n = 0
 daemon
   n += 1
   label = "tick $n"
+
   println(label)
+
   if n == 2
     break daemon
 ```
@@ -140,7 +146,9 @@ n = 0
 daemon
   n += 1
   line = "tick $n"
+
   println("$line from $label")
+
   if n == 2
     break daemon
 ```
@@ -160,7 +168,9 @@ n = 0
 daemon
   acc = acc + "x"
   n += 1
+
   println("tick $n $acc")
+
   if n == 3
     break daemon
 ```
@@ -181,7 +191,9 @@ n = 0
 daemon
   acc = acc + "x"
   n += 1
+
   println("tick $n $acc")
+
   if n == 3
     break daemon
 ```
@@ -224,10 +236,12 @@ daemon
 
     msg = read(rx) ->
       println("got: $msg")
+
       break daemon
 
     read(timeout) ->
       println("timed out")
+
       break daemon
 
   else
@@ -266,6 +280,7 @@ wait s
   go worker(2, tx, s)
   sleep(50ms)
   cancel(s)
+
 println("wait over")
 println(read(rx))
 println(read(rx))

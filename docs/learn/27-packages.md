@@ -26,6 +26,7 @@ In the main file, `import util` makes the package's exported names available wit
 
 ```moxie
 import util
+
 println(util.greeting)
 println(util.shout("moxie"))
 ```
@@ -58,6 +59,7 @@ fn secret() String = "hidden"
 ```
 ```moxie
 import util
+
 println(util.secret())
 ```
 **The compiler says:**
@@ -79,6 +81,7 @@ export fn whisper(s String) String = lower(s) + "..."
 ```moxie
 import names (shout) from util
 import util as u
+
 println(shout("a"))
 println(u.whisper("B"))
 ```
@@ -106,6 +109,7 @@ export times2 = util.twice
 ```
 ```moxie
 import front
+
 println(front.times2(21))
 ```
 **Output:**
@@ -124,6 +128,7 @@ export fn times2 = util.twice
 ```
 ```moxie
 import front
+
 println(front.times2(21))
 ```
 **The compiler says:**
@@ -160,6 +165,7 @@ export fn area(r Rect) Int = r.w * r.h
 ```moxie
 import shapes
 r = shapes.Rect(3, 4)
+
 println(shapes.area(r))
 ```
 **Output:**
@@ -178,6 +184,7 @@ Some packages ship with the interpreter: `json`, `regex`, `http`, `stats`, `sess
 
 ```moxie
 import regex
+
 println(regex.is_match(regex.must("^[0-9]+$"), "123"))
 println(regex.is_match(regex.must("^[0-9]+$"), "12a"))
 ```

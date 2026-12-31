@@ -21,11 +21,13 @@ primes =
     5
     7
     11
+
 names =
   List
     "Ann"
     "Bo"
     "Cy"
+
 println(primes)
 println(names)
 println(len(primes))
@@ -46,6 +48,7 @@ false
 
 ```moxie
 xs = DLList(1, 2, 3, 4)
+
 println(xs)
 println(xs(2))
 ```
@@ -66,6 +69,7 @@ An element is read by its position in parentheses, counting from 0. A range in p
 
 ```moxie
 xs = List(10, 20, 30, 40, 50)
+
 println(xs(0))
 println(xs(4))
 println(xs(1..3))
@@ -86,6 +90,7 @@ A position past the end *aborts* the program, because that is a bug, not a condi
 
 ```moxie
 xs = List(10, 20, 30)
+
 println(get(xs, 1))
 println(get(xs, 7))
 println(first(xs))
@@ -146,9 +151,11 @@ fn three_right(xs DLList[Int]) Result[DLList[Int], Error]
     Ok(a) -> when move_right(a)
       Ok(b) -> move_right(b)
       Err(e) -> Err(e)
+
     Err(e) -> Err(e)
 
 xs = DLList[Int][4](1, 2, 3)
+
 println(show_moved(move_right(xs)))
 println(show_moved(move_left(xs)))
 println(show_moved(three_right(xs)))
@@ -201,7 +208,7 @@ Each of these needs room for one more element. A `DLList` built from a literal i
 
 ### Operations keep the DLList
 
-Every operation on a `DLList` that makes a new list gives a `DLList` back, not a plain `List`: `+`, `*`, `set`, `put`, `remove` and `remove_at`. The focus stays on the same element. If that element is removed, the focus moves to its right neighbour, or to its left neighbour at the right end, as `remove_focus` does:
+Every operation on a `DLList` that makes a new list gives a `DLList` back, not a plain `List`: `+`, `*`, `set`, `remove` and `remove_at`. The focus stays on the same element. If that element is removed, the focus moves to its right neighbour, or to its left neighbour at the right end, as `remove_focus` does:
 
 ```moxie
 fn focus_text(xs DLList[Int]) String
@@ -210,6 +217,7 @@ fn focus_text(xs DLList[Int]) String
     Err(e) -> "no focus"
 
 xs = DLList(1, 2, 3)
+
 println(focus_text(remove_at(xs, 0)))
 println(focus_text(set(xs, 1, 9)))
 println(focus_text(xs + 4))
@@ -235,7 +243,9 @@ fn to_end(xs DLList[Int]) DLList[Int]
     Err(_) -> xs
 
 end = to_end(DLList(1, 2, 3, 4))
+
 println(end)
+
 when focus(end)
   Ok(a) -> println(a)
   Err(e) -> println(e.message)
@@ -260,6 +270,7 @@ Like every moxie value, a list is never changed in place. `+` makes a new list w
 base = List(10, 20, 30)
 longer = base + 40
 combined = longer + List(50, 60)
+
 println(base)
 println(combined)
 println(remove(combined, 30))
@@ -284,6 +295,7 @@ To "change" an element, make a new list with the change, with `name(position) = 
 xs = List(10, 20, 30)
 ys = xs
 ys(0) = 99
+
 println(ys)
 println(xs)
 ```
@@ -333,6 +345,7 @@ With GC on, a list grows as needed and has no size in its type. A capacity is on
 xs = List("a", "b", "c")
 for x in xs
   println(x)
+
 println("b" in xs)
 println("z" in xs)
 println("z" not in xs)
@@ -354,6 +367,7 @@ true
 
 ```moxie
 xs = List(1, 2, 3, 4, 5, 6)
+
 println(xs |> map(_ * 10) |> collect())
 println(xs |> filter(_ % 2 == 0) |> collect())
 println(xs |> sum())
@@ -396,6 +410,7 @@ sums = for
   a in List(1, 2)
   b in List(10, 20)
   yield a + b
+
 println(sums |> collect())
 ```
 **Output:**
@@ -410,7 +425,9 @@ Elements can be lists, which gives rows and columns. The element type is written
 
 ```moxie
 grid = List(List(1, 2, 3), List(4, 5, 6))
+
 println(grid(1)(2))
+
 for row in grid
   println(row |> sum())
 ```

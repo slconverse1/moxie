@@ -15,7 +15,9 @@ fiber fn server(tx ChanW[Int]) Result[Unit, Error]
   l = listen(0)?
   \write(tx, port_of(l))
   c = accept(l)?
+
   println(c, "hello from server")
+
   close(c)
   close(l)
   Ok(())
@@ -23,7 +25,9 @@ fiber fn server(tx ChanW[Int]) Result[Unit, Error]
 rx, tx = Chan[Int][1]()
 go server(tx)
 c = connect("127.0.0.1", read(rx)?)?
+
 println(read_line(c)?)
+
 close(c)
 ```
 ```output
@@ -41,13 +45,17 @@ These need a peer or a certificate, so the examples are shown but not run:
 
 ```moxie
 c = connect_tls("example.com", 443)?
+
 println(c, "GET / HTTP/1.0\r\nHost: example.com\r\n")
 println(read_line(c)?)
+
 close(c)
 
 sock = bind_udp(5300)?
 p = receive(sock, timeout: 2s)?
+
 println("${p.host}:${p.port} sent ${len(p.data)} bytes")
+
 \send_to(sock, p.host, p.port, p.data)
 close(sock)
 ```
@@ -77,10 +85,15 @@ l = listen(0)?
 port = port_of(l)
 go server(l, 3)
 a = http.get("localhost", port, "/hello")?
+
 println("${a.status} ${a.body}")
+
 b = http.post("localhost", port, "/echo", "hello")?
+
 println("${b.status} ${b.body}")
+
 c = http.get("localhost", port, "/nope")?
+
 println("${c.status} ${c.body}")
 ```
 ```output
@@ -101,8 +114,11 @@ A timeout gives up *waiting*; it undoes nothing. A `run_command` that times out 
 
 ```moxie
 rx, tx = Chan[Int][1]()
+
 println(read(rx, timeout: 50ms))
+
 \write(tx, 7)
+
 println(read(rx, timeout: 50ms))
 
 fn try_read() Result[Int, Error]
@@ -113,6 +129,7 @@ println
     3
     10ms
     try_read
+
 close(tx)
 ```
 ```output
@@ -182,6 +199,7 @@ println
     check
     List(1, 3, 5)
     limit: 2
+
 println
   par_traverse
     check
