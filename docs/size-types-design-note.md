@@ -44,6 +44,12 @@ The `if` branch adds `n == m`, so `zip` type-checks with a length of `n`. The so
 1. **Size variables are declared** in the brackets, as `[T, n]`, following the spec's generics (`Array[T][R, C]`). A size used in a type must be declared or come from a parameter's type. Nothing is inferred from argument types alone.
 2. **Errors list the facts.** A refused program shows the facts in scope and the one it needed, one per line.
 3. **Result `where` clauses name existential sizes by their declared name.** In `Array[Int][?k] where k <= n`, `k` is the name written after `?`. `result` still names the whole value, as the spec's `where result >= 0` does.
+4. **A declared size is a value in the body.** In `fn f[T, n](xs Array[T][n])`, `n` is an `Int` inside the body, bound to `len(xs)` on entry, so `for i in 0..<n` works. Outside the body it is still a type-level name. Stage 1 already rewrites `n` as `len(xs)` in conditions, so the body rule uses the same binding.
+5. **Universal sizes are the caller's choice.** A size declared in brackets is chosen by the call, from the argument's length. Sizes are not passed by hand. Generics stay rank-one, so a size-polymorphic function cannot be passed as a value of another size.
+
+## Naming in the guide
+
+The guide must tell these size-dependent types apart from Scala's path-dependent types. In Scala, a type depends on a value's path (`outer.Inner`), so the same class from two objects is two types. Here, a type depends on an integer size: `Array[T][n]` is a different type for each `n`, and the solver decides when two sizes are equal. A lesson on sizes should say this in its first paragraph and should not use "dependent" for the path-based idea.
 
 ## Stages
 
