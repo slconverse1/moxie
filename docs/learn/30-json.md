@@ -83,12 +83,12 @@ Walking a `Dyn` by hand gets tedious for a big document. Put `dyn` in a type's `
 import json
 
 tuple Addr deriving dyn, show
-  city String,
+  city String
   zip Int
 
 tuple User deriving dyn, show
-  name String,
-  tags List[String],
+  name String
+  tags List[String]
   addr Addr
 
 dynamic fn load(text String) Result[User, Error]

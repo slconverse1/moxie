@@ -74,7 +74,7 @@ A tuple with named fields matches a function whose parameters have the same name
 
 ```moxie
 tuple Point
-  x Int,
+  x Int
   y Int
 
 fn norm1(x Int, y Int) Int

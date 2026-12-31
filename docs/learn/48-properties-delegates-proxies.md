@@ -16,7 +16,7 @@ A property reads and writes like a field (`a.balance`, `a.balance = 5`), but it 
 
 ```moxie
 tuple Account
-  owner String,
+  owner String
   property balance Int = 0
     priv set(value)
       assert(value >= 0)
@@ -53,7 +53,7 @@ A setter can reject a value by returning a `Result`. You write the return type a
 
 ```moxie
 tuple Account
-  owner String,
+  owner String
   property balance Int = 0
     set(value Int) Result[Unit, Error]
       if value < 0
@@ -87,8 +87,8 @@ A property that stores nothing is a computed one:
 
 ```moxie
 tuple Rect deriving show
-  width Int,
-  height Int,
+  width Int
+  height Int
   property area Int
     get
       width * height
@@ -114,7 +114,7 @@ A property has storage unless it has a `get` body that never uses `field`. `area
 
 ```moxie
 tuple Report
-  data List[Int],
+  data List[Int]
   lazy property total Int
     get
       data |> sum()
@@ -149,8 +149,8 @@ interface Wallet
     get
     set
 tuple Person
-  given String,
-  family String,
+  given String
+  family String
   property name String
     get
       "${given} ${family}"
@@ -179,7 +179,7 @@ When the tuple is held in [an Atom](24-atoms-and-futures.html), other code can w
 
 ```moxie
 tuple Account deriving show
-  owner String,
+  owner String
   property balance Int = 0
 
 fn save_row(old Int, new Int) Unit

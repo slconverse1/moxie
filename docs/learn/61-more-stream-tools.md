@@ -82,7 +82,7 @@ A generator is a function that returns an `unfold` stream. You give it a seed, a
 
 ```moxie
 tuple Fib deriving show
-  a Int,
+  a Int
   b Int
 
 fn fibonacci() Stream[Int]

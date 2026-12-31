@@ -57,7 +57,7 @@ When you use the same shape in many places, declare it with `tuple`. A declarati
 
 ```moxie
 tuple Point deriving show
-  x Double,
+  x Double
   y Double
 p = Point(x: 1.5, y: 2.0)
 println(p)
@@ -91,7 +91,7 @@ A declared tuple doesn't print or compare until you ask. `deriving` lists what t
 
 ```moxie
 tuple Product deriving show, eq
-  name String,
+  name String
   price Int
 a = Product(name: "Keyboard", price: 120)
 b = Product(name: "Keyboard", price: 120)
@@ -173,8 +173,8 @@ Trailing fields can have defaults, written with `=`. The default must be somethi
 
 ```moxie
 tuple Options deriving show
-  host String = "localhost",
-  port Int = 4000,
+  host String = "localhost"
+  port Int = 4000
   retries Int = 3
 println(Options())
 println(Options(retries: 5))

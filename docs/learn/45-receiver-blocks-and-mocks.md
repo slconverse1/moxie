@@ -16,11 +16,11 @@ A block can run with a value as its *receiver*, so the value's fields are in sco
 
 ```moxie
 tuple Limits
-  retries Int,
+  retries Int
   timeout Int
 tuple Config
-  host String,
-  port Int,
+  host String
+  port Int
   limits Limits
 base =
   Config
@@ -54,11 +54,11 @@ A function can take a *receiver function* and call it on a value. The lambda is 
 
 ```moxie
 tuple Limits
-  retries Int,
+  retries Int
   timeout Int
 tuple Config
-  host String,
-  port Int,
+  host String
+  port Int
   limits Limits
 base =
   Config
@@ -82,11 +82,11 @@ When the last parameter is a function, the lambda may instead go after the call'
 
 ```moxie
 tuple Limits
-  retries Int,
+  retries Int
   timeout Int
 tuple Config
-  host String,
-  port Int,
+  host String
+  port Int
   limits Limits
 base =
   Config
@@ -129,7 +129,7 @@ interface Actor
   Speaker,
   Mover
 tuple Robot2 deriving show
-  name String,
+  name String
   x Int
 
 impl Actor for Robot2
@@ -186,10 +186,10 @@ An interface may require a *property*, a read-only field. A type satisfies it by
 interface Named
   name String
 tuple User
-  id Int,
+  id Int
   name String
 tuple Pet
-  name String,
+  name String
   owner String
 
 impl Named for User
@@ -219,7 +219,7 @@ Interfaces are compile-time only, so a mock is just another `impl`, and the call
 interface Mailer
   fn notify(ref self, user_id Int, amount Int) Unit
 tuple FakeMailer
-  calls Int,
+  calls Int
   last_user Int
 
 impl Mailer for FakeMailer
