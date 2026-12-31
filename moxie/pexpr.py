@@ -858,6 +858,10 @@ class ExprParser(PBase):
             label = t.val
             self.next()
             self.next()
+            nt = self.peek()
+            if t.kind == "NAME" and ((nt.kind == "OP" and nt.val in (",", ")")) or nt.line > line):
+                # field shorthand: `Point(x:, y:)` and free style `x:` on its own line mean `x: x`
+                return Arg(label, Name(label, line=line), None, line=line)
         elif t.kind == "STR" and self.at_op(":", 1):
             label = "".join(p for p in t.val if isinstance(p, str))
             self.next()
