@@ -49,7 +49,7 @@ The `if` branch adds `n == m`, so `zip` type-checks with a length of `n`. The so
 
 ## Naming in the guide
 
-The guide must tell these size-dependent types apart from Scala's path-dependent types. In Scala, a type depends on a value's path (`outer.Inner`), so the same class from two objects is two types. Here, a type depends on an integer size: `Array[T][n]` is a different type for each `n`, and the solver decides when two sizes are equal. A lesson on sizes should say this in its first paragraph and should not use "dependent" for the path-based idea.
+The guide uses two terms and keeps them separate: **size-dependent types** for the types in this note (`Array[T][n]`, where the type depends on an integer size), and **path-dependent types** for Scala's idea (a type that depends on a value's path, such as `outer.Inner`). The two topics can be taught in different lessons. The rule is only that each term means one thing everywhere it appears.
 
 ## Stages
 
