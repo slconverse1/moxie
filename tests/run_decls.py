@@ -15,7 +15,7 @@ CASES = [
  ("a variadic parameter", 'fn total(xs Int*) Int\n  sum(xs)\nprintln(total(1, 2, 3))\n', 0, "6\n"),
  ("a function-typed parameter", 'fn twice(f (Int) -> Int, x Int) Int\n  f(f(x))\nprintln(twice((n Int) -> n + 1, 5))\n', 0, "7\n"),
  ("tuple fields", U + 'println(User(name: "Al", age: 3))\n', 0, 'User(name: "Al", age: 3)\n'),
- ("enum case fields", 'enum Shape deriving show\n  Circle(r Float)\n  Dot\nprintln(Circle(r: 1.5))\n', 0, "Shape.Circle(r: 1.5)\n"),
+ ("enum case fields", 'enum Shape deriving show\n  Circle(r Float)\n  Dot\nprintln(Circle(r: 1.5))\n', 0, "Circle(r: 1.5)\n"),
  ("a tuple type with labels", 'p (x Int, y Int) = (x: 1, y: 2)\nprintln(p)\n', 0, "(x: 1, y: 2)\n"),
  ("a type bound", 'fn big[T Ordered](a T, b T) T\n  if a > b then a else b\nprintln(big(3, 9))\n', 0, "9\n"),
  ("the old parameter colon is an error", 'fn f(x: Int) Int\n  x\n', 2, "has no colon"),

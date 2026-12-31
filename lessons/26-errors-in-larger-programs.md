@@ -64,8 +64,8 @@ for t in List("30", "", "ancient")
 ```
 ```output
 age 30
-AppError.Parse(why: ParseError.Empty)
-AppError.TooOld(limit: 99)
+Parse(why: Empty)
+TooOld(limit: 99)
 ```
 
 In `check_age`, `parse_age(text)?` has the error type `ParseError`, so the compiler wraps it with `AppError.from` before returning. When both error types are the same, nothing is converted. With no `From` impl, it is a compile error. The compiler won't chain two conversions, so the path from one error type to another must be a single `From`.

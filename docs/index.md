@@ -305,7 +305,7 @@ Free style can be used in four places:
   **Output:**
 
   ```output
-  Shape.Rect(w: 3, h: 4)
+  Rect(w: 3, h: 4)
   ```
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
@@ -818,7 +818,7 @@ println(Shape.Circle(radius: 2.0))
 
 ```output
 three
-Shape.Circle(2.0)
+Circle(2.0)
 ```
 
 </details>

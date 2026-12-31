@@ -22,11 +22,11 @@ fn check_name(s String) Validated[String, List[String]]
     Valid(s)
 '''
 CASES = [
- ("both errors are collected", HEAD + 'r = for\n  and a in check_age(-1)\n  and b in check_name("")\n  yield (a, b)\nprintln(r)\n', 0, 'Validated.Invalid(errors: List("age is negative", "name is empty"))'),
- ("one error is kept", HEAD + 'r = for\n  and a in check_age(-1)\n  and b in check_name("Ann")\n  yield (a, b)\nprintln(r)\n', 0, 'Validated.Invalid(errors: List("age is negative"))'),
- ("all valid", HEAD + 'r = for\n  and a in check_age(3)\n  and b in check_name("Ann")\n  yield (a, b)\nprintln(r)\n', 0, 'Validated.Valid(value: (3, "Ann"))'),
- ("map changes a valid value", HEAD + 'println(check_age(4).fmap((n) -> n * 10))\n', 0, 'Validated.Valid(value: 40)'),
- ("an error passes through map", HEAD + 'println(check_age(-4).fmap((n) -> n * 10))\n', 0, 'Validated.Invalid(errors: List("age is negative"))'),
+ ("both errors are collected", HEAD + 'r = for\n  and a in check_age(-1)\n  and b in check_name("")\n  yield (a, b)\nprintln(r)\n', 0, 'Invalid(errors: List("age is negative", "name is empty"))'),
+ ("one error is kept", HEAD + 'r = for\n  and a in check_age(-1)\n  and b in check_name("Ann")\n  yield (a, b)\nprintln(r)\n', 0, 'Invalid(errors: List("age is negative"))'),
+ ("all valid", HEAD + 'r = for\n  and a in check_age(3)\n  and b in check_name("Ann")\n  yield (a, b)\nprintln(r)\n', 0, 'Valid(value: (3, "Ann"))'),
+ ("map changes a valid value", HEAD + 'println(check_age(4).fmap((n) -> n * 10))\n', 0, 'Valid(value: 40)'),
+ ("an error passes through map", HEAD + 'println(check_age(-4).fmap((n) -> n * 10))\n', 0, 'Invalid(errors: List("age is negative"))'),
 ]
 fails = []
 for name, src, rc_want, want in CASES:

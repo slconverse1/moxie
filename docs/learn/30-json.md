@@ -133,7 +133,7 @@ println(parse_shape("{\"case\": \"Blob\"}"))
 
 ```
 {"case":"Rect","w":2.0,"h":3.0}
-Ok(Shape.Rect(w: 2.0, h: 3.0))
+Ok(Rect(w: 2.0, h: 3.0))
 Err(Error(code: 1, message: "unknown case \"Blob\" for Shape"))
 ```
 
@@ -163,7 +163,7 @@ println(Tree[Int].from_dyn(t.to_dyn()))
 ```
 {"first":1,"second":"a"}
 Ok(Pair(first: 1, second: "a"))
-Ok(Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2)))
+Ok(Node(l: Leaf(v: 1), r: Leaf(v: 2)))
 ```
 
 ## `dynamic fn`

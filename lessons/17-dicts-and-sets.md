@@ -175,7 +175,7 @@ hours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)
 println(hours)
 ```
 ```output
-Dict(Color.Red -> 3, Color.Green -> 5)
+Dict(Red -> 3, Green -> 5)
 ```
 
 ## Sets

@@ -8,8 +8,8 @@ TREE = "enum Tree[T] deriving show, dyn\n  Leaf(v T)\n  Node(l Tree[T], r Tree[T
 CASES = [
  ("a generic tuple writes and reads", HEAD + PAIR + 'p = Pair(first: 1, second: "a")\nprintln(p.to_dyn().to_json())\nprintln(Pair[Int, String].from_dyn(p.to_dyn()))\n', 0, '{"first":1,"second":"a"}\nOk(Pair(first: 1, second: "a"))'),
  ("type arguments that derive dyn and lists", HEAD + PAIR + PT + 'q = Pair(first: Pt(x: 1, y: 2), second: List(true, false))\nprintln(q.to_dyn().to_json())\nprintln(Pair[Pt, List[Bool]].from_dyn(q.to_dyn()))\n', 0, 'Ok(Pair(first: Pt(x: 1, y: 2), second: List(true, false)))'),
- ("a recursive generic enum", HEAD + TREE + 't = Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2))\nprintln(t.to_dyn().to_json())\nprintln(Tree[Int].from_dyn(t.to_dyn()))\n', 0, 'Ok(Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2)))'),
- ("the same enum at another type", HEAD + TREE + 'println(Tree[String].from_dyn(Tree.Leaf(v: "x").to_dyn()))\n', 0, 'Ok(Tree.Leaf(v: "x"))'),
+ ("a recursive generic enum", HEAD + TREE + 't = Tree.Node(l: Tree.Leaf(v: 1), r: Tree.Leaf(v: 2))\nprintln(t.to_dyn().to_json())\nprintln(Tree[Int].from_dyn(t.to_dyn()))\n', 0, 'Ok(Node(l: Leaf(v: 1), r: Leaf(v: 2)))'),
+ ("the same enum at another type", HEAD + TREE + 'println(Tree[String].from_dyn(Tree.Leaf(v: "x").to_dyn()))\n', 0, 'Ok(Leaf(v: "x"))'),
  ("a wrong kind inside is an Err", HEAD + PAIR + 'println(Pair[Int, Int].from_dyn(json.parse("{\\"first\\": 1, \\"second\\": \\"no\\"}")?))\n', 0, "not an Int"),
  ("a non-generic type is still readable", HEAD + PT + 'println(Pt.from_dyn(Pt(x: 3, y: 4).to_dyn()))\n', 0, 'Ok(Pt(x: 3, y: 4))'),
  ("a type with no Dyn form is not a type argument", HEAD + PAIR + 'tuple Raw deriving show\n  n Int\nprintln(Pair[Raw, Int].from_dyn(json.Dyn.DNull))\n', 1, ""),

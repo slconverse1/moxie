@@ -18,9 +18,9 @@ println(Color.values())
 println(Color.Green.index())
 ```
 ```output
-Color.Blue
+Blue
 false
-Array(Color.Red, Color.Green, Color.Blue)
+Array(Red, Green, Blue)
 1
 ```
 
@@ -40,9 +40,9 @@ println(Shape.Rect(3.0, 4.0))
 println(Shape.Empty)
 ```
 ```output
-Shape.Circle(radius: 2.0)
-Shape.Rect(w: 3.0, h: 4.0)
-Shape.Empty
+Circle(radius: 2.0)
+Rect(w: 3.0, h: 4.0)
+Empty
 ```
 
 `Circle` has a radius, `Rect` has two sides, and `Empty` has nothing. Each value is exactly one of the three.
@@ -162,9 +162,9 @@ do with Signal
   println(Stop)
 ```
 ```output
-Light.Red
-Signal.Red
-Signal.Stop
+Red
+Red
+Stop
 ```
 
 ## Cases can be generic
@@ -179,6 +179,6 @@ println(Box.Full(5))
 println(Box.Full("five"))
 ```
 ```output
-Box.Full(value: 5)
-Box.Full(value: "five")
+Full(value: 5)
+Full(value: "five")
 ```

@@ -121,7 +121,7 @@ println(shape)
 **Output:**
 
 ```output
-Shape.Rect(w: 3, h: 4)
+Rect(w: 3, h: 4)
 ```
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps its brackets. A call with a placeholder argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style.

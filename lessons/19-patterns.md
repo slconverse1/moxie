@@ -300,8 +300,8 @@ println(times_ten(Reading.Value(7)))
 println(times_ten(Reading.Missing))
 ```
 ```output
-Reading.Value(n: 70)
-Reading.Missing
+Value(n: 70)
+Missing
 ```
 
 It keeps the main path of a function flat, with the unusual cases handled at the top, in the same way as an early `return`.

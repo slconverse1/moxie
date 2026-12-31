@@ -471,14 +471,14 @@ def show(v, interp=None):
         if v.et.name == "Result" or (v.et.name == "Option" and v.case in ("Some", "None")):      # bare cases, as the prelude's `Ok` and `Some` are written
             return f"{v.case}({show(v.vals[0], interp)})" if v.vals else v.case
         if not v.vals:
-            return f"{v.et.name}.{v.case}"
+            return v.case
         vals = v.vals
         if v.names and len(v.names) == len(vals):
             # named fields print as they were written: `Rect(w: 3, h: 4)`; a positional field among named ones is just its value
             inner = ", ".join(show(x, interp) if n is None else f"{n}: {show(x, interp)}" for n, x in zip(v.names, vals))
         else:
             inner = ", ".join(show(x, interp) for x in vals)
-        return f"{v.et.name}.{v.case}({inner})"
+        return f"{v.case}({inner})"
     if t is ListV or t is DLListV:
         return "List(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is ArrayV:
