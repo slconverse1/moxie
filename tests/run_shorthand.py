@@ -29,5 +29,7 @@ chk("shorthand on its own free-style line", P + 'z = Point\n  x:\n  y: 5\nprintl
 chk("shorthand with an undefined name is an error", 'tuple Point deriving show\n  x Int\n  y Int\np = Point(x:, y: 2)\n', 2, "undefined name `x`")
 chk("a keyword as a name says it is a keyword", 'move = 3\nprintln(move)\n', 2, "`move` is a keyword, so it cannot name a value")
 chk("a loop keyword as a pattern says it is a keyword", 'when 3\n  for -> println(1)\n  _ -> println(2)\n', 2, "`for` is a keyword")
+chk("a keyword as a parameter name says it is a keyword", 'fn f(move Int) Int\n  1\nprintln(f(1))\n', 2, "`move` is a keyword")
+chk("a modifier before a name still works", 'fn g(ref n Int) Int\n  n\nx = 4\nprintln(g(ref x))\n', 0, "4")
 print(f"{len(fails)} failed")
 sys.exit(1 if fails else 0)

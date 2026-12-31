@@ -1,10 +1,10 @@
 """A Set iterates and prints in insertion order, in both modes; equality ignores order."""
 import os, subprocess, sys, tempfile
 root = os.path.join(os.path.dirname(__file__), "..")
-SRC = ("s = Set(3, 1, 2)\ns = put(s, 1)\ns = put(s, 9)\ns = remove(s, 3)\ns = put(s, 3)\nprintln(s)\n"
+SRC = ("s = Set(3, 1, 2)\ns = s + 1\ns = s + 9\ns = remove(s, 3)\ns = s + 3\nprintln(s)\n"
        "println(Set(1, 2) == Set(2, 1))\n")
-SRC_OFF = ("s = Set[Int][10]()\ns = unwrap(put(s, 3))\ns = unwrap(put(s, 1))\ns = unwrap(put(s, 2))\ns = unwrap(put(s, 1))\n"
-           "s = unwrap(put(s, 9))\ns = remove(s, 3)\ns = unwrap(put(s, 3))\nprintln(s)\nprintln(Set[Int][2](1, 2) == Set[Int][2](2, 1))\n")
+SRC_OFF = ("s = Set[Int][10]()\ns = s + 3\ns = s + 1\ns = s + 2\ns = s + 1\n"
+           "s = s + 9\ns = remove(s, 3)\ns = s + 3\nprintln(s)\nprintln(Set[Int][2](1, 2) == Set[Int][2](2, 1))\n")
 WANT = "Set(1, 2, 9, 3)\ntrue\n"
 bad = 0
 for mode in ("gc-on", "gc-off"):

@@ -1,4 +1,4 @@
-"""put on a DLList gives a DLList, with the focus kept: with GC on the result is the DLList; with GC off it is Ok(DLList).
+"""`+` on a DLList gives a DLList, with the focus kept: with GC on the result is the DLList; with GC off it is the DLList too.
 Run: python3 tests/run_dllist_put.py"""
 import os, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -9,18 +9,16 @@ ON = '''fn show(xs DLList[Int]) Int
     Err(e) -> 0
 
 d = DLList(1, 2)
-println(show(put(d, 3)))
+println(show(d + 3))
 '''
-OFF = '''fn show(r Result[DLList[Int], Error]) Int
-  when r
-    Ok(d) -> when focus(d)
-      Ok(a) -> a
-      Err(e) -> 0
+OFF = '''fn show(d DLList[Int]) Int
+  when focus(d)
+    Ok(a) -> a
     Err(e) -> 0
 
 d = DLList[Int][3](1, 2)
-println(show(put(d, 3)))
-println(show(put(d, 4)))
+println(show(d + 3))
+println(show(d + 4))
 '''
 
 def run(src, gc_off):
@@ -35,8 +33,8 @@ def run(src, gc_off):
     return r.returncode, r.stdout + r.stderr
 
 CASES = [
-    ("GC on: put keeps the DLList and its focus", ON, False, 0, "1"),
-    ("GC off: put gives Ok(DLList) with the focus kept", OFF, True, 0, "1\n1"),
+    ("GC on: + keeps the DLList and its focus", ON, False, 0, "1"),
+    ("GC off: + gives the DLList with the focus kept", OFF, True, 0, "1\n1"),
 ]
 bad = 0
 for name, src, gc_off, want_code, want_text in CASES:

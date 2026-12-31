@@ -9,6 +9,7 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .calops import CAL_OPS
+from .check_base import BUILTIN_COLLECTIONS
 from .refinecheck import RefineMixin
 from .check_base import (
     _tn,
@@ -467,6 +468,12 @@ class FactsMixin:
         rt, rc = self.ev(n.r, sc)
         a, b = self.base(lt), self.base(rt)
         op = n.op
+        if op == "+" and a.__class__ is tuple and len(a) >= 2 and a[0] == "app" and a[1] == "Set" and rt is not None:
+            # `s + x` adds an element: the element must be hashable, as `Set(x)` requires
+            if rt.__class__ is tuple and rt[0] == "app" and rt[1] in BUILTIN_COLLECTIONS and rt[1] != "Set":
+                self.need_hash_collection(rt[1], n.line, "a Set element")          # `a + b` on two Sets is their union, not an element
+            elif rt.__class__ is tuple and rt[0] == "named" and (rt[1] in self.tuples or rt[1] in self.enums):
+                self.need_hash(rt[1], n.line, "a Set element")
         if op == "<$>" and rt.__class__ is tuple and rt[0] == "app" and rt[1] in ("Option", "Result") \
                 and rt[1] not in self.tuples and rt[1] not in self.aliases:
             return self.fmap_check(n, sc, rt)

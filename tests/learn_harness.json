@@ -7,7 +7,7 @@
   },
   {
     "page": "28-input-output-files",
-    "match": "stdin_lines() |> map",
+    "match": "stdin_lines() |>",
     "stdin": "5\n7",
     "reason": "reads numbers from standard input"
   },

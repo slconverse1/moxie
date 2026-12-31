@@ -1746,51 +1746,6 @@ def b_set(I, a, kw, ta):
     return I.set_index(a[0], [a[1]], a[2])
 
 
-@bi("put")
-def b_put(I, a, kw, ta):
-    c = a[0]
-    if GC[0]:
-        # GC on: put returns the updated collection and cannot fail for lack of room
-        if isinstance(c, DictV):
-            if c.pv is not None:
-                return c.with_entry(a[1], a[2])
-            d = dict(c.d)
-            d[a[1]] = a[2]
-            return DictV(d)
-        if isinstance(c, DLListV):
-            return dl_append(c, [a[1]], max(c.cap, c.count + 1))
-        if isinstance(c, ListV):
-            return c.appended(a[1], None)
-        if isinstance(c, SetV):
-            if c.pv is not None:
-                return c.with_item(a[1])
-            d = dict(c.items)
-            d[a[1]] = True
-            return SetV(d)
-        raise Abort("put on " + type_name(c))
-    if isinstance(c, DictV):
-        if a[1] not in c.d and len(c.d) >= c.cap:
-            return err_reserved("NO_SLOT", "Dict is full")
-        d = dict(c.d)
-        d[a[1]] = a[2]
-        return Ok(DictV(d, c.cap))
-    if isinstance(c, DLListV):
-        if c.count >= c.cap:
-            return err_reserved("NO_SLOT", "DLList is full")
-        return Ok(dl_append(c, [a[1]], c.cap))
-    if isinstance(c, ListV):
-        if len(c) >= c.cap:
-            return err_reserved("NO_SLOT", "List is full")
-        return Ok(c.appended(a[1], c.cap))
-    if isinstance(c, SetV):
-        if a[1] not in c.items and len(c.items) >= c.cap:
-            return err_reserved("NO_SLOT", "Set is full")
-        d = dict(c.items)
-        d[a[1]] = True
-        return Ok(SetV(d, c.cap))
-    raise Abort("put on " + type_name(c))
-
-
 def _need_pair(a, cls, who):
     if not isinstance(a[0], cls) or not isinstance(a[1], cls):
         raise Abort(f"{who} needs two {cls.kind}s")

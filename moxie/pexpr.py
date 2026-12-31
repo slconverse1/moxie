@@ -1590,6 +1590,7 @@ class ExprParser(PBase):
         mod = None
         is_block = False
         if t.kind == "NAME" and t.val in ("ref", "lazy", "using", "move", "block") and self.peek(1).kind == "NAME" \
+                and (not self.peek(1).val[:1].isupper() or t.val == "using") \
                 and (self.at_op(",", 2) or self.at_op(")", 2) or self.at_op("=", 2) or self.at_op(":", 2) or self.type_follows(2)):
             mod = t.val
             self.next()
