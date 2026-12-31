@@ -16,6 +16,7 @@ A one-line `for` inside `List(...)`, `Set(...)`, or `Dict(...)` takes one genera
 
 ```moxie
 xs = List(1, 2, 3, 4)
+
 println(List(x * x for x in xs if x > 1))
 ```
 **Output:**
@@ -28,6 +29,7 @@ The filter is the `if` at the end, and it keeps only the values that pass. The `
 
 ```moxie
 xs = List(1, 2, 3, 4)
+
 println(Set(x % 3 for x in xs))
 ```
 **Output:**
@@ -41,6 +43,7 @@ A `Dict` comprehension uses `key -> value`, and the collection's declared size s
 ```moxie
 words = List("ab", "cde")
 lens Dict[String, Int][8] = Dict(w -> len(w) for w in words)
+
 println(lens |> items() |> collect())
 ```
 **Output:**
@@ -58,6 +61,7 @@ xs = List(1, 2, 3, 4)
 sq = for
   x in xs
   yield x * x
+
 println(sq |> take(2) |> collect())
 ```
 **Output:**

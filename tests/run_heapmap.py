@@ -1,9 +1,9 @@
 """With GC on and a heap limit, persistent Dicts and Sets count against the heap, like Lists and Arrays."""
 import os, subprocess, sys, tempfile
 root = os.path.join(os.path.dirname(__file__), "..")
-BIG = ("m = Dict()\nm = for i in 0..40000\n  in m\n  m = put(m, i, i)\nelse\n  m\nprintln(len(m))\n")
-SMALL = ("m = Dict()\nm = for i in 0..20\n  in m\n  m = put(m, i, i)\nelse\n  m\nprintln(len(m))\n")
-BIG_SET = ("s = Set()\ns = for i in 0..40000\n  in s\n  s = put(s, i)\nelse\n  s\nprintln(len(s))\n")
+BIG = ("m = Dict()\nm = for i in 0..40000\n  in m\n  m = set(m, i, i)\nelse\n  m\nprintln(len(m))\n")
+SMALL = ("m = Dict()\nm = for i in 0..20\n  in m\n  m = set(m, i, i)\nelse\n  m\nprintln(len(m))\n")
+BIG_SET = ("s = Set()\ns = for i in 0..40000\n  in s\n  s = s + i\nelse\n  s\nprintln(len(s))\n")
 bad = 0
 def run(src):
     d = tempfile.mkdtemp()

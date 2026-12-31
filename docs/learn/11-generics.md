@@ -19,6 +19,7 @@ fn swap_pair[A, B](p (A, B)) (B, A)
   (p(1), p(0))
 
 s = swap_pair((1, "one"))
+
 println("${s(0)} ${s(1)}")
 ```
 **Output:**
@@ -65,6 +66,7 @@ When nothing in the arguments fixes a type parameter, write it out in brackets a
 
 ```moxie
 x = cast[Int8](100)
+
 println(x)
 ```
 **Output:**

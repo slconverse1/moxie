@@ -11,6 +11,7 @@ fn twice(f (Int) -> Int) (Int) -> Int
   compose(f, f)
 
 add_three = (x) -> x + 3
+
 println(identity(5))
 println(const(7)("ignored"))
 println(flip((a, b) -> a - b)(1, 10))
@@ -33,6 +34,7 @@ The `combin` package counts and lists the ways to pick and order the items of a 
 
 ```moxie
 import combin
+
 println(combin.choose(5, 2))
 println(combin.powerset(List(1, 2)))
 println(combin.combinations(List(1, 2, 3), 2))
@@ -58,11 +60,18 @@ A tree is immutable, so changing one value would normally mean rebuilding the wh
 ```moxie
 enum Tree[T]
   Leaf
-  Node(left Tree[T], value T, right Tree[T])
+  Node
+    left Tree[T]
+    value T
+    right Tree[T]
 
 enum Crumb[T]
-  Left(value T, right Tree[T])
-  Right(left Tree[T], value T)
+  Left
+    value T
+    right Tree[T]
+  Right
+    left Tree[T]
+    value T
 
 // A zipper: the subtree in focus, and the crumbs that lead back up to the root.
 tuple Zipper[T]
@@ -106,6 +115,7 @@ fn show(t Tree[Int]) String
 
 tree = Node(Node(Leaf, 1, Leaf), 2, Node(Leaf, 3, Leaf))
 z = go_right(Zipper(tree, List()))
+
 println(show(top(put(z, 30))))
 println(show(top(put(go_left(z), 10))))
 ```

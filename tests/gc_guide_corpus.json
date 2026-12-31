@@ -1547,7 +1547,7 @@
  ],
  [
   3052,
-  "fn memoize(f (Int) -> Int) (Int) -> Int\n  cache = Atom[Dict[Int, Int]](Dict[Int, Int]())\n  cached = fn (n Int) Int\n    known = get_or(@cache, n, -1)\n    if known >= 0\n      return known\n    v = f(n)\n    swap(cache, (d) -> put(d, n, v))\n    v\n  cached\n\nsquare = fn (n Int) Int\n  \\println(\"computing ${n}\")\n  n * n\nfast = memoize(square)\nprintln(\"${fast(12)} ${fast(12)}\")\n",
+  "fn memoize(f (Int) -> Int) (Int) -> Int\n  cache = Atom[Dict[Int, Int]](Dict[Int, Int]())\n  cached = fn (n Int) Int\n    known = get_or(@cache, n, -1)\n    if known >= 0\n      return known\n    v = f(n)\n    swap(cache, (d) -> set(d, n, v))\n    v\n  cached\n\nsquare = fn (n Int) Int\n  \\println(\"computing ${n}\")\n  n * n\nfast = memoize(square)\nprintln(\"${fast(12)} ${fast(12)}\")\n",
   [
    "computing 12",
    "144 144"

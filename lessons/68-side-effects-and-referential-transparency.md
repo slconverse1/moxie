@@ -25,10 +25,12 @@ A function declared `impure` may print, read or write, and each call runs its ef
 ```moxie
 impure fn greet(name String) String
   println("hello, $name")
+
   name
 
 a = greet("ann")
 b = greet("ann")
+
 println(a + b)
 ```
 ```output
@@ -46,9 +48,11 @@ Some places need a pure function. A lambda written without `fn` must be pure, so
 ```moxie
 impure fn greet(name String) String
   println("hello, $name")
+
   name
 
 xs = List("ann", "bob") |> map()(n) -> greet(n) |> collect()
+
 println(xs)
 ```
 ```error

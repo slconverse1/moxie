@@ -44,6 +44,7 @@ page = html
     ul
       li("fast")
       li("small")
+
 println(page)
 ```
 **Output:**
@@ -93,6 +94,7 @@ fn menu(name String, block items List[Item]) String
 page = menu("nav")
   item("Start")
   item("Docs")
+
 println(page)
 ```
 **Output:**
@@ -153,6 +155,7 @@ page = menu("nav")
   for p in pages
     item(p)
   extra*
+
 println(page)
 
 guest = menu("guest")
@@ -161,6 +164,7 @@ guest = menu("guest")
     item("Admin")
   else
     item("Dashboard")
+
 println(guest)
 ```
 **Output:**
@@ -188,6 +192,7 @@ fn plain(name String) String
 
 result = plain("x")
   item("oops")
+
 println(result)
 ```
 **The compiler says:**
@@ -224,6 +229,7 @@ doc = document()
   section("Why")
     for reason in List("types", "values", "fibers")
       para("Because of ${reason}.")
+
 print(doc)
 ```
 **Output:**

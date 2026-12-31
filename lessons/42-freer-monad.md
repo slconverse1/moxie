@@ -32,6 +32,7 @@ fn exec[A](p Prog[A]) A = when p
   Bind(c, k) -> when c
     Say(t) ->
       println(t)
+
       exec(k(()))
     Ask -> exec(k("bob"))
 
@@ -76,6 +77,7 @@ import fp.freer
 
 enum Say[A]
   Print(text String) Say[Unit]
+
 enum Ask[A]
   Name Ask[String]
 union type Cmds[A] = Say[A] | Ask[A]
@@ -97,6 +99,7 @@ hello freer.Prog[Cmds, Unit] = eval
   freer.send(Print("hi ${n}"))
 
 (u, out) = run_ask(handle_say(hello, List()))
+
 println(out)
 ```
 ```output

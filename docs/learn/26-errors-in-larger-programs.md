@@ -135,6 +135,7 @@ fn check(n Int) Result[Int, String]
     false -> Err("bad $n")
 
 (good, bad) = partition_results(List(5, -1, 7, -3) |> map(check) |> collect())
+
 println("$good $bad")
 println(recover(check(-2), (e) -> 0))
 ```
@@ -165,6 +166,7 @@ println
     5
     1ms
     flaky
+
 println(@tries)
 ```
 **Output:**
@@ -182,8 +184,11 @@ In the entry file, `?` on an `Err` prints the error's message and ends the progr
 
 ```moxie
 n = read[Int]("12")?
+
 println(n * 2)
+
 m = read[Int]("oops")?
+
 println("never reached")
 ```
 **The compiler says:**

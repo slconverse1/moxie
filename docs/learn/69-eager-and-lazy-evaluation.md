@@ -17,6 +17,7 @@ An argument is computed before the call, even if the function never uses it:
 ```moxie
 impure fn noisy(n Int) Int
   println("evaluating $n")
+
   n * 10
 
 fn ignore(x Int) Int
@@ -39,6 +40,7 @@ The right side of `and` and `or` runs only when the left side doesn't settle the
 
 ```moxie
 d Int = 0
+
 println(d == 0 or 100 / d > 1)
 println(d ~= 0 and 100 / d > 1)
 println(if d == 0 then -1 else 100 / d)
@@ -78,6 +80,7 @@ A pipeline doesn't do any work until a terminal asks for a result, and it can de
 
 ```moxie
 xs = List(1, 2, 3, 4, 5, 6, 7, 8)
+
 println(xs |> filter((n) -> n % 2 == 0) |> take(2) |> collect())
 ```
 **Output:**

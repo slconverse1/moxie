@@ -47,6 +47,9 @@ def dl_callee(fn):
     return fn.__class__ is Name and getattr(fn, "dl", False)
 
 
+PUT_GONE = ("`put` is gone: write `xs + x` for a List or DLList, `d(k) = v` or `set(d, k, v)` or "
+            "`Dict(d*, k -> v)` for a Dict, and `s + x` for a Set")
+
 class CallsMixin:
 
     def missing_export(self, obj, name, sc, line):
@@ -159,6 +162,7 @@ class CallsMixin:
         self.rf_check_call(n, sc, k.get("extra", a[0] if a else 0))
         self.rf_check_construct(n, sc)
         self.check_dict_spread(n, sc)
+        self.check_set_spread(n, sc)
         self.check_dict_dupes(n, sc)
         self.check_literal_closures(n, sc)
         mark = len(self.pending_gone)
@@ -406,6 +410,18 @@ class CallsMixin:
             t = self.ev(a.expr, sc)[0]
             if t is not None and not (t.__class__ is tuple and t[0] == "app" and t[1] == "Dict"):
                 self.err(getattr(a, "line", 0) or n.line, f"`Dict(...x)` spreads a `Dict`, but this is a `{tshow(t)}`: only a Dict's entries can go into a Dict literal")
+
+    def check_set_spread(self, n, sc):
+        """`Set(...x)`: only a Set can be spread into a Set literal; anything else would be taken as one element."""
+        base = n.fn.base if n.fn.__class__ is GenApp else n.fn
+        if base.__class__ is not Name or base.name != "Set" or "Set" in self.tuples or "Set" in self.enums:
+            return
+        for a in n.args:
+            if a.mod != "spread" or a.expr is None:
+                continue
+            t = self.ev(a.expr, sc)[0]
+            if t is not None and not (t.__class__ is tuple and t[0] == "app" and t[1] == "Set"):
+                self.err(getattr(a, "line", 0) or n.line, f"`Set(...x)` spreads a `Set`, but this is a `{tshow(t)}`: only a Set's elements can go into a Set literal")
 
     def delegate_fails(self, f):
         d = f.delegate
@@ -1065,6 +1081,8 @@ class CallsMixin:
             head = ct[1] if ct.__class__ is tuple and len(ct) >= 2 and ct[0] == "app" else None
             if head is None and f.obj.__class__ is Name and sc.find(f.obj.name) is not None:
                 head = sc.find(f.obj.name).kind
+            if head in ("List", "DLList", "Dict", "Set"):
+                self.err(n.line, PUT_GONE)
             if head in ("Dict", "Set") and hasattr(n.args[0], "expr"):
                 what = "a Dict key" if head == "Dict" else "a Set element"
                 et = self.quick_ty(n.args[0].expr, sc)
@@ -1085,19 +1103,9 @@ class CallsMixin:
                     self.need_hash(kt[1], n.line, "a Dict key")
                     break
         if f.__class__ is Name and f.name in ("Set", "put") and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
-            keyargs, what = (n.args, "a Set element") if f.name == "Set" else ([], "")
-            if f.name == "put" and len(n.args) >= 2:
-                ct = self.quick_ty(getattr(n.args[0], "expr", None), sc)
-                head = ct[1] if ct.__class__ is tuple and ct[0] == "app" else None
-                a0 = getattr(n.args[0], "expr", None)
-                if head is None and a0.__class__ is Name and sc.find(a0.name) is not None:
-                    head = sc.find(a0.name).kind
-                if head is None and len(n.args) == 3:
-                    head = "Dict"
-                if head == "Set" or (head is None and len(n.args) == 2 and ct is None and False):
-                    keyargs, what = n.args[1:2], "a Set element"
-                elif head == "Dict":
-                    keyargs, what = n.args[1:2], "a Dict key"
+            keyargs, what = ([a for a in n.args if a.mod != "spread"], "a Set element") if f.name == "Set" else ([], "")
+            if f.name == "put":
+                self.err(n.line, PUT_GONE)              # no `put` builtin: the message names each replacement
             for a in keyargs:
                 et = self.quick_ty(getattr(a, "expr", None), sc)
                 if et.__class__ is tuple and et[0] == "app" and et[1] in BUILTIN_COLLECTIONS:
@@ -1781,7 +1789,8 @@ class CallsMixin:
                         and fn.name not in self.tuples and fn.name not in self.enums and fn.name not in self.aliases and not sc.open:
                     self.err(n.line, f"`{fn.name}` is a type, not a function: convert with `cast[{fn.name}](x)` or a parsing function such as `parse_int`")
                     return None, None
-                if fn.name not in self.globals and fn.name not in self.prelude and fn.name not in self.overloads and not sc.open:
+                if fn.name not in self.globals and fn.name not in self.prelude and fn.name not in self.overloads and not sc.open \
+                        and fn.name != "put":                  # `put` gets its own message below
                     self.err(n.line, f"undefined function `{fn.name}`")
                     return None, None
                 if fn.name in self.globals and fn.name not in self.fns and fn.name not in self.tuples and fn.name not in self.cases \

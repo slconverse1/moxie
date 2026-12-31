@@ -19,6 +19,7 @@ fn add(x Int, y Int) Int
   x + y
 
 pair = (3, 5)
+
 println(add(pair))
 ```
 **Output:**
@@ -74,13 +75,14 @@ A tuple with named fields matches a function whose parameters have the same name
 
 ```moxie
 tuple Point
-  x Int,
+  x Int
   y Int
 
 fn norm1(x Int, y Int) Int
   abs(x) + abs(y)
 
 p = Point(x: -3, y: 4)
+
 println(norm1(p.x, p.y))
 ```
 **Output:**
@@ -98,6 +100,7 @@ fn add(lazy x Int, y Int) Int
   x + y
 
 pair = (3, 5)
+
 println(add(pair))
 ```
 **The compiler says:**

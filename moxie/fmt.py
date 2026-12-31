@@ -129,6 +129,7 @@ def _once(src, file, spacing=True):
     # phase 1: the new indentation of every code line, following the lexer's indent stack
     new_of, nm_before = {}, {}
     nm = {0: 0}
+    last_new = {}                                             # the new indent of the last line at each original indent
     d0 = 0
     prev_new = 0
     # the innermost open bracket at the start of each code line: inside `( ... )` a continuation line is one
@@ -154,7 +155,7 @@ def _once(src, file, spacing=True):
         after_row = lead > 0 and prev_code is not None and lines[prev_code - 1].rstrip().endswith(";")   # a grid row: the next row lines up with it
         header_prev, prev_code = prev_code, ln
         if lines[ln - 1].strip() in ("tuple", "Array") and header_prev is not None and lines[header_prev - 1].rstrip().endswith(" =") and header_prev in new_of:
-            new = new_of[header_prev]                         # `name =` then `tuple` or `Array` at the margin of the name; its values two spaces under the keyword
+            new = new_of[header_prev] + 2                     # `name =` then `tuple` or `Array` two spaces right of the name; its values two spaces under the keyword
             new_of[ln] = new
             d0 = new - lead
             prev_new = new
@@ -199,10 +200,14 @@ def _once(src, file, spacing=True):
             d0 = new - lead
         else:
             ind = info["indent"]
-            new = nm[ind] if ind in nm else prev_new + 2
+            if lines[ln - 1].strip().startswith("else") and ind in last_new:
+                new = last_new[ind]                           # an `else` lined up with the `when` or `if` above it at the same indent
+            else:
+                new = nm[ind] if ind in nm else prev_new + 2
             d0 = new - lead
             nm = {o: (nm[o] if o in nm else new) for o in info["after"]}
         new_of[ln] = new
+        last_new[info["indent"]] = new
         prev_new = new
         if ARRAY_HEADER.match(lines[ln - 1].strip()):
             rows_of = ln                                      # `name Array[...] =`: its values follow, two spaces under it
@@ -369,11 +374,13 @@ _BIN_OPS = {"+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||
 
 
 def _op_split(text, indent):
-    """Lines for `text` broken after every top-level binary operator, in left-margin style: an assignment's name and
-    `=` stand on their own line, and the expression after them follows at the same margin, each operator ending its
+    """Lines for `text` broken after every top-level binary operator. An assignment's name and `=` stand on their own
+    line, and the expression after them is indented two spaces to the right of the name, with each operator ending its
     line. None when there is no such operator or a line is still too long."""
     m = re.match(r"([A-Za-z_]\w* =) (.*)$", text)
     head, cur = ([" " * indent + m.group(1)], m.group(2)) if m else ([], text)
+    if m:
+        indent += 2                                      # the expression sits two spaces right of the name
     depth, cuts = 0, []
     for t in Lexer(cur, "x").tokenize():
         if t.kind != "OP":
@@ -457,9 +464,7 @@ def _array_keywords(text, file):
         m = _ARRAY_BIND.match(line)
         if m and i not in interior:
             rest = m.group(3) or ""
-            em = _ELEM.match(rest)
-            if em:
-                rest = rest[em.end():]                    # the element type goes: the values give it
+
             out.append(f"{m.group(1)}{m.group(2)} Array{rest} ={m.group(4)}")
             k = i + 1
             while k < len(lines) and lines[k].strip() == "":
@@ -489,15 +494,45 @@ def _split_block_starts(text, file):
     for a, b in lx.spans:
         interior.update(range(a, b + 1))
     out = []
+    bump = set()                                             # an `else` lined up with a moved `when` or `select` moves with it
     for i, line in enumerate(lines):
+        m = _BLOCK_START.match(line)
+        if m and i not in interior and m.group(3).split(" ", 1)[0] in ("when", "select"):
+            base = len(m.group(1))
+            k = i + 1
+            while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip(" ")) > base):
+                k += 1
+            if k < len(lines) and len(lines[k]) - len(lines[k].lstrip(" ")) == base and lines[k].strip().startswith("else"):
+                bump.update(range(i + 1, k + 1))                 # the arms and the else move with the `when`
+            else:
+                bump.update(range(i + 1, k))
+            bump.difference_update(j for j in list(bump) if j in interior or lines[j].strip() == "")
+    for i, line in enumerate(lines):
+        if re.match(r"\s*(when|select)\b", line) and i not in interior and i > 0:
+            pv = i - 1
+            while pv > 0 and lines[pv].strip() == "":
+                pv -= 1
+            base = len(line) - len(line.lstrip(" "))
+            if lines[pv].rstrip().endswith(" =") and len(lines[pv]) - len(lines[pv].lstrip(" ")) == base:
+                k = i + 1
+                while k < len(lines) and (lines[k].strip() == "" or len(lines[k]) - len(lines[k].lstrip(" ")) > base):
+                    k += 1
+                if k < len(lines) and len(lines[k]) - len(lines[k].lstrip(" ")) == base and lines[k].strip().startswith("else"):
+                    bump.update(range(i, k + 1))
+                else:
+                    bump.update(range(i, k))
+                bump.difference_update(j for j in list(bump) if j in interior or lines[j].strip() == "")
+    for i, line in enumerate(lines):
+        if i in bump:
+            line = "  " + line
         m = _BLOCK_START.match(line)
         f = _FN_VALUE.match(line)
         if m and i not in interior:
             out.append(f"{m.group(1)}{m.group(2)} =")
-            out.append(f"{m.group(1)}{m.group(3)}")
+            out.append(f"{m.group(1)}  {m.group(3)}")          # the block starts two spaces right of the name
         elif f and i not in interior and "=" not in f.group(3) and _body_below(lines, i):
-            out.append(f"{f.group(1)}{f.group(2)} =")            # `twice = fn(y Int) Int` with its body below: fn lines up with twice
-            out.append(f"{f.group(1)}{f.group(3)}")
+            out.append(f"{f.group(1)}{f.group(2)} =")            # `twice = fn(y Int) Int` with its body below: fn sits two spaces right of twice
+            out.append(f"{f.group(1)}  {f.group(3)}")
         else:
             out.append(line)
     return "\n".join(out)
@@ -677,7 +712,7 @@ def _blank_lines(text, file):
         while pv > 0 and blank(pv):
             pv -= 1
         under_header = pv >= 0 and indent(pv) < indent(i)      # the first statement under a header gets no blank before it
-        if nx < n and not under_header and indent(nx) == indent(i) and (
+        if nx < n and not under_header and indent(nx) in (indent(i), indent(i) + 2) and (
                 (stripped.endswith(" =") and re.match(r"(when|select|seq)\b", lines[nx].strip()))
                 or (stripped.endswith(" |>") and re.match(r"seq\b", lines[nx].strip()))):
             positions.add(i)                                  # a block that starts on the next line (`r =` over `when`, `a = x |>` over `seq`) gets a blank before its statement
@@ -713,7 +748,7 @@ def _blank_lines(text, file):
             nxt = block_end(i) + 1                                # an `else` lined up with its `when` or `seq` comes next
             while nxt < n and blank(nxt):
                 nxt += 1
-            if k >= 1 and nxt < n and indent(nxt) == indent(stmt) and lines[nxt].strip().startswith("else"):
+            if k >= 1 and nxt < n and indent(nxt) in (indent(stmt), indent(i)) and lines[nxt].strip().startswith("else"):
                 after = stmt_end(nxt) + 1                         # and one after it, before the next statement
                 if after < n and not blank(after) and indent(after) <= indent(stmt):
                     positions.add(after)
@@ -824,13 +859,35 @@ def _drop_int_elements(src, file):
     ELEM_INT.clear()
     out = src.split("\n")
     for ln in lines:
-        if 1 <= ln <= len(out) and out[ln - 1].count("Array[Int]") == 1:
-            out[ln - 1] = out[ln - 1].replace("Array[Int]", "Array")
+        if 1 <= ln <= len(out) and out[ln - 1].count("Array[Int](") == 1:      # the call only: a type `Array[Int][n]` keeps its Int
+            out[ln - 1] = out[ln - 1].replace("Array[Int](", "Array(")
     return "\n".join(out)
 
 
+def suggestions(src, file="<input>"):
+    """Suggestions for a better way to write the code, which `moxie fmt` never applies. Each is (line, message).
+    Now only: a bare `Array` line under `name Array[...] =` repeats the binding's type, so it can go."""
+    lines = src.split("\n")
+    lx = Lexer(src, file)
+    lx.tokenize()
+    interior = set()
+    for a, b in lx.spans:
+        interior.update(range(a, b + 1))
+    out = []
+    for i, line in enumerate(lines):
+        m = _ARRAY_BIND.match(line)
+        if not m or i in interior:
+            continue
+        k = i + 1
+        while k < len(lines) and lines[k].strip() == "":
+            k += 1
+        if k < len(lines) and lines[k].strip() == "Array" and k not in interior:
+            out.append((k + 1, "the `Array` line under `" + m.group(2) + " Array" + m.group(3)
+                        + " =` repeats the binding's type: it can be removed"))
+    return out
+
+
 def format_source(src, file="<input>"):
-    src = _drop_int_elements(src, file)
     try:
         use = True
         a = _once(src, file)
@@ -844,10 +901,10 @@ def format_source(src, file="<input>"):
         p = _paren_blocks(_split_paren_open(a, file), file)
         if _ast(p, file) == _ast(a, file):
             a = p
-        a = _array_keywords(a, file)
         a = _split_block_starts(a, file)
+        a = _once(a, file, spacing=use)                    # the block's items follow the keyword that moved
         a = _blank_lines(a, file)
-        if _tokens(a, file) != _tokens(_array_keywords(src, file), file):     # the Array brackets and keyword are the one allowed change
+        if _tokens(a, file) != _tokens(src, file):
             raise FmtError("the formatted text does not lex to the same tokens")
         if _comments(a, file) != _comments(src, file):
             raise FmtError("the formatted text does not keep every comment")
@@ -905,10 +962,20 @@ def _recover(src, file, limit=3):
 def fmt_main(argv, out=sys.stdout, err=sys.stderr):
     check = "--check" in argv
     to_stdout = "--stdout" in argv
+    suggest = "--suggest" in argv
     paths = [a for a in argv if not a.startswith("--")]
     if not paths:
-        err.write("usage: moxie fmt [--check] [--stdout] FILE-or-DIR...\n")
+        err.write("usage: moxie fmt [--check] [--stdout] [--suggest] FILE-or-DIR...\n")
         return 2
+    if suggest:                                              # report only: nothing is written
+        for path in _files(paths):
+            try:
+                src = open(path, encoding="utf-8").read()
+                for ln, msg in suggestions(src, os.path.basename(path)):
+                    out.write(f"{path}:{ln}: suggestion: {msg}\n")
+            except (OSError, MoxieSyntaxError) as e:
+                err.write(f"{path}: cannot suggest: {e}\n")
+        return 0
     changed, failed = [], 0
     for path in _files(paths):
         try:

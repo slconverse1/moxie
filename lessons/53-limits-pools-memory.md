@@ -18,6 +18,7 @@ fiber[2] fn w(tx ChanW[Int]) Unit
 
 rx, tx = Chan[Int][1]()
 go w(tx)
+
 println(read(rx)?)
 ```
 ```output

@@ -76,6 +76,7 @@ fn describe(packet Array[Byte]) String
   else "no match"
 
 p = Bin(0xCA, 2: bits(4), 1: bits(4), 2: u16be, b"hi": bytes, b"XYZ": bytes)
+
 println(p)
 println(describe(p))
 ```

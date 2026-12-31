@@ -56,9 +56,11 @@ groups =
     List
       1
       2
+
     List
       3
       4
+
     List
       5
 
@@ -79,6 +81,7 @@ p =
   Point
     x: 1
     y: 2
+
 println(p)
 ```
 
@@ -86,6 +89,28 @@ println(p)
 
 ```output
 Point(x: 1, y: 2)
+```
+
+A spread works in free style too. `p*` brings in the old fields, and the lines after it replace them:
+
+```moxie
+tuple Point deriving show
+  x Int
+  y Int
+
+p = Point(1, 2)
+q =
+  Point
+    p*
+    y: 9
+
+println(q)
+```
+
+**Output:**
+
+```output
+Point(x: 1, y: 9)
 ```
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
@@ -108,14 +133,37 @@ println(box_volume(2, 3, 4))
 
 ```moxie
 enum Shape deriving show
-  Circle(r Int)
-  Rect(w Int, h Int)
+  Circle
+    r Int
+  Rect
+    w Int
+    h Int
 
 shape =
   Rect
     w: 3
     h: 4
+
 println(shape)
+```
+
+**Output:**
+
+```output
+Rect(w: 3, h: 4)
+```
+
+Declarations work the same way: a case's fields go on indented lines under its name, one field to a line:
+
+```moxie
+enum Shape deriving show
+  Circle
+    r Int
+  Rect
+    w Int
+    h Int
+
+println(Rect(3, 4))
 ```
 
 **Output:**
@@ -183,6 +231,7 @@ a = 500 |>
 seq
   is_big -> halve()
 else neg()
+
 println(a)
 ```
 ```output

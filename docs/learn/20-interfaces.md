@@ -24,7 +24,9 @@ impl Rect
     w * h
   fn scaled(self, k Double) Rect
     Self(w: self.w * k, h: self.h * k)
+
 r = Rect(3.0, 4.0)
+
 println(r.area())
 println(r.scaled(2.0).area())
 ```
@@ -49,7 +51,9 @@ tuple Counter deriving show
 impl Counter
   fn incremented(self) Counter
     Self(self*, count: count + 1)
+
 c = Counter(0, "hits")
+
 println(c.incremented())
 println(c.incremented().incremented())
 ```
@@ -69,6 +73,7 @@ interface Speaker
   fn speak(self) String
 tuple Dog
   name String
+
 tuple Robot
   serial Int
 
@@ -148,6 +153,7 @@ interface Speaker
   fn speak(self) String
 tuple Dog
   name String
+
 tuple Robot
   serial Int
 
@@ -210,9 +216,11 @@ tuple Counter
 impl Counter
   fn increment(ref self) Unit
     count += 1
+
 tally = Counter(0, "hits")
 ref tally.increment()
 ref tally.increment()
+
 println(tally.count)
 ```
 **Output:**
@@ -236,8 +244,10 @@ impl Money
     Money(cents + other.cents)
   fn < (self, other Money) Bool
     cents < other.cents
+
 a = Money(150)
 b = Money(250)
+
 println(a + b)
 println(a < b)
 println(b >= a)
@@ -257,6 +267,7 @@ The right side of an operator needn't be the same type as the left. Declare an i
 ```moxie
 tuple Stamp deriving show
   t Int
+
 tuple Gap deriving show
   n Int
 
@@ -266,6 +277,7 @@ interface Sub[R, O]
 impl Sub[Stamp, Gap] for Stamp
   override fn -(self, other Stamp) Gap
     Gap(n: self.t - other.t)
+
 println(Stamp(t: 10) - Stamp(t: 4))
 ```
 **Output:**
@@ -284,6 +296,7 @@ You can't edit `Int` or someone else's type, but you can add plain methods to it
 impl Int
   fn double(self) Int
     self * 2
+
 println(21.double())
 ```
 **Output:**

@@ -33,14 +33,19 @@ A closure remembers the variables it was made with, and nothing outside can reac
 ```moxie
 fn make_counter() () -> Int
   hits = Atom[Int](0)
-  bump = fn () Int
+  bump =
+  fn () Int
     swap(hits, (n) -> n + 1)
+
   bump
 
 next = make_counter()
+
 println(next())
 println(next())
+
 other = make_counter()
+
 println(other())
 println(next())
 ```

@@ -1473,6 +1473,41 @@ class Parser(ExprParser):
         self.expect_op(")")
         return fields
 
+    def parse_case_field_lines(self, t):
+        """Free style case payload: one field to an indented line, `r Int`, as `Circle(r Int)` has in strict style."""
+        fields = []
+        self.expect_nl_indent()
+        while True:
+            self.skip_nl()
+            if self.peek().kind in ("DEDENT", "EOF"):
+                break
+            ft = self.peek()
+            if ft.kind != "NAME":
+                self.err("a case field is a name and a type on its own line, such as `r Int`", ft)
+            self.next()
+            self.eat_op(":")
+            fields.append(FieldDecl(ft.val, self.parse_type(), None, None, line=ft.line))
+            if self.peek().kind not in ("NL", "DEDENT", "EOF"):
+                self.err("each field of a case takes a line of its own", self.peek())
+        self.expect_dedent()
+        if not fields:
+            self.err(f"the case `{t.val}` has an indented block but no fields: write its fields on the lines under it, or drop the block", t)
+        return fields
+
+    def parse_case_value_lines(self):
+        """Free style values of a case of an enum with a header: one `name: value` to an indented line under the case name."""
+        vals = []
+        self.expect_nl_indent()
+        while True:
+            self.skip_nl()
+            if self.peek().kind in ("DEDENT", "EOF"):
+                break
+            vals.append(self.parse_arg())
+            if self.peek().kind not in ("NL", "DEDENT", "EOF"):
+                self.err("each value of a case takes a line of its own", self.peek())
+        self.expect_dedent()
+        return vals
+
     def parse_enum_decl(self, mods):
         line = self.next().line
         name = self.expect_ident("an enum name").val
@@ -1504,6 +1539,13 @@ class Parser(ExprParser):
                                                                                 # (`fields` is the payload; `payload` holds the header values)
                 else:
                     fields = self.parse_case_fields()
+            elif self.at_block():
+                # free style: the case name alone, and its fields on indented lines under it (`r Int`, or `name: value`
+                # for a header's values, as in a free-style constructor)
+                if header is not None:
+                    fields = self.parse_case_value_lines()
+                else:
+                    fields = self.parse_case_field_lines(t)
             ret = None
             if tparams and self.peek().kind == "NAME" and self.peek().line == t.line:
                 ret = self.parse_type()                       # a GADT case states its own result type: `Num(n Int) Value[Int]`

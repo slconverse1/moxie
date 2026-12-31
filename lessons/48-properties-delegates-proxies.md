@@ -8,7 +8,7 @@ A property reads and writes like a field (`a.balance`, `a.balance = 5`), but it 
 
 ```moxie
 tuple Account
-  owner String,
+  owner String
   property balance Int = 0
     priv set(value)
       assert(value >= 0)
@@ -19,8 +19,10 @@ tuple Account
 impl Account
   fn deposit(ref self, n Int) Unit
     balance = balance + n
+
 a = Account(owner: "Ann", balance: 5)
 ref a.deposit(3)
+
 println(a.balance)
 ```
 ```output
@@ -43,7 +45,7 @@ A setter can reject a value by returning a `Result`. You write the return type a
 
 ```moxie
 tuple Account
-  owner String,
+  owner String
   property balance Int = 0
     set(value Int) Result[Unit, Error]
       if value < 0
@@ -51,6 +53,7 @@ tuple Account
       else
         field = value
         Ok(())
+
 when Account(owner: "Ann", balance: 5)
   Err(e) -> println("rejected")
 
@@ -75,16 +78,20 @@ A property that stores nothing is a computed one:
 
 ```moxie
 tuple Rect deriving show
-  width Int,
-  height Int,
+  width Int
+  height Int
   property area Int
     get
       width * height
     set(value)
       width = value / height
+
 r = Rect(width: 3, height: 4)
+
 println("${r.area} ${r}")
+
 r.area = 24
+
 println("${r.width} ${r.area}")
 ```
 ```output
@@ -100,16 +107,22 @@ A property has storage unless it has a `get` body that never uses `field`. `area
 
 ```moxie
 tuple Report
-  data List[Int],
+  data List[Int]
   lazy property total Int
     get
       data |> sum()
   static property title String = "Weekly"
+
 r = Report(data: List(4, 5, 6))
+
 println("${Report.title}: ${r.total} ${r.total}")
+
 r.data = List(10, 20)
+
 println(r.total)
+
 lazy size = len(r.data) * 100
+
 println("${size}")
 ```
 ```output
@@ -133,11 +146,12 @@ interface Wallet
     get
     set
 tuple Person
-  given String,
-  family String,
+  given String
+  family String
   property name String
     get
       "${given} ${family}"
+
 tuple Purse
   property balance Int = 0
 
@@ -161,7 +175,7 @@ When the tuple is held in [an Atom]({{L:atoms-and-futures}}), other code can wat
 
 ```moxie
 tuple Account deriving show
-  owner String,
+  owner String
   property balance Int = 0
 
 fn save_row(old Int, new Int) Unit
@@ -171,12 +185,14 @@ shared = Atom[Account](Account(owner: "Ann"))
 db = shared.on_change(balance, save_row)
 ui = shared.balance +% fn (old Int, new Int) Unit
   println("ui: ${new}")
+
 \swap(shared, (a) -> Account(owner: a.owner, balance: 5))
 shared.off_change(ui)
 \swap(shared, (a) -> Account(owner: a.owner, balance: 5))
 \swap(shared, (a) -> Account(owner: a.owner, balance: 9))
 shared.balance -% db
 \swap(shared, (a) -> Account(owner: a.owner, balance: 1))
+
 println(@shared)
 ```
 ```output
@@ -209,9 +225,13 @@ impl FieldHandler[Int] for Percent
     value = if new_value < 0 then 0 elif new_value > 100 then 100 else new_value
 tuple Gauge
   level Int delegate as Percent
+
 g = Gauge(level: 150)
+
 println("${g.level}")
+
 g.level = -20
+
 println("${g.level}")
 ```
 ```output
@@ -295,8 +315,10 @@ impl Storage[Int, Int16] for Counter
   static fn load() Int16
     cast[Int16](@cell)
   static fn save(r Int16) Unit
-    store = fn(_ Int) Int
-      cast[Int](r)
+    store =
+      fn(_ Int) Int
+        cast[Int](r)
+
     swap(cell, store)
     ()
 
@@ -304,9 +326,12 @@ tuple Hits deriving show
   n Int by Counter
 
 h = Hits(n: 5)
-nine = fn(_ Int) Int
-  9
+nine =
+  fn(_ Int) Int
+    9
+
 swap(cell, nine)
+
 println(h.n)
 ```
 ```output
@@ -339,8 +364,10 @@ impl Storage[Int, Int16] for Counter
   static fn load() Int16
     cast[Int16](@cell)
   static fn save(r Int16) Unit
-    store = fn(_ Int) Int
-      cast[Int](r)
+    store =
+      fn(_ Int) Int
+        cast[Int](r)
+
     swap(cell, store)
     ()
 
@@ -348,14 +375,21 @@ tuple Gauge deriving show
   level Int delegate as Clamp by Counter
 
 g = Gauge(level: 150)
+
 println(g.level)
 println(@cell)
+
 g.level = -20
+
 println(g.level)
 println(@cell)
-set_to = fn(_ Int) Int
-  42
+
+set_to =
+  fn(_ Int) Int
+    42
+
 swap(cell, set_to)
+
 println(g.level)
 ```
 ```output
@@ -389,8 +423,10 @@ fn write_level(c Connection, level Int) Result[Unit, Error]
 
 cache = Atom(0)
 start_level = read_level(conn)?.level
-set_to = fn(_ Int) Int
-  start_level
+set_to =
+  fn(_ Int) Int
+    start_level
+
 swap(cache, set_to)
 
 tuple Volume
@@ -403,8 +439,10 @@ impl Storage[Int, Int] for Volume
   static fn load() Int
     @cache
   static fn save(r Int) Unit
-    store = fn(_ Int) Int
-      r
+    store =
+      fn(_ Int) Int
+        r
+
     swap(cache, store)
     ()
 
@@ -412,9 +450,12 @@ tuple Player
   level Int by Volume
 
 p = Player(level: 7)
+
 println(p.level)
+
 p.level = 9
 \write_level(conn, @cache)?
+
 println(read_level(conn)?.level)
 ```
 ```output
@@ -439,6 +480,7 @@ tuple Console
 impl Printer for Console
   override fn print_message(self, msg String) Unit
     println("${self.prefix}: ${msg}")
+
   override fn print_status(self) Unit
     println("${self.prefix} is ready")
 
@@ -449,6 +491,7 @@ tuple Logger
 impl Printer for Logger proxy(printer)
   override fn print_message(self, msg String) Unit
     println("log: ${self.calls} earlier calls")
+
     self.printer.print_message(msg)
 
 l = Logger(printer: Console(prefix: "console"), calls: 2)

@@ -79,7 +79,7 @@ A function that returns a query's stream is declared `inline fn`, because the st
 
 ```moxie
 tuple Telemetry
-  id Int,
+  id Int
   value Double
 
 inline fn fetch_active(

@@ -8,6 +8,7 @@ A program becomes interesting when it can decide. This lesson covers `Bool`, com
 
 ```moxie
 age = 20
+
 println(age >= 18)
 println(age == 20)
 println(age ~= 20)
@@ -35,6 +36,7 @@ Comparisons chain, so a range check reads the way you would say it. `0 <= x <= 1
 
 ```moxie
 x = 42
+
 println(0 <= x <= 100)
 println(0 <= x <= 10)
 ```
@@ -47,6 +49,7 @@ As with arithmetic, comparing an `Int` variable to a `Double` is rejected, and t
 
 ```moxie
 x = 5
+
 println(x == 5.0)
 ```
 ```error
@@ -60,6 +63,7 @@ Combine `Bool` values with `and`, `or`, and `not`. They are words, not symbols. 
 ```moxie
 age = 20
 member = false
+
 println(age >= 18 and member)
 println(age >= 18 or member)
 println(not member)
@@ -81,6 +85,7 @@ temperature = 31
 if temperature > 30
   println("hot")
   println("stay inside")
+
 println("done")
 ```
 ```output
@@ -95,8 +100,10 @@ With `elif` and `else` you get more branches, and the first one whose condition 
 score = 75
 if score >= 90
   println("A")
+
 elif score >= 70
   println("C or better")
+
 else
   println("keep trying")
 ```
@@ -116,6 +123,7 @@ elif score >= 80
   "B"
 else
   "C"
+
 println(grade)
 ```
 ```output
@@ -127,6 +135,7 @@ When each branch is short, the whole chain goes on one line with `then`:
 ```moxie
 score = 85
 grade = if score >= 90 then "A" elif score >= 80 then "B" else "C"
+
 println(grade)
 ```
 ```output
@@ -150,6 +159,7 @@ An action can end with `if`, which runs it only when the condition holds. It rea
 
 ```moxie
 attempts = 5
+
 println("retrying") if attempts > 3
 println("quiet") if attempts > 9
 println("done")

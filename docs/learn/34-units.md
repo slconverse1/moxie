@@ -35,6 +35,7 @@ unit m
 unit s
 
 x = 1.0 m + 2.0 s
+
 println(x)
 ```
 **The compiler says:**
@@ -60,7 +61,9 @@ fn area(w Int[m], h Int[m]) Int[m^2] = w * h
 
 println(force(2.0 kg, 9.8 m / s^2))
 println(area(3 m, 4 m))
+
 d = 3.0 m + 4.0 m
+
 println(d * 2.0)
 println(d / 2.0 m)
 ```
@@ -79,6 +82,7 @@ Some library functions understand units: `abs`, `min`, `max`, `sum`, `floor`, `c
 unit m
 
 d = 3.0 m + 4.0 m
+
 println(sqrt(4.0 m^2))
 println(sum(List(1.0 m, 2.0 m, 3.0 m)))
 println(magnitude(d))
@@ -107,6 +111,7 @@ unit h = 3600 s
 unit kmh = km / h
 
 d = 5.0 km + 500.0 m
+
 println(d)
 println(d in km)
 println(90.0 kmh in m / s)
@@ -142,7 +147,9 @@ fn rate[A, B](a Double[A], b Double[B]) Double[A / B] = a / b
 fn sq[U](x Double[U]) Double[U^2] = x * x
 
 println(twice(3.0 m))
+
 v Double[m / s] = rate(6.0 m, 2.0 s)
+
 println(v)
 println(sq(3.0 m))
 ```

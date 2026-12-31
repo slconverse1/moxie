@@ -598,6 +598,8 @@ class CallsMixin:
                     ins = list(sv.vals)
             elif isinstance(sv, Collection):
                 ins = list(sv.items)
+            elif isinstance(sv, SetV):
+                ins = list(sv.items)                                        # `Set(...old, x)`: the elements come first
             elif isinstance(sv, DictV):
                 ins = [TupleV([k, v], None) for k, v in sv.d.items()]       # `Dict(...old, k -> v)`: the entries come first, later ones override
             pos[at + shift:at + shift] = ins

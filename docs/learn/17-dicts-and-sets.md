@@ -20,6 +20,7 @@ ages =
     "alice" -> 30
     "bob" -> 25
     "carol" -> 41
+
 println(ages)
 println(len(ages))
 ```
@@ -66,12 +67,14 @@ In `ages("alice")` the key is a string. To look up with a variable, write its na
 ```moxie
 ages = Dict("alice" -> 30, "bob" -> 25)
 who = "bob"
+
 println(ages(who))
 println
   get_or
     ages
     "dave"
     0
+
 println
   get_or
     ages
@@ -94,6 +97,7 @@ A `for` loop takes the entries as `(key, value)` pairs, in insertion order. `key
 ages = Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 for (name, age) in ages
   println("$name is $age")
+
 println(keys(ages) |> collect())
 println(values(ages) |> collect())
 ```
@@ -114,6 +118,7 @@ A Dict is a value, so an update gives a new Dict. A *spread* brings in the old e
 ```moxie
 ages = Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 older = Dict(ages*, "alice" -> 31, "dave" -> 7)
+
 println(older)
 println(len(ages))
 println(len(older))
@@ -126,36 +131,22 @@ Dict("alice" -> 31, "bob" -> 25, "carol" -> 41, "dave" -> 7)
 4
 ```
 
-`ages` is unchanged. `alice -> 31` replaced the old `alice` where it stood, and `dave` is new, at the end. For a single change there is `put`, and `remove` makes a Dict without a key:
+`ages` is unchanged. `alice -> 31` replaced the old `alice` where it stood, and `dave` is new, at the end. To change one key, spread the old Dict into a new literal and add the new entry after it. `remove` makes a Dict without a key:
 
 ```moxie
 ages = Dict[String, Int][4]("alice" -> 30, "bob" -> 25)
-println
-  put
-    ages
-    "carol"
-    41
+
+println(Dict(ages*, "carol" -> 41))
 println(remove(ages, "bob"))
 ```
 **Output:**
 
 ```
-**With GC off.**
-
-Ok(Dict("alice" -> 30, "bob" -> 25, "carol" -> 41))
-Dict("alice" -> 30)
-```
-
-`put` gives a `Result`, because a dict with GC off has a fixed capacity and a full one can't take another key. Here the capacity is 4, so there is room and the result is `Ok` with the updated dict. A dict made from a plain literal has exactly its literal's capacity, so `put` of a new key on one gives `Err` with the code `ErrorCode.NO_SLOT`.
-
-**With GC on.**
-
 Dict("alice" -> 30, "bob" -> 25, "carol" -> 41)
 Dict("alice" -> 30)
 ```
 
-With GC on, `put` gives the updated dict directly, since a dict grows as needed and nothing can be full.
-
+The new Dict takes its capacity from its own entries, so the spread never fails for lack of room, with GC on or off.
 
 An assignment through a name does the same thing, rebinding it to a changed copy:
 
@@ -164,6 +155,7 @@ ages = Dict[String, Int][10]()
 ages("alice") = 30
 ages("bob") = 25
 ages("alice") = 31
+
 println(ages)
 ```
 **Output:**
@@ -180,7 +172,9 @@ Keys can be numbers, `Bool`, `Char`, strings, tuples, lists, enums, and unions o
 cells = Dict[(Int, Int), String][8]()
 cells((0, 0)) = "start"
 cells((1, 2)) = "goal"
+
 println(cells)
+
 when cells((1, 2))
   Ok(v) -> println("found $v")
   Err(e) -> println("missing")
@@ -200,6 +194,7 @@ enum Color deriving eq, hash, show
   Green
   Blue
 hours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)
+
 println(hours)
 ```
 **Output:**
@@ -217,6 +212,7 @@ s = Set(3, 1, 2)
 s = s + 1
 s = remove(s, 3)
 s = s + 3
+
 println(s)
 println(Set(1, 2) == Set(2, 1))
 ```
@@ -231,6 +227,7 @@ A `Set` holds each value once:
 
 ```moxie
 base = Set(1, 2, 3)
+
 println(base + 4)
 println(base + 3)
 println(remove(base, 2))
@@ -256,6 +253,7 @@ Sets also have algebra. `+` between sets is union, `-` is difference, `&` is int
 ```moxie
 a = Set(1, 2, 3)
 b = Set(2, 3, 4)
+
 println(a + b)
 println(a - b)
 println(a & b)
@@ -282,6 +280,7 @@ Streams can build a Dict from a collection. `frequencies()` counts how often eac
 
 ```moxie
 words = List("a", "b", "a", "c", "a", "b")
+
 println(words |> frequencies())
 println(words |> distinct() |> collect())
 println(List(1, 2, 3, 4, 5, 6) |> group_by(_ % 3))

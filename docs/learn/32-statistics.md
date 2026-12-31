@@ -22,8 +22,10 @@ The **mean** is the average. The **median** is the middle value, so a few extrem
 import stats
 
 scores Array[Double] = (62.0, 71.0, 71.0, 75.0, 80.0, 84.0, 98.0)
+
 println("mean ${stats.mean(scores):.1f}, median ${stats.median(scores):.1f}")
 println("spread ${stats.stddev(scores):.2f}")
+
 when stats.quantile(scores, 0.9)
   Ok(q) -> println("90th percentile ${q:.1f}")
   Err(e) -> println("bad quantile")
@@ -44,6 +46,7 @@ spread 10.69
 import stats
 
 xs Array[Double] = (1.0, 2.0, 3.0)
+
 println(stats.quantile(xs, 1.5))
 println(stats.sample_stddev(xs))
 ```
@@ -71,9 +74,12 @@ when stats.fit_line(hours, score)
   Ok(line) ->
     println
       "each hour adds ${line.slope:.1f} points, starting from ${line.intercept:.1f}"
+
     println("r squared ${line.r_squared:.3f}")
     println("6 hours predicts ${stats.predict(line, 6.0):.1f}")
+
     fitted = stats.predict_all(line, hours)
+
     println("typical error ${stats.rmse(score, fitted):.2f} points")
 ```
 **Output:**
@@ -116,6 +122,7 @@ A **moving average** replaces each value by the average of the last few, which s
 import stats
 
 sales Array[Double] = (20.0, 24.0, 22.0, 28.0, 27.0, 33.0)
+
 println(stats.moving_average(sales, 3))
 println("forecast ${stats.smooth(sales, 0.5):.2f}")
 println("slow forecast ${stats.smooth(sales, 0.1):.2f}")

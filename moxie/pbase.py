@@ -702,7 +702,7 @@ class PBase:
                 self.next()
                 return PLit(BoolLit(v == "true", line=line), line=line)
             if v in HARD and v not in ("Self", "self"):
-                self.err(f"expected a pattern but found '{v}'")
+                self.err(f"`{v}` is a keyword, so it cannot name a value: choose another name")
             if v == "Bin" and self.at_op("(", 1):
                 return self.parse_bin_pattern(line)
             if self.at_op("@", 1):

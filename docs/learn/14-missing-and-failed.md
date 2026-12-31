@@ -141,11 +141,13 @@ println
     100
     5
     10
+
 println
   ratio_sum
     100
     0
     10
+
 println
   ratio_sum
     100
@@ -227,6 +229,7 @@ None
 
 ```moxie
 r = read[Int]("20")
+
 println(map_ok(r, (v) -> v + 1))
 println(is_ok(r))
 println(is_err(read[Int]("x")))

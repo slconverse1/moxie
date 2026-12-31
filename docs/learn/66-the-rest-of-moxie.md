@@ -17,7 +17,9 @@ A plain `+` on integers aborts when the result doesn't fit, so overflow is never
 ```moxie
 println(int_div(7, 2, overflow: Overflow.Checked))
 println(int_div(7, 0, overflow: Overflow.Checked))
+
 a Int8 = 100
+
 println(int_add(a, a, overflow: Overflow.Checked))
 println(int_add(a, 20, overflow: Overflow.Checked))
 ```
@@ -34,6 +36,7 @@ Ok(120)
 
 ```moxie
 x UInt8 = 250
+
 println(int_add(x, 10, overflow: Overflow.Wrap))
 println(int_add(x, 10, overflow: Overflow.Saturate))
 ```
@@ -63,6 +66,7 @@ Floating-point division by zero doesn't abort. It gives `INF` or `NAN`, and `NAN
 
 ```moxie
 n = 0.0 / 0.0
+
 println(is_nan(n))
 println(n == n)
 println(is_finite(1.0 / 0.0))
@@ -114,7 +118,9 @@ A character that looks like one thing can be several Unicode scalars. `graphemes
 
 ```moxie
 println(graphemes("héllo") |> collect())
+
 b = to_utf8("hé")
+
 println(b)
 println(from_utf8(b))
 ```
@@ -134,6 +140,7 @@ The stream stages in [Pipelines and streams](21-streams-and-pipelines.html) and 
 
 ```moxie
 xs = List(1, 2, 3, 4)
+
 println(xs |> filter_map((x) -> if x % 2 == 0 then Some(x * 10) else None) |> collect())
 println(xs |> find_map((x) -> if x > 2 then Some(x * 10) else None))
 println(xs |> drop_last(1) |> collect())
@@ -154,6 +161,7 @@ For a list of `Result`s, `collect_errors` gives `Ok` of all the values, or `Err`
 
 ```moxie
 rs = List(Ok(1), Err(Error(1, "a")), Err(Error(2, "b")))
+
 println(collect_errors(rs))
 println(collect_errors(List(Ok(1), Ok(2))))
 println(partition_results(List(Ok(1), Err(Error(1, "a")), Ok(3))))
@@ -174,6 +182,7 @@ Err(Error(code: 1, message: "none"))
 
 ```moxie
 f = flip((a, b) -> a - b)
+
 println(f(1, 10))
 ```
 **Output:**
@@ -201,11 +210,14 @@ A range such as `1..10 step 3` is a value you can keep, print, and ask questions
 
 ```moxie
 r = 1..10 step 3
+
 println(r)
 println(first(r))
 println(last(r))
 println(step(r))
+
 down = 10..1 step -3
+
 println(down)
 println(len(down))
 ```
@@ -228,6 +240,7 @@ Ranges are introduced with loops in [Loops](07-loops.html), and they slice text 
 
 ```moxie
 a = Atom(1)
+
 println(swap_vals(a, (n) -> n + 1))
 println(reset_vals(a, 10))
 println(@a)
@@ -245,9 +258,12 @@ A `Timer` can fire once with `arm` or repeatedly with `arm_every`, and `disarm` 
 ```moxie
 t = Timer()
 arm_every(t, 20ms)
+
 println(read(t))
 println(read(t))
+
 disarm(t)
+
 println("done")
 ```
 **Output:**
@@ -267,6 +283,7 @@ A timer has one owner and never goes to a fiber. The concurrency lessons, starti
 ```moxie
 g1 = seeded(7)
 g2 = seeded(7)
+
 println(gen_int(g1, 1, 6) == gen_int(g2, 1, 6))
 println(len(random_bytes(4)))
 ```

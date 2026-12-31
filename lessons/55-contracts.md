@@ -90,8 +90,11 @@ fn spend(acct Account, amount Int) Account
   Account(acct*, balance: acct.balance - amount)
 
 a = Account(owner: "Ann", balance: 5)
+
 println(a)
+
 b = spend(a, 10)
+
 println(b)
 ```
 ```error

@@ -10,6 +10,7 @@ A `//` comment is for someone reading the code: it says why, not what. A `///` c
 // The screen counts rows down, so moving up means subtracting.
 /// Moves a point up by `n` rows.
 fn up(row Int, n Int) Int = row - n
+
 println(up(10, 3))
 ```
 ```output

@@ -1,6 +1,6 @@
 """The in-place update report (GC off): `moxie check --report`.
 
-For each rebinding update `x = set(x, ...)`, `x = unwrap(put(x, ...))`, `x = remove(x, ...)` or `x = x + ...`, in a function
+For each rebinding update `x = set(x, ...)`, `x = remove(x, ...)` or `x = x + ...`, in a function
 body or at the top level of a program (including inside `if`, `for`, `when` and other blocks), the report says whether the
 run time updates it in place, and when it copies, the reasons:
 
@@ -21,14 +21,13 @@ from .ast import N as _N, Name as _Name, Call as _Call, Assign as _Assign, FnDec
 
 LOOPS = ("ForE", "WhileE", "ForM", "CompE", "ForAll")
 READ_BUILTINS = {"println", "print", "len", "contains"}   # read their arguments and keep nothing
-OWN_BUILTINS = {"set", "put", "remove"}                   # the first argument is read; the result is a new collection
+OWN_BUILTINS = {"set", "remove"}                   # the first argument is read; the result is a new collection
 
 # Which types the run time updates in place for each form, with GC off (see places.py _inplace_set). A List set writes
 # in place only when no other version shares its buffer, and a shaped Array copies.
 _BY_TYPE = {
     "set": ("an Array (not a shaped one), a List (unless another version shares its buffer), or a Dict",
             "a Set or a DLList"),
-    "put": ("a Dict or a Set", "a List or a DLList"),
     "remove": ("a Dict or a Set", "a List, an Array or a DLList"),
 }
 
@@ -38,19 +37,14 @@ def _fields(node):
 
 
 def _update_call(st):
-    """(name, kind, call) for an update statement `a = set(a, ...)`, `a = unwrap(put(a, ...))`, `a = remove(a, ...)` or
+    """(name, kind, call) for an update statement `a = set(a, ...)`, `a = remove(a, ...)` or
     `a = a + ...`; the call is the Binary for `+`. None for any other statement."""
     if st.__class__ is not _Assign or st.op != "=" or st.targets.__class__.__name__ != "PBind":
         return None
     c = st.value
     if c.__class__ is _Binary and c.op == "+" and c.l.__class__ is _Name and c.l.name == st.targets.name:
         return st.targets.name, "append", c
-    if c.__class__ is _Call and c.fn.__class__ is _Name and c.fn.name == "unwrap" and len(c.args or []) == 1 \
-            and c.args[0].expr.__class__ is _Call:
-        c = c.args[0].expr
-        if c.fn.__class__ is not _Name or c.fn.name != "put":
-            return None
-    elif c.__class__ is not _Call or c.fn.__class__ is not _Name or c.fn.name not in ("set", "remove"):
+    if c.__class__ is not _Call or c.fn.__class__ is not _Name or c.fn.name not in ("set", "remove"):
         return None
     if c.fn.__class__ is not _Name or not c.args or c.args[0].expr.__class__ is not _Name:
         return None

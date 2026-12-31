@@ -18,6 +18,7 @@ Sized integers of different widths combine when every value of the narrower one 
 a Int8 = 6
 b Int16 = 6
 c UInt8 = 6
+
 println(a + b)
 println(c + b)
 ```
@@ -33,6 +34,7 @@ An integer of 32 bits or fewer fits in a `Double`, because a `Double` holds ever
 ```moxie
 n Int32 = 7
 x = 2.5
+
 println(n * x)
 ```
 **Output:**
@@ -46,6 +48,7 @@ println(n * x)
 ```moxie
 count = 3
 price = 2.5
+
 println(price * cast[Double](count))
 ```
 **Output:**
@@ -61,6 +64,7 @@ println(price * cast[Double](count))
 ```moxie
 a Int8 = 6
 c UInt8 = 6
+
 println(a + c)
 ```
 **The compiler says:**
@@ -74,6 +78,7 @@ error: cannot apply `+` to `Int8` and `UInt8`
 ```moxie
 d Int16 = 6
 e Int8 = cast[Int8](d)
+
 println(e)
 println(try_cast[Int8](300))
 println(try_cast[Int8](100))
@@ -92,6 +97,7 @@ A bare number takes the type of the other side, so `price * 2` needs no cast. An
 
 ```moxie
 price = 2.5
+
 println(price * 2)
 println(1 + 2.0)
 ```
@@ -124,6 +130,7 @@ fn f(x Int16) Int16
   x * 2
 
 m Int8 = 6
+
 println(f(m))
 ```
 **Output:**
@@ -135,6 +142,7 @@ println(f(m))
 ```moxie
 d Int16 = 6
 e Int8 = d
+
 println(e)
 ```
 **The compiler says:**
@@ -149,6 +157,7 @@ A list, array, or set holds one type. When its elements are numbers of different
 
 ```moxie
 xs = List(1, 2.5)
+
 println(xs)
 println(xs(0) / 2)
 ```
@@ -161,6 +170,7 @@ List(1.0, 2.5)
 
 ```moxie
 n Int8 = 3
+
 println(List(n, 2.5))
 ```
 **Output:**
@@ -171,6 +181,7 @@ List(3.0, 2.5)
 
 ```moxie
 n = 3
+
 println(List(n, 2.5))
 ```
 **The compiler says:**
@@ -183,6 +194,7 @@ error: the elements of `List(...)` mix `Int` and a decimal
 
 ```moxie
 ys = Array(1, 2.5)
+
 println(ys)
 println(Set(1, 2.5))
 ```
@@ -197,6 +209,7 @@ Elements of different types that aren't numbers never widen. `List(1, "a")` is a
 
 ```moxie
 xs List[Int | String] = List(1, "a")
+
 println(xs)
 ```
 **Output:**

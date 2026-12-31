@@ -10,6 +10,7 @@ A moxie program is mostly *values* and the *names* you give them. This lesson co
 width = 4
 height = 5
 area = width * height
+
 println("area is $area")
 ```
 ```output
@@ -28,6 +29,7 @@ price = 9.5
 label = "apples"
 ready = true
 initial = 'A'
+
 println("$count $price $label $ready $initial")
 ```
 ```output
@@ -41,6 +43,7 @@ You can write the type if you want to, after the name:
 ```moxie
 count Int = 3
 price Double = 9.5
+
 println("$count $price")
 ```
 ```output
@@ -89,6 +92,7 @@ Values never change in moxie. There is no way to reach into `count` and alter it
 ```moxie
 x = 5
 x = x + 1
+
 println(x)
 ```
 ```output
@@ -103,6 +107,7 @@ count += 5
 count -= 3
 count *= 2
 count += 1
+
 println(count)
 ```
 ```output
@@ -115,7 +120,9 @@ At the top level of a program, and inside any block, a name can be bound again l
 n = 1
 if true
   n = 2
+
   println("inside: $n")
+
 println("outside: $n")
 ```
 ```output
@@ -133,6 +140,7 @@ Immutability is what makes sharing safe. Values can have more than one name, bec
 a = Array(1, 2, 3)
 b = a
 a(1) = 20
+
 println(a)
 println(b)
 ```
@@ -149,8 +157,11 @@ A binding can take several names on the left, matching several values on the rig
 
 ```moxie
 a, b = 1, 2
+
 println("$a $b")
+
 a, b = b, a
+
 println("$a $b")
 ```
 ```output
@@ -166,6 +177,7 @@ A lone underscore `_` is a name that is never bound. Use it where a value must b
 
 ```moxie
 first, _ = 10, 20
+
 println(first)
 ```
 ```output

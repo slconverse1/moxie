@@ -83,6 +83,7 @@ Time is a `Duration`, written with a suffix: `ns`, `us`, `ms`, `s`, `m`, or `h`,
 t0 = monotonic()
 sleep(50ms)
 elapsed = monotonic() - t0
+
 println("slept at least 50ms: ${elapsed.millis() >= 50}")
 println("it is after 2023: ${now().seconds() > 1.7e9}")
 ```
@@ -102,6 +103,7 @@ Don't read `now()` twice to time something: the clock can be set while you measu
 ```moxie
 g = seeded(7)
 h = seeded(7)
+
 println(gen_int(g, 1, 6) == gen_int(h, 1, 6))
 println(len(random_bytes(16)))
 ```
@@ -118,6 +120,7 @@ A password or token should be wrapped in a `Secret`, so that it can't reach a lo
 
 ```moxie
 token = secret(env("MOXIE_LESSON_TOKEN").get_or("none"))
+
 println("using ${token}")
 println(secret_eq(token, secret("none")))
 ```
@@ -166,6 +169,7 @@ finished
 
 ```moxie
 r = run_command("echo", List("hello", "world"))?
+
 println("exit ${r.code}: ${r.stdout.trim()}")
 ```
 **Output:**
@@ -180,6 +184,7 @@ Options are named arguments: `stdin:` sends text to the program, `cwd:` picks it
 
 ```moxie
 r = run_command("sort", stdin: "pear\napple\n", timeout: 5s)?
+
 print(r.stdout)
 ```
 **Output:**
@@ -194,11 +199,15 @@ For a program that talks over time, `spawn` starts it and gives you a `Child`. I
 ```moxie
 c = spawn("sort")?
 tx = child_stdin(c)
+
 println(tx, "pear")
 println(tx, "apple")
+
 close(tx)
+
 println(read_all(child_stdout(c))?)
 println(wait_child(c)?)
+
 close(c)
 ```
 **Output:**
@@ -220,8 +229,11 @@ Mistakes: building a command line as one string (there's no shell to split it, s
 
 ```moxie
 t = 1700000000s
+
 println(iso(to_utc(t)))
+
 la = to_zone(t, "America/Los_Angeles")?
+
 println(format_time(la, "%A, %B %e at %I:%M %p"))
 ```
 **Output:**
@@ -237,6 +249,7 @@ Going back is `to_instant(dt, zone)`, which gives a `Result` because `DateTime(2
 
 ```moxie
 d = parse_time("04/11/2026 16:55", "%d/%m/%Y %H:%M")?
+
 println(iso(d))
 println(weekday(d))
 println(parse_iso("2026-02-30"))
@@ -256,6 +269,7 @@ A `DateTime` is the usual type for a timestamp, such as when an order was placed
 ```moxie
 placed = DateTime(2026, 12, 30, 18, 0)
 due = placed + 3 * 24h
+
 println(iso(due))
 println(due - placed)
 ```
@@ -276,6 +290,7 @@ A `Date` has arithmetic of its own, so you can work with days and months without
 
 ```moxie
 start = Date(year: 2026, month: 1, day: 31)
+
 println(start + Period(years: 0, months: 1, days: 0))
 println(add_days(start, 30))
 ```
@@ -290,6 +305,7 @@ Subtracting one `Date` from another gives the `Period` between them, and a `Time
 
 ```moxie
 start = Date(year: 2026, month: 1, day: 31)
+
 println(Date(year: 2026, month: 12, day: 25) - start)
 println(time_between(Time(hour: 8), Time(hour: 17, minute: 30)))
 ```
@@ -309,7 +325,9 @@ Every calendar function is in the reference: [`add_days`](../ref/add_days.html),
 ```moxie
 init
   t = raw_terminal()?
+
   println("press keys; Escape quits")
+
   for true
     when read_key(t)?
       Typed(c) -> println("typed ${c}")

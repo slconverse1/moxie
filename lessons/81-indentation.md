@@ -11,6 +11,7 @@ n = 7
 if n > 5
   println("big")
   println("really big")
+
 println("done")
 ```
 ```output
@@ -56,8 +57,10 @@ score = 85
 if score >= 50
   if score >= 80
     println("excellent")
+
   else
     println("pass")
+
 else
   println("fail")
 ```
@@ -74,6 +77,7 @@ xs = List(1, 2, 3)
 total = xs
   |> map((n) -> n * 2)
   |> collect()
+
 println(total)
 ```
 ```output
@@ -88,6 +92,7 @@ primes =
     2
     3
     5
+
 println(len(primes))
 ```
 ```output

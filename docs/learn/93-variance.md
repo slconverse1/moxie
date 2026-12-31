@@ -170,6 +170,7 @@ impl Contravariant for Pred
 
 long_text = Pred(test: (s String) -> s.len() > 3)
 by_len = long_text.contramap((n Int) -> "${n}")
+
 println(by_len.test(12345))
 println(by_len.test(2))
 ```
@@ -253,6 +254,7 @@ fn put_dog(c Atom[any Animal]) Int
 
 cat_cell = Atom[Cat](Cat(n: "a"))
 put_dog(cat_cell)
+
 println((@cat_cell).name())
 ```
 **The compiler says:**
@@ -290,14 +292,17 @@ impl Animal for Dog
     self.bark
 
 fn put_dog(a Array[any Animal][2]) Int
+
   mutable
     in a
     a(0) = Dog(bark: "woof")
     0
+
   2
 
 cats Array[Cat][2] = (Cat(n: "a"), Cat(n: "b"))
 put_dog(cats)
+
 println(cats(0).n)
 ```
 **Output:**
@@ -335,6 +340,7 @@ fn take_wide(r ChanR[any Animal]) Int
 
 rx, tx = Chan[Cat][2]()
 take_wide(rx)
+
 println("got")
 ```
 **Output:**
@@ -368,6 +374,7 @@ fn take_cat(r ChanR[Cat]) Int
 
 rx, tx = Chan[any Animal][2]()
 take_cat(rx)
+
 println("got")
 ```
 **The compiler says:**
@@ -401,6 +408,7 @@ fn feed(c ChanW[Cat]) Unit
 
 rx, tx = Chan[any Animal][2]()
 feed(tx)
+
 println("sent")
 ```
 **Output:**
@@ -434,6 +442,7 @@ fn feed_any(c ChanW[any Animal]) Unit
 
 rx, tx = Chan[Cat][2]()
 feed_any(tx)
+
 println("sent")
 ```
 **The compiler says:**

@@ -8,6 +8,7 @@ Give each combination its own function, and give them all the same name:
 
 ```moxie
 tuple Ball(x Int)
+
 tuple Wall(x Int)
 
 fn collide(a Ball, b Ball) Bool = a.x == b.x
@@ -66,6 +67,7 @@ A union argument holds one of several types, and the compiler checks every combi
 
 ```moxie
 tuple Ball(x Int)
+
 tuple Wall(x Int)
 
 fn touch(a Ball, b Ball) Bool = a.x == b.x

@@ -28,7 +28,7 @@ CASES = [
     ("move_right at the right end fails", FV + 'xs = DLList[Int][4](1, 2)\nwhen move_right(xs)\n  Ok(a) -> when move_right(a)\n    Ok(b) -> println(fv(focus(b)))\n    Err(e) -> println(e.message)\n  Err(e) -> println(e.message)\n', 0, "already at the right end"),
     ("move_left at the left end fails", FV + 'xs = DLList[Int][4](1, 2)\nwhen move_left(xs)\n  Ok(a) -> println(fv(focus(a)))\n  Err(e) -> println(e.message)\n', 0, "already at the left end"),
     ("replace_focus replaces the focus", FV + 'println(dv(replace_focus(DLList[Int][3](1, 2), 9)))\n', 0, "List(9, 2)"),
-    ("put on a DLList is the List put: it appends", 'println(put(DLList[Int][3](1, 2), 9))\n', 0, "List(1, 2, 9)"),
+    ("a DLList takes `+` to append", 'println(DLList[Int][3](1, 2) + 9)\n', 0, "List(1, 2, 9)"),
     ("insert_before puts an element left of the focus", FV + 'println(dv(insert_before(DLList[Int][4](1, 2), 0)))\n', 0, "List(0, 1, 2)"),
     ("insert_after puts an element right of the focus", FV + 'println(dv(insert_after(DLList[Int][4](1, 2), 5)))\n', 0, "List(1, 5, 2)"),
     ("a full DLList refuses an insert", FV + 'println(dv(insert_before(DLList(1, 2), 0)))\n', 0, "failed: DLList is full"),

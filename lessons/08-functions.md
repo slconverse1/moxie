@@ -23,6 +23,7 @@ When the body is a single expression, it can follow an `=` on the same line:
 ```moxie
 fn double(x Int) Int = x * 2
 fn square(x Int) Int = x * x
+
 println(double(21))
 println(square(9))
 ```
@@ -39,6 +40,7 @@ A call can name its arguments, which makes the call self-explanatory and lets yo
 
 ```moxie
 fn greet(name String, greeting String = "Hello") String = "$greeting, $name!"
+
 println(greet("Ada"))
 println(greet("Bo", "Hi"))
 println(greet("Bo", greeting: "Hi"))
@@ -65,6 +67,7 @@ fn announce(msg String) Unit
 
 announce("starting")
 result = announce("again")
+
 println(result)
 ```
 ```output
@@ -90,6 +93,7 @@ A function returns one value, and that value can be a *tuple* holding several. T
 ```moxie
 fn divmod(a Int, b Int) (Int, Int) = (a / b, a % b)
 quotient, remainder = divmod(17, 5)
+
 println("$quotient r $remainder")
 println(divmod(17, 5))
 ```
@@ -114,6 +118,7 @@ println
     1
     2
     3
+
 println(total(100))
 ```
 ```output
@@ -134,6 +139,7 @@ fn bump(ref counter Int) Unit
 n = 1
 bump(ref n)
 bump(ref n)
+
 println(n)
 ```
 ```output
@@ -160,6 +166,7 @@ A function can use only names bound *above* it in the file, plus its own paramet
 ```moxie
 rate = 5
 fn with_rate(x Int) Int = x * rate
+
 println(with_rate(10))
 ```
 ```output
@@ -172,6 +179,7 @@ A top-level name that a function has read can't be rebound afterward, because th
 rate = 5
 fn with_rate(x Int) Int = x * rate
 rate = 6
+
 println(with_rate(10))
 ```
 ```error

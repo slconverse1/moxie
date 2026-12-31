@@ -17,6 +17,7 @@ Double quotes make a `String`. Single quotes make a `Char`, which holds exactly 
 ```moxie
 word = "moxie"
 letter = 'm'
+
 println("$word starts with $letter")
 ```
 **Output:**
@@ -34,6 +35,7 @@ moxie starts with m
 ```moxie
 first = "Grace"
 last = "Hopper"
+
 println(first + " " + last)
 ```
 **Output:**
@@ -48,6 +50,7 @@ Interpolation is usually nicer than `+` when several pieces are involved: `"$fir
 price = 12.5
 count = 255
 name = "Ada"
+
 println("${price:.2f}")
 println("${count:08b}")
 println("${count:#x}")
@@ -108,6 +111,7 @@ A character the eye sees as one thing, such as a flag or a letter with a combini
 
 ```moxie
 flag = "🇳🇿"
+
 println(char_count(flag))
 println(grapheme_count(flag))
 ```
@@ -124,6 +128,7 @@ A string slices with parentheses and a range. Offsets are in bytes:
 
 ```moxie
 s = "Python"
+
 println(s(2..))
 println(s(..<3))
 println(s(1..3))
@@ -144,6 +149,7 @@ A slice is a read-only view of part of the string. A cut in the middle of a mult
 
 ```moxie
 s = "hello, world"
+
 println(contains(s, "lo, w"))
 println(starts_with(s, "he"))
 println(ends_with(s, "ld"))
@@ -192,7 +198,9 @@ items = List(("Keyboard", 120), ("Mouse", 25))
 for (name, price) in items
   label = name |> pad_right(10)
   amount = "${price}" |> pad_left(5)
+
   println(label + amount)
+
 println("ace" |> pad_left(5) + "|")
 ```
 **Output:**
@@ -213,6 +221,7 @@ This is **pipe style**: each step is a named function joined with `|>`. **Spec s
 
 ```moxie
 words = "a,b,c".split(",").collect()
+
 println(words)
 println(words.join("-"))
 ```
@@ -297,6 +306,7 @@ Quotes inside need no escape, and interpolation still works. A *raw string*, wri
 ```moxie
 path = r"C:\temp\new"
 quote = r#"she said "hi""#
+
 println(path)
 println(quote)
 ```
@@ -313,6 +323,7 @@ Byte literals are for protocols and binary data. `b"GET /"` is an `Array[Byte]` 
 
 ```moxie
 request = b"GET /"
+
 println(len(request))
 ```
 **Output:**

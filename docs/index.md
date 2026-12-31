@@ -55,6 +55,7 @@ You can try moxie three ways, from least to most effort. Remember that what you 
 
 ```
 class_name = "Moxie 101"
+
 println("Welcome to $class_name")
 ```
 
@@ -242,11 +243,14 @@ Free style can be used in four places:
       List
         1
         2
+
       List
         3
         4
+
       List
         5
+
   println(groups)
   ```
 
@@ -267,6 +271,7 @@ Free style can be used in four places:
     Point
       x: 1
       y: 2
+
   println(p)
   ```
 
@@ -274,6 +279,28 @@ Free style can be used in four places:
 
   ```output
   Point(x: 1, y: 2)
+  ```
+
+  A spread works in free style too. `p*` brings in the old fields, and the lines after it replace them:
+
+  ```
+  tuple Point deriving show
+    x Int
+    y Int
+
+  p = Point(1, 2)
+  q =
+    Point
+      p*
+      y: 9
+
+  println(q)
+  ```
+
+  **Output:**
+
+  ```output
+  Point(x: 1, y: 9)
   ```
 
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
@@ -292,14 +319,37 @@ Free style can be used in four places:
 
   ```
   enum Shape deriving show
-    Circle(r Int)
-    Rect(w Int, h Int)
+    Circle
+      r Int
+    Rect
+      w Int
+      h Int
 
   shape =
     Rect
       w: 3
       h: 4
+
   println(shape)
+  ```
+
+  **Output:**
+
+  ```output
+  Rect(w: 3, h: 4)
+  ```
+
+  Declarations work the same way: a case's fields go on indented lines under its name, one field to a line.
+
+  ```
+  enum Shape deriving show
+    Circle
+      r Int
+    Rect
+      w Int
+      h Int
+
+  println(Rect(3, 4))
   ```
 
   **Output:**
@@ -499,6 +549,7 @@ fn apply_curried(f (Int) -> (Int) -> Int, a Int, b Int) Int
   f(a)(b)
 
 add5 = make_adder(5)
+
 println("${add5(10)} ${apply_curried(add_curried, 3, 4)}")
 ```
 
@@ -512,23 +563,32 @@ A decorator takes a function and returns a function of the same type, so callers
 
 ```moxie
 fn log_calls(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("calling with ${x}")
+
     result = f(x)
+
     println("returned ${result}")
+
     result
+
   inner
 
 fn retry_with(n Int, f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("attempts: ${n}")
+
     f(x)
+
   inner
 
 fn retry(n Int) ((Int) -> Int) -> (Int) -> Int
   (f (Int) -> Int) -> retry_with(n, f)
 
 decorate log_calls, retry(2)
+
 fn double(x Int) Int
   x * 2
 
@@ -570,6 +630,7 @@ A tuple or enum declared with a name is nominal. `Dog` and `Cat` below have the 
 
 ```
 tuple Dog(name String)
+
 tuple Cat(name String)
 
 fn walk(d Dog) String = "walking ${d.name}"
@@ -664,11 +725,16 @@ Moxie has `Int`, whose width is native, the fixed widths `Int8` to `Int64` and `
 ```
 a Int8 = 100
 b UInt8 = 200
+
 println(7 / 2)
 println(7.0 / 2)
+
 big BigInt[128] = 2
+
 println(big * 3)
+
 d = 19.99d
+
 println(d * 3)
 println(cast[Int](2.9))
 ```
@@ -706,8 +772,11 @@ unit m
 unit s
 unit km = 1000 m
 speed Double[m / s] = 100.0 m / 2.0 s
+
 println(speed)
+
 run = 2.5 km
+
 println(run in km)
 ```
 
@@ -738,11 +807,14 @@ A keyword literal such as `#pending` is a name that stands for itself. It prints
 
 ```
 status = #pending
+
 println(status)
+
 when status
   #pending -> println("waiting")
   _ -> println("other")
 name = "moxie"
+
 println("hello, ${name}")
 println(upper(name))
 println('a')
@@ -806,11 +878,13 @@ A tuple groups values, which may have different types. An enum is a closed set o
 
 ```
 pair = (3, "three")
+
 println(pair(1))
 
 enum Shape deriving show
   Circle(radius Double)
   Empty
+
 println(Shape.Circle(radius: 2.0))
 ```
 
@@ -841,12 +915,19 @@ Circle(2.0)
 
 ```
 xs = List(10, 20, 30)
+
 println(xs(1))
+
 arr = Array(1, 2, 3)
+
 println(arr(2))
+
 s = Set(1, 2, 2, 3)
+
 println(len(s))
+
 d = Dict("alice" -> 30, "bob" -> 25)
+
 println(d("bob"))
 ```
 
@@ -990,7 +1071,9 @@ A loop can have a value, too. `break(x)` leaves with one, and `else` supplies on
 
 ```
 enum Account
-  Active(name String, rank Int),
+  Active
+    name String
+    rank Int
   Closed
 
 fn rank_of(acct Account) Result[Int, Error]
@@ -1077,6 +1160,7 @@ fn sum_squares(x Double, y Double) Double
   x * x + y * y
 
 pt = (x: 3.0, y: 4.0)
+
 println("${sum_squares(pt)} ${sum_squares(pt*)}")
 ```
 
@@ -1092,6 +1176,7 @@ Here's some of what unification buys you:
   ```
   fn factorial(0, acc BigInt[128]) BigInt[128] = acc
   fn factorial(n, acc BigInt[128]) BigInt[128] = factorial(n - 1, acc * n)
+
   println("${factorial(5, 1)}")
   ```
 
@@ -1151,10 +1236,12 @@ fn total(base Int, numbers Int*) Int
   numbers |> reduce(base, _1 + _2)
 
 pair = (3, 5)
-values = Array
-  10
-  20
-  30
+values =
+  Array
+    10
+    20
+    30
+
 print("${add(pair*)} ${total(100, 1, 2, 3)} ${total(100, values*)} ")
 println("${total(100)}")
 
@@ -1163,7 +1250,9 @@ fn describe(xs Array[Int][3]) String
     Array(first, rest*) -> "first $first, then ${len(rest)} more"
 
 println(describe(values))
+
 p = (x: 1, y: 2)
+
 println("${(p*, y: 9)}")
 ```
 
@@ -1215,10 +1304,17 @@ A parameter written with a bare `*` at the end, `(age Int, *)`, accepts any tupl
 ```
 fn adult(r (age Int, *)) Bool = r.age >= 18
 fn label(r (first String, last String, *)) String = "${r.first} ${r.last}"
+
 fn birthday[T (age Int, *)](u T) T = u.update
   age: u.age + 1
+
 people = List((first: "Ada", last: "Lovelace", age: 36), (first: "Tim", last: "Kid", age: 9))
-older = people |> filter(adult) |> map(birthday) |> map((r) -> (r*, full: label(r))) |> collect()
+older =
+  people |>
+  filter(adult) |>
+  map(birthday) |>
+  map((r) -> (r*, full: label(r))) |>
+  collect()
 for p in older
   println(p)
 ```
@@ -1246,8 +1342,11 @@ tuple Rect
       width = v / height
 
 r = Rect(width: 3.0, height: 2.0)
+
 println(r.area)
+
 r.area = 12.0
+
 println(r.width)
 ```
 
@@ -1285,8 +1384,11 @@ A pattern describes the shape of a value. Matching a value against patterns test
 
 ```
 enum Shape
-  Circle(radius Double),
-  Rect(w Double, h Double),
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
   Dot
 
 fn area(s Shape) Double
@@ -1361,6 +1463,7 @@ Without patterns, getting at `user_id` would take several lines of checks and te
 fn fib(0) Int = 0
 fn fib(1) Int = 1
 fn fib(n) Int = fib(n - 1) + fib(n - 2)
+
 println("${fib(10)}")
 ```
 
@@ -1373,8 +1476,11 @@ Output: `55`. That is the textbook definition, not the fast one; the caching rec
 
 ```
 enum Shape
-  Circle(radius Double),
-  Rect(w Double, h Double),
+  Circle
+    radius Double
+  Rect
+    w Double
+    h Double
   Dot
 
 fn area(Shape.Circle(r)) Double = 3.0 * r * r
@@ -1657,6 +1763,7 @@ raw = "Server connection lost."
 formatted = raw
   .make_alert()
   .make_header()
+
 println(formatted)
 ```
 
@@ -1677,6 +1784,7 @@ The `|>` pipeline from the previous section gives the same left-to-right flow, a
 formatted = raw
   |> make_alert()
   |> make_header()
+
 println(formatted)
 ```
 
@@ -1698,6 +1806,7 @@ fn to_profile_card(user User, theme String) String
 user = User(name: "Alice", role: "Developer")
 card1 = to_profile_card(user, "Dark")
 card2 = user.to_profile_card("Dark")
+
 println(card2)
 ```
 
@@ -1804,14 +1913,17 @@ An `Err` instead of an `Ok` ends the stream, and this one never returns an `Err`
 **Container comprehensions.** `List`, `Set`, and `Dict` each have one, with one `if` filter allowed and no nested `for`. If GC is on, the container grows as needed, so the declared type needs no size. If GC is off, the container's size comes from its declared type:
 
 ```
-xs = List
+xs =
+List
   1
   2
   3
   4
+
 squares List[Int][8] = List(x * x for x in xs if x > 1)
 words = List("ab", "cde")
 lens Dict[String, Int][8] = Dict(w -> len(w) for w in words)
+
 println("${len(squares)} ${squares(0)} ${lens(cde)}")
 ```
 
@@ -1867,6 +1979,7 @@ Output: `List("ANA", "LEE", "MINA", "ZOE")` for `names = List("mina", "lee", "an
 ```
 fn costly() Int
   println("computing")
+
   7
 
 fn maybe(use_it Bool, lazy x Int) Int
@@ -1973,11 +2086,14 @@ A few things are going on here:
     fn speak(self) String
   tuple Dog
     name String
+
   impl Speaker for Dog
     override fn speak(self) String
       "${self.name} says woof"
+
   fn announce[S Speaker](s S) Unit
     println(s.speak())
+
   announce(Dog(name: "Rex"))
   ```
 
@@ -1988,12 +2104,16 @@ A few things are going on here:
   ```
   fn add(x Int, y Int) Int
     x + y
+
   fn shout(s String) String
     "${s}!"
+
   fn call_with[A, R](f (A) -> R, args A) R
     f(args)
+
   fn twice[A](f (A) -> A, args A) A
     f(f(args))
+
   println("${call_with(add, (3, 4))} ${call_with(shout, "hi")} ${twice(shout, "yo")}")
   ```
 
@@ -2059,6 +2179,7 @@ interface Describable
   fn describe(self) String
 tuple Dog deriving eq, ord
   name String
+
 tuple Car
   model String
 
@@ -2117,6 +2238,7 @@ A multi-definition function, such as `fn fact(0) Int = 1` followed by `fn fact(n
 
 ```
 tuple Ball(x Int)
+
 tuple Wall(x Int)
 
 fn collide(a Ball, b Ball) Bool = a.x == b.x
@@ -2144,11 +2266,14 @@ You already know the toolbox. Here's how it looks in moxie.
 **Values don't change, and old versions stay valid:**
 
 ```
-old = List
+old =
+List
   1
   2
   3
+
 new = old + 4
+
 println("${len(old)} ${len(new)}")
 ```
 
@@ -2230,6 +2355,7 @@ fn pick(flag Bool, a Int, b Double) (Int) -> Int
 
 pure fn noisy(w Int) Int
   println("w is $w")               // error: pure fn calls println
+
   w
 ```
 
@@ -2303,6 +2429,7 @@ fiber fn greeter(tx ChanW[String]) Unit
 
 rx, tx = Chan[String][1]()
 go greeter(tx)
+
 println(read(rx).get_or("nobody home"))
 ```
 
@@ -2313,10 +2440,12 @@ Output: `hello from a fiber`. `Chan[String][1]()` makes a channel (the element t
 ```
 fiber fn worker(tx ChanW[String]) Unit
   println("worker: started")
+
   \write(tx, "worker: done")
 
 rx, tx = Chan[String][1]()
 go worker(tx)
+
 println("runner: still going after run")
 println("runner: about to read (parks)")
 println(read(rx).get_or("nobody home"))
@@ -2389,19 +2518,21 @@ Servers don't end, so moxie has a place for that—`daemon` is the server progra
 ```
 daemon
   counter =
-  select
+    select
 
-    msg = read(inbox) ->
-      println("got: $msg")
-      break daemon
+      msg = read(inbox) ->
+        println("got: $msg")
 
-    read(timeout) ->
-      println("timed out")
-      break daemon
+        break daemon
 
-  else
-    sleep(100ms)
-    counter + 1
+      read(timeout) ->
+        println("timed out")
+
+        break daemon
+
+    else
+      sleep(100ms)
+      counter + 1
 ```
 
 </details>
@@ -2430,6 +2561,7 @@ go square(2, clone(tx))
 go square(3, clone(tx))
 go square(4, move tx)
 total = read(rx).get_or(0) + read(rx).get_or(0) + read(rx).get_or(0)
+
 println("$total")
 ```
 
@@ -2449,6 +2581,7 @@ go fn (tx)
 // full form: arguments, then parameters
 go fn ("free style", tx2)(msg, out)
   \write(out, msg)
+
 println(read(rx).get_or("none"))
 println(read(rx).get_or("none"))
 ```
@@ -2490,9 +2623,12 @@ fn greet(out Io, name String) Unit
   println(out, "hello, $name")
 
 greet(stdout, "mixer")
-reader = fn () String
-  read_line().get_or("nobody")
+reader =
+  fn () String
+    read_line().get_or("nobody")
+
 name = with_stdin("Ada\n", reader)
+
 println("hi $name")
 ```
 
@@ -2519,13 +2655,16 @@ foreign "c"
     size UInt = size_of(base)
     cmp (Ptr[Int32], Ptr[Int32]) -> Int32
   )
-xs = Array
-  5i32
-  3i32
-  9i32
-  1i32
-  7i32
+xs =
+  Array
+    5i32
+    3i32
+    9i32
+    1i32
+    7i32
+
 qsort(ref xs, (a, b) -> a - b)
+
 println(xs)
 ```
 
@@ -2590,6 +2729,7 @@ rx, tx = Chan[Int][4]()
 put_one(tx)
 put_one(tx)
 finish(move tx)
+
 println("${read(rx).get_or(0)} ${read(rx).get_or(0)}")
 ```
 
@@ -2627,6 +2767,7 @@ rx, tx = Chan[Int][4]()
 for i in 1..3
   go worker(clone(tx), i)
 close(tx)
+
 println("${read(rx).get_or(0) + read(rx).get_or(0) + read(rx).get_or(0)}")
 ```
 
@@ -2652,6 +2793,7 @@ fiber fn square(n Int) Int
 
 fn log_square(n Int) Int
   println("squaring ${n}")
+
   square(n)
 
 fn report(n Int) Unit
@@ -2661,6 +2803,7 @@ pure fn area(w Int, h Int) Int
   w * h
 
 report(3)
+
 println(area(2, 5))
 ```
 
@@ -2712,10 +2855,13 @@ tuple Account
   balance Int
   invariant balance >= 0
 
-fn withdraw(a Account, amt Int where amt > 0) Account where result.balance == a.balance - amt
+fn withdraw(a Account, amt Int where amt > 0) Account where result.balance ==
+a.balance -
+amt
   Account(owner: a.owner, balance: a.balance - amt)
 
 acct = Account(owner: "ada", balance: 50)
+
 println(withdraw(acct, 20).balance)
 ```
 
@@ -2732,9 +2878,11 @@ Because values never change, an invariant only needs checking where a value is b
 
 ```
 println(withdraw(acct, 0).balance)
+
 // compile error: this call to `withdraw` always fails its precondition `amt > 0` (amt = 0)
 
 println(withdraw(acct, 80).balance)
+
 // abort: invariant of Account failed: balance >= 0 (supplier bug)
 
 begin(0)    // where go calls withdraw(acct, n) with n = 0 at run time
@@ -2797,6 +2945,7 @@ row Concat[(Int, String), (Bool,)] = (1, "a", true)
 sized Array[Int][Length[(Int, String)]] = Array(1, 2)
 name Get[User, "name"] = "Ada"
 grid Pad[5] = Array(1, 2, 3, 4, 5)
+
 println("${first} ${row} ${sized} ${name} ${grid}")
 ```
 

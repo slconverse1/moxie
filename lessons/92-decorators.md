@@ -6,14 +6,20 @@ Here is a decorator that prints the argument and the result of the function it w
 
 ```moxie
 fn log_calls(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("calling with ${x}")
+
     result = f(x)
+
     println("returned ${result}")
+
     result
+
   inner
 
 decorate log_calls
+
 fn double(x Int) Int
   x * 2
 
@@ -33,22 +39,33 @@ List more than one decorator on the `decorate` line, separated by commas. The fi
 
 ```moxie
 fn tag_outer(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("outer in")
+
     r = f(x)
+
     println("outer out")
+
     r
+
   inner
 
 fn tag_inner(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("inner in")
+
     r = f(x)
+
     println("inner out")
+
     r
+
   inner
 
 decorate tag_outer, tag_inner
+
 fn double(x Int) Int
   x * 2
 
@@ -68,15 +85,19 @@ A decorator can take settings. A call that takes settings and returns a decorato
 
 ```moxie
 fn retry_with(n Int, f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("attempts: ${n}")
+
     f(x)
+
   inner
 
 fn retry(n Int) ((Int) -> Int) -> (Int) -> Int
   (f (Int) -> Int) -> retry_with(n, f)
 
 decorate retry(3)
+
 fn double(x Int) Int
   x * 2
 
@@ -98,9 +119,12 @@ tuple Counter
   n Int
 
 fn log_calls(f (Counter, Int) -> Int) (Counter, Int) -> Int
-  inner = fn(c Counter, k Int) Int
+  inner =
+  fn(c Counter, k Int) Int
     println("adding ${k} to ${c.n}")
+
     f(c, k)
+
   inner
 
 impl Counter
@@ -121,12 +145,16 @@ A generic function can be decorated as well. Its decorators are applied on each 
 
 ```moxie
 fn log_any[T](f (T) -> T) (T) -> T
-  inner = fn(x T) T
+  inner =
+  fn(x T) T
     println("in")
+
     f(x)
+
   inner
 
 decorate log_any
+
 fn id[T](x T) T
   x
 
@@ -146,12 +174,16 @@ A decorator changes what a function does, so it changes what the function's effe
 
 ```moxie
 fn log_calls(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     println("calling")
+
     f(x)
+
   inner
 
 decorate log_calls
+
 pure fn double(x Int) Int
   x * 2
 ```
@@ -163,12 +195,15 @@ A decorator that calls only `trace` or `dbg` keeps a `pure fn` pure, because tho
 
 ```moxie
 fn traced(f (Int) -> Int) (Int) -> Int
-  inner = fn(x Int) Int
+  inner =
+  fn(x Int) Int
     trace("double")
     f(x)
+
   inner
 
 decorate traced
+
 pure fn double(x Int) Int
   x * 2
 

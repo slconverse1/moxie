@@ -44,8 +44,8 @@ println("${len(d)} ${len(l)} ${len(s)}")
 ''', ["3 3 2"], 0),
 ("put returns the updated Dict", '''
 d = Dict[String, Int]()
-d2 = put(d, "z", 9)
-d3 = put(d2, "y", 8)
+d2 = Dict(d*, "z" -> 9)
+d3 = Dict(d2*, "y" -> 8)
 println("${len(d)} ${len(d3)} ${d3("z").get_or(0)}")
 ''', ["0 2 9"], 0),
 ("variadic is a List", '''

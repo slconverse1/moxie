@@ -13,6 +13,7 @@ The top level of the entry file, the file that `moxie run` starts, behaves like 
 ```moxie
 n = 1
 n += 1
+
 println(n)
 ```
 ```output
@@ -25,6 +26,7 @@ That is allowed only while no function reads the name. Once a function has read 
 total = 10
 fn show() Int = total
 total = 11
+
 println(show())
 ```
 ```error
@@ -66,7 +68,9 @@ When a program starts, the runtime runs the top level of every file in the progr
 
 ```moxie
 //! file: inner.mxi
+
 println("inner: module level")
+
 init
   println("inner: init")
 
@@ -75,7 +79,9 @@ export fn greeting() String = "hi"
 ```moxie
 //! file: outer.mxi
 import inner
+
 println("outer: module level")
+
 init
   println("outer: init")
 
@@ -83,6 +89,7 @@ export fn hello() String = inner.greeting()
 ```
 ```moxie
 import outer
+
 println("main: module level")
 println(outer.hello())
 ```

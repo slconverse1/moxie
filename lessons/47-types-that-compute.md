@@ -11,8 +11,11 @@ fn one[M[_] Monad]() M[Int]
   M.pure(1)
 
 type Fail[A] = Result[A, String]
+
 println("${one[[A] -> Result[A, String]]()} ${one[Fail]()}")
+
 x ([A] -> Result[A, String])[Int] = Ok(3)
+
 println(x)
 ```
 ```output
@@ -46,6 +49,7 @@ fn head_of(xs Array[Int][3]) Elem[Array[Int][3]]
 
 joined Concat[(Int, String), (Bool,)] = (1, "a", true)
 sized Array[Int][Length[(Int, String)]] = Array(1, 2)
+
 println("${head_of(Array(7, 8, 9))} ${joined(1)} ${sized(1)}")
 ```
 ```output
@@ -88,6 +92,7 @@ pure fn fib(n Int) Int
   else fib(n - 1) + fib(n - 2)
 
 a Array[Int][fib(5)] = Array(1, 2, 3)
+
 println(a)
 ```
 ```error
@@ -105,6 +110,7 @@ pure fn fib(n Int) Int
 
 N = fib(6)
 a Array[Int][N] = Array(1, 1, 2, 3, 5, 8, 13, 21)
+
 println(len(a))
 ```
 ```output
