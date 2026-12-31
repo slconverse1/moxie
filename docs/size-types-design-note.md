@@ -39,10 +39,11 @@ fn safe_zip[T, U](xs Array[T][n], ys Array[U][m]) Option[Array[(T, U)][n]]
 
 The `if` branch adds `n == m`, so `zip` type-checks with a length of `n`. The solver already handles this fact.
 
-## Open questions
+## Decided
 
-1. **Size variables.** Declared in brackets (`[T, n]`) or implicit from argument types? The spec's generics already use declared names (`Array[T][R, C]`), so declared is the consistent choice.
-2. **Errors.** A refused program should list the facts in scope and the one it needed.
+1. **Size variables are declared** in the brackets, as `[T, n]`, following the spec's generics (`Array[T][R, C]`). A size used in a type must be declared or come from a parameter's type. Nothing is inferred from argument types alone.
+2. **Errors list the facts.** A refused program shows the facts in scope and the one it needed, one per line.
+3. **Result `where` clauses name existential sizes by their declared name.** In `Array[Int][?k] where k <= n`, `k` is the name written after `?`. `result` still names the whole value, as the spec's `where result >= 0` does.
 
 ## Stages
 
