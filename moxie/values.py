@@ -360,6 +360,7 @@ class EnumType:
         self.derivs = []
         self.tparams = []
         self.prelude = False   # declared by the prelude: its bare case names lose to a program's own enum
+        self.recursive = False # a case payload refers to the enum itself: each node is built on the strings stack (GC off)
 
 
 class CaseInfo:

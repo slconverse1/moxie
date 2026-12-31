@@ -10,6 +10,7 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     Diag,
     FOLD,
     INTS,
@@ -48,7 +49,57 @@ def dl_callee(fn):
 
 class CallsMixin:
 
+    def missing_export(self, obj, name, sc, line):
+        """`util.g` where `util` is an imported package with no declaration `g`: an error here, not an abort when the program runs."""
+        if obj.__class__ is not Name or sc.find(obj.name) is not None or obj.name in self.tuples or obj.name in self.enums:
+            return False
+        names = self.__dict__.get("pkg_decl_names", {}).get(obj.name)
+        if names is None or name in names or f"{obj.name}.{name}" in self.pkg_calls:
+            return False
+        self.err(line, f"package {obj.name} has no export '{name}'")
+        return True
+
     def e_Call(self, n, sc, *a, **k):
+        r = self.e_Call_checked(n, sc, *a, **k)
+        g = n.fn
+        if r[0] is None and g.__class__ is UpdCur and n.trailing is None and not getattr(n, "extra", None):
+            # `&(x)` on an update line: the field's old function value, so the call has its return type
+            ft = getattr(self, "upd_cur", None)
+            if ft.__class__ is tuple and ft[0] == "fn" and len(ft) > 2 and ft[2] is not None and self.arity_known(ft) \
+                    and len(n.args or []) == len(ft[1]) and not self.has_unsettled(ft[2]):
+                return ft[2], None
+        if r[0] is None and id(n) in self.call_ret_at:
+            return self.call_ret_at[id(n)], None
+        if r[0] is None and g.__class__ is Name and n.trailing is None and not getattr(n, "extra", None) and g.name not in self.fns:
+            # `h = (x Int) -> x * 2` then `h(3)`: a call of a local function value has the type its lambda returns
+            v = sc.find(g.name)
+            ft = getattr(v, "ty", None) if v is not None else None
+            if ft.__class__ is tuple and ft[0] == "fn" and len(ft) > 2 and ft[2] is not None and self.arity_known(ft) \
+                    and len(n.args or []) == len(ft[1]) and not self.has_unsettled(ft[2]):
+                return ft[2], None
+        if r[0] is None and g.__class__ is GenApp and g.base.__class__ is Name and g.base.name == "read" and "read" not in self.fns \
+                and sc.find("read") is None and g.groups and g.groups[0] and not isinstance(g.groups[0][0], list):
+            t = g.groups[0][0]
+            if t.__class__ is TName and len(t.path) == 1 and not t.groups:
+                want = self.ty_of_type(t)
+                if want is not None and not self.has_unsettled(want):
+                    # `read[T](text)` is `T.read(text)`, a `Result[T, Error]` (Spec, the `Read` interface)
+                    return ("app", "Result", (want, ("named", "Error"))), r[1]
+        return r
+
+    def e_Call_checked(self, n, sc, *a, **k):
+        cf = getattr(self, "cur_fn", None)
+        if cf is not None and n.fn.__class__ is Name and n.fn.name == cf.name:
+            # a call of the function being checked: the memory class of each argument is read here, where the names it uses are in scope
+            self.self_call_spaces[id(n)] = (n, [self.space_of(getattr(x, "expr", None), sc) for x in n.args or []])
+        if n.fn.__class__ is Field and self.missing_export(n.fn.obj, n.fn.name, sc, n.line):
+            return None, None
+        if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and n.fn.obj.name in self.fn_tparams:
+            self.check_tparam_name(n.line, n.fn.obj.name, n.fn.name)     # `T.make()`: make must come from T's bounds
+        if n.fn.__class__ is Field and n.fn.obj.__class__ is Name and sc.find(n.fn.obj.name) is not None:
+            vt = sc.find(n.fn.obj.name).ty           # `x.m()` where x is `M[Int]` and M is a type parameter: m must come from M's bounds
+            if vt.__class__ is tuple and vt[0] == "appv" and vt[1] in self.tp_decl:
+                self.check_tparam_name(n.line, vt[1], n.fn.name)
         pfd = self.pack_fn_for_call(n, sc)
         if pfd is not None and not self.specialise_pack_call(n, sc, pfd):
             return None, None
@@ -70,8 +121,40 @@ class CallsMixin:
             return tys.dl_tag(r[0]), r[1]           # `DLList(...)` and `DLList[Int](...)` make a DLList, not a List
         return r
 
+    def ctor_lambda_hints(self, n, sc):
+        """A lambda given to a field of a non-generic tuple or case takes the field's function type (`Op(apply: (n) -> n * 2)`), so its
+        parameters are known before it is checked."""
+        fn, args = n.fn, n.args or []
+        if not args or n.trailing is not None:
+            return
+        if fn.__class__ is Name and sc.find(fn.name) is None and fn.name not in self.fns:
+            if fn.name in self.tuples:
+                d, fields = self.tuples[fn.name], self.tuples[fn.name].fields
+            elif fn.name in self.cases and len(self.cases[fn.name]) == 1:
+                ed = self.enums[self.cases[fn.name][0]]
+                d, fields = ed, next((c.fields for c in ed.cases if c.name == fn.name), None)
+            else:
+                return
+        else:
+            return
+        if getattr(d, "tparams", None):
+            return
+        flds = [f for f in fields or [] if getattr(f, "name", None) not in (None, "...")]
+        for i, a in enumerate(args):
+            x = getattr(a, "expr", None)
+            if x.__class__ is not Lambda or id(x) in self.lam_hint:
+                continue
+            f = next((f for f in flds if f.name == getattr(a, "label", None)), None) if getattr(a, "label", None) \
+                else (flds[i] if i < len(flds) else None)
+            if f is None or getattr(f, "type", None) is None:
+                continue
+            ft = self.ty_of_type(f.type)
+            if ft.__class__ is tuple and ft[0] == "fn" and not self.has_unsettled(ft):
+                self.lam_hint[id(x)] = ft
+
     def e_Call_main(self, n, sc, *a, **k):
         self.check_range_calls(n, sc)
+        self.ctor_lambda_hints(n, sc)
         self.note_safety(n, sc, self.pipe_ty, k.get("extra", a[0] if a else 0))
         self.rf_check_call(n, sc, k.get("extra", a[0] if a else 0))
         self.rf_check_construct(n, sc)
@@ -81,6 +164,8 @@ class CallsMixin:
         mark = len(self.pending_gone)
         self.gadt_lambda_hints(n, sc)
         sess_call = SESS["on"] and self.is_session_call(n, sc) and n.args and hasattr(n.args[0], "expr") and n.args[0].expr.__class__ is Name
+        if SESS["on"]:
+            self.check_endpoint_storage(n, sc)
         if sess_call:
             self.sess_first.add(id(n.args[0].expr))
         self.check_local_fn_arity(n, sc)
@@ -189,7 +274,7 @@ class CallsMixin:
         saved = (self.fn_ret, self.loop_depth, self.exit_ctx, self.in_fiber)
         self.fn_ret = None
         try:
-            self.ev(body, inner)
+            bt = self.ev(body, inner)[0]
         finally:
             self.fn_ret, self.loop_depth, self.exit_ctx, self.in_fiber = saved
         new = self.diags[len(seen):]
@@ -198,6 +283,11 @@ class CallsMixin:
             if not any(o.msg == d.msg for o in seen):
                 self.err(n.line, f"`{n.fn.name}` is called with an argument its body can't take: {d.msg}")
                 break
+        else:
+            # the body takes these arguments: this call's result is the type the body gives them (`h = (x) -> x * 2`, `h(3)`)
+            rt = self.base(bt) if bt is not None else None
+            if rt is not None and not self.has_unsettled(rt):
+                self.call_ret_at[id(n)] = rt
 
     def check_nullary_called(self, n, sc):
         """`None()`: a case without fields is written without parentheses."""
@@ -382,6 +472,13 @@ class CallsMixin:
         t = g.groups[0][0]
         if t.__class__ is not TName or len(t.path) != 1 or t.groups:
             return
+        if len(n.args or []) == 1:
+            a = getattr(n.args[0], "expr", n.args[0])
+            k = len(self.diags)
+            at = self.ev(a, sc)[0]
+            del self.diags[k:]
+            if at in INTS or at in ("Int", "Float", "Bool", "Char"):
+                self.err(n.line, f"`read` takes its text as a `String`, not `{tshow(at)}`")
         name = t.path[0]
         if name in self.tuples or name in self.enums:
             if self.implements(("named", name), "Read") is False:
@@ -626,6 +723,9 @@ class CallsMixin:
         arguments put in.  None when the function is not a single plain declaration or an argument is not a plain type."""
         g = n.fn
         base = g.base
+        if base.__class__ is Name and sc.find(base.name) is None and base.name in self.tuples:
+            self.check_tuple_alias_consts(self.tuples[base.name], n)
+            return None
         if base.__class__ is Name and sc.find(base.name) is None:
             key = base.name
         elif base.__class__ is Field and base.obj.__class__ is Name and sc.find(base.obj.name) is None:
@@ -649,6 +749,13 @@ class CallsMixin:
             if nm is not None and tp.name in self.has_wants(fd):
                 self.check_has(fd, nm, n.line)
         for tp, ta in zip(fd.tparams, g.groups[0]):
+            if ta.__class__ is not THole:
+                self.check_self_member_bound(fd, tp, ta, n.line)
+        for tp, ta in zip(fd.tparams, g.groups[0]):
+            mb = self.member_bound_text(tp)
+            if mb is not None and ta.__class__ is not THole and self.type_node_text(ta).replace(" ", "") != mb.replace(" ", ""):
+                self.err(n.line, f"`{fd.name}` bounds `{tp.name}` to `{mb}`, so write `{mb}` here, not `{self.type_node_text(ta)}`")
+        for tp, ta in zip(fd.tparams, g.groups[0]):
             if ta.__class__ is THole:
                 return None
             t = self.ty_of_type(ta)
@@ -661,8 +768,32 @@ class CallsMixin:
             return None
         return self.norm_peer(self.holes(ret, binds)), None
 
+    def check_tuple_alias_consts(self, td, n):
+        """`Box[Pos](-1)` with `tuple Box[T]` and a field of type `T`: a constant field value that can never meet the refined alias
+        named as the type argument is a compile error."""
+        groups = getattr(n.fn, "groups", None)
+        if not groups or not groups[0]:
+            return
+        flat = groups[0]
+        tps = [t.name for t in td.tparams or [] if getattr(t, "name", None)]
+        for fd, a in zip(td.fields or [], n.args or []):
+            ft = getattr(fd, "type", None)
+            if ft.__class__ is not TName or len(ft.path) != 1 or ft.path[0] not in tps or getattr(a, "label", None) or not hasattr(a, "expr"):
+                continue
+            idx = tps.index(ft.path[0])
+            if idx >= len(flat) or flat[idx].__class__ is not TName or len(flat[idx].path) != 1 or flat[idx].groups:
+                continue
+            aname = flat[idx].path[0]
+            ad = self.aliases.get(aname)
+            if ad is None or getattr(ad, "where", None) is None:
+                continue
+            v = const_eval(a.expr, {})
+            if v is not NOCONST and const_eval(ad.where, {"self": v}) is False:
+                self.err(n.line, f"`{td.name}` takes `{aname}` for `{fd.name or 'a field'}`, which needs `{ad.wtext}`, but the value given can never satisfy it")
+
     def check_explicit_args(self, n, fd, binds, sc):
         """`id[Int]("a")`: with the type arguments written, each argument must fit its parameter type with them put in."""
+        self.check_alias_targ_consts(fd, n, n.args or [])
         params = [q for q in fd.params or [] if getattr(q, "name", None) != "self"]
         for prm, a in zip(params, n.args or []):
             if not hasattr(a, "expr") or a.expr is None or getattr(a, "label", None) or prm.type is None:
@@ -716,6 +847,137 @@ class CallsMixin:
             v = sc.find(e.name)
             return v is not None and v.ty == "Int"
         return self.quick_ty(e, sc) == "Int"
+
+    def endpoint_in_value(self, e, sc):
+        """The endpoint variable that `e` holds directly: a bare endpoint name, or a tuple literal holding one (nested tuples too)."""
+        if e.__class__ is Name:
+            v = sc.find(e.name)
+            return v if v is not None and _is_endpoint(v.ty) else None
+        if e.__class__ is TupleE:
+            for it in e.items:
+                hit = self.endpoint_in_value(it[1], sc)
+                if hit is not None:
+                    return hit
+        return None
+
+    def check_endpoint_storage(self, n, sc):
+        """An endpoint is kept in a variable, not stored in a user tuple or enum, a collection, or `Some`, and it is not put
+        in a tuple that is bound or passed on. Returning it, or wrapping it in `Ok` or `Err`, is fine."""
+        f = n.fn.base if n.fn.__class__ is GenApp else n.fn
+        if f.__class__ is not Name or sc.find(f.name) is not None:
+            return
+        nm = f.name
+        stores = nm not in self.fns and (nm in self.tuples or nm in self.enums or nm in ("List", "Array", "Map", "Set", "Some"))
+        for a in n.args or []:
+            x = getattr(a, "expr", None)
+            if x is None:
+                continue
+            if stores and x.__class__ is Name and self.endpoint_in_value(x, sc) is not None:
+                self.err(n.line, f"a session endpoint can't be stored in `{nm}`: keep it in a variable, and hand it to a function or finish it")
+            elif not stores and nm not in ("Ok", "Err") and x.__class__ is TupleE and self.endpoint_in_value(x, sc) is not None:
+                self.err(n.line, f"a session endpoint can't be passed inside a tuple to `{nm}`: pass the endpoint itself, or return it")
+
+    def is_role_type(self, t):
+        return t.__class__ is tuple and len(t) == 3 and t[0] == "app" and (t[1] == "Role" or t[1].endswith(".Role")) and len(t[2]) == 3
+
+    def role_head(self, rt, name):
+        """Whether the next step of role type `rt` is `name` (`SendTo`, `RecvFrom` or `End`)."""
+        s_ = rt[2][2]
+        if not (isinstance(s_, tuple) and s_ and s_[0] in ("app", "named")):
+            return False
+        return str(s_[1]).rsplit(".", 1)[-1] == name
+
+    def role_step(self, n, fn, args, ats):
+        """`session.send_to[Peer](role, x)` and `session.recv_from[Peer](role)`: the role's next step must be that send or
+        receive, to or from `Peer`, with a value of the step's type; the call gives the role with the steps left."""
+        op = fn.base.name
+        pt = fn.groups[0][0] if fn.groups and fn.groups[0] and len(fn.groups[0]) == 1 else None
+        if pt is None or pt.__class__ is not TName or pt.groups or len(pt.path) != 1 or not args or len(args) != (2 if op == "send_to" else 1):
+            return None
+        rt = ats[0][0] if ats else None
+        if not self.is_role_type(rt):
+            return None
+        want, step = ("SendTo", "send") if op == "send_to" else ("RecvFrom", "receive")
+        if not self.role_head(rt, want):
+            self.err(n.line, f"`session.{op}[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+            return None, None
+        s_ = rt[2][2]
+        peer, val, rest = s_[2][0], s_[2][1], s_[2][2]
+        if peer != ("named", pt.path[0]):
+            self.err(n.line, f"`session.{op}[{pt.path[0]}]` does not match this role's next step, which {step}s {'to' if want == 'SendTo' else 'from'} {peer[1] if isinstance(peer, tuple) and len(peer) > 1 else '?'}")
+            return None, None
+        new_rt = ("app", rt[1], (rt[2][0], rt[2][1], rest))
+        if op == "send_to":
+            self.compat(val, ats[1][0], ats[1][1], n.line)
+            return ("app", "Result", (new_rt, ("named", "Error"))), None
+        tup = self.ty_of_type(TTuple([(None, TResolved(val, line=n.line)), (None, TResolved(new_rt, line=n.line))], line=n.line))
+        return ("app", "Result", (tup, ("named", "Error"))), None
+
+    def choice_step(self, n, fn, args, ats):
+        """`session.decide[label](role)`: the chooser sends the label to the other roles and goes on with that branch.
+        `session.offer[Chooser](role)`: another role receives the label, and gives the generated enum of the choice with the
+        branch's role. The enum is made here, with a case for each label."""
+        op = fn.base.name
+        pt = fn.groups[0][0] if fn.groups and fn.groups[0] else None
+        if pt is None or pt.__class__ is not TName or pt.groups or len(pt.path) != 1 or len(args) != 1:
+            return None
+        rt = ats[0][0] if ats else None
+        if not self.is_role_type(rt):
+            return None
+        state = rt[2][2]
+        if not (isinstance(state, tuple) and len(state) == 3 and state[0] == "app"):
+            return None
+        head = str(state[1]).rsplit(".", 1)[-1]
+        branches = list(state[2])
+        if op == "decide":
+            if head != "Decide":
+                self.err(n.line, f"`session.decide[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+                return None, None
+            labels = [branches[i][1] for i in range(1, len(branches), 2)]
+            if ("named", pt.path[0]) not in [("named", l_) for l_ in labels]:
+                self.err(n.line, f"`{pt.path[0]}` is not a branch of this choice: its branches are {', '.join(labels)}")
+                return None, None
+            pos = branches.index(("named", pt.path[0]))
+            return ("app", "Result", (("app", rt[1], (rt[2][0], rt[2][1], branches[pos + 1])), ("named", "Error"))), None
+        if head != "Offer":
+            self.err(n.line, f"`session.offer[{pt.path[0]}]` is not this role's next step: its next step is {self.role_next_text(rt)}")
+            return None, None
+        if branches[0] != ("named", pt.path[0]):
+            self.err(n.line, f"`session.offer[{pt.path[0]}]` does not match this role's next step, which waits for a choice made by {branches[0][1]}")
+            return None, None
+        key = branches[1][1]
+        role = rt[2][1][1]
+        pname = rt[2][0][1]
+        enum_name = f"{pname}#{key}@{role}"
+        if enum_name not in self.enums:
+            self.make_choice_enum(enum_name, pname, role, branches[2:], n.line)
+        if len(fn.groups[0]) == 1:
+            fn.groups[0].append(TName([enum_name], [], line=n.line))      # the runtime finds the enum by this name
+        return ("app", "Result", (("named", enum_name), ("named", "Error"))), None
+
+    def make_choice_enum(self, enum_name, pname, role, pairs, line):
+        """The enum a role is offered at a choice: one case per label, each carrying the role with the steps that label leaves."""
+        cases = []
+        for i in range(0, len(pairs), 2):
+            label, steps = pairs[i][1], pairs[i + 1]
+            role_ty = ("app", "session.Role", (("named", pname), ("named", role), steps))
+            field = Param(name="r", type=TResolved(role_ty, line=line), line=line)
+            cases.append(CaseDecl(label, [field], None, [], None, line=line))
+        decl = EnumDecl(enum_name, [], None, cases, [], None, line=line)
+        self.enums[enum_name] = decl
+        self.top_prog.stmts.insert(0, decl)          # declared before the program, so every use comes after it
+
+    def role_next_text(self, rt):
+        """How a role's next step reads in an error: a send or receive with its peer, or the end of the protocol."""
+        s_ = rt[2][2]
+        if not (isinstance(s_, tuple) and len(s_) == 3 and s_[0] == "app"):
+            return "the end of its protocol"
+        peer = s_[2][0][1] if isinstance(s_[2][0], tuple) and len(s_[2][0]) > 1 else "?"
+        if self.role_head(rt, "RecvFrom"):
+            return f"to receive a value from {peer}"
+        if self.role_head(rt, "SendTo"):
+            return f"to send a value to {peer}"
+        return "the end of its protocol"
 
     def _e_Call(self, n, sc, extra=0):
         if extra:
@@ -797,6 +1059,31 @@ class CallsMixin:
                          f"an Array has exactly its elements, so write {asz} of them, or `fill(value)` for one value repeated")
         if f.__class__ is Name and f.name in self.BOUND_FNS and f.name not in self.fns and sc.find(f.name) is None:
             self.check_value_bound(n, f, sc, pipe0)
+        if f.__class__ is Field and f.name == "put" and n.args and getattr(n, "trailing", None) is None:
+            # `d.put(k, v)` on a Dict or Set: the key (or element) is the first argument, checked as the function form is
+            ct = self.quick_ty(f.obj, sc)
+            head = ct[1] if ct.__class__ is tuple and len(ct) >= 2 and ct[0] == "app" else None
+            if head is None and f.obj.__class__ is Name and sc.find(f.obj.name) is not None:
+                head = sc.find(f.obj.name).kind
+            if head in ("Dict", "Set") and hasattr(n.args[0], "expr"):
+                what = "a Dict key" if head == "Dict" else "a Set element"
+                et = self.quick_ty(n.args[0].expr, sc)
+                if et.__class__ is tuple and et[0] == "app" and et[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(et[1], n.line, what)
+                elif et.__class__ is tuple and et[0] == "named" and (et[1] in self.tuples or et[1] in self.enums):
+                    self.need_hash(et[1], n.line, what)
+        if f.__class__ is Name and f.name == "Dict" and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
+            for a in n.args:                                  # `Dict(k -> v, ...)`: each key is the first item of a pair
+                pair = getattr(getattr(a, "expr", None), "items", None)
+                if pair is None or len(pair) != 2:
+                    continue
+                kt = self.quick_ty(pair[0][1], sc)
+                if kt.__class__ is tuple and kt[0] == "app" and kt[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(kt[1], n.line, "a Dict key")
+                    break
+                if kt.__class__ is tuple and kt[0] == "named" and (kt[1] in self.tuples or kt[1] in self.enums):
+                    self.need_hash(kt[1], n.line, "a Dict key")
+                    break
         if f.__class__ is Name and f.name in ("Set", "put") and f.name not in self.fns and f.name not in self.tuples and sc.find(f.name) is None and n.args:
             keyargs, what = (n.args, "a Set element") if f.name == "Set" else ([], "")
             if f.name == "put" and len(n.args) >= 2:
@@ -813,6 +1100,9 @@ class CallsMixin:
                     keyargs, what = n.args[1:2], "a Dict key"
             for a in keyargs:
                 et = self.quick_ty(getattr(a, "expr", None), sc)
+                if et.__class__ is tuple and et[0] == "app" and et[1] in BUILTIN_COLLECTIONS:
+                    self.need_hash_collection(et[1], n.line, what)
+                    break
                 if et.__class__ is tuple and et[0] == "named" and (et[1] in self.tuples or et[1] in self.enums):
                     self.need_hash(et[1], n.line, what)
                     break
@@ -900,11 +1190,19 @@ class CallsMixin:
             at = self.quiet(a.expr, sc)[0]
             if at is not None:
                 tys.unify(fts[i], at, binds)
+        names = [getattr(x, "name", None) for x in flds]
         for i, a in enumerate(n.args or []):
-            if a in lams and not getattr(a, "label", None) and i < len(fts) and fts[i] is not None:
-                ex = self.holes(fts[i], binds)
-                if ex.__class__ is tuple and ex[0] == "fn" and all(x is not None and not self.has_unsettled(x) for x in ex[1]):
-                    self.lam_hint[id(a.expr)] = ex
+            if a not in lams:
+                continue
+            if getattr(a, "label", None):                       # `Op(apply: (n) -> n * 2)`: the field the label names
+                slot = names.index(a.label) if a.label in names else None
+            else:
+                slot = i if i < len(fts) else None
+            if slot is None or slot >= len(fts) or fts[slot] is None:
+                continue
+            ex = self.holes(fts[slot], binds)
+            if ex.__class__ is tuple and ex[0] == "fn" and all(x is not None and not self.has_unsettled(x) for x in ex[1]):
+                self.lam_hint[id(a.expr)] = ex
 
     def has_member(self, tn, name):
         """Does the type `tn` have a method `name` (its own, or from an impl)?  A type with impls we cannot list is given the benefit of the doubt."""
@@ -1161,8 +1459,8 @@ class CallsMixin:
                     if pk is not None and pk in self.narrow_paths:
                         return self.narrow_paths[pk]
                     return ("unionv", " | ".join(um))
-            if el is None or self.has_unsettled(el):
-                return None
+            if el is None or (self.has_unsettled(el) and not (el.__class__ is tuple and el[0] == "rigid")):
+                return None                                   # an element of type parameter T is `T`, checked against T's bounds
             if ex.__class__ is RangeE:
                 return ("app", "List" if ct[1] == "List" else "Array", (el,))        # a slice of a List is a List, of anything else an Array
             ixt = self.quiet(ex, sc)[0]
@@ -1487,7 +1785,8 @@ class CallsMixin:
                     self.err(n.line, f"undefined function `{fn.name}`")
                     return None, None
                 if fn.name in self.globals and fn.name not in self.fns and fn.name not in self.tuples and fn.name not in self.cases \
-                        and fn.name not in self.prelude and not sc.open and fn.name[:1].islower():
+                        and fn.name not in self.prelude and not sc.open and fn.name[:1].islower() \
+                        and fn.name not in getattr(self, "missing_import_names", ()):
                     x, infn = sc, False
                     while x is not None:
                         if getattr(x, "fnb", False):
@@ -1509,10 +1808,42 @@ class CallsMixin:
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and fn.groups[0][0].path[-1] in INTS \
                 and hasattr(args[0], "expr") and not getattr(args[0], "label", None):
             tn = fn.groups[0][0].path[-1]
-            cv = self.const_int(args[0].expr)
+            cv = self.int_literal(args[0].expr)          # a written constant: a variable that holds 300 aborts when it runs
             r = self.FIT.get(tn)
             if cv is not None and r and not r[0] <= cv <= r[1]:
                 self.err(n.line, f"the constant {cv} does not fit `{tn}`, so this `cast` would abort: write a value that fits, or use `try_cast`")
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name == "connect3" and fn.base.obj.__class__ is Name \
+                and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None and not args:
+            # `session.connect3[Pay]()`: one `session.Role[Pay, R]` for each role R of the protocol, in the header's order
+            pt = fn.groups[0][0] if fn.groups and fn.groups[0] else None
+            pd = getattr(self, "protocol_decls", {}).get(".".join(pt.path)) if pt is not None and pt.__class__ is TName and not pt.groups else None
+            if pd is None:
+                self.err(n.line, "`session.connect3` takes a protocol: `session.connect3[Pay]()`, where `Pay` is a protocol of this program")
+                return None, None
+            items = []
+            for r in pd.roles:
+                steps = self.local_steps_type(pd, r, n.line)
+                if steps is None:
+                    return None, None
+                items.append(TName(["session", "Role"], [[TName([pd.name], None, line=n.line), TName([r], None, line=n.line), steps]], line=n.line))
+            return self.ty_of_type(TTuple([(None, t_) for t_ in items], line=n.line)), None
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name in ("decide", "offer") \
+                and fn.base.obj.__class__ is Name and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None:
+            r = self.choice_step(n, fn, args, ats)
+            if r is not None:
+                return r
+        if fn.__class__ is GenApp and fn.base.__class__ is Field and fn.base.name in ("send_to", "recv_from") \
+                and fn.base.obj.__class__ is Name and fn.base.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.base.obj.name) is None:
+            r = self.role_step(n, fn, args, ats)
+            if r is not None:
+                return r
+        if fn.__class__ is Field and fn.name == "finish_role" and fn.obj.__class__ is Name \
+                and fn.obj.name in getattr(self, "sess_alias", ()) and sc.find(fn.obj.name) is None and len(args) == 1:
+            rt = ats[0][0] if ats else None
+            if self.is_role_type(rt):
+                if not self.role_head(rt, "End"):
+                    self.err(n.line, "`session.finish_role` needs a role with no steps left: this role still has steps to take")
+                return "Unit", None
         if fn.__class__ is GenApp and fn.base.__class__ is Name and fn.base.name == "try_cast" and "try_cast" not in self.fns and len(args) == 1 \
                 and fn.groups and len(fn.groups[0]) == 1 and fn.groups[0][0].__class__ is TName and not fn.groups[0][0].groups \
                 and (fn.groups[0][0].path[-1] in INTS or fn.groups[0][0].path[-1] in self.aliases):

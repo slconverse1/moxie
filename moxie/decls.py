@@ -266,6 +266,8 @@ class DeclsMixin:
         et.prelude = env is self.prelude
         et.header = [p.name for p in n.header] if n.header else None
         et.derivs = n.derivs
+        from .layout import mentions_type
+        et.recursive = any(mentions_type(getattr(f, "type", None), n.name) for cd in n.cases for f in (cd.fields or []))   # a header's case gives values, not types
         info = EnumInfo(et, n)
         self.enums[n.name] = info
         header_types = [p.type for p in n.header] if n.header else []
@@ -343,6 +345,7 @@ class DeclsMixin:
                     continue
             if j < len(ci.ftypes) and ci.ftypes[j] is not None:
                 vals[j] = self.coerce(vals[j], ci.ftypes[j], self.module_env)
+        self.node_charge(et, ci)
         if getattr(ci, "hdrvals", None) is not None:
             return EnumV(et, ci.name, list(ci.hdrvals) + vals, list(ci.hdrnames) + list(fields))
         return EnumV(et, ci.name, vals, list(fields))
@@ -352,12 +355,24 @@ class DeclsMixin:
         kind = n.kind
         self.aliases[n.name] = (kind, n.type, [t.name for t in (n.tparams or [])])
         self.alias_tps[n.name] = list(n.tparams or [])
+        if getattr(n, "where", None) is not None and kind != "opaque":
+            self.alias_conds[n.name] = (n.where, n.wtext)      # a refined alias: its condition, checked where a type argument is one
         if kind == "opaque":
             inner = n.type
 
             def ctor(I, a, kw, ta, inner=inner):
                 return I.coerce(a[0], inner, I.module_env)
             env.vars[n.name] = Builtin(ctor, n.name)
+        self.note_export(env, n.name, n.vis)
+        return Done(UNIT)
+
+    def ev_ProtocolDecl(self, n, env):
+        """A protocol is checked at compile time; at run time `connect3` reads its roles from here."""
+        pk = self.mod_pkg.get(id(env.mod))          # a package's protocol is kept with its package until an import names it
+        if pk is None:
+            self.protocols[n.name] = n
+        else:
+            self.protocols_by_pkg.setdefault(pk, {})[n.name] = n
         self.note_export(env, n.name, n.vis)
         return Done(UNIT)
 
@@ -529,6 +544,13 @@ class DeclsMixin:
     def ev_ImportDecl(self, n, env):
         name = n.pkg[-1]
         pkg = self.load_package(n.pkg)
+        for pname, decl in self.protocols_by_pkg.get(".".join(n.pkg), {}).items():   # exported protocols, under the names this file uses
+            if n.names:
+                for nm in n.names:
+                    if import_pair(nm)[0] == pname and decl.vis == "export":
+                        self.protocols[import_pair(nm)[1]] = decl
+            elif decl.vis == "export":
+                self.protocols[f"{n.alias or name}.{pname}"] = decl
         if n.names:
             for nm in n.names:
                 orig, bound = import_pair(nm)
@@ -583,6 +605,10 @@ class DeclsMixin:
         for k in exp:
             if k in menv.vars:
                 pe.vars[k] = menv.vars[k]
+        if key == "session":                   # built-ins exported from the session package: `session.connect3`, `session.send_to`, ...
+            self.session_offer_fallback = pe.vars.get("offer")   # the two-party `offer` written in session.mxi
+            for pub in ("connect3", "send_to", "recv_from", "finish_role", "decide", "offer"):
+                pe.vars[pub] = self.prelude.vars["session_" + pub]
         pkg = PkgV(key, pe)
         pkg.internal = self.internals.get(id(menv), set())
         self.packages[key] = pkg

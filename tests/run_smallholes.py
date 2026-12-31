@@ -23,7 +23,7 @@ CASES = [
  ("a dropped library Result", 'fn g() Int\n  write_file("/tmp/x", "a")\n  2\n', "this `Result` is dropped"),
  ("backslash drops on purpose", F + 'fn g() Int\n  \\ f()\n  2\n', None),
  ("a Result passed on with ?", F + 'fn g() Result[Int, Error]\n  f()?\n  Ok(2)\n', None),
- ("a Result bound to a name", F + 'fn g() Int\n  r = f()\n  2\n', None),
+ ("a Result bound to a name", 'fn f(n Int) Result[Int, Error] = Err(Error(code: 1, message: "x"))\nfn g(n Int) Int\n  r = f(n)\n  2\n', None),
  ("the last line is the value", F + 'fn g() Result[Int, Error]\n  f()\n', None),
  ("a Unit call", 'fn p() Unit\n  println(1)\nfn g() Int\n  p()\n  2\n', None),
  ("cast of a constant that is too big", 'x = cast[UInt8](300)\n', "the constant 300 does not fit `UInt8`"),

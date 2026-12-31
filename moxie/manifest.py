@@ -5,7 +5,7 @@ FIBER_KEYS = {"limit", "memory", "strings", "temps", "stack"}
 POOL_KEYS = {"warn_threshold", "header"}
 PROGRAM_KEYS = {"memory", "key_warning", "type_fuel", "eval_fuel", "safety"}
 DATABASE_KEYS = {"schema", "driver"}
-CONTRACT_KEYS = {"prove"}
+CONTRACT_KEYS = {"prove", "keep_in_release"}
 NATIVE_KEYS = {"libs", "paths"}
 MEMORY_KEYS = {"heap", "slice"}
 SIZE_UNITS = {"": 1, "B": 1, "KB": 1000, "MB": 1000 ** 2, "GB": 1000 ** 3, "KIB": 1024, "MIB": 1024 ** 2, "GIB": 1024 ** 3}
@@ -76,8 +76,18 @@ def load(path):
     for table, key in (("fibers", "memory"), ("fibers", "strings"), ("fibers", "temps"), ("fibers", "stack"), ("program", "memory"), ("program", "key_warning"), ("memory", "heap")):
         if key in out[table] and parse_size(out[table][key]) is None:
             raise ManifestError(f"{m}: [{table}] {key} must be a size such as \"64KiB\" (1024-based) or \"64KB\" (1000-based)")
+    if out["mode"] in (None, "gc-on"):
+        # pools and memory budgets are not part of the language with GC on (lesson 53): a setting for them is an error, not ignored
+        off_only = [f"[{t}] {k}" for t, k in (("fibers", "memory"), ("fibers", "strings"), ("fibers", "temps"), ("fibers", "stack"),
+                    ("program", "memory"), ("pools", "warn_threshold"), ("pools", "header")) if k in out[t]]
+        if off_only:
+            what = "is a setting" if len(off_only) == 1 else "are settings"
+            raise ManifestError(f"{m}: {', '.join(off_only)} {what} for GC off only (pools and memory budgets apply only with mode = \"gc-off\"): "
+                                f"remove {'it' if len(off_only) == 1 else 'them'}, or set mode = \"gc-off\"")
     if "prove" in out["contracts"] and not isinstance(out["contracts"]["prove"], bool):
         raise ManifestError(f"{m}: [contracts] prove must be true or false")
+    if "keep_in_release" in out["contracts"] and not isinstance(out["contracts"]["keep_in_release"], bool):
+        raise ManifestError(f"{m}: [contracts] keep_in_release must be true or false")
     if "type_fuel" in out["program"]:
         tf = out["program"]["type_fuel"]
         if not isinstance(tf, int) or isinstance(tf, bool) or tf < 1:
@@ -95,6 +105,9 @@ def load(path):
             raise ManifestError(f"{m}: [memory] slice must be a time such as \"2ms\"")
     if "header" in out["pools"] and not isinstance(out["pools"]["header"], str):
         raise ManifestError(f"{m}: [pools] header must be a file name")
+    wt = out["pools"].get("warn_threshold")
+    if wt is not None and (not isinstance(wt, int) or isinstance(wt, bool) or wt < 1):
+        raise ManifestError(f"{m}: [pools] warn_threshold must be a whole number of at least 1")
     fb = out["fibers"]
     if "strings" in fb or "temps" in fb:
         sp, tp, mem = parse_size(fb.get("strings")), parse_size(fb.get("temps")), parse_size(fb.get("memory"))

@@ -108,6 +108,35 @@ class MatchMixin:
             known = nm in ("Ok", "Err", "Some", "None") or nm in self.cases or nm in self.tuples
             if nm not in mine and known:
                 self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tn}`, so it can never match")
+                return
+            if nm not in mine and nm not in self.recs:           # a `pattern fn` can match any value, so its name is not a case
+                names = [c.name for c in self.enums[tn].cases or []] if tn in self.enums else [tn]
+                self.err(line, f"`{nm}` is not a case of `{tn}`; its cases are " + ", ".join(f"`{c}`" for c in names))
+                return
+            if tn in self.enums and not getattr(self.enums[tn], "tparams", None):
+                cd = next((c for c in self.enums[tn].cases or [] if c.name == nm), None)
+                if cd is not None and cd.payload is None and p.args:
+                    fields = cd.fields or []
+                    for i, (lbl, q) in enumerate(p.args):      # each payload pattern against its declared field type
+                        f = next((x for x in fields if x.name == lbl), None) if lbl else (fields[i] if i < len(fields) else None)
+                        ft = self.ty_of_type(f.type) if f is not None and f.type is not None else None
+                        if ft is not None:
+                            self.check_pat_fit(q, ft, line)
+            return
+        if st.__class__ is str and st in SCALARS_FOR_PAT and p.__class__ is PCon and len(p.path) == 1 \
+                and p.path[0] not in ("Ok", "Err", "Some", "None"):
+            nm = p.path[0]
+            if nm in self.aliases:                       # `type Id = Int`: the name is a type, as written
+                at = self.ty_of_type(TName([nm], []))
+                if at is not None and at != st:
+                    self.err(line, f"`{nm}` is `{tshow(at)}`, but the value is `{tshow(st)}`, so it can never match")
+                return
+            if nm in self.cases or nm in self.tuples:
+                self.err(line, f"`{nm}(...)` is a case of another type, but the value is a `{tshow(st)}`, so it can never match")
+            elif nm in (getattr(self, "consts", None) or {}):
+                pass                                    # a constant in a pattern matches by value (spec: Constants in patterns)
+            elif nm not in self.local_tables()[2] and nm not in self.recs:      # a `pattern fn` matches any value; a name an import brings in (`import names (Matches) from regex`) is a case of its package
+                self.err(line, f"`{nm}(...)` is not a case of any declared type")
             return
         if st.__class__ is tuple and st[0] == "app" and st[1] in ("List", "Array") and len(st[2]) == 1 and p.__class__ is PCon \
                 and p.path in (["List"], ["Array"]) and "List" not in self.tuples and "Array" not in self.tuples:

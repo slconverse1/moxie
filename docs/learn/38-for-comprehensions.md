@@ -54,8 +54,8 @@ println(bad)
 **Output:**
 
 ```
-Box.Full(25)
-Box.Empty
+Full(v: 25)
+Empty
 ```
 
 20 halves to 10 and then to 5, so `good` is `Box.Full(25)`. 10 halves to 5, and 5 is odd, so `bad` is `Box.Empty`. The block turns into `flat_map` and `map` calls through the type's `Monad` instance.
@@ -124,7 +124,7 @@ when process_batch(List(42, 9), 10)
 ```
 Ok(550000) Ok(550000)
 550000 330000
-PayError.NotFound(9)
+NotFound(id: 9)
 ```
 
 `pay_one` uses `?`, `pay_for` uses `for`, and `process_batch` runs the first over a list with `traverse`. The three results agree. In the batch, the first error wins: the retired user `9` isn't `Active`, so the batch stops with `NotFound(9)`.

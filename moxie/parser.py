@@ -21,7 +21,7 @@ def dims_only_array(ann):
     return ann
 
 
-DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape"}
+DECL_START = {"fn", "tuple", "enum", "interface", "impl", "shape", "protocol"}
 
 
 class StmtList(list):
@@ -234,7 +234,7 @@ class Parser(ExprParser):
     # Expanded bare calls (prototype): a statement that is a plain name followed by an indented block is a call whose
     # arguments are the indented lines, and each of those may itself be a bare call with its own indented arguments.
     BARE_BLOCKED = HARD | {"type", "test", "pattern", "property", "mutable", "seq", "union", "opaque", "lazy", "arm",
-                           "with", "where", "let", "tuple", "enum", "interface", "impl", "shape", "forward",
+                           "with", "where", "let", "tuple", "enum", "interface", "impl", "shape", "protocol", "forward",
                            "scope", "wait", "eval", "init", "daemon", "select", "do"}
 
     def bare_head_len(self):
@@ -984,6 +984,10 @@ class Parser(ExprParser):
             name = self.expect_ident(f"a {t.val} name").val
             ntp = len(self.parse_tparams_v2()) if self.at_op("[") else 0
             return FwdType(t.val, name, ntp, line)
+        if t.val == "protocol" and self.peek(i + 1).kind == "NAME" and self.at_op("(", i + 2):
+            for _ in range(i):
+                self.next()
+            return self.parse_protocol_decl(mods)
         if t.val == "shape" and self.peek(i + 1).kind == "NAME" and (self.peek(i + 2).kind == "NL" or self.at_op("[", i + 2)):
             for _ in range(i):
                 self.next()
@@ -1527,6 +1531,67 @@ class Parser(ExprParser):
             if m in ("export", "internal"):
                 vis = m
         return IfaceDecl(name, tparams, members, embeds, vis, "interface", line=line)
+
+    def parse_protocol_decl(self, mods):
+        """`protocol Pay(Buyer, Seller, Bank)` with an indented list of steps: `A -> B: Type`, or `R decides` with labelled branches."""
+        line = self.next().line
+        name = self.expect_ident("a protocol name").val
+        self.next()                                   # the `(` of the role list
+        roles = [self.expect_ident("a role name").val]
+        while self.at_op(","):
+            self.next()
+            roles.append(self.expect_ident("a role name").val)
+        if not self.at_op(")"):
+            self.err("the role list is closed with `)`: `protocol Pay(Buyer, Seller, Bank)`")
+        self.next()
+        steps = self.parse_protocol_steps()
+        vis = None
+        for m in mods:
+            if m in ("export", "internal"):
+                vis = m
+        return ProtocolDecl(name, roles, steps, vis, line=line)
+
+    def parse_protocol_steps(self):
+        """An indented block of protocol steps, closed by its dedent."""
+        self.expect_nl_indent()
+        steps = []
+        while True:
+            self.skip_nl()
+            if self.peek().kind in ("DEDENT", "EOF"):
+                break
+            steps.append(self.parse_protocol_step())
+        self.expect_dedent()
+        return steps
+
+    def parse_protocol_step(self):
+        t = self.peek()
+        if t.kind == "NAME" and self.at_op("->", 1):
+            line = t.line
+            sender = self.next().val
+            self.next()
+            receiver = self.expect_ident("the receiving role").val
+            if not self.at_op(":"):
+                self.err("a message names its type after a colon: `Buyer -> Seller: Order`")
+            self.next()
+            ty = self.parse_type()
+            self.end_line()
+            return ProtoMsg(sender, receiver, ty, line=line)
+        if t.kind == "NAME" and self.peek(1).kind == "NAME" and self.peek(1).val == "decides":
+            line = t.line
+            chooser = self.next().val
+            self.next()
+            branches = []
+            self.expect_nl_indent()
+            while True:
+                self.skip_nl()
+                if self.peek().kind in ("DEDENT", "EOF"):
+                    break
+                bline = self.peek().line
+                label = self.expect_ident("a branch label").val
+                branches.append((label, self.parse_protocol_steps(), bline))
+            self.expect_dedent()
+            return ProtoChoice(chooser, branches, line=line)
+        self.err("a protocol step is `A -> B: Type` or `R decides` with branches under it")
 
     def parse_shape_decl(self, mods):
         """`shape Drawable` with indented method signatures: an interface that a type satisfies by having the methods, with no `impl`."""
@@ -2111,7 +2176,7 @@ def expand_dyn(stmts, file=None):
                 else:
                     reads.append(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?')
             src = (f"{head}\n"
-                   f"  fn to_dyn(self) json.Dyn\n    json.Dyn.DMap(List({', '.join(entries)}))\n"
+                   f"  fn to_dyn(self) json.Dyn\n    json.Dyn.DMap(json.dict_of(List({', '.join(entries)})))\n"
                    f"  static dynamic fn from_dyn(d json.Dyn) Result[{self_t}, Error]\n    Ok({s.name}({', '.join(reads)}))\n")
         else:
             if not s.cases:
@@ -2123,7 +2188,7 @@ def expand_dyn(stmts, file=None):
                     fail(f"case `{c.name}` has unnamed fields; name them (`{c.name}(w Float, h Float)`) so the map has a key for each")
                 pat = f"{c.name}({', '.join(f.name for f in flds)})" if flds else c.name
                 ents = [entry("case", f'json.Dyn.DText("{c.name}")')] + [entry(f.name, to_(f.type, f.name, 0, f.name)) for f in flds]
-                to_arms.append(f"      {pat} -> json.Dyn.DMap(List({', '.join(ents)}))")
+                to_arms.append(f"      {pat} -> json.Dyn.DMap(json.dict_of(List({', '.join(ents)})))")
                 if flds:
                     args = ", ".join(f'{f.name}: {from_(f.type, f"d.field(\"{f.name}\")?", 0, f.name)}?' for f in flds)
                     from_arms.append(f'      "{c.name}" -> Ok({s.name}.{c.name}({args}))')
@@ -2447,6 +2512,19 @@ def apply_refined_aliases(prog, file=None):
             if rt.__class__ is TName and not rt.groups and ".".join(rt.path) in ref and n.body is not None:
                 a = ref[".".join(rt.path)]                       # a refined result: checked on the way out, as an `ensures` on `result`
                 n.contracts = list(n.contracts or []) + [("ensures", subst(a.where, "result"), n.line, re.sub(r"\bself\b", "result", a.wtext or ""))]
+        if isinstance(n, Lambda):
+            # a lambda's parameter declared with a refined alias, or with its own `where`, is checked on entry, as a function value's is
+            extra = []
+            for prm in n.params or []:
+                t = getattr(prm, "type", None)
+                ln = getattr(prm, "line", None) or n.line
+                if getattr(prm, "name", None) and t.__class__ is TName and not t.groups and ".".join(t.path) in ref:
+                    a = ref[".".join(t.path)]
+                    extra.append(("requires", subst(a.where, prm.name), ln, re.sub(r"\bself\b", prm.name, a.wtext or "")))
+                if getattr(prm, "where", None) is not None:
+                    extra.append(("requires", prm.where, ln, prm.wtext))
+            if extra:
+                n.contracts = extra + list(getattr(n, "contracts", None) or [])
         if isinstance(n, TupleDecl):
             more = []
             for f in n.fields or []:
@@ -2483,10 +2561,113 @@ def apply_refined_aliases(prog, file=None):
         elif hasattr(n, "_fields"):
             for f in n._fields:
                 walk(getattr(n, f, None))
+    def wrap_elements(root, params=()):
+        """A value put into a `List[Alias]` is checked against the alias: a list constructor's elements (`xs List[Pos] = List(-1)`),
+        `xs(i) = v`, `set(xs, i, v)`, and the elements of a list literal added with `+` (`xs + List(v)`). A name counts only when every
+        binding of it in the scope has the alias type, so a name reused for another type is left alone. A constant that can never meet
+        the alias is refused by the checker; any other value is checked when the program runs."""
+        good, bad, ok_binds, plain, plain_names = {}, set(), set(), set(), set()
+        for p_ in params:
+            ea = elem_alias(p_.type) if p_.type is not None and p_.name else None
+            if p_.name:
+                if ea is not None:
+                    good[p_.name] = ea
+                else:
+                    bad.add(p_.name)
+
+        def collect(x):
+            if isinstance(x, (list, tuple)):
+                for y in x:
+                    collect(y)
+            elif hasattr(x, "_fields"):
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind and x.ann is not None:
+                    ea = elem_alias(x.ann)
+                    if ea is not None:
+                        good.setdefault(x.targets.name, ea)
+                        ok_binds.add(id(x.targets))
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind and x.ann is None:
+                    plain.add(id(x.targets))              # a plain `xs = v`: a rebinding, which keeps the alias type of a name declared with it
+                    plain_names.add(x.targets.name)
+                if x.__class__ is PBind and id(x) not in ok_binds and id(x) not in plain:
+                    bad.add(x.name)
+                for f in x._fields:
+                    collect(getattr(x, f, None))
+        collect(root)
+        bad |= {nm for nm in plain_names if nm not in good}
+        names = {nm: ea for nm, ea in good.items() if nm not in bad}
+        if not names:
+            return
+
+        def item(e, nm):
+            ea = names[nm]
+            a = ea[0]
+            return ElemCheck(e, subst(a.where, "item"), a.wtext or "", a.name, line=getattr(e, "line", 0))
+
+        def in_list(e, nm_):
+            return e.__class__ is Name and e.name in names
+
+        def rewrite(x):
+            if isinstance(x, (list, tuple)):
+                for y in x:
+                    rewrite(y)
+                return
+            if not hasattr(x, "_fields"):
+                return
+            if x.__class__ is Assign and x.op == "=":
+                t = x.targets
+                if t.__class__ is PPlace and t.expr.__class__ is Call and t.expr.fn.__class__ is Name and t.expr.fn.name in names \
+                        and x.value.__class__ is not ElemCheck:
+                    x.value = item(x.value, t.expr.fn.name)           # `xs(i) = v`
+                elif t.__class__ is PBind and (x.ann is None and t.name in names or x.ann is not None and elem_alias(x.ann) is not None) \
+                        and x.value.__class__ is Call and x.value.fn.__class__ is Name and x.value.fn.name == "List":
+                    for a in x.value.args or []:                      # `xs List[Pos] = List(v, ...)`, or `xs = List(v, ...)` after it
+                        if a.expr is not None and a.mod != "spread" and a.expr.__class__ is not ElemCheck:
+                            a.expr = item(a.expr, t.name)
+            if x.__class__ is Call and x.fn.__class__ is Name and x.fn.name == "set" and len(x.args or []) >= 3 \
+                    and in_list(x.args[0].expr, None) and x.args[2].mod != "spread" and x.args[2].expr.__class__ is not ElemCheck:
+                x.args[2].expr = item(x.args[2].expr, x.args[0].expr.name)   # `set(xs, i, v)`
+            if x.__class__ is Binary and x.op == "+" and in_list(x.l, None) and x.r.__class__ is Call and x.r.fn.__class__ is Name \
+                    and x.r.fn.name == "List":
+                for a in x.r.args or []:                              # `xs + List(v, ...)`
+                    if a.expr is not None and a.mod != "spread" and a.expr.__class__ is not ElemCheck:
+                        a.expr = item(a.expr, x.l.name)
+            for f in x._fields:
+                rewrite(getattr(x, f, None))
+        rewrite(root)
+
     find(prog)
     ref.update(imported_refined(getattr(prog, "stmts", None) or [], file))
+
+    def lambda_where(n):
+        if isinstance(n, Lambda):
+            return any(getattr(p_, "where", None) is not None for p_ in n.params or [])
+        if isinstance(n, list):
+            return any(lambda_where(x) for x in n)
+        if isinstance(n, tuple):
+            return any(lambda_where(x) for x in n)
+        if hasattr(n, "_fields"):
+            return any(lambda_where(getattr(n, f, None)) for f in n._fields)
+        return False
+    if not ref and lambda_where(prog):
+        walk(prog)                      # a lambda parameter with its own `where` needs only the lambda rule
     if ref:
         walk(prog)
+        fns = []
+
+        def find_fns(x):
+            if isinstance(x, list):
+                for y in x:
+                    find_fns(y)
+            elif hasattr(x, "_fields"):
+                if x.__class__ is FnDecl:
+                    fns.append(x)
+                for f in x._fields:
+                    find_fns(getattr(x, f, None))
+        find_fns(getattr(prog, "stmts", None) or [])
+        for fd in fns:
+            if fd.body is not None:
+                wrap_elements(fd.body, fd.params or [])
+        wrap_elements([x for x in getattr(prog, "stmts", None) or [] if x.__class__ is not FnDecl])
     return prog
 
 

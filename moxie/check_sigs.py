@@ -9,7 +9,16 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+
 from .check_base import (
+    BUILTIN_COLLECTIONS,
+    BUILTIN_HEADS,
+    head_iface_rule,
+    BUILTIN_IMPLS,
+    SCALAR_NAMES,
+    PRELUDE_VALUE_NAMES,
+    PRELUDE_VALUE_IMPLS,
+    VALUE_IFACES,
     DERIV_IFACE,
     NOCONST,
     const_eval,
@@ -437,8 +446,63 @@ class SigsMixin:
             r = self.check_call(fd, n, args, ats, extra)
             if fd.contracts and not extra and n.trailing is None:
                 self.check_const_requires(fd, n, args)
+            if not extra and n.trailing is None:
+                self.check_list_literal_elems(fd, n, args)
             return r
         return None, None
+
+    def check_alias_targ_consts(self, fd, n, args):
+        """`f[Pos](-1)` with `fn f[T](x T)` and `type Pos = Int where self > 0`: a constant argument that can never meet the refined
+        alias named as the type argument is a compile error, as a constant that can never meet a parameter declared with it is."""
+        groups = getattr(n.fn, "groups", None)
+        if not groups or n.trailing is not None or not groups[0]:
+            return
+        flat = groups[0]
+        tps = [t.name for t in fd.tparams or [] if getattr(t, "name", None)]
+        for p, a in zip([q for q in fd.params or [] if q.name != "self"], args):
+            if p.variadic or p.type.__class__ is not TName or len(p.type.path) != 1 or p.type.path[0] not in tps or getattr(a, "label", None):
+                continue
+            idx = tps.index(p.type.path[0])
+            if idx >= len(flat) or flat[idx].__class__ is not TName or len(flat[idx].path) != 1 or flat[idx].groups:
+                continue
+            aname = flat[idx].path[0]
+            ad = self.aliases.get(aname)
+            if ad is None or getattr(ad, "where", None) is None or not hasattr(a, "expr"):
+                continue
+            v = const_eval(a.expr, {})
+            if v is NOCONST:
+                continue
+            if const_eval(ad.where, {"self": v}) is False:
+                self.err(n.line, f"`{fd.name}` takes `{aname}` for `{p.name}`, which needs `{ad.wtext}`, but the value given can never satisfy it")
+
+    def check_list_literal_elems(self, fd, n, args):
+        """`f(List(1, -2))` where a parameter is `List[Pos]` and `type Pos = Int where self > 0`: a constant element that can never
+        meet the alias is a compile error, as a constant argument is."""
+        params = [q for q in fd.params or [] if q.name != "self"]
+        for p, a in zip(params, args):
+            if p.variadic or getattr(a, "label", None) or getattr(a, "mod", None) or not hasattr(a, "expr"):
+                continue
+            t = p.type
+            if t.__class__ is not TName or t.path != ["List"] or not t.groups or not t.groups[0]:
+                continue
+            el = t.groups[0][0]
+            if el.__class__ is not TName or len(el.path) != 1 or el.groups:
+                continue
+            ad = self.aliases.get(el.path[0])
+            if ad is None or getattr(ad, "where", None) is None:
+                continue
+            lit = a.expr
+            if lit.__class__ is not Call or lit.fn.__class__ is not Name or lit.fn.name != "List" or "List" in self.fns:
+                continue
+            for i, e in enumerate(lit.args or []):
+                if getattr(e, "mod", None) or getattr(e, "spread", None) or getattr(e, "label", None) or not hasattr(e, "expr"):
+                    continue
+                v = const_eval(e.expr, {})
+                if v is NOCONST:
+                    continue
+                if const_eval(ad.where, {"self": v}) is False:
+                    self.err(n.line, f"`{fd.name}` takes `List[{el.path[0]}]` for `{p.name}`, but element {i + 1} ({show_const(v)}) can never satisfy `{ad.wtext}`")
+                    break
 
     def check_const_requires(self, fd, n, args):
         """A `requires` whose arguments are all constants and that fails is a compile error (Spec 9b)."""
@@ -474,15 +538,63 @@ class SigsMixin:
         method `mname` (or implements `iface`), None when the member is not a declared type or this can't be told."""
         base = member.split("[")[0].strip()
         last = base.split(".")[-1]
+        if mname is not None and base in self.iface_decls:
+            # an interface as a member: every value of it has the methods the interface declares, and those are the ones it can call
+            d = self.iface_decls[base]
+            if any(getattr(x, "name", None) == mname for x in d.members or []):
+                return True
+            return None
+        if mname is not None and base in BUILTIN_HEADS:
+            # a built-in type (a collection, Ring, Option, Result, Stream) has the prelude's methods and the ones a program writes for
+            # it: a name the prelude gives is unknown here, and any other name is a method the type lacks
+            if mname in self.prelude or mname in self.prelude_method_names():
+                return None
+            return any((k, mname) in self.methods for k in {base, last})
         known = base in self.tuples or base in self.enums or base in self.pkg_types or last in self.tuples or last in self.enums \
-            or base in ("Int", "Float", "String", "Char", "Bool")          # the built-in scalars: a method or impl on them is known too
+            or base in SCALAR_NAMES or base in PRELUDE_VALUE_NAMES   # the built-in scalars and the prelude's value types: known too
+        if base in BUILTIN_HEADS and mname is None and iface in self.iface_decls:
+            return any(iface in self.impls.get(k, ()) for k in {base, last})   # a program's own interface: only its impls supply it
+        if base in PRELUDE_VALUE_NAMES and mname is None:
+            # the prelude's value types: a program's own impl counts; otherwise the table in check_base gives the interfaces the type holds
+            if any(iface in self.impls.get(k, ()) for k in {base, last}):
+                return True
+            if base in PRELUDE_VALUE_IMPLS and iface in VALUE_IFACES:
+                return iface in PRELUDE_VALUE_IMPLS[base]
+            return None
+        rule = head_iface_rule(base, iface) if mname is None else None
+        if rule == "no":
+            return any(iface in self.impls.get(k, ()) for k in {base, last})   # only the program's own impl gives a prelude interface
+        if rule == "elements":
+            # a head that holds an interface when its elements do: each element written in the member is checked the same way
+            i, j = member.find("["), member.rfind("]")
+            if i < 0 or j < 0:
+                return None
+            args, depth, cur = [], 0, ""
+            for ch in member[i + 1:j]:
+                if ch == "," and depth == 0:
+                    args.append(cur.strip()); cur = ""; continue
+                depth += (ch == "[") - (ch == "]")
+                cur += ch
+            args.append(cur.strip())
+            got = [self.union_member_has(a, None, iface) for a in args if a]
+            return False if False in got else (None if None in got else True)
         if not known:
             return None
         keys = {base, last}
         if mname is not None:
-            return any((k, mname) in self.methods for k in keys)
+            if any((k, mname) in self.methods for k in keys):
+                return True
+            decl = self.tuples.get(last) or self.enums.get(last)
+            if decl is not None and any(getattr(f, "name", None) == mname for f in getattr(decl, "fields", None) or []):
+                return True                                    # a field holding a function is called as `x.f()`
+            for iname, d in self.iface_decls.items():          # a default method of an interface the member implements
+                if any(getattr(x, "name", None) == mname for x in d.members or []) and any(iname in self.impls.get(k, ()) for k in keys):
+                    return True
+            return False
         if any(iface in self.impls.get(k, ()) for k in keys):
             return True
+        if base in SCALAR_NAMES and iface in BUILTIN_IMPLS:
+            return base in BUILTIN_IMPLS[iface]                  # a built-in scalar implements the prelude's interfaces by its kind
         decl = self.tuples.get(last) or self.enums.get(last)
         if decl is not None and iface in {DERIV_IFACE[d] for d in (decl.derivs or []) if d in DERIV_IFACE}:
             return True

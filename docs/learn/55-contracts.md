@@ -40,12 +40,15 @@ A call checks the preconditions, runs the body, checks the invariants of any val
 fn inc(x Int where x > 0) Int where result > x
   x + 1
 
-z = 0
-println(inc(z))
+fn bump(z Int) Int
+  inc(z)
+
+println(bump(0))
 ```
 **The compiler says:**
 
 ```
+main.mxi:5: warning: can't prove `x > 0` for the call to `inc`; it is checked when the program runs (check it first (`if ... then inc(...)`), or give this function the same `where`, or set `[contracts] prove = true` to make this an error)
 abort in fiber main (line 5): precondition failed in inc: x > 0 (caller bug)
 ```
 
@@ -101,15 +104,18 @@ tuple Account deriving show
   balance Int
   invariant balance >= 0
 
+fn spend(acct Account, amount Int) Account
+  Account(acct*, balance: acct.balance - amount)
+
 a = Account(owner: "Ann", balance: 5)
 println(a)
-b = Account(a*, balance: a.balance - 10)
+b = spend(a, 10)
 println(b)
 ```
 **The compiler says:**
 
 ```
-abort in fiber main (line 8): invariant of Account failed: balance >= 0 (supplier bug)
+abort in fiber main (line 7): invariant of Account failed: balance >= 0 (supplier bug)
 ```
 
 The second construction would break the rule, so the program stops at the line that built the bad value.

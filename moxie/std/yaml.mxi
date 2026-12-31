@@ -2,7 +2,7 @@
 //! Unreviewed: tested against round trips and examples, not against the full YAML test suite.
 
 import json
-import names (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry) from json
+import names (DNull, DBool, DInt, DFloat, DText, DList, DMap, Entry, dict_of, entries_of) from json
 
 /// A line of the document: its indentation (spaces) and its text, with comments and surrounding space removed.
 tuple Line(indent Int, text String)
@@ -414,7 +414,7 @@ fn flow_map(inner String) Result[json.Dyn, Error]
     if failure ~= ""
       Err(Error(code: 41, message: failure))
     else
-      Ok(DMap(entries))
+      Ok(DMap(dict_of(entries)))
 
 /// A mapping key as text: quoted keys are unquoted, and plain keys are taken as they are.
 fn key_of(t String) Result[String, Error]
@@ -748,7 +748,7 @@ fn mapping_of(ls List[Line]) Result[json.Dyn, Error]
     if failure ~= ""
       Err(Error(code: 43, message: failure))
     else
-      Ok(DMap(entries))
+      Ok(DMap(dict_of(entries)))
 
 fn has_key(entries List[Entry], k String) Bool
   mutable
@@ -862,7 +862,8 @@ fn is_scalar(d json.Dyn) Bool
 /// A block of `d` at indentation `pad`, one line per entry or item.
 fn block(d json.Dyn, pad String) String
   when d
-    DMap(es) ->
+    DMap(fs) ->
+      es = entries_of(fs)
       mutable
         out = ""
         for e in es
@@ -891,7 +892,7 @@ fn block(d json.Dyn, pad String) String
 fn empty_coll(d json.Dyn) Bool
   when d
     DList(xs) -> len(xs) == 0
-    DMap(es) -> len(es) == 0
+    DMap(fs) -> len(fs) == 0
     _ -> false
 
 /// An empty collection in flow form.
@@ -903,6 +904,6 @@ fn flow_text(d json.Dyn) String
 /// Writes a `json.Dyn` as YAML block text, two spaces per level. Strings are quoted when a plain scalar would read back as something else.
 export fn write(d json.Dyn) String
   when d
-    DMap(es) -> block(d, "")
+    DMap(_) -> block(d, "")
     DList(xs) -> block(d, "")
     _ -> scalar_text(d) + "\n"

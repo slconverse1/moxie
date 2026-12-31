@@ -22,6 +22,8 @@ class FieldsMixin:
 
     def e_Field(self, n, sc):
         o = n.obj
+        if self.missing_export(o, n.name, sc, n.line):
+            return None, None
         if o.__class__ is Name and sc.find(o.name) is None and n.name in BUILTIN_CONSTS.get(o.name, {}):
             return BUILTIN_CONSTS[o.name][n.name][0], None       # `Int.MAX`, `Double.INF`: a constant of its type's namespace
         if o.__class__ is Name and sc.find(o.name) is None and f"{o.name}.{n.name}" in self.pkg_calls:
@@ -83,6 +85,9 @@ class FieldsMixin:
                                      f"add `{n.name}` to the bound")
                 return None, None
             self.check_tparam_member(n, t)
+            return None, None
+        if t.__class__ is tuple and t[0] == "appv" and t[1] in self.tp_decl and n.name.__class__ is str and id(n) not in self.callee_fields:
+            self.check_tparam_name(n.line, t[1], n.name)       # `x.m` where x is `M[Int]` and M is a type parameter
             return None, None
         if t.__class__ is tuple and t[0] == "named" and t[1] in self.tuples:
             for f in self.tuples[t[1]].fields or []:
@@ -194,6 +199,30 @@ class FieldsMixin:
                 self.method_has_self, self.recv_tuple = saved
         return self._e_lambda(n, sc)
 
+    def ph_call_hint(self, n):
+        """A placeholder lambda `fn(x) = f(_, 10)` takes each `_` parameter's type from the declared type of the parameter it fills in `f`."""
+        body = n.body
+        if body.__class__ is Block and len(body.stmts or []) == 1 and body.stmts[0].__class__ is ExprStmt:
+            body = body.stmts[0].e
+        elif body.__class__ is ExprStmt:
+            body = body.e
+        if body.__class__ is not Call or body.fn.__class__ is not Name:
+            return None
+        fds = self.fns.get(body.fn.name, ())
+        if len(fds) != 1 or fds[0].tparams or len(fds[0].params or []) != len(body.args or []):
+            return None
+        types = {}
+        for j, a in enumerate(body.args):
+            e = getattr(a, "expr", None)
+            fp = fds[0].params[j]
+            if e.__class__ is PH and not a.label and a.mod is None and fp.type is not None:
+                ft = self.base_free(self.ty_of_type(fp.type))
+                if ft is not None:
+                    types[getattr(e, "idx", None) or 1] = ft
+        if not types:
+            return None
+        return [types.get(i + 1) for i in range(len(n.params or []))]
+
     def _e_lambda(self, n, sc):
         inner = Sc(sc, open_=not n.params)
         inner.fnb = True
@@ -203,9 +232,10 @@ class FieldsMixin:
         if expect and expect[0] == "fn" and n.params and self.arity_clash(expect, len(n.params)):
             self.err(n.line, f"this function takes {len(n.params)} parameter{'s' if len(n.params) != 1 else ''}, but it is used where one with {len(expect[1])} is expected")
         eps = expect[1] if expect and len(expect[1]) == len(n.params or []) else ()
+        hint = self.ph_call_hint(n) if not eps else None
         ptypes = []
         for i, p in enumerate(n.params or []):
-            pty = self.ty_of_type(p.type) if p.type is not None else (self.base_free(eps[i]) if eps else None)
+            pty = self.ty_of_type(p.type) if p.type is not None else (self.base_free(eps[i]) if eps else (hint[i] if hint else None))
             ptypes.append(pty)
             if p.name:
                 inner.vars[p.name] = Var(pty, False, self.loop_depth)

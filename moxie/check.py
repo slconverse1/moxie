@@ -39,7 +39,7 @@ from .check_base import *   # noqa: F401,F403  (module-level helpers, see check_
 class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, OperatorsMixin, FieldsMixin, BlocksMixin, ControlMixin, MatchMixin, CurryMixin, CallsMixin, SigsMixin, MethodsMixin, GenericsMixin, PipesMixin, FnsMixin, DeclsMixin, RefineMixin, PacksMixin):
     _prelude_types = {}              # by dialect: the tuples and enums the prelude declares in moxie (Output, Key, FileInfo, ...)
     SEPARATE_ROOTS = (FnDecl, FnGroup, ImplDecl, IfaceDecl, TupleDecl, EnumDecl)
-    SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer"}
+    SESSION_OPS = {"send", "recv", "finish", "pick_left", "pick_right", "offer", "send_to", "recv_from", "finish_role", "decide"}
     SCALAR_PARAMS = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64", "Float", "Double",
                      "Decimal", "String", "Bool", "Char"}
     BUILTIN_GENERICS = {"Collection": 1, "List": 1, "Array": 1, "Dict": 2, "Set": 1, "Result": 2, "Stream": 1, "Ring": 1, "Atom": 1, "Future": 1, "ChanR": 1, "ChanW": 1, "FutureR": 1, "FutureW": 1}
@@ -51,7 +51,10 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
         "interface Ordered\n  fn <(self, other Self) Bool\n"
         "interface Addable\n  fn +(self, other Self) Self\n  static fn zero() Self\n"
         "interface Numeric\n  fn -(self, other Self) Self\n  fn *(self, other Self) Self\n  fn /(self, other Self) Self\n  static fn one() Self\n"
-        "interface Contravariant[F[_]]\n  fn contramap[A, B](self F[A], f (B) -> A) F[B]\n")
+        "interface Contravariant[F[_]]\n  fn contramap[A, B](self F[A], f (B) -> A) F[B]\n"
+        "interface Functor[F[_]]\n  fn fmap[A, B](self F[A], f (A) -> B) F[B]\n"
+        "interface Applicative[F[_]]\n  static fn pure[A](a A) F[A]\n  fn ap[A, B](self F[(A) -> B], x F[A]) F[B]\n"
+        "interface Monad[F[_]]\n  static fn pure[A](a A) F[A]\n  fn fmap[A, B](self F[A], f (A) -> B) F[B]\n  fn ap[A, B](self F[(A) -> B], x F[A]) F[B]\n  fn flat_map[A, B](self F[A], f (A) -> F[B]) F[B]\n")
     INTW = {"Int8": (True, 8), "Int16": (True, 16), "Int32": (True, 32), "Int64": (True, 64), "Int": (True, 64),
             "UInt8": (False, 8), "UInt16": (False, 16), "UInt32": (False, 32), "UInt64": (False, 64)}
     SUFFIX_TYPE = {"u8": "UInt8", "u16": "UInt16", "u32": "UInt32", "u64": "UInt64", "i8": "Int8", "i16": "Int16", "i32": "Int32", "i64": "Int64"}
@@ -83,7 +86,7 @@ class Checker(SetupMixin, TypesMixin, PatternsMixin, LiteralsMixin, FactsMixin, 
                 "-": ({"Numeric"}, "Numeric"), "*": ({"Numeric"}, "Numeric"), "/": ({"Numeric"}, "Numeric"),
                 "%": ({"Numeric"}, "Numeric")}
     SCALAR_TYPES = {"Int", "Float", "Double", "LongDouble", "Decimal", "String", "Bool", "Char", "Unit", "Self", "Secret", "Never", "Any", "BigInt",
-                    "Duration", "Instant", "Time", "Date", "Error", "Range", "Timer", "Cancel", "Io", "Listener", "Udp", "Child", "Terminal",
+                    "Duration", "Time", "Date", "Error", "Range", "Timer", "Cancel", "Io", "Listener", "Udp", "Child", "Terminal",
                     "Connection", "Packet", "Stream", "Ring", "Atom", "Future", "Chan", "Byte", "UInt", "Locale", "Gen", "Wire"}
     OP_NAMES = {"+", "-", "*", "/", "%"}           # the operators an `impl` can give a type with a right-hand type of its own
     BOUND_FNS = {"sort": ("Ordered", "ord"), "max": ("Ordered", "ord"), "min": ("Ordered", "ord"),
@@ -106,9 +109,10 @@ def _check_program(prog, prelude_names, search_dir, key_warn, type_fuel, sql_sch
     if type_fuel:
         ck.tf_fuel = type_fuel
     ck.search_dir = search_dir
+    ck.program = prog
     ck.sql_schema = sql_schema
-    diags = ck.check(prog)
-    diags.extend(check_package_access_diags(prog, search_dir))
+    # an import that names what a package does not export is the root of the errors that follow it, so it is reported first
+    diags = check_package_access_diags(prog, search_dir) + ck.check(prog)
     if search_dir is not None:
         diags.extend(check_package_structure(prog, search_dir))
     if key_warn:

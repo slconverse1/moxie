@@ -1,30 +1,24 @@
 # Fix list: status
 
-## Open items (regrouped 2026-11-16; the dated entries below are the history)
+## Open items (regrouped 2026-11-16; re-checked 2026-12-28 against the interpreter; the dated entries below are the history)
 
 **Checker: mistakes still found only at run time**
-* `impl` for a type parameter's bounds beyond one level: embedded interfaces, prelude interfaces such as `Monad`, `where` bounds (`tparam_static_call`).
-* Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`).
-* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Left: enum-case patterns (`Circle(r)`) and aliases.
-* `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Left: patterns with ranges, relations, `is`-types or binary patterns (the check stops without an error), and GADT enums (skipped).
+* Type-parameter bounds (2026-12-28, fixed): a static call `M.m()` on a prelude `Monad`, `Functor` or `Applicative` bound is checked, and so is a method called on a value whose type applies a type parameter (`x.m()` with `x M[Int]`), because such a value now has the type `appv` and not unknown. The `MonadState` instance for `ContT` in `moxie/std/fp/trans.mxi` was under-bounded and now says `Monad + MonadState[S]`, as mtl does. Embedded interfaces and `Ordered`/`Numeric` were already checked. Tests in `tests/run_checker_gaps.py`.
+* Union members that are not declared tuples, enums or imported types are not checked for a missing method or bound (`union_member_has`). Checked 2026-12-28: a declared tuple member without the method is an error, and an `Int` member is an error too. Prelude value types as members are checked (2026-12-28): a method missing from `Int | String` or `Int | Duration` is an error.
+* `is` tests: tuple patterns with sub-patterns and generic tuples are judged (2026-11-16, `pattern_head`). Enum-case patterns with the wrong number of fields are an error (fixed 2026-12-28), and an alias named in an `is` test is the type it names (fixed 2026-12-28, `run_checker_gaps`).
+* `when` exhaustiveness: nested patterns, tuples, Bool and literals are built (2026-11-16, `nested_cover`). Checked 2026-12-28: `is`-type arms, binary patterns and GADT enums (a generic match with a missing arm is an error) are reported. Relation patterns are not part of the language.
 * Late-tagged collections: 2026-11-16 probes (`+=`, concatenation, `List[Data](e)`, declared Dict values) all tag correctly; no failing case found. A lambda with no expected function type is untagged.
-* Operator sections and placeholders are typed (2026-11-16, `e_PH`). Left: `x in set` does not check that `x` fits the element type (plain or as a section).
-* A `with` closure whose captured type is unknown is skipped; a closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field.
-* Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact.
+* Operator sections and placeholders are typed (2026-11-16, `e_PH`). `x in set` checks that `x` fits the element type (checked 2026-12-28).
+* A closure returned from inside a loop or `do` isn't checked; `&` inside a lambda inside an `update` line refers to the field. Checked 2026-12-28: type errors inside a closure in a loop, a closure returned from a function, and a closure capturing a parameter are reported.
+* Refined aliases: across packages built 2026-11-16 (exported, condition of `self` and literals only; `imported_refined`). Left: type parameters, a condition that names constants, proving a result at its return sites, a field read as a fact. Decided 2026-12-30: the checker refuses only conditions that can never hold; a condition that might fail is checked at run time (design notes). No range prover. Checked 2026-12-28 (static proof through values, uncommitted): a constant returned through a binding's field (`r = R(n: -2)`, `r.n`) is an error. A call to a pure function of the program with constant arguments is run by the compile-time evaluator (`rf_const_call`), and an unannotated `x = 3` binding records its constant (`Var.cv`). `r = for ... else x` takes the value its `else` arm leaves with, from a constant loop simulation (`loop_const_after`); an outer name a loop copies with `in` keeps its value, as the spec says.
 
 **Data and serialization**
-* `deriving dyn`: `Option` fields (no built-in `Option`; absence is a `Result`).
-* `json`: `\u` escapes, pretty printing, a path lookup helper, a map type that is quick in a large document.
-* `read`: generic-parameter fields are read loosely; a field with a default is still required in the text.
-* No automatic projection (`:<:`) for open data types: each node answers a small interface such as `AsLit`.
+* `json`: done 2026-12-28. A map is a `Dict`, so a lookup no longer scans every key (8,000 keys: 12.5 s before, 1.1 s after). `\u` escapes, `to_pretty` and `path` were already done.
 
 **Language features not built**
-* Session types built 2026-11-16 (Spec 23e, Guide 17a, `tests/run_session.py`). Left: three-party conversations; endpoints held in collections or tuple fields are not tracked; qualified case patterns (`session.Left(e)`) match, helper functions that take over an endpoint use it up without `move`, and branches are checked (2026-11-16 limits pass); a message type is checked only where the endpoint's type is written.
+* Session types built 2026-11-16 (Spec 23e, Guide 17a, `tests/run_session.py`). Checked 2026-12-28: three-party conversations are built (Spec 18b); an endpoint stored in a `List` or a tuple field is an error; a qualified case pattern (`session.Branch.Left(e)`) matches; a helper that takes an endpoint uses it up, so a later use is a move error; and a wrong message type is an error even when the endpoint's type is only inferred. No open session item is known.
 * GADTs built 2026-11-16 (Spec 6, Guide 24o, tests/run_gadt.py). Existential type variables built the same day (one-letter case variables; `case_scheme`, `case_env`, `gadt_call`). Case-level variables with bounds, `when self` in methods, `if x is Case` refinement, and result types on header enums (constant and payload cases) built the same day: full GADT capability. Left: nothing known.
-* `proxy` for a prelude interface other than the six built-ins; a forwarding that adds a `Self`-returning wrapper.
-* Short form `go fn (tx)` only when every argument is a bare name; an anonymous `fn` can't be written inline in a call.
-* Local constants built by a call (`N = fib(10)` inside a function).
-* Memory spaces and pool sizing; package manifests; partly applied constructors against `M[_]`.
+* Memory spaces: checks C1 to C3 of docs/memory-spaces-design.md are built (checked 2026-12-28: C3 for `daemon` and `for` loops with GC off; C2 by scoping). Built: the `strings` and `temps` stack aborts (GC off; `tests/run_spaces.py`): interpolated strings, concatenation, `read` payloads, `@` copies, `collect` and `set` are charged, and each loop iteration and self tail call resets. Also charged: the nodes of recursive enums (`tests/run_spaces.py`), the buffers of the vertical stages `sort`, `sort_by`, `reverse`, `chunks` and `windows`, and the rewind after module-level values and init blocks. The call `stack` abort counts parameters, locals and results (`tests/run_stack.py`). Fiber caps (`go` waits, `try_go` gives NO_SLOT) are built. Pool creation never fails at run time (spec, Pools), so there is no run-time pool enforcement to build. Release accounting for the pool report is low priority.
 
 **Decided not to do**
 * A borrow marker for resources; `==` against a literal narrowing a union; range tracking for computed values and a Dict lookup with a missing literal key (these stay run-time aborts).
@@ -39,22 +33,20 @@ All items below are resolved in the Spec and Guide (decisions by Steve, 2026-10-
 6. Guide opening notes that snippets continue from earlier ones; the gravity output is now exact.
 
 Remaining interpreter limits (not language changes)
-* sqlite has no boolean type, so BOOLEAN columns come back as `Int`; NULL becomes `()`.
+* SQL rows without a `[database]` schema are raw: BOOLEAN columns come back as `Int` and NULL as `()`. With a schema, rows are typed (Bool, Option) in the entry file and, since 2026-12-28, in imported packages (`tests/run_sql_packages.py`).
 * The checker's gaps, where a type error is found only at run time, are listed in Spec section 24a (the list to work down).
-* Fragments not run as programs: Guide #103, #132 (deliberate error), #144 (needs a database), #140 (two files).
 
 
 To do (Steve, 2026-11-09)
-* Calls into an imported package are checked from its signatures, types, and functions used as values; higher-kinded parameters and nested generics are checked in the common shapes, and a delegate from another module gets `set_NAME`. Left: partly applied constructors against `M[_]`, memory spaces and pool sizing, SQL column and row types, package manifests.
+* Calls into an imported package are checked from its signatures, types, and functions used as values; higher-kinded parameters and nested generics are checked in the common shapes, and a delegate from another module gets `set_NAME`.
 
-* Warnings cover the gaps that remain in Spec 24a. To do: warn for any expression whose type the checker cannot work out (the stronger form; noisy until the checker leaves fewer types unknown). `--strict` / `strict = true` in `Moxie.toml` would turn the warnings into errors.
+* Warnings cover the gaps that remain in Spec 24a. Done (2026-12-28): `moxie check --types` (and `run --types`) warns for a binding whose type the checker cannot work out; it is opt-in because it is noisy (on the guide's 703 examples, 163 bindings in 117 examples; the misses are real gaps such as Decimal arithmetic with `cast`). `--strict` turns every warning into an error for `check` and `run`. Tests in `tests/run_checker_gaps.py`. The `[program] safety = "strict"` setting in `Moxie.toml` is a different setting: it makes `dynamic` and `unsafe` marks travel to callers.
 
-* Self-hosting: write the compiler in moxie, one piece at a time, run on the reference interpreter and tested against the Python version. Order: the lexer, then the type unifier (`tys.py`), then the parser and checker. Status: the lexer is ported (`tests/run_selfhost.py`); `join` on scalar types and `join_ty` on applied types, tuples and function types (enum `Ty`, `moxie/selfhost/tys.mxi`; `tests/run_selfhost_tys.py` checks 81 scalar and 441 structured pairs against `tys.join`). Still to port in `tys.py`: the labels, size arguments and `with` clauses of `join`, `unify`, `match`, `compatible`. A compiled build of the compiler is delayed until the language is final (decided by Steve, 2026-11-09). Expect to find moxie bugs this way; each goes on this list.
+* Self-hosting: write the compiler in moxie, one piece at a time, run on the reference interpreter and tested against the Python version. Order: the lexer (done), then the type unifier (`tys.py`, checked by `tests/run_selfhost_tys.py`, which passes 2026-12-28), then the parser and checker (not started: no files under `moxie/selfhost/` yet). Status: the lexer is ported (`tests/run_selfhost.py`); `join` on scalar types and `join_ty` on applied types, tuples and function types (enum `Ty`, `moxie/selfhost/tys.mxi`; `tests/run_selfhost_tys.py` checks 81 scalar and 441 structured pairs against `tys.join`). Still to port in `tys.py`: the labels, size arguments and `with` clauses of `join`, `unify`, `match`, `compatible`. A compiled build of the compiler is delayed until the language is final (decided by Steve, 2026-11-09). Expect to find moxie bugs this way; each goes on this list.
 * Found while porting the lexer to moxie (moxie/selfhost/lexer.mxi, checked against `moxie/lexer.py` by `tests/run_selfhost.py`): (1) `join` crashed on a stream (fixed: it now drains any source); (2) a scanner loop needs its state to leave the loop: settled with no new syntax, as one state tuple that each step returns (`Lx(...st, i: st.i + 1)`) and `while cond: st = step(st)` with `else: st`, or `for ... break(k)` with `else:`; the shadow warning stays quiet when the loop's `else:` reads the name; (3) speed: appending to a list in a loop and matching operators one text slice at a time make the moxie lexer about 100 times slower than the Python one on the interpreter (900 tokens take about 25 seconds), which the compiled build is meant to fix. Covered by the moxie lexer since 2026-11-29: interpolated strings, and `sql(...)` blocks (the SQL token and its line break match the Python lexer; `tests/run_selfhost.py` compares them).
 
-- `fill(v)` as a declaration initializer (`a Array[Int][3] = fill(7)`, `MultiArray`) is in the spec (section on declarations) but the reference interpreter only returns a marker, so the program aborts with "tuple is not callable". Implement it, or remove it from the spec. (Found 2026-11-17.)
 
-- `mutable` blocks: a library of in-place algorithms (quicksort, in-place heapsort, union-find, sieve) is proposed but not written; the pattern is `mutable` with `in a` and a last line that hands back `(a, result)`. (2026-11-17)
+- `mutable` blocks: the in-place algorithm library exists as `algo` (`moxie/std/algo.mxi`, `tests/run_algo.py` passes 2026-12-28) with quicksort, heapsort and sieve. Union-find is not in it; `components` may cover it, unverified.
 
 ## Decisions 2026-11-10 (Steve)
 - No UI kit: coders will use a native toolkit.

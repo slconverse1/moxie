@@ -29,8 +29,8 @@ case('map, flat_map and |>> work on an Option', 'fn half(n Int) Option[Int]\n  i
 case('is_some, is_none and get_or', 'println(is_some(Some(1)))\nprintln(is_none(Some(1)))\nprintln(get_or(None, 4))\nprintln(get_or(Some(2), 4))\nprintln(get_or(List(1, 2), 5, 9))\n', 0, 'true\nfalse\n4\n2\n9')
 case('an Option compares and reads', 'println(Some(1) == Some(1))\nprintln(Some(1) ~= None)\nprintln(read[Option[Int]]("Some(7)"))\nprintln(read[Option[Int]]("None"))\nprintln(read[Option[Int]](show(Some(3))) == Ok(Some(3)))\n', 0, 'true\ntrue\nOk(Some(7))\nOk(None)\ntrue')
 case('an Option sits in a list and a field', 'tuple P deriving show\n  nick Option[String]\nxs List[Option[Int]] = List(Some(1), None, Some(3))\nprintln(xs)\nprintln(P(nick: Some("z")))\nprintln(P(nick: None).nick)\n', 0, 'List(Some(1), None, Some(3))\nP(nick: Some("z"))\nNone')
-case('a program may declare its own Option', 'enum Option deriving show\n  Yes\n  No\nprintln(Option.Yes)\n', 0, 'Option.Yes')
-case('a program may use None as a case of its own enum', 'enum Mode deriving show\n  None\n  Fast\nm Mode = None\nprintln(m)\nwhen m\n  None -> println("n")\n  Fast -> println("f")\n', 0, 'Mode.None\nn')
+case('a program may declare its own Option', 'enum Option deriving show\n  Yes\n  No\nprintln(Option.Yes)\n', 0, 'Yes')
+case('a program may use None as a case of its own enum', 'enum Mode deriving show\n  None\n  Fast\nm Mode = None\nprintln(m)\nwhen m\n  None -> println("n")\n  Fast -> println("f")\n', 0, 'None\nn')
 
 print(f"{len(fails)} failed" if fails else "all passed")
 sys.exit(1 if fails else 0)

@@ -111,6 +111,7 @@
 74-modularity-and-encapsulation
 75-unifying-tuples-and-parameters
 78-multiple-dispatch
+95-the-interpreter-for-prototyping
 58-for-imperative-programmers
 64-where-to-go-next
 
@@ -123,3 +124,6 @@
 
 # Units
 91-unit-parameters
+
+# Putting it together
+94-practical-functional

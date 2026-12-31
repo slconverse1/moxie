@@ -205,7 +205,7 @@ println(hours)
 **Output:**
 
 ```
-Dict(Color.Red -> 3, Color.Green -> 5)
+Dict(Red -> 3, Green -> 5)
 ```
 
 ## Sets

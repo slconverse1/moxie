@@ -471,9 +471,14 @@ def show(v, interp=None):
         if v.et.name == "Result" or (v.et.name == "Option" and v.case in ("Some", "None")):      # bare cases, as the prelude's `Ok` and `Some` are written
             return f"{v.case}({show(v.vals[0], interp)})" if v.vals else v.case
         if not v.vals:
-            return f"{v.et.name}.{v.case}"
-        inner = ", ".join(show(x, interp) for x in v.vals)
-        return f"{v.et.name}.{v.case}({inner})"
+            return v.case
+        vals = v.vals
+        if v.names and len(v.names) == len(vals):
+            # named fields print as they were written: `Rect(w: 3, h: 4)`; a positional field among named ones is just its value
+            inner = ", ".join(show(x, interp) if n is None else f"{n}: {show(x, interp)}" for n, x in zip(v.names, vals))
+        else:
+            inner = ", ".join(show(x, interp) for x in vals)
+        return f"{v.case}({inner})"
     if t is ListV or t is DLListV:
         return "List(" + ", ".join(show(x, interp) for x in v.items) + ")"
     if t is ArrayV:
@@ -504,6 +509,8 @@ def show(v, interp=None):
         return "Atom(" + show(v.atom_value, interp) + ")"       # what `@a` reads at this moment
     if t.__name__ in ("TimerV", "DeadlineV"):
         return "Timer()"
+    if t.__name__ == "CancelV":
+        return "Cancel()"                               # a cancel token prints as its type, as a timer does
     if t.__name__ in ("ChanR", "ChanW", "FutureR", "FutureW"):
         return "<" + t.__name__ + ">"                   # an end of a channel or future: no Python repr
     return str(v)

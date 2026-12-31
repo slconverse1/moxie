@@ -46,6 +46,7 @@ def _make(name, fields):
             self.partial = False     # made by a call with `_` (takes the callee's effects)
             self.fiber = False       # the body of an inline `go fn (...)`
             self.free = False        # a step of an `eval impure` block: it may have effects
+            self.contracts = None    # the `requires` of a parameter declared with a refined alias or a `where`, checked on entry
         if name in ("Name", "TName"):
             self.dl = False            # a `DLList` written in the source, renamed to `List` by the parser so the checker reads it as a List
         if name == "Block":
@@ -60,7 +61,7 @@ def _make(name, fields):
             self.param_src = None      # for a rewritten pipe block: each parameter's position in the pipe text
             self.body_line = 0         # the physical line the block's first line is on
 
-    extra = ("dl",) if name in ("Name", "TName") else ("partial", "fiber", "free") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
+    extra = ("dl",) if name in ("Name", "TName") else ("partial", "fiber", "free", "contracts") if name == "Lambda" else ("pipe_pending", "param_src", "body_line") if name == "SqlE" \
         else ("unit_origin", "unit_used", "label") if name == "Block" else ("label", "decorators") if name == "FnDecl" else ("dec_raw",) if name == "Assign" else ()
     cls = type(name, (N,), {"__slots__": fields + extra, "_fields": fields, "__init__": __init__})
     return cls
@@ -137,6 +138,7 @@ def _defs():
         # statements
         "Assign": "targets value ann op vis lazy",
         "ForwardBind": "name type",                  # `forward b Int` at the top level: b is defined later in the file, by `b = ...`
+        "ElemCheck": "expr cond text alias",      # a value put into a `List[Alias]` (`xs(i) = v`, `set(xs, i, v)`, a constructor element): checked against the alias
         "Refine": "name cond text alias",            # after `x Pos = v`: the alias's condition on `x` (made by the parser from `type Pos = Int where self > 0`)
         "ElseLet": "pat value else_ pat2",
         "Return": "e",
@@ -152,6 +154,9 @@ def _defs():
         "PropertyDecl": "name type default cap get set did_set priv_set stored lazy static need will_set override",
         "EnumDecl": "name tparams header cases derivs vis",
         "CaseDecl": "name fields ret tparams payload",
+        "ProtocolDecl": "name roles steps vis",       # `protocol Pay(Buyer, Seller, Bank)`: roles, a list of ProtoMsg / ProtoChoice
+        "ProtoMsg": "sender receiver type",          # `Buyer -> Seller: Order`
+        "ProtoChoice": "chooser branches",           # `Bank decides`: branches is a list of (label, steps, line)
         "IfaceDecl": "name tparams members embeds vis kind derived",   # kind: "interface" or "shape" (set by the parser); derived: the types that satisfy a shape (set by Checker.derive_shapes)
         "ImplDecl": "iface target tparams members bodyless proxy origin exports",   # exports: the names on the impl's `export` line, or None (no line)   # origin: the line of the blanket impl this was copied from (Checker.expand_blanket_impls)
         "AliasDecl": "kind name tparams type vis where wtext memo",

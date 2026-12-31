@@ -124,7 +124,7 @@ println("${double_in(Box.Full(21))} ${double_in(r)}")
 **Output:**
 
 ```
-Box.Full(42) Ok(42)
+Full(v: 42) Ok(42)
 ```
 
 `Box.Full(21)` and `Ok(21)` both work, and each gives back its own kind of container. And an [applicative](../fp.html#applicative) lift:
@@ -162,7 +162,7 @@ println("${lift2(add, none, Box.Full(3))}")
 **Output:**
 
 ```
-Box.Full(5) Box.Empty
+Full(v: 5) Empty
 ```
 
 Return-type polymorphism needs an explicit type, so write `F.pure(x)` or `Box.pure(x)`; a bare `pure(x)` is not dispatched from context.

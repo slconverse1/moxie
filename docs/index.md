@@ -10,9 +10,9 @@ title: "Moxie"
 
 Allow us to introduce you to moxie.
 
-First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. Everything below describes the design.
+First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. The interpreter is useful for rapid prototyping and development; the compiler, when available, for production code. Everything below describes the design.
 
-In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar can be parsed and type-checked in a single pass, so compiles are fast, and the burdensome build times of other languages become somebody else's problem.
+In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar keeps parsing simple, and with no macros and no bytecode step to slow a build, compiles stay fast, so the burdensome build times of other languages become somebody else's problem.
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, you choose the memory model. With GC-off it's GC-off, and with GC-on you never have to give a thought about memory, because a collector built for short pauses handles it.
 
@@ -30,7 +30,7 @@ You're welcome!
 
 Moxie has two memory modes. Patterns, pipes, generics, interfaces, results, fibers and channels are the same in both. Only the memory model changes, and with it a good deal of what moxie can do.
 
-- **Memory.** If GC is on, one shared heap, reclaimed by a generational collector that works in short slices. If GC is off, there is no collector and no heap: S-space, T-space, resets and pools.
+- **Memory.** If GC is on, one shared heap, reclaimed by a generational collector that works in short slices. If GC is off, there is no collector and no heap: the `strings` and `temps` stacks, resets and pools.
 - **Sizes.** If GC is on, `List`, `Dict`, and `Set` grow as needed, and a declared size is only a hint. If GC is off, they have a fixed capacity. `Array` always carries its size in its type.
 - **Updates.** If GC is on, `List`, `Dict`, and `Set` are persistent, so an update shares structure with the old version. If GC is off, an update is in place when the old value is dead.
 - **Strings.** If GC is on, there is one `String` type. If GC is off, there is `String[n]`, `readonly` strings, and runtime strings that last until a reset.
@@ -90,9 +90,9 @@ The [Tutorial](tutorial.html) builds one program step by step and assumes you ha
 
 ## About us
 
-Moxie is a software project undertaken by me, Steve Converse (language design), in collaboration with Google's generative AI (feature analysis) and Anthropic's Claude (language design, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
+Moxie is a software project undertaken by me, Steve Converse (language design), in collaboration with Google's generative AI (stream and daemon design, feature analysis) and Anthropic's Claude (language design, analysis, implementation, and documentation), without whom the rapid evolution and rigorous validation of the language wouldn't have been possible.
 
-Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the one-pass compiler constraint and the GC-off no-collector constraint are especially informative), and its promises should be kept in a real programming language.
+Of course, we're not true language designers. We're no Simon Peyton Jones, no Yukihiro Matsumoto, no Martin Odersky, no Guido van Rossum, not even close. But moxie is still worth a look (the GC-off no-collector constraint is especially informative), and its promises should be kept in a real programming language.
 
 In the following, we show why moxie is a language FPers will love. After some introductory sections, we describe moxie’s “superpowers”—its life force. In the repo you’ll also find the Moxie Spec, the reference interpreter, and a set of sample programs.
 
@@ -214,7 +214,7 @@ println
 21
 ```
 
-Free style can be used in three places:
+Free style can be used in four places:
 
 - **Calls.** The name stands alone and each argument is indented under it. Named arguments work the same way.
 
@@ -256,6 +256,26 @@ Free style can be used in three places:
   List(List(1, 2), List(3, 4), List(5))
   ```
 
+  Tuples are collections too, so a tuple's constructor takes free style. With named fields, each line is `name: value`:
+
+  ```
+  tuple Point deriving show
+    x Int
+    y Int
+
+  p =
+    Point
+      x: 1
+      y: 2
+  println(p)
+  ```
+
+  **Output:**
+
+  ```output
+  Point(x: 1, y: 2)
+  ```
+
 - **Declarations.** A declaration keeps one pair of parentheses around its parameters, with one parameter to a line, and its return type after the closing `)`:
 
 
@@ -266,6 +286,26 @@ Free style can be used in three places:
     d Int
   ) Int
     w * h * d
+  ```
+
+- **Enum cases.** An enum is not a collection, so it gets its own place: the case name stands alone, and each named field goes on its own line as `name: value`:
+
+  ```
+  enum Shape deriving show
+    Circle(r Int)
+    Rect(w Int, h Int)
+
+  shape =
+    Rect
+      w: 3
+      h: 4
+  println(shape)
+  ```
+
+  **Output:**
+
+  ```output
+  Rect(w: 3, h: 4)
   ```
 
 Free style does not apply everywhere. A call with no arguments keeps its parentheses (`pair()`), because a bare name is a value. A `Bin(...)` pattern keeps them too. A call with a [placeholder](fp.html#placeholder) argument, such as `_ + 1`, stays strict, because the placeholder has to sit inside the call's parentheses. A trailing function is always strict, with its arguments in parentheses, as in `apply(3)(n) -> n + 1`. A call with one or two arguments, such as `add(4, 1)`, is usually written in strict style, as most of the short calls in these pages are.
@@ -293,10 +333,10 @@ The Moxie Runtime is the small piece of machinery that starts your program, sche
 Beyond that, the Runtime is small, and it hates surprises:
 
 - **If GC is off, memory is one fixed block, allocated at startup.** The compiler tallies everything your program can need (atoms, channels, timers, futures, connections, and one stack per possible fiber) and writes that into the program. At startup the Runtime checks that they all fit in memory and *refuses to start* if they don't. After that, creating those things can't fail, and there's no heap to fragment or run out of.
-- **If GC is off, strings and temporaries live on stacks.** Each fiber has an S-space (for strings built at run time and recursive values) and a T-space (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-off.
+- **If GC is off, strings and temporaries live on stacks.** Each fiber has a `strings` stack (for strings built at run time and recursive values) and a `temps` stack (for temporaries from things like `collect()`). Both are released in bulk at fixed points, such as the end of a `daemon` cycle, which is how a program can run forever in constant memory, GC-off.
 - **If GC is on, memory is one shared heap, collected for you.** All fibers allocate from the same heap, and a generational collector reclaims what nothing can reach. New values are collected often and cheaply. A channel end, write handle, or connection is released when its owner lets go of it, never whenever the collector runs. The Manifest sets a limit on the heap, and when a fiber needs memory after a full collection and the limit is reached, the Runtime prints a diagnostic and ends the program. Memory can leak again: a loop that keeps adding to a list, or an Atom that keeps every message, keeps its memory.
 - **An abort ends the program.** If a fiber hits an unrecoverable fault (an out-of-range index, an overflow, a division by zero, `todo`, a failed assertion), the Runtime prints a diagnostic with file, line, and function, drops the fiber's resources, and ends the program with a non-zero exit, whichever fiber it was. A fault means a bug, so there's little reason to carry on.
-- **Everything is linked statically from source,** Go style, with unreachable code pruned and a link report of what each package contributed. No code is loaded at run time.
+- **Everything is linked statically from source,** Go style. No code is loaded at run time.
 
 </details>
 
@@ -372,6 +412,10 @@ A helpful mental model: read `x = 5` not as an assignment statement that changes
 - **Resources are stateful.** A channel end, a timer, or a database connection is a handle with an identity, so it's *moved* (one owner at a time) rather than copied. A tuple that holds a resource is a resource too.
 
 </details>
+
+## A practical functional language
+
+Moxie is a *practical* functional language. Values never change, but effects such as printing and channel waits are allowed almost everywhere, and the compiler tracks them, so a function can be checked for purity when you want that. Where changing state is the simplest design, moxie offers `Atom`s for shared state, `ref` parameters for state passed through a call, and `mutable` blocks for in-place work inside a pure function. The trade-offs are covered in [Why moxie is a practical functional language](learn/94-practical-functional.html).
 
 ## Function declarations and signatures
 
@@ -774,7 +818,7 @@ println(Shape.Circle(radius: 2.0))
 
 ```output
 three
-Shape.Circle(2.0)
+Circle(2.0)
 ```
 
 </details>
@@ -1684,7 +1728,7 @@ With UFCS:
 
 ## 13. DSLs, and why moxie has no macros
 
-Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse and type-check in one pass, and a macro would rewrite the grammar in the middle of the parse.
+Let's be clear about what DSLs are and aren't. A DSL can't alter the grammar or invent new keywords, and it doesn't generate code; it only structures ordinary calls. Macros or compiler plugins do those things. Since moxie has neither macros nor plugins, we had to ask ourselves how much we'd miss them. For builder-style problems (HTML, configuration, test descriptions), not much, because the DSL tools below cover them. For generating boilerplate, moxie leans on the compiler itself (`deriving`, `test` blocks, `for` comprehensions, and SQL that's checked against your schema). And there's a plain reason moxie can't have macros: the grammar is fixed and context-free so the compiler can parse it with a fixed, simple grammar, and a macro would rewrite the grammar in the middle of the parse.
 
 <details markdown="1">
 <summary>Details</summary>
@@ -2362,6 +2406,8 @@ daemon
 
 </details>
 
+**Sessions.** A channel carries values, but nothing says in what order they should come. A session type writes the conversation down: each send and receive is part of the endpoint's type, so the compiler checks that both ends follow it. A conversation between two parties is a session. A conversation among three parties is a `protocol`, with one role per party, and the compiler checks the whole of it: that each role sends and receives in order, that no role can be left waiting, and that no message is lost. One role decides which branch is taken, with `decide`, and the others follow it with `offer`. The [Session types lesson](learn/52-session-types.html) walks through both, and the spec's [session types](spec.html#s18a) and [three-party conversations](spec.html#s18b) sections give the rules.
+
 Around it, you get Go-style channels, `select`, timers, futures, atoms, and fibers. The compiler checks all of it: a channel end moves to one owner, and `clone(end)` is how you request another handle. If GC is off, the compiler tallies how many of these your program can need, so the Moxie Runtime can allocate them all up front. If GC is on, they live on the heap, so you can create them wherever you like, loops included.
 
 </details>
@@ -2773,7 +2819,7 @@ Change any of those annotations to the wrong type and the compiler stops at that
 - **Types that belong to a value.** An `any Container` hides its type, so each one has an `Item` of its own: `to.put(from.first())` is an error when `to` and `from` are different values, even if both hold the same kind of container. `a.Item` names it, with no new syntax.
 - **No cost, and no run-time rule.** Type functions exist only while the compiler checks; they leave nothing in the program, like every other type.
 
-Scala does much of this with implicits and inline code, and C++ with templates. In moxie it is the same `when` you use on values, one pass, with the same error messages as the rest of the checker.
+Scala does much of this with implicits and inline code, and C++ with templates. In moxie it is the same `when` you use on values, checked by the same checker, with the same error messages.
 
 </details>
 
@@ -2807,10 +2853,117 @@ This is the superpower the whole language is built around.
 <details markdown="1">
 <summary>Details</summary>
 
-**Fast compilation.** The grammar is context-free, and the compiler parses and type-checks in a single pass. There are no macros to expand and no bytecode step. The whole program is linked statically from source, with everything unreachable pruned.
+**Fast compilation.** The grammar is context-free, so parsing is simple. The compiler then checks the program over several passes of its tree, and there are no macros to expand and no bytecode step. The whole program is linked statically from source.
 
 **Fast execution.** Take the humble `map`:
 
 ```
 a = numbers |> map(_ * 2) |> take(3) |> sum()
 ```
+
+In most languages, that line allocates iterators or intermediate collections and calls through function objects. In moxie, it should compile to roughly the loop you'd have written in assembly by hand. The reasons, at the highest level:
+
+- **Streams fuse.** A stream is a source plus an index range, with stages nested around it. The terminal (`sum` here) fuses the whole chain into one flat loop, and one element at a time travels through the entire pipeline with no buffer in between.
+- **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table.
+- **If GC is off, nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
+- **If GC is off, there is no garbage collection (GC).** That means no pauses, and none of the memory overhead of tracing.
+- **If GC is on, allocation is cheap and short-lived.** Scalars and small fixed-size values live in stack frames, and a lazy stream is a small record. What does go on the heap (strings, the contents of collections, closures) mostly dies young, which is what a generational collector is built for.
+- **If GC is on, the collector is built for short pauses.** It works in bounded slices at points where a fiber parks or allocates. Only one fiber runs at a time and values never change, so ordinary code needs no write barrier. The pauses are short, not zero, and a collector costs some memory overhead.
+
+The price is code size (each specialization is its own copy). If GC is off, there are also a few limits, which the next section lays out. If GC is on, the price is code size, the collector's overhead, and a few limits, which the next section lays out.
+
+</details>
+
+## What moxie can't do, and why
+
+### Constraints from GC-off mode and the "1-pass compiler"
+
+These come with the territory, and we don't mind them.
+
+<details markdown="1">
+<summary>Read more</summary>
+
+- **If GC is off, capturing closures can't be stored in uniform slots.** A Dict value, a tuple field, or a channel element must have a known size, and a closure's size depends on what it captures. Plain functions are fine.
+- **If GC is off, a function returns one concrete closure type.** If two branches return closures that capture different things, the types disagree.
+- **If GC is off, views and streams can't be returned.** They borrow storage that ends with the function. (`inline fn` is the escape hatch for streams.)
+- **If GC is off, no atoms, channels, timers, or futures are created in loops or recursion.** The compiler has to count them before the program starts.
+- **If GC is off, capacities are fixed.** Lists, Dicts, and channels are declared with a size.
+- **If GC is off, a runtime string or temporary lasts until the next reset,** so it can't be carried through a `daemon` cycle.
+- **No import cycles,** and names must be declared before they're used (with `forward fn` for mutual recursion). A single pass needs definitions first.
+- **If GC is off, state monads over runtime-length data aren't possible,** for the same closure-size reason.
+- **A function passed to `swap` can't park or block.**
+- **`any` values can't be compared,** because `Self` as a parameter can't be dispatched when the type is hidden.
+- **Fibers can't receive `ref` arguments.**
+- **Floats can't be Dict keys.**
+
+If GC is on, a heap lifts the limits above that come from having no collector, and the closures, streams, resources, and capacities listed above behave as described in the list below. The price is a collector:
+
+- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element. A function can return a different closure from each branch.
+- **Streams can be returned,** unless they borrow a resource.
+- **Atoms, channels, timers, and futures can be created in loops and recursion.**
+- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
+- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
+- **State monads over runtime-length data work.**
+- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
+
+These cost something, and the collector has its own prices:
+
+- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
+- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
+- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
+- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
+- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
+- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
+
+</details>
+
+### If GC is on: what the collector costs
+
+Having a garbage collector isn’t free, and these are the prices:
+
+- **Pauses.** They are short, because the collector works in small slices, but they are not zero.
+- **Memory overhead.** A collector needs some room to work in, and some memory sits uncollected until its turn comes.
+- **Leaks are possible again.** The collector frees only what nothing can reach, so a structure that keeps growing keeps its memory.
+- **A full heap ends the program.** There is one heap for all fibers, so when it fills, the whole program stops with a diagnostic.
+- **Updating an `Array` copies it.** Persistent structures make `List`, `Dict`, and `Set` cheap to update, but an `Array` is a flat block.
+- **Resources still have one owner and move.** With a collector you can't tell when a handle dies, so ownership is what gives a close a known moment. Moxie keeps the rule, and it has no finalizers.
+
+### If GC is on: constraints that went away
+
+With a heap, moxie can do things GC-off moxie can’t:
+
+- **Capturing closures can be stored anywhere:** in a Dict, a tuple field, or a channel element.
+- **A function can return a different closure from each branch.**
+- **Streams can be returned,** unless they borrow a resource.
+- **Atoms, channels, timers, and futures can be created in loops and recursion.**
+- **Capacities aren't fixed.** `List`, `Dict`, and `Set` grow, and a declared size is only a hint. A channel's capacity is still declared, since it says how far a writer can run ahead of its reader, and `#unbounded` is the explicit way to ask for no limit.
+- **A runtime string lasts as long as anything refers to it,** so it can be carried through a `daemon` cycle.
+- **State monads over runtime-length data work.**
+- **No `String[n]`, no `static` strings, and no S-space or T-space.**
+- **A loop can build a growing string or list by rebinding.** `reduce` is still the better style.
+
+### Constraints we chose
+
+These aren't forced on us, and each can be argued with. Here's the reasoning behind each one.
+
+<details markdown="1">
+<summary>Read more</summary>
+
+- **No orphan impls.** An impl lives with the type or the interface, so it's never ambiguous which one applies.
+- **One hole in partial type application.** `Result[_, E]` is plenty, and it keeps type inference simple.
+- **Operators aren't values, and have no sections.** `_ + 1` and `10 - _` are the functions, and `(+ 1)` is an error. There is no `curry(+)`: write `curry(add)`.
+- **No mixing `_` and `_1` in one partial call.** The two numbering schemes together read like a puzzle.
+- **Unused imports and module-level rebinding are errors.** The link report stays honest, and a program's top-level names stay stable.
+- **A fiber abort still ends the whole program.** `wait` waits for and cancels fibers, but it doesn't contain a fault, so one bad fiber isn't quietly dropped.
+- **Bounded-integer arithmetic yields plain integers.** Adding two `Int[0..100]` values can leave the range, so you say when to narrow it again.
+- **Transactions don't nest.** It keeps the commit-or-roll-back rule simple to state.
+- **Delegates apply only to declared tuple fields.** The field's layout has to be known.
+- **Permissions belong to the program, and a package can be given less.** By default a dependency has the program's rights. A `[permissions.packages.NAME]` table in `Moxie.toml` sets a ceiling for code written in that package, and the compiler checks the whole package against it.
+- **Foreign code is trusted.** The compiler cannot look inside a C library, so a `foreign` declaration is taken at its word, and a library that is granted runs with all the rights of the process.
+- **`ref` and `lazy` can't be combined.** One copies in and out, and the other re-runs the argument on every read, so they pull in opposite directions.
+
+And so it goes.
+
+Welcome to moxie!
+
+</details>

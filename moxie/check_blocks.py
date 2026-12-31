@@ -31,6 +31,11 @@ class BlocksMixin:
         self.check_endpoints_in(start, n.line)
         return r
 
+    def exits_here(self, st):
+        """A statement that leaves its block at once: `return`, `break` or `continue`, as a line of its own."""
+        e = st.e if st.__class__ is ExprStmt else st
+        return e.__class__ in (Return, Break, Continue)
+
     def _e_Block0(self, n, sc, new_scope=True):
         inner = Sc(sc) if new_scope else sc
         if new_scope and getattr(n, "label", None) is not None:
@@ -49,7 +54,13 @@ class BlocksMixin:
         in_loop = id(n) in self.loop_bodies
         rf_mark = len(self.ifacts)
         lost = {}
+        dead, dead_warned = False, False
         for k, st in enumerate(stmts):
+            if k > 0 and not dead and self.exits_here(stmts[k - 1]):
+                dead = True                              # the statements after a `return`, `break` or `continue` in this block never run
+            if dead and not dead_warned:
+                self.diags.append(Diag(getattr(st, "line", 0) or n.line, "this line can never run: it follows a `return`, `break` or `continue` in the same block", "warning"))
+                dead_warned = True
             if lost:
                 from .tally import names_in
                 used = set(names_in(st))
@@ -70,6 +81,8 @@ class BlocksMixin:
                 fty = ("fn", tuple(pts), rty) if pts and all(t in self.SCAL for t in pts) and (rty is None or rty in self.SCAL) else None
                 inner.vars[st.name] = Var(fty, False, self.loop_depth)       # a named function inside a function is a local: its name is in scope from its line on, and in its own body; its scalar parameters are checked at each call
             last = self.ev(st, inner)
+            if dead:
+                last = (None, None)                      # a value that never runs: it has no type to check against the block's result
             if self.last_loop_lost:
                 lost = {**lost, **self.last_loop_lost}
             self.last_loop_lost = {}

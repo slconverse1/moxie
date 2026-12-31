@@ -10,9 +10,11 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     Diag,
     SCALAR_NAMES,
     Sc,
+    Var,
     _tn,
     protocol_name,
     tshow,
@@ -282,6 +284,7 @@ class DeclsMixin:
         saved_derived, self.in_derived = getattr(self, "in_derived", None), getattr(n, "origin", None)
         first_diag = len(self.diags)
         saved_g = (getattr(self, "impl_tps", ()), getattr(self, "impl_gadt", None))
+        saved_target, self.impl_target = getattr(self, "impl_target", None), n.target
         self.impl_tps = tuple(t.name for t in (n.tparams or []))
         ed = self.enums.get(self.impl_ty) if n.target.__class__ is TName and len(n.target.path) == 1 else None
         self.impl_gadt = n.target if ed is not None and getattr(ed, "tparams", None) and any(getattr(c, "ret", None) is not None for c in ed.cases) else None
@@ -292,6 +295,7 @@ class DeclsMixin:
         finally:
             self.impl_tp_decl = saved_itd
             self.impl_ty = saved_impl
+            self.impl_target = saved_target
             self.impl_tps, self.impl_gadt = saved_g
             if self.in_derived is not None:
                 for d in self.diags[first_diag:]:      # a generated impl reports at the blanket impl it came from
@@ -364,7 +368,27 @@ class DeclsMixin:
             if getattr(f, "storage_delegate", None) is not None:
                 self.check_storage_field(n, f)
         self.tp_decl = saved
+        self.check_tuple_invariants(n)
         return None, None
+
+    def check_tuple_invariants(self, n):
+        """Each `where` invariant of a tuple is checked in a scope with its fields, as a Bool: its names must be fields or type
+        parameters, and a condition the checker can type must be `Bool`."""
+        invs = getattr(n, "invariants", None) or []
+        if not invs:
+            return
+        sc = Sc(None)
+        for tp in getattr(n, "tparams", None) or []:
+            sc.vars[tp.name] = Var(None, False, 0)
+        saved, self.tp_decl = self.tp_decl, {**self.tp_decl, **{t.name: t for t in (getattr(n, "tparams", None) or [])}}
+        for f in n.fields or []:
+            if getattr(f, "name", None):
+                sc.vars[f.name] = Var(self.ty_of_type(f.type), False, 0)
+        for kw, cond, ln, text in invs:
+            ct = self.t(cond, sc)
+            if ct is not None and ct != "Bool":
+                self.err(ln, f"an invariant must be `Bool`, found `{tshow(ct)}`: `{text}`")
+        self.tp_decl = saved
 
     def stmts_for_name(self, path):
         """(statements, name) for a type name: this file for `Name`, the imported package for `pkg.Name`, or (None, name)."""
@@ -563,6 +587,8 @@ class DeclsMixin:
             k = n.groups[0][0]                      # `Set[P]()`, `Dict[P, Int][8]()`: the element or key type must be Hashable
             if k.__class__ is TName and len(k.path) == 1 and not k.groups and (k.path[0] in self.tuples or k.path[0] in self.enums):
                 self.need_hash(k.path[0], n.line, "a Dict key" if n.base.name == "Dict" else "a Set element")
+            if k.__class__ is TName and len(k.path) == 1 and k.path[0] in BUILTIN_COLLECTIONS and k.path[0] not in self.tuples and k.path[0] not in self.enums:
+                self.need_hash_collection(k.path[0], n.line, "a Dict key" if n.base.name == "Dict" else "a Set element")
         if n.base.__class__ is Name and n.groups and n.groups[0]:
             fds = self.fns.get(n.base.name)
             if fds and len(fds) == 1 and fds[0].tparams:

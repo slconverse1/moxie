@@ -5,13 +5,16 @@ import os
 import re
 from .ast import *
 from .pexpr import MUT_RE
-from .values import UTAGS
+from .values import UTAGS, GC
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
     Diag,
+    arm_iter,
+    const_eval,
     INTS,
+    WARN_UNKNOWN_TYPES,
     MUT_RE,
     SESS,
     Sc,
@@ -27,9 +30,27 @@ from .check_base import (
 
 
 class ControlMixin:
+    @classmethod
+    def int_literal(cls, e):
+        """The value of a constant written in the text: a whole number, or arithmetic on them (`5`, `-5`, `100 + 100`), else None.
+        A name is never a constant here, even one bound to a constant value: a variable that holds 300 is a value at run time."""
+        if e.__class__ is IntLit:
+            return e.v
+        if e.__class__ is Unary and e.op == "-":
+            v = cls.int_literal(e.e)
+            return None if v is None else -v
+        if e.__class__ is Binary and e.op in ("+", "-", "*"):
+            a, b = cls.int_literal(e.l), cls.int_literal(e.r)
+            if a is None or b is None:
+                return None
+            return a + b if e.op == "+" else a - b if e.op == "-" else a * b
+        return None
+
 
     def e_Assign(self, n, sc):
         caps = None
+        if SESS["on"] and n.value.__class__ is TupleE and self.endpoint_in_value(n.value, sc) is not None:
+            self.err(n.line, "a session endpoint can't be bound inside a tuple: bind the endpoint itself, or return the tuple from the function")
         if n.targets.__class__ is PBind and n.op == "=" and n.value.__class__ is Lambda:
             caps = self.lambda_captures(n.value, sc)      # read before the name is bound, so it names the outer values
         r = self.e_Assign_inner(n, sc)
@@ -37,6 +58,8 @@ class ControlMixin:
             v_ = sc.find(n.targets.name)
             if v_ is not None:
                 v_.caps = caps                            # a later assignment of another value clears it
+                if WARN_UNKNOWN_TYPES[0] and v_.ty is None and n.value.__class__ is not Lambda:
+                    self.diags.append(Diag(n.line, f"the checker can't work out the type of `{n.targets.name}`", "warning"))
         return r
 
     def e_Assign_inner(self, n, sc):
@@ -60,6 +83,7 @@ class ControlMixin:
                 ov_ = sc.find(tg_.name)
                 if ov_ is not None:
                     ov_.cv = None
+                    ov_.cfields = None
         self.rf_prev_stmt = n                              # the `Refine` the parser put after `x Pos = v` reads it
         if n.ann is not None and n.op == "=":
             if n.value.__class__ is Call:
@@ -184,6 +208,8 @@ class ControlMixin:
                     ft_ = self.ty_of_type(fd_.type)
                     if ft_ is not None and not self.has_unsettled(ft_) and not self.has_unsettled(t):
                         self.compat(ft_, t, c, n.line)
+            if sc.loopbody and n.op in ("=", "+=") and tgt.__class__ is PBind and tgt.name in getattr(sc, "carried", ()):
+                self.check_grow(n, tgt, sc.vars[tgt.name])      # C3: a name copied in by an `in` line, grown by rebinding each iteration
             if tgt.__class__ is PBind:
                 carried = sc.loopbody and tgt.name not in sc.vars and self.else_names and sc.parent is not None \
                     and sc.parent.find(tgt.name) is not None \
@@ -196,6 +222,14 @@ class ControlMixin:
                     self.warn_shadow(tgt.name, sc, n)
                 if n.op == "=" and sc.loopbody and tgt.name not in sc.vars and not isinstance(n.targets, list):
                     ov = sc.parent.find(tgt.name) if sc.parent is not None else None      # a name that was bound when the loop began
+                    handed_out = bool(self.break_names) and tgt.name in self.break_names[-1]     # break(value) leaves without a reset: exempt
+                    cls = self.space_of(n.value, sc)
+                    if ov is not None and ov.depth < self.loop_depth and not GC[0] and not handed_out and cls in ("S", "T"):
+                        what = ("a string built at run time (`$`, `+`, or a value that holds one), which lives on the `strings` stack" if cls == "S"
+                                else "a collection built in the body (`collect()`, a comprehension), which lives on the `temps` stack")
+                        self.err(n.line, f"`{tgt.name}` was bound before the loop, so the loop can't carry it on: {what}, and the reset at the end of each iteration reclaims it. Build it before the loop, or carry a fixed-size value")
+                    if self.in_daemon and ov is not None:
+                        self.check_grow(n, tgt, ov)          # a daemon body grows an outer name by rebinding: C3
                     nt = ann or t
                     shape = lambda x: x.__class__ is tuple and x[0] in ("named", "app") and not self.has_unsettled(x)
                     if ov is not None and ov.depth < self.loop_depth and ov.ty != "Unit" and nt != "Unit" and (
@@ -209,7 +243,9 @@ class ControlMixin:
             return None, None
         for tgt in (n.targets if isinstance(n.targets, list) else [n.targets]):
             if tgt.__class__ is PBind:
+                space = self.space_of(n.value, sc) if n.op == "=" and not isinstance(n.targets, list) else None
                 sc.vars[tgt.name] = Var(ann or t, res, self.loop_depth)
+                sc.vars[tgt.name].space = space
                 if n.ann is not None:
                     self.var_node[sc.vars[tgt.name]] = n.ann
                 else:
@@ -235,6 +271,34 @@ class ControlMixin:
                     if not isinstance(n.targets, list) and self.loop_depth == 0:
                         self._csc = sc
                         sc.vars[tgt.name].cv = self.const_int(n.value)
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.value.__class__ is Call and n.value.fn.__class__ is Name \
+                        and n.value.fn.name in self.tuples and sc.find(n.value.fn.name) is None:
+                    self._csc = sc
+                    cf = {}
+                    tfs = [f.name for f in self.tuples[n.value.fn.name].fields or []]
+                    for k, a in enumerate(n.value.args or []):
+                        if a is None or a.expr is None or getattr(a, "mod", None):
+                            continue
+                        nm = a.label if getattr(a, "label", None) else (tfs[k] if k < len(tfs) else None)
+                        v = self.const_int(a.expr) if nm is not None else None
+                        if v is not None:
+                            cf[nm] = v
+                    sc.vars[tgt.name].cfields = cf or None
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.value.__class__ is Call and n.value.fn.__class__ is Name \
+                        and n.value.fn.name not in self.tuples and sc.vars.get(tgt.name) is not None:
+                    self._csc = sc
+                    sc.vars[tgt.name].cv = self.rf_const_call(n.value, sc)     # `y = g()` where g is pure and its arguments are constant
+                if not isinstance(n.targets, list) and self.loop_depth == 0 and n.ann is None and n.op == "=" and sc.vars.get(tgt.name) is not None \
+                        and not (n.value.__class__ is Call and n.value.fn.__class__ is Name and n.value.fn.name in self.tuples):
+                    self._csc = sc
+                    cvv = self.const_int(n.value)
+                    if cvv is None and n.value.__class__ is Call:
+                        cvv = self.rf_const_call(n.value, sc)
+                    if cvv is None and n.value.__class__ is ForE:
+                        lr = getattr(self, "loop_results", {}).get(id(n.value))
+                        if lr is not None:
+                            cvv = const_eval(lr[1], lr[0])          # `r = for ... else x`: the value the loop leaves with
+                    sc.vars[tgt.name].cv = cvv                                   # `x = 3`: the constant value of an unannotated binding
                 sc.vars[tgt.name].elwt = self.elem_wt_of(n.ann)
                 if n.ann is None and n.op == "=" and not isinstance(n.targets, list) and sc.vars[tgt.name].inttype is None:
                     sc.vars[tgt.name].inttype = self.int_wt(n.value, sc)          # `d = wide()` keeps the written width of its value
@@ -271,6 +335,9 @@ class ControlMixin:
                 if tgt.__class__ is PTuple and vt.__class__ is tuple and vt[0] == "tup" and not any(q.__class__ is PRest for _, q in tgt.items or []) \
                         and not any(x.__class__ is tuple and x and x[0] == "spread" for x in vt[1]) and len(vt[1]) != len(tgt.items or []):
                     self.err(n.line, f"this pattern has {len(tgt.items or [])} names, but the value has {len(vt[1])} fields")
+                elif tgt.__class__ is PTuple and vt is not None and (vt in INTS or vt in ("String", "Bool", "Float", "Decimal", "Char")) \
+                        and not any(q.__class__ is PRest for _, q in tgt.items or []):
+                    self.err(n.line, f"this pattern takes the value apart into {len(tgt.items or [])} names, but the value is `{tshow(vt)}`, not a tuple")
                 self.bind_pat(tgt, sc, vt, res)
                 if tgt.__class__ is PCon and "'hid'" not in repr(vt):          # a payload of an `any` value's hidden type keeps that type
                     self.bind_payloads(tgt, self.var_node_of(n, sc), sc)       # `P(a) = p`: `a` is written as `P`'s field is
@@ -367,7 +434,7 @@ class ControlMixin:
 
     def e_ElseLet(self, n, sc):
         if self.fn_ret is None and (self.in_daemon or self.in_fiber):
-            self.err(n.line, "a let-else leaves the whole function, and " + ("a `daemon:` body" if self.in_daemon else "an inline fiber (`run fn`)")
+            self.err(n.line, "a let-else leaves the whole function, and " + ("a `daemon` body" if self.in_daemon else "an inline fiber (`run fn`)")
                      + " has no function to leave: handle the other shape with `when`")
         vt = self.ev(n.value, sc)[0]
         self.check_pat_fit(n.pat, vt, getattr(n, "line", 0))
@@ -410,10 +477,11 @@ class ControlMixin:
         eqs = []                     # the type equations each branch's `is` test teaches (GADTs)
         acc = {}                     # what the tests before this branch being false say
         for cond, body in n.branches:
-            ct = self.t(cond, sc)
+            csc = Sc(sc)                     # names an `is` test binds stay in this test: not after the `if`
+            ct = self.t(cond, csc)
             if ct is not None and ct != "Bool":
                 self.err(n.line, f"`if` condition must be `Bool`, found `{tshow(ct)}`")
-            scopes.append(self.apply_facts(sc, self.merge_facts(acc, self.fact_set(cond, sc, True))))
+            scopes.append(self.apply_facts(csc, self.merge_facts(acc, self.fact_set(cond, sc, True))))
             eqs.append(self.is_eqs(cond, sc))
             acc = self.merge_facts(acc, self.fact_set(cond, sc, False))
         cur = self.apply_facts(sc, acc)        # the scope of the `else`: what every test before it ruled out
@@ -423,7 +491,7 @@ class ControlMixin:
         # evaluate for types separately from move-merging
         base = dict(self.moved)
         rf_sets = self.rf_if_branches(n, sc)
-        for bi, (b, (bsc, bpaths), rf) in enumerate(zip(bodies, scopes, rf_sets)):
+        for bi, (b, (bsc, bpaths), rf) in enumerate(arm_iter(n, zip(bodies, scopes, rf_sets))):
             self.moved = dict(base)
             old_eq = getattr(self, "tp_eq", {})
             if bi < len(eqs) and eqs[bi]:
@@ -572,7 +640,248 @@ class ControlMixin:
         self.labels.pop()
         self.loop_depth, self.exit_ctx = saved
 
+    def is_builtin_set(self, fn, tables):
+        """A call of the builtin `set`, which copies onto the temps stack, not a function the program or a package defines."""
+        return fn.__class__ is Name and fn.name == "set" and "set" not in tables[0] and "set" not in tables[2]
+
+    def space_of(self, v, sc):
+        """The memory class of an expression: "S" (built at run time on the strings stack), "T" (a temporary on the temps stack), "readonly", "scalar", or None when not known.
+        A name bound before the innermost loop has no class here: it passes through the loop untouched (docs/memory-spaces-design.md)."""
+        if GC[0] or v is None:
+            return None
+        c = v.__class__
+        if c is StrLit:
+            return "S" if any(p.__class__ is Interp for p in v.parts) else "readonly"
+        if c is IntLit or c is FloatLit or c is BoolLit:
+            return "scalar"
+        if c is Name:
+            var = sc.find(v.name)
+            if var is None or var.depth < self.loop_depth:
+                return None
+            return var.space
+        if c is Binary and v.op == "+":
+            a, b = self.space_of(v.l, sc), self.space_of(v.r, sc)
+            if "S" in (a, b):
+                return "S"
+            return "readonly" if a == b == "readonly" else None
+        if c is Binary and v.op == "|" and v.r.__class__ is Name and v.r.name == "collect":
+            return "T"
+        if c is Call:
+            if v.fn.__class__ is Field and v.fn.name == "collect":
+                return "T"
+            if any(getattr(a, "expr", None).__class__ is CompE for a in (v.args or [])):
+                return "T"
+            if self.is_builtin_set(v.fn, self.local_tables()):
+                return "T"
+            return self.call_class(v)
+        return None
+
+    def call_class(self, v, tables=None):
+        """The class of a call's result: the class of what the callee returns, when the callee can be resolved (see resolve_call)."""
+        decl, dtables = self.resolve_call(v.fn, tables or self.local_tables())
+        return None if decl is None else self.return_class(decl, dtables)
+
+    def local_tables(self):
+        """(functions by name, import aliases, imported names) of this program: an alias or name maps to a package key."""
+        if "_local_tables" not in self.__dict__:
+            _, aliases, names = self.tables_of(getattr(self, "program", None) and self.program.stmts or [])
+            self._local_tables = (self.fns, aliases, names)
+        return self._local_tables
+
+    def tables_of(self, stmts):
+        """The function declarations, import aliases and imported names of a list of top-level statements."""
+        fns, aliases, names = {}, {}, {}
+        for st in stmts:
+            if st.__class__ is FnDecl:
+                fns.setdefault(st.name, []).append(st)
+            elif st.__class__ is ImportDecl:
+                key = tuple(st.pkg)
+                aliases[st.alias or st.pkg[-1]] = key
+                for nm in (st.names or []):
+                    orig, local = import_pair(nm)
+                    names[local] = (key, orig)
+        return fns, aliases, names
+
+    def foreign_tables(self, key):
+        """The tables of an imported package, read once (the package is parsed by package_program)."""
+        cache = self.__dict__.setdefault("_foreign_tables", {})
+        if key not in cache:
+            stmts = self.package_program(list(key))
+            cache[key] = self.tables_of(stmts) if stmts else ({}, {}, {})
+        return cache[key]
+
+    def resolve_call(self, fn, tables):
+        """The one declaration a call's callee names, and the tables it is read in, or (None, None) when it is not known: a
+        function value, a name with more than one declaration, or a package this checker cannot read."""
+        fns, aliases, names = tables
+        if fn.__class__ is Name:
+            if fn.name in names:                 # an imported name is also registered here as a stub without a body: read the package
+                key, orig = names[fn.name]
+                return self.resolve_in(key, orig)
+            if fn.name in fns:
+                return (fns[fn.name][0], tables) if len(fns[fn.name]) == 1 else (None, None)
+        if fn.__class__ is Field and fn.obj.__class__ is Name and fn.obj.name in aliases and fn.obj.name not in fns:
+            return self.resolve_in(aliases[fn.obj.name], fn.name)
+        return (None, None)
+
+    def resolve_in(self, key, name):
+        t = self.foreign_tables(key)
+        lst = t[0].get(name)
+        return (lst[0], t) if lst and len(lst) == 1 else (None, None)
+
+    def return_class(self, decl, tables=None):
+        """The class a function returns: the join of its `return` values and its final expression, where a name is classed by
+        the assignments in its body. S wins over T, T over readonly; a parameter or an unknown call makes it unknown."""
+        tables = tables or self.local_tables()
+        cache = self.__dict__.setdefault("_ret_cache", {})
+        busy = self.__dict__.setdefault("_ret_busy", set())
+        if id(decl) in cache:
+            return cache[id(decl)]
+        if id(decl) in busy or decl.body is None:
+            return None                              # recursion: unknown, so the answer does not depend on the order of the check
+        busy.add(id(decl))
+        try:
+            env = {}
+            for x in self.iter_nodes(decl.body):
+                if x.__class__ is Assign and x.op == "=" and x.targets.__class__ is PBind:
+                    k = self.static_class(x.value, env, tables)
+                    if k is not None:
+                        env[x.targets.name] = k if env.get(x.targets.name) not in ("S", "T") else env[x.targets.name]
+            kinds = []
+            for x in self.iter_nodes(decl.body):
+                if x.__class__ is Return and x.e is not None:
+                    kinds.append(self.static_class(x.e, env, tables))
+            stmts = decl.body.stmts if decl.body.__class__ is Block else []
+            if stmts and stmts[-1].__class__ is ExprStmt:
+                kinds.append(self.static_class(stmts[-1].e, env, tables))
+            if not kinds or any(k is None for k in kinds):
+                res = None
+            elif "S" in kinds:
+                res = "S"
+            elif "T" in kinds:
+                res = "T"
+            else:
+                res = "readonly"
+        finally:
+            busy.discard(id(decl))
+        cache[id(decl)] = res
+        return res
+
+    def static_class(self, e, env, tables):
+        """The class of an expression inside a function body, with names classed from `env` (no scope needed)."""
+        c = e.__class__
+        if c is StrLit:
+            return "S" if any(p.__class__ is Interp for p in e.parts) else "readonly"
+        if c is IntLit or c is FloatLit or c is BoolLit:
+            return "scalar"
+        if c is Name:
+            return env.get(e.name)
+        if c is Binary and e.op == "+":
+            a, b = self.static_class(e.l, env, tables), self.static_class(e.r, env, tables)
+            if "S" in (a, b):
+                return "S"
+            return "readonly" if a in ("readonly", "scalar") and b in ("readonly", "scalar") else None
+        if c is Binary and e.op == "|" and e.r.__class__ is Name and e.r.name == "collect":
+            return "T"
+        if c is Call:
+            if e.fn.__class__ is Field and e.fn.name == "collect":
+                return "T"
+            if any(getattr(a, "expr", None).__class__ is CompE for a in (e.args or [])):
+                return "T"
+            if self.is_builtin_set(e.fn, tables):
+                return "T"
+            return self.call_class(e, tables)
+        return None
+
+    def grows_kind(self, t):
+        """A String or a List: the values that a `+` grows by rebinding (C3 of docs/memory-spaces-design.md)."""
+        return t == "String" or (t.__class__ is tuple and len(t) > 1 and t[0] == "app" and t[1] == "List")
+
+    def check_grow(self, n, tgt, ov):
+        """C3 for a loop: a `String` or `List` copied in by `in` and grown by rebinding (`acc = acc + e` or `acc += e`) is carried to the
+        next iteration, and the reset at the end of each iteration reclaims it, unless the loop hands it out (`break(acc)` or an `else`
+        that gives `acc`). A daemon hands nothing out."""
+        if GC[0] or ov.depth >= self.loop_depth or not self.grows_kind(ov.ty):
+            return
+        grows = n.op == "+=" or self.grows_string(n.value, tgt.name)
+        if not grows:
+            return
+        handed = not self.in_daemon and (bool(self.break_names) and tgt.name in self.break_names[-1]
+                                         or bool(self.else_names) and tgt.name in self.else_names[-1])
+        if handed:
+            return
+        where = "a `daemon` body" if self.in_daemon else "a loop"
+        self.err(n.line, f"{where} can't grow `{tgt.name}` by rebinding it: the rebinding is carried to the next iteration, and the reset at the end of each iteration reclaims the grown value (C3 of docs/memory-spaces-design.md). Use an Atom holding fixed-size data, build the value before the loop, or hand it out with `break({tgt.name})` or an `else` that gives `{tgt.name}`")
+
+    def grows_string(self, v, name):
+        """True for `name + e` (a string concatenation with the name first): the shape that grows a string by rebinding (C3)."""
+        return v.__class__ is Binary and v.op == "+" and v.l.__class__ is Name and v.l.name == name
+
+    def s_space_text(self, v):
+        """True for a string built at run time on the strings stack: an interpolated string with a variable in it (C1 of docs/memory-spaces-design.md)."""
+        return v.__class__ is StrLit and any(p.__class__ is Interp for p in v.parts)
+
     def e_ForE(self, n, sc):
+        r = self._e_ForE_checked(n, sc)
+        self.loop_const_after(n, sc)
+        return r
+
+    def loop_const_after(self, n, sc):
+        """A `for` over a constant range whose body only assigns constant integers to names outside it: run the loop on constants
+        and give those names their final values (`cv`), so a later `return x` is checked against its real value (`in x` starts from
+        the outer `x`). Anything else in the body, or a name without a constant value, leaves the names unknown."""
+        from .ast import Assign as _Asg
+        if n.else_ is None or n.iter.__class__ is not RangeE or n.iter.step is not None or n.pat.__class__ is not PBind:
+            return
+        body = n.body.stmts if n.body.__class__ is Block else None
+        if not body:
+            return
+        self._csc = sc
+        lo, hi = self.const_int(n.iter.lo) if n.iter.lo is not None else None, self.const_int(n.iter.hi) if n.iter.hi is not None else None
+        if lo is None or hi is None:
+            return
+        names = []
+        body = [st for st in body if st.__class__.__name__ != "Carry"]
+        for st in body:
+            if st.__class__ is not _Asg or st.targets.__class__ is list or st.targets.__class__ is not PBind or st.ann is not None or st.value is None:
+                return
+            if st.op not in ("=", "+=", "-=", "*="):
+                return
+            if st.targets.name not in names:
+                names.append(st.targets.name)
+        outer = {}
+        for nm in names:
+            v = sc.find(nm)
+            if v is None or not isinstance(v.cv, int) or isinstance(v.cv, bool) or v.depth > self.loop_depth:
+                return
+            outer[nm] = v
+        env = dict(((nm, v.cv) for nm, v in outer.items()))
+        env[n.pat.name] = None
+        last = hi if n.iter.incl else hi - 1
+        if last - lo > 10000:
+            return
+        for i in range(lo, last + 1):
+            env[n.pat.name] = i
+            for st in body:
+                val = const_eval(st.value, env)
+                if not isinstance(val, int) or isinstance(val, bool):
+                    return
+                tgt = st.targets.name
+                if st.op == "=":
+                    env[tgt] = val
+                else:
+                    cur = env.get(tgt)
+                    if not isinstance(cur, int):
+                        return
+                    env[tgt] = cur + val if st.op == "+=" else cur - val if st.op == "-=" else cur * val
+        ee = n.else_
+        if ee.__class__ is Block:
+            ee = ee.stmts[0].e if ee.stmts and len(ee.stmts) == 1 and ee.stmts[0].__class__ is ExprStmt else None
+        if ee is not None:
+            self.loop_results = getattr(self, "loop_results", {})
+            self.loop_results[id(n)] = (dict(env), ee)      # the value a loop leaves by its `else` arm, read on the final state
+
+    def _e_ForE_checked(self, n, sc):
         it = self.ev(n.iter, sc)[0]
         if n.iter.__class__ is RangeE:
             for b in (n.iter.lo, n.iter.hi):
@@ -585,8 +894,8 @@ class ControlMixin:
         if msg:
             self.err(n.line, msg)
         if it.__class__ is tuple and it[0] == "app" and it[1] in ("List", "Array", "Ring", "Set", "Stream", "ChanR") and len(it[2]) == 1 \
-                and it[2][0] is not None and not self.has_unsettled(it[2][0]):
-            el = it[2][0]                                   # the loop variable has the collection's element type
+                and it[2][0] is not None and (not self.has_unsettled(it[2][0]) or (it[2][0].__class__ is tuple and it[2][0][0] == "rigid")):
+            el = it[2][0]                                   # the loop variable has the collection's element type (a type parameter `T` too)
         elif n.iter.__class__ is RangeE and n.pat.__class__ is PBind and all(
                 b is None or self.quiet(b, sc)[0] == "Int" for b in (n.iter.lo, n.iter.hi)) and (n.iter.lo is not None or n.iter.hi is not None):
             el = "Int"                                      # `for n in 1..6`: the variable is an Int
@@ -734,8 +1043,9 @@ class ControlMixin:
             sv = self.const_int(n.step)
             if sv == 0:
                 self.err(n.line, "a range step can't be 0")
-            elif sv is not None and n.lo is not None and n.hi is not None:
-                lo, hi = self.const_int(n.lo), self.const_int(n.hi)
+            elif sv is not None and n.lo is not None and n.hi is not None and self.int_literal(n.lo) is not None and self.int_literal(n.hi) is not None:
+                # only written literals decide the direction at compile time: a variable bound is an empty range at run time (spec: Default step)
+                lo, hi = self.int_literal(n.lo), self.int_literal(n.hi)
                 if lo is not None and hi is not None:
                     if sv > 0 and lo > hi:
                         self.err(n.line, f"this range starts at {lo}, above its limit {hi}, but its step {sv} counts up, so it is empty: write `step -{sv}` to count down")
@@ -758,22 +1068,35 @@ class ControlMixin:
             self.ev(a.body, inner)
         return None, None
 
+    def iter_elem(self, it, iter_node):
+        """The type a loop variable gets when it walks `it` (the type of its iterable), or None when it is not known: the same
+        rule as `for`: a collection's element, an Int for a range, and a (key, value) pair for a Dict."""
+        if it.__class__ is tuple and it[0] == "app" and it[1] in ("List", "Array", "Ring", "Set", "Stream", "ChanR") and len(it[2]) == 1 \
+                and it[2][0] is not None and (not self.has_unsettled(it[2][0]) or (it[2][0].__class__ is tuple and it[2][0][0] == "rigid")):
+            return it[2][0]
+        if iter_node.__class__ is RangeE and it is not None and it in ("Int",):
+            return "Int"
+        if it.__class__ is tuple and it[0] == "app" and it[1] == "Dict" and len(it[2]) == 2 and None not in it[2] \
+                and not any(self.has_unsettled(x) for x in it[2]):
+            return ("tup", (it[2][0], it[2][1]))
+        return None
+
     def e_ForM(self, n, sc):
         inner = Sc(sc)
         for line in n.lines or []:
             kind, pat, expr, else_ = line
-            self.ev(expr, inner)
+            et = self.ev(expr, inner)[0]
             if pat is not None:
-                self.bind_pat(pat, inner)
+                self.bind_pat(pat, inner, self.iter_elem(et, expr))
             self.ev(else_, inner)
         self.ev(n.yield_, inner)
         return None, None
 
     def e_CompE(self, n, sc):
         inner = Sc(sc)
-        self.ev(n.iter, sc)
+        it = self.ev(n.iter, sc)[0]
         if n.pat is not None:
-            self.bind_pat(n.pat, inner)
+            self.bind_pat(n.pat, inner, self.iter_elem(it, n.iter))
         self.ev(n.cond, inner)
         self.ev(n.elem, inner)
         self.ev(n.key, inner)
@@ -791,6 +1114,15 @@ class ControlMixin:
     def e_RunE(self, n, sc):
         if n.target.__class__ is Lambda:
             self.fiber_lams.add(id(n.target))
+        t = n.target
+        # an inline fiber's parameters take their types from what it is given: the arguments of `go fn (args)(params)`,
+        # or, for the short form `go fn (tx)`, the outer names it is handed; a wrong type is then a compile-time error
+        saved_moved = dict(self.moved)
+        if t.__class__ is Call and t.fn.__class__ is Lambda and getattr(t.fn, "fiber", False):
+            self.lam_hint[id(t.fn)] = ("fn", tuple(self.t(a.expr, sc) for a in t.args or [] if getattr(a, "expr", None) is not None), "Unit")
+        elif t.__class__ is Lambda and t.params and all(p.name for p in t.params):
+            self.lam_hint[id(t)] = ("fn", tuple(self.t(Name(p.name, line=n.line), sc) for p in t.params), "Unit")
+        self.moved = saved_moved
         rt = n.target
         if rt.__class__ is Call and rt.fn.__class__ is Name and sc.find(rt.fn.name) is None and self.fns.get(rt.fn.name):
             fds = self.fns[rt.fn.name]
@@ -814,8 +1146,11 @@ class ControlMixin:
     # ------------------------------------------------------------ when
     def e_WhenE(self, n, sc):
         st = None
+        scrut_failed = False
         if n.scrut is not None:
+            nd0 = len(self.diags)
             st = self.t(n.scrut, sc)
+            scrut_failed = len(self.diags) > nd0      # a subject that failed to check: no coverage error follows from it
         base = dict(self.moved)
         arm_ts = []
         tail = id(n) in self.tail_whens and self.fn_ret is not None
@@ -824,7 +1159,7 @@ class ControlMixin:
         gadt = False
         if not hasattr(self, "ifacts"):
             self.ifacts = []
-        for ai, a in enumerate(n.arms):
+        for ai, a in enumerate(arm_iter(n, n.arms)):
             inner = Sc(sc)
             self.moved = dict(base)
             sess_a = len(SESS["vars"])
@@ -847,11 +1182,15 @@ class ControlMixin:
                 self.bind_pat(p, inner, st if n.scrut is not None else None)
                 self.bind_payloads(p, sdn, inner)
                 self.check_pat_names(p, inner)
+            ufacts_mark = None
             if n.scrut.__class__ is Name and len(a.pats or []) == 1:
                 v0 = sc.find(n.scrut.name)
                 nt = self.narrowed_type(v0, a.pats[0])
                 if nt is not None:
                     inner.vars[n.scrut.name] = Var(nt, v0.resource, v0.depth)      # inside this arm the value has the narrowed type
+                    if v0.ty.__class__ is tuple and len(v0.ty) == 2 and v0.ty[0] == "rigid" and self.ty_head(nt) is not None:
+                        ufacts_mark = len(getattr(self, "u_facts", []))
+                        self.u_facts = getattr(self, "u_facts", []) + [(v0.ty[1], self.ty_head(nt))]   # this arm: `U` admits that member
                     if a.pats[0].__class__ is PAs:
                         inner.vars[a.pats[0].name] = Var(nt, v0.resource, v0.depth)
             for p in a.pats or []:
@@ -869,6 +1208,8 @@ class ControlMixin:
             if tail and at is not None and (not self.has_unsettled(at) or self.mentions_case_rigid(at)) and not (a.body.__class__ is WhenE or a.body.__class__ is IfE):
                 self.settle_mixed(a.body, self.fn_ret)
                 self.compat(self.fn_ret, at, ac, getattr(a.body, "line", 0) or n.line)       # an arm's value is the function's result
+            if ufacts_mark is not None:                    # the arm's `U` facts hold while its value is checked, and no longer
+                self.u_facts = self.u_facts[:ufacts_mark]
             self.tp_eq = old_eq
             self.tp_decl = old_decl
         self.moved = base
@@ -877,8 +1218,9 @@ class ControlMixin:
             self.union_cover(n, sc, st)
             self.generic_union_cover(n, sdn)
             nd = len(self.diags)
-            self.exhaustive(n, st)
-            if len(self.diags) == nd and not gadt:
+            if not scrut_failed:
+                self.exhaustive(n, st)
+            if len(self.diags) == nd and not gadt and not scrut_failed:
                 self.nested_cover(n, st)
         if n.scrut is not None and not gadt:
             self.check_branch_types(arm_ts, n.line, "`when`", n)

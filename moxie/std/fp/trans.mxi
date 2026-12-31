@@ -332,7 +332,7 @@ impl[M[_] Monad + MonadCont, E] MonadCont[ExceptT[M, E, _]]
   static fn call_cc[A, B](f ((A) -> ExceptT[M, E, B]) -> ExceptT[M, E, A]) ExceptT[M, E, A]
     ExceptT(run: M.call_cc((c) -> f((a) -> ExceptT(run: c(Ok(a)))).run))
 
-impl[M[_] Monad, R, S] MonadState[ContT[M, R, _], S]
+impl[M[_] Monad + MonadState[S], R, S] MonadState[ContT[M, R, _], S]
   static fn get() ContT[M, R, S]
     ContT(run: (k) -> M.get().flat_map(k))
   static fn put(new S) ContT[M, R, Unit]

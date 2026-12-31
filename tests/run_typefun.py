@@ -98,7 +98,7 @@ BAD += [
  ("a guard that calls a function: true", BIG + 'a Pad2[5] = Array(1, 2)\n', "expected `Array[Int][5]`, found `Array[Int][2]`"),
  ("a guard that calls a function: false", BIG + 'b Pad2[2] = Array(1, 2)\n', "expected `Array[Int][3]`, found `Array[Int][2]`"),
  ("the first use is named when no arm matches", GET + USER + 'z = get(User(id: 1, name: "a", zip: 3), "nope")\n', "(while working out `Get[User, \"nope\"]`)"),
- ("a constant that is always an Err is warned about", 'fn port(n Int) Result[Int, String]\n  if n > 65535 then fail(1, "too big") else Ok(n)\np = port(99999)\nprintln(p)\n', "always gives `Err("),
+ ("a constant that is always an Err is warned about", 'fn port(n Int) Result[Int, Error]\n  if n > 65535 then fail(1, "too big") else Ok(n)\np = port(99999)\nprintln(p)\n', "always gives `Err("),
 ]
 GOOD += [
  ("a guard that calls a function picks the arm", BIG + 'a Pad2[5] = Array(1, 2, 3, 4, 5)\nb Pad2[2] = Array(1, 2, 3)\nprintln(a(4))\n', "5"),

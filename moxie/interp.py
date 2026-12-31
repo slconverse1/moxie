@@ -26,6 +26,25 @@ WARN_QUIET = [False]            # `--quiet` and `--release`: `moxie run` does no
 FOR_SKIP = object()      # a failed `if` line in `for:`: the List item is skipped
 
 
+def declaration_stmts():
+    """The top-level statement classes that declare names and run nothing: a file made only of these has no code to run."""
+    from .ast import (AliasDecl, EnumDecl, FnDecl, ForeignDecl, ForwardDecl, IfaceDecl, ImplDecl, ImportDecl,
+                      PropertyDecl, ProtocolDecl, TestDecl, TupleDecl, UnitDecl, UsingDecl)
+    return (AliasDecl, EnumDecl, FnDecl, ForeignDecl, ForwardDecl, IfaceDecl, ImplDecl, ImportDecl,
+            PropertyDecl, ProtocolDecl, TestDecl, TupleDecl, UnitDecl, UsingDecl)     # an `init` block is code: it runs at start
+
+
+MAX_ERRORS_SHOWN = 3       # a run prints at most this many errors, then says how many more there are (the whole program is still checked)
+
+
+def write_errors(out, file, errs):
+    """Print the first MAX_ERRORS_SHOWN errors, then how many more there are."""
+    for d in errs[:MAX_ERRORS_SHOWN]:                   # in the order the checker finds them, as the guide describes
+        out.write(f"{file}:{d.line}: error: {d.msg}\n")
+    if len(errs) > MAX_ERRORS_SHOWN:
+        out.write(f"{file}: and {len(errs) - MAX_ERRORS_SHOWN} more errors not shown\n")
+
+
 class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     depth = 0                                       # nesting of user function calls; set per call in run_bound
     def __init__(self, out=None, err=None, search_dir=None, test_mode=False, inp=None):
@@ -50,6 +69,11 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.cur_mod = None
         self.manifest = {}
         self.heap_limit = None        # moxie/gc: [memory] heap, in bytes (heap.py)
+        self.stack_limit = None       # [fibers] stack in bytes, GC off only: a fiber whose call frames exceed it aborts
+        self.strings_limit = None     # [fibers] strings in bytes, GC off only: a fiber whose strings stack exceeds it aborts
+        self.temps_limit = None       # [fibers] temps in bytes, GC off only: a fiber whose temps stack exceeds it aborts
+        self.progs = []               # parsed programs, for the type declarations that frame sizes need
+        self.frame_cache = {}
         self.heap_count = 0
         self.heap_gap = heap.EVERY
         self.tuples = {}
@@ -58,9 +82,12 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         self.iface_impls = {}
         self.shape_defaults = {}          # type name -> {method: [Closure]}: default bodies of the shapes the type satisfies
         self.aliases = {}
+        self.protocols_by_pkg = {}          # the protocols of each package, by package key, until an import names them
+        self.protocols = {}                 # the `protocol` declarations of the program, by name (see protocol.py)
         self.impls = {}        # type name -> {method -> [Closure]}
         self.statics = {}      # type name -> {name -> [Closure]}
         self.alias_tps = {}    # generic alias name -> its TParam list
+        self.alias_conds = {}  # refined alias name -> (condition, text)
         self.froms = {}        # error type -> [(source type name, Closure)]
         self.recognizers = {}  # `pattern fn` name -> number of leading parameters (those before the matched value)
         self.cases = {}        # bare case name -> [EnumType]
@@ -150,21 +177,39 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return 2
         if check:
             diags = self.static_check(prog)
+            from .check_base import STRICT
+            if STRICT[0]:
+                for d in diags:
+                    if d.kind == "warning":
+                        d.kind = "error"
             errs = [d for d in diags if d.kind == "error"]
             for d in diags:
                 if d.kind == "warning" and (getattr(d, "unverified", False) or not WARN_QUIET[0]):   # warnings print before the program runs
                     self.err.write(f"{file}:{d.line}: warning: {d.msg}\n")
             if errs:
-                for d in errs:
-                    self.err.write(f"{file}:{d.line}: error: {d.msg}\n")
+                write_errors(self.err, file, errs)
                 return 2
+            if self.stack_limit is not None:
+                from .stackbound import static_stack_errors
+                serrs = static_stack_errors(self, prog)
+                for line, msg in serrs:
+                    self.err.write(f"{file}:{line}: error: {msg}\n")
+                if serrs:
+                    return 2
+        if not any(st.__class__ not in declaration_stmts() for st in prog.stmts):
+            self.err.write(f"{file}: this file has no top-level code to run. Check it with `moxie check`, or add an entry file\n")
+            return 2
         env = self.new_module_env()
         self.module_env = env
         self.main_prog = prog
 
         def body():
-            r = yield from self.exec_stmts(prog.stmts, env)
-            return r
+            last = UNIT
+            for s in prog.stmts:
+                last = yield from self.exec_stmt(s, env)
+                if s.__class__ is Assign or s.__class__ is InitDecl:
+                    self.startup_rewind()      # a module-level value or init block is done: both stacks rewind (GC off, Spec section 3)
+            return last
         try:
             try:
                 self.sched.run_main(body())
@@ -193,7 +238,7 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return 0
 
     DECL_NODES = ("FnDecl", "FnGroup", "TupleDecl", "EnumDecl", "IfaceDecl", "ImplDecl", "AliasDecl",
-                  "ImportDecl", "UsingDecl", "TestDecl", "Assign", "ForeignDecl", "UnitDecl")
+                  "ImportDecl", "UsingDecl", "TestDecl", "Assign", "ForeignDecl", "UnitDecl", "ProtocolDecl")
 
     EFFECTS = {"println", "print", "dbg", "sql", "read", "write", "sleep", "go", "transaction"}
 
@@ -223,7 +268,9 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                  and not (st.__class__.__name__ == "Assign" and self._has_effect(st.value))]
 
         def setup():
-            return (yield from self.exec_stmts(decls, env))
+            r = yield from self.exec_stmts(decls, env)
+            self.startup_rewind()
+            return r
         try:
             self.sched.run_main(setup())
         except (Abort, ProgramExit) as e:
@@ -295,6 +342,16 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if self.pkg_ceilings:
             diags.extend(self.package_diags(prog, Diag))
         diags.extend(self.native_diags(prog, Diag))
+        # a call into a package that has an error is not evaluated at compile time: its abort is a consequence of that error
+        import re
+        bad = {m.group(1) for d in diags if d.kind == "error" for m in [re.match(r"package '([^']+)': ", d.msg)] if m}
+        if bad:
+            # a name imported by name from such a package (`import names (f) from util`) is also a call into it
+            bare = {nm for st in prog.stmts if st.__class__ is ImportDecl and ".".join(st.pkg) in bad for nm in (st.names or [])}
+            from .check_base import import_pair
+            bare = {import_pair(x)[1] for x in bare}
+            diags = [d for d in diags if not (d.kind == "error" and (
+                any(d.msg.startswith(f"evaluating `{k}.") for k in bad) or any(d.msg.startswith(f"evaluating `{f}(") for f in bare)))]
         return diags
 
     def package_syntax_diags(self, prog, Diag):
@@ -331,8 +388,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         from .packages import parse_package
         checked = self.__dict__.setdefault("checked_pkgs", {})    # the checked program of each package, which the loader runs
         diags, seen, queue = [], set(), [(prog, 0)]
+        from .check_base import unused_imports
+        from .sqlcheck import load_schema, sql_diags
+        sql_schema = load_schema(getattr(self, "manifest", None))
+        if not isinstance(sql_schema, dict):
+            sql_schema = None                 # no [database] schema: the packages' queries are not typed, as for the entry
         while queue:
             cur, via = queue.pop(0)
+            unused = {id(x) for x in unused_imports(cur)}
             for st in cur.stmts:
                 if st.__class__ is not ImportDecl:
                     continue
@@ -340,17 +403,27 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                 if k in seen:
                     continue
                 seen.add(k)
-                found = self.find_package(st.pkg)
+                if id(st) in unused:
+                    continue                      # an unused import's package is not checked, compiled or loaded
+                from .packages import package_files, PackageError
+                try:
+                    found = package_files(self.search_dir, st.pkg)
+                except PackageError:
+                    continue                      # reported by package_syntax_diags
                 if found is None:
+                    if st.pkg != ["session"]:
+                        diags.append(Diag(st.line, f"cannot find package '{k}'"))   # reported here, not only when the program runs
                     continue
                 try:
                     pp = parse_package(found[0])[1]
                 except (OSError, MoxieSyntaxError):
                     continue                      # reported by package_syntax_diags
-                for d in check_program(pp, set(self.prelude.vars), self.search_dir):
+                for d in check_program(pp, set(self.prelude.vars), self.search_dir, sql_schema=sql_schema):
                     if d.kind != "error":
                         continue                  # warnings are for `moxie check` on the package itself
                     diags.append(Diag(via or st.line, f"package '{k}': line {d.line}: {d.msg}"))
+                for line, msg in sql_diags(pp, getattr(self, "manifest", None)):
+                    diags.append(Diag(via or st.line, f"package '{k}': line {line}: {msg}"))
                 checked[k] = pp                   # rewritten by the check (pack calls), so the loader runs this program
                 queue.append((pp, via or st.line))
         return diags
@@ -483,9 +556,16 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             self.err.write(str(e) + "\n")
             return 2
         diags = self.static_check(prog)
+        from .check_base import STRICT
+        if STRICT[0]:
+            for d in diags:
+                if d.kind == "warning":
+                    d.kind = "error"
         for d in diags:
-            self.err.write(f"{file}:{d.line}: {d.kind}: {d.msg}\n")
+            if d.kind != "error":
+                self.err.write(f"{file}:{d.line}: {d.kind}: {d.msg}\n")
         errs = [d for d in diags if d.kind == "error"]
+        write_errors(self.err, file, errs)
         if not errs:
             self.out.write(f"{file}: ok\n")
         return 1 if errs else 0
@@ -495,9 +575,48 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         from . import parser as _parser
         _parser.SEARCH_DIR[0] = self.search_dir
         try:
-            return parse_program(src, file)
+            prog = parse_program(src, file)
+            self.progs.append(prog)
+            return prog
         finally:
             _parser.SEARCH_DIR[0] = None
+
+    def decls_all(self):
+        """The tuple and enum declarations of every loaded program, by name (layout.type_decls)."""
+        from .layout import type_decls
+        decls = {}
+        for pr in self.progs:
+            decls.update(type_decls(pr))
+        return decls
+
+    def frame_size(self, node):
+        """Bytes of a user function's call frame: parameters, locals and result (layout.frame_total), cached per declaration."""
+        v = self.frame_cache.get(id(node))
+        if v is None:
+            from .layout import frame_total
+            v = self.frame_cache[id(node)] = frame_total(node, self.decls_all())
+        return v
+
+    def startup_rewind(self):
+        """Both stacks of the current fiber rewind to empty (GC off): after a file's module-level values and init blocks."""
+        fib = self.cur_fiber
+        if fib is not None and (self.strings_limit is not None or self.temps_limit is not None):
+            fib.strs = fib.tmps = 0
+
+    def node_charge(self, et, ci):
+        """A node of a recursive enum built with GC off: its bytes go on the strings stack (Spec section 3, Tuples, enums, aliases, unions)."""
+        if self.strings_limit is None or not et.recursive or not ci.fields:
+            return
+        nb = getattr(ci, "node_bytes", None)
+        if nb is None:
+            from .layout import layout, REF, WORD
+            decls = self.decls_all()
+            nb = 2 * WORD                  # a node's header: its case tag and its link
+            for ft in ci.ftypes or []:
+                r = layout(ft, decls) if ft is not None else None
+                nb += r[0] if r is not None else REF
+            ci.node_bytes = nb
+        self.charge_space("s", nb)
 
     # ------------------------------------------------------------ literals / names
     def ev_IntLit(self, n, env):
@@ -580,7 +699,10 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
                     out.append(apply_spec(v, p.spec, self, self.find_locale(env)))
                 else:
                     out.append(display(v, self))
-        return "".join(out)
+        s = "".join(out)
+        if self.strings_limit is not None:
+            self.charge_space("s", len(s), n.line)
+        return s
 
     def find_locale(self, env):
         e = env
@@ -706,6 +828,18 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         if ok is not True and CONTRACTS[0]:
             raise Abort(f"`{n.name}` must satisfy `{n.text}`", n.line)
         return UNIT
+
+    def ev_ElemCheck(self, n, env):
+        """A value put into a `List[Alias]` (see the parser's refined-element rewrite): checked against the alias when the program runs,
+        and removed by --release, as any contract is."""
+        v = yield from self.ev(n.expr, env)
+        if CONTRACTS[0]:
+            inner = Env(env)
+            inner.vars["item"] = v
+            ok = yield from self.ev(n.cond, inner)
+            if ok is not True:
+                raise Abort(f"an element of a `{n.alias}` list must satisfy `{n.text}`", n.line)
+        return v
 
     def ev_Gimme(self, n, env):
         e = self.gimme_scope(n, env)
@@ -984,6 +1118,8 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
             return (yield from self.functor_op(op, l, r))
         if op == "+":
             if isinstance(l, str) and isinstance(r, str):
+                if self.strings_limit is not None:
+                    self.charge_space("s", len(l) + len(r), line)
                 return l + r
             if isinstance(l, Collection):
                 if l.__class__ is DLListV and l.has_focus:
@@ -1309,9 +1445,44 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
 
     # ------------------------------------------------------------ loops
     def loop_body(self, body, I):
+        if self.strings_limit is None and self.temps_limit is None:
+            if body.__class__ is Block:
+                return self.exec_stmts(body.stmts, I)
+            return self.exec_stmt(body, I)
+        return self.counted_body(body, I)
+
+    def counted_body(self, body, I):
+        """One iteration with the strings and temps stacks counted (GC off). The iteration rewinds both stacks to where it began,
+        at its end and at `continue`; a `break` keeps them, since its value may live in the enclosing scope (Spec section 3)."""
+        fib = self.cur_fiber
+        if fib is None:
+            return (yield from (self.exec_stmts(body.stmts, I) if body.__class__ is Block else self.exec_stmt(body, I)))
+        ms, mt = fib.strs, fib.tmps
         if body.__class__ is Block:
-            return self.exec_stmts(body.stmts, I)
-        return self.exec_stmt(body, I)
+            gen = self.exec_stmts(body.stmts, I)
+        else:
+            gen = self.exec_stmt(body, I)
+        try:
+            r = yield from gen
+        except ContinueEx:
+            fib.strs, fib.tmps = ms, mt
+            raise
+        fib.strs, fib.tmps = ms, mt
+        return r
+
+    def charge_space(self, kind, n, line=0):
+        """Count n bytes on the current fiber's strings (kind "s") or temps (kind "t") stack; abort when it is over the [fibers] limit."""
+        fib = self.cur_fiber
+        if fib is None:
+            return
+        if kind == "s":
+            fib.strs += n
+            if self.strings_limit is not None and fib.strs > self.strings_limit:
+                raise Abort(f"strings stack overflow: the fiber's [fibers] strings of {self.strings_limit:,} bytes is full", line)
+        else:
+            fib.tmps += n
+            if self.temps_limit is not None and fib.tmps > self.temps_limit:
+                raise Abort(f"temps stack overflow: the fiber's [fibers] temps of {self.temps_limit:,} bytes is full", line)
 
     def carry(self, I, L, env, skip=()):
         for k, v in I.vars.items():
@@ -1672,10 +1843,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
     def ev_Deref(self, n, env):
         v = yield from self.ev(n.e, env)
         if hasattr(v, "atom_value"):
-            return v.atom_value
-        if hasattr(v, "snapshot"):
-            return v.snapshot()
-        raise Abort("'@' needs an Atom", n.line)
+            r = v.atom_value
+        elif hasattr(v, "snapshot"):
+            r = v.snapshot()
+        else:
+            raise Abort("'@' needs an Atom", n.line)
+        if self.strings_limit is not None and isinstance(r, str):
+            self.charge_space("s", len(r), n.line)      # a string copied out of an atom lives on the strings stack (GC off)
+        return r
 
     def ev_Lambda(self, n, env):
         return Done(self.make_closure(n, env, None))

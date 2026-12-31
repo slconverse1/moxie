@@ -38,6 +38,6 @@ def runs(name, src, want):
     chk(name, rc == 0 and o.strip() == want)
 runs("a capitalized top-level name is a value", "MAXN = 5\nprintln(MAXN + 1)\nK = 3\na Array[Int][K] = Array(1, 2, 3)\nprintln(len(a))\n", "6\n3")
 runs("a capitalized local name is a value", "fn f() Int\n  N = 5\n  N + 1\nprintln(f())\n", "6")
-runs("a declared case still reads as a case", "enum C deriving show\n  Red\n  Blue\nc = Red\nprintln(c)\n", "C.Red")
+runs("a declared case still reads as a case", "enum C deriving show\n  Red\n  Blue\nc = Red\nprintln(c)\n", "Red")
 print("FAILED" if fails else "all passed")
 sys.exit(1 if fails else 0)

@@ -39,6 +39,7 @@ select-timers-cancel: 23-select-timers-cancel.html
 atoms-and-futures: 24-atoms-and-futures.html
 session-types: 52-session-types.html
 testing: 25-testing.html
+the-interpreter-for-prototyping: 95-the-interpreter-for-prototyping.html
 formatting-and-checking: 57-formatting-and-checking.html
 documentation: 80-documentation.html
 errors-in-larger-programs: 26-errors-in-larger-programs.html
@@ -97,3 +98,4 @@ typed-rows: 35a-typed-rows.html
 combinatorics-and-combinators: 88-combinatorics-and-combinators.html
 unit-parameters: 91-unit-parameters.html
 variance: 93-variance.html
+practical-functional: 94-practical-functional.html

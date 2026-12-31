@@ -194,7 +194,7 @@ class PatternsMixin:
         if want not in self.INTW:
             return False
         self._csc = sc
-        if self.int_fits(w, want) or self.const_int(expr) is not None and expr.__class__ is not Name:
+        if self.int_fits(w, want) or self.int_literal(expr) is not None:      # a written constant that fits; a field or name with a known value is still typed by its width
             return False
         self.err(line, f"`{w}` does not convert to `{want}`: not every `{w}` fits, so write `cast[{want}](x)` (or `try_cast[{want}](x)` to check)")
         return True

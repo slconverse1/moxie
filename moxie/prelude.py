@@ -1,5 +1,6 @@
 """The Moxie prelude: built-in functions and types."""
 import math
+import re
 import os
 from functools import cmp_to_key
 from .ast import *   # noqa
@@ -1171,6 +1172,13 @@ def cast_to(self, v, t, mode):
                     return err_reserved("OUT_OF_RANGE", "not finite")
                 raise Abort("cannot cast a non-finite float")
             iv = int(v)
+        elif isinstance(v, str):
+            try:
+                iv = int(v)
+            except ValueError:
+                if mode == "result":
+                    return err_reserved("BAD_FORMAT", f"{v!r} is not a whole number")
+                raise Abort(f"{v!r} is not a whole number")
         else:
             iv = int(v)
         if cls is int:
@@ -1187,6 +1195,13 @@ def cast_to(self, v, t, mode):
         raise Abort(f"{iv} does not fit {name}")
     if isinstance(v, Dec):
         v = float(v.v) if name in ("Double", "LongDouble", "Float") else v
+    if name in ("Double", "LongDouble", "Float") and isinstance(v, str):
+        try:
+            v = float(v)
+        except ValueError:
+            if mode == "result":
+                return err_reserved("BAD_FORMAT", f"{v!r} is not a number")
+            raise Abort(f"{v!r} is not a number")
     if name in ("Double", "LongDouble"):
         r = float(v)
         return Ok(r) if mode == "result" else r
@@ -1318,6 +1333,10 @@ def _timed_read(I, x, d):
 
 @bi("read")
 def b_read(I, a, kw, ta):
+    return (yield from _read_any(I, a, kw, ta))
+
+
+def _read_any(I, a, kw, ta):
     x = a[0]
     if hasattr(x, "chan_read"):
         if kw.get("timeout") is not None:
@@ -1349,25 +1368,53 @@ def read_text(self, s, ta):
         return err_reserved("MISSING", "cannot read")
 
 
-def read_tuple(self, name, s):
-    """Parse `Name(f: v, ...)` against the declared fields. Raises ValueError with the reason."""
+def subst_ty(node, env):
+    """The written type `node` with each type parameter in `env` (name -> type node) replaced by its argument."""
+    if node.__class__ is TName and len(node.path) == 1 and not node.groups and node.path[0] in env:
+        return env[node.path[0]]
+    if node.__class__ is TName and node.groups:
+        return TName(node.path, [[subst_ty(x, env) for x in g] for g in node.groups], line=getattr(node, "line", 0))
+    return node
+
+
+def default_value(self, info, default, ftype):
+    """A field's default, evaluated as the constructor does, in the tuple's own scope. A default that needs a run-time step
+    (a park, a read) is an error here."""
+    gen = self.evh(default, info.env.child(), ftype)
+    try:
+        while True:
+            next(gen)
+    except StopIteration as e:
+        return e.value
+
+
+def read_tuple(self, name, s, node=None):
+    """Parse `Name(f: v, ...)` against the declared fields. The type arguments of `node` (`Box[Int]`) stand for the
+    declared type parameters in the field types. Raises ValueError with the reason."""
     import re
     info = self.tuples[name]
     m = re.match(r"^" + re.escape(name) + r"\((.*)\)$", s, re.S)
     if not m:
         raise ValueError(f"expected `{name}(...)`")
-    vals = self.read_fields([f.name for f in info.fields], [f.type for f in info.fields], m.group(1))
+    args = node.groups[0] if node is not None and node.groups and node.groups[0] else []
+    tps = [tp.name for tp in (info.tparams or [])]
+    env = dict(zip(tps, args)) if len(tps) == len(args) else {}
+    types = [subst_ty(f.type, env) for f in info.fields]
+    defaults = [(f.default, f.type) for f in info.fields]
+    vals = self.read_fields([f.name for f in info.fields], types, m.group(1), defaults=defaults, info=info)
     return TupleV(vals, info.names, name)
 
 
-def read_fields(self, declared, types, body):
+def read_fields(self, declared, types, body, defaults=None, info=None):
     """The text between a constructor's parentheses, read against its declared field names and types: labels must be
-    declared fields, none missing or repeated, and each value is read at its declared type, however deep."""
+    declared fields, none repeated, and each value is read at its declared type, however deep. A field left out takes its
+    default when it has one, and is missing otherwise."""
     import re
     parts = split_top(body)
     labelled = [re.match(r"^[A-Za-z_]\w*\s*:", p) is not None for p in parts]
     if any(labelled) and not all(labelled):
         raise ValueError("write every field with its name or none of them")
+    has_default = [d is not None and d[0] is not None for d in (defaults or [None] * len(declared))]
     if all(labelled) and parts:
         got = {}
         for p in parts:
@@ -1378,18 +1425,26 @@ def read_fields(self, declared, types, body):
             if k in got:
                 raise ValueError(f"field `{k}` is given twice")
             got[k] = v.strip()
-        for d in declared:
-            if d not in got:
+        texts = []
+        for i, d in enumerate(declared):
+            if d in got:
+                texts.append(got[d])
+            elif has_default[i]:
+                texts.append(None)
+            else:
                 raise ValueError(f"missing field `{d}`")
-        texts = [got[d] for d in declared]
     else:
-        if len(parts) < len(declared):
-            raise ValueError(f"missing field `{declared[len(parts)]}`")
         if len(parts) > len(declared):
             raise ValueError(f"{len(parts) - len(declared)} more value(s) than the {len(declared)} field(s)")
-        texts = parts
+        texts = list(parts) + [None] * (len(declared) - len(parts))
+        for i in range(len(parts), len(declared)):
+            if not has_default[i]:
+                raise ValueError(f"missing field `{declared[i]}`")
     vals = []
-    for d, ft, txt in zip(declared, types, texts):
+    for i, (d, ft, txt) in enumerate(zip(declared, types, texts)):
+        if txt is None:
+            vals.append(self.default_value(info, defaults[i][0], defaults[i][1]))
+            continue
         try:
             vals.append(self.read_value(ft, txt))
         except ValueError as e:
@@ -1403,7 +1458,7 @@ def read_value(self, ft, txt):
     txt = txt.strip()
     fname = ft.path[-1] if isinstance(ft, TName) and len(ft.path) == 1 else None
     if fname in self.tuples:
-        return self.read_tuple(fname, txt)
+        return self.read_tuple(fname, txt, ft)
     if fname in self.enums:
         return self.read_enum(fname, txt)
     if fname in ("List", "Array") and ft.groups and ft.groups[0]:
@@ -1560,6 +1615,7 @@ def parse_scalar(self, s):
 
 _I.read_text = read_text
 _I.read_tuple = read_tuple
+_I.default_value = default_value
 _I.read_fields = read_fields
 _I.read_value = read_value
 _I.read_enum = read_enum
@@ -1685,6 +1741,8 @@ def b_unwrap(I, a, kw, ta):
 # ---------------------------------------------------------------- collections
 @bi("set")
 def b_set(I, a, kw, ta):
+    if I.temps_limit is not None:
+        I.charge_space("t", 16 + 8 * len(a[0]) if hasattr(a[0], "__len__") else 16)   # a copy onto the temps stack (GC off)
     return I.set_index(a[0], [a[1]], a[2])
 
 
@@ -2446,6 +2504,8 @@ def b_reduce(I, a, kw, ta):
 @bi("collect", "first", True)
 def b_collect(I, a, kw, ta):
     items = yield from drain(I, a[0])
+    if I.temps_limit is not None:
+        I.charge_space("t", 16 + 8 * len(items))
     return ListV(items, max(len(items), 1) if False else len(items))
 
 
@@ -2863,6 +2923,7 @@ def b_write(I, a, kw, ta):
 # ---- session endpoints (the `session` package): two ordinary channels, one per direction; the protocol types are erased ----
 class WireV:
     tname_ = "Wire"
+    peer = None         # for a role's end of a three-party conversation: the name of the other role this wire goes to
 
     def __init__(self, rx, tx):
         self.rx = rx
@@ -2877,8 +2938,8 @@ class WireV:
         self.tx.drop(S)
 
 
-@bi("wire_pair")
-def b_wire_pair(I, a, kw, ta):
+def _new_wire(I):
+    """A wire: the two ends of a channel pair, one for each side."""
     chans = []
     for _ in range(2):
         ch = S_.Chan(1)
@@ -2886,7 +2947,90 @@ def b_wire_pair(I, a, kw, ta):
         I.pools.acquire("Chan")
         chans.append((S_.ChanR(ch), S_.ChanW(ch)))
     (r1, w1), (r2, w2) = chans
-    return TupleV([WireV(r1, w2), WireV(r2, w1)])
+    return WireV(r1, w2), WireV(r2, w1)
+
+
+@bi("wire_pair")
+def b_wire_pair(I, a, kw, ta):
+    end1, end2 = _new_wire(I)
+    return TupleV([end1, end2])
+
+
+@bi("session_connect3")
+def b_connect3(I, a, kw, ta):
+    """`connect3[P]()`: one wire for each pair of the protocol's roles, and a `Role` for each role holding its end of its two
+    wires, `a` to the first other role in the header and `b` to the second."""
+    pd = I.protocols[".".join(targ_type(I, ta).path)]
+    roles = list(pd.roles)
+    ends = {r: {} for r in roles}
+    for i, x in enumerate(roles):
+        for y in roles[i + 1:]:
+            ex, ey = _new_wire(I)
+            ends[x][y] = ex
+            ends[y][x] = ey
+    out = []
+    for r in roles:
+        peers = [q for q in roles if q != r]
+        for q in peers:
+            ends[r][q].peer = q
+        out.append(TupleV([ends[r][peers[0]], ends[r][peers[1]]], ["a", "b"], "Role"))
+    return TupleV(out)
+
+
+def _role_end(role, peer):
+    """The end of a role's wire that goes to `peer`."""
+    for end in role._vals:
+        if end.peer == peer:
+            return end
+    raise Abort(f"this role has no wire to {peer}")
+
+
+@bi("session_send_to", "first", True)
+def b_session_send_to(I, a, kw, ta):
+    """`send_to[Peer](role, x)`: sends `x` to `Peer` over the role's wire; the role goes on."""
+    end = _role_end(a[0], targ_type(I, ta).path[-1])
+    res = yield from end.tx.write(I, a[1])
+    return Ok(a[0]) if res.case == "Ok" else res
+
+
+@bi("session_recv_from", "first", True)
+def b_session_recv_from(I, a, kw, ta):
+    """`recv_from[Peer](role)`: receives a value from `Peer`, and gives it with the role, which goes on."""
+    end = _role_end(a[0], targ_type(I, ta).path[-1])
+    res = yield from end.rx.chan_read(I)
+    return Ok(TupleV([res.vals[0], a[0]])) if res.case == "Ok" else res
+
+
+@bi("session_decide", "first", True)
+def b_session_decide(I, a, kw, ta):
+    """`decide[label](role)`: sends the branch label to each other role, and the role goes on with that branch."""
+    label = targ_type(I, ta).path[-1]
+    for end in a[0]._vals:
+        res = yield from end.tx.write(I, label)
+        if res.case != "Ok":
+            return res
+    return Ok(a[0])
+
+
+@bi("session_offer", "first", True)
+def b_session_offer(I, a, kw, ta):
+    """`offer[Chooser](role)`: receives the chooser's branch label, and gives the choice's enum with the role in that case."""
+    if not ta:                                   # no `[Chooser]`: the two-party `offer(e)` from session.mxi
+        return (yield from I.apply(I.session_offer_fallback, a, {}))
+    chooser, enum = ta[0][0].path[-1], ta[0][1].path[-1]
+    res = yield from _role_end(a[0], chooser).rx.chan_read(I)
+    if res.case != "Ok":
+        return res
+    info = I.enums[enum]
+    return Ok(EnumV(info.et, res.vals[0], [a[0]]))
+
+
+@bi("session_finish_role")
+def b_session_finish_role(I, a, kw, ta):
+    """`finish_role(role)`: closes all of a role's wires, once its steps are all taken."""
+    for end in a[0]._vals:
+        end.drop(I.sched)
+    return UNIT
 
 
 @bi("wire_send", "first", True)
@@ -3657,3 +3801,190 @@ from . import pipes  # noqa: E402,F401  (Unix sockets and pipes)
 from . import watch  # noqa: E402,F401  (file watching)
 from . import secret  # noqa: E402,F401  (Secret[T])
 
+
+
+# ---------------------------------------------------------------- json (the `json` package's parser, native)
+class _JsonErr(Exception):
+    """A parse failure: the message is the one the package gives, with its character position."""
+
+
+_JSON_WS = " \n\t\r"
+_JSON_NUM = set("0123456789-+.eE")
+_JSON_NUMBER = re.compile(r"-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?")
+_JSON_ESC = {"n": "\n", "t": "\t", "r": "\r", "b": "\u0008", "f": "\u000c"}
+
+
+def _json_case(I, name, vals):
+    """A `json.Dyn` value of the case `name`, found among the enums that declare it (the one named Dyn)."""
+    for et in I.cases.get(name, ()):
+        if et.name == "Dyn":
+            return I.enum_instance(et, et.cases[name], vals)
+    raise _JsonErr(f"json: no case {name}")
+
+
+class _JsonParser:
+    """The reader behind `json.parse`: the same grammar and messages as the package's Moxie code, run at native speed."""
+
+    def __init__(self, I, text):
+        self.I = I
+        self.s = text
+        self.n = len(text)
+
+    def err(self, msg, i):
+        raise _JsonErr(f"{msg} at character {i}")
+
+    def ws(self, i):
+        s, n = self.s, self.n
+        while i < n and s[i] in _JSON_WS:
+            i += 1
+        return i
+
+    def value(self, i0):
+        s, n = self.s, self.n
+        i = self.ws(i0)
+        if i >= n:
+            self.err("unexpected end of text", i)
+        c = s[i]
+        if c == "{":
+            return self.obj(i + 1)
+        if c == "[":
+            return self.arr(i + 1)
+        if c == '"':
+            text, j = self.string(i + 1)
+            return _json_case(self.I, "DText", [text]), j
+        if s.startswith("true", i):
+            return _json_case(self.I, "DBool", [True]), i + 4
+        if s.startswith("false", i):
+            return _json_case(self.I, "DBool", [False]), i + 5
+        if s.startswith("null", i):
+            return _json_case(self.I, "DNull", []), i + 4
+        if c in _JSON_NUM:
+            return self.number(i)
+        self.err(f"unexpected `{c}`", i)
+
+    def arr(self, i0):
+        i = self.ws(i0)
+        if i < self.n and self.s[i] == "]":
+            return _json_case(self.I, "DList", [ListV([])]), i + 1
+        items = []
+        j = i
+        while True:
+            v, pi = self.value(j)
+            items.append(v)
+            k = self.ws(pi)
+            if k >= self.n:
+                self.err("unterminated list", k)
+            if self.s[k] == "]":
+                return _json_case(self.I, "DList", [ListV(items)]), k + 1
+            if self.s[k] != ",":
+                self.err("expected `,` or `]`", k)
+            j = k + 1
+
+    def obj(self, i0):
+        i = self.ws(i0)
+        if i < self.n and self.s[i] == "}":
+            return _json_case(self.I, "DMap", [DictV({})]), i + 1
+        entries = {}
+        j = i
+        while True:
+            a = self.ws(j)
+            if a >= self.n or self.s[a] != '"':
+                self.err("expected a string key", a)
+            key, b = self.string(a + 1)
+            c = self.ws(b)
+            if c >= self.n or self.s[c] != ":":
+                self.err("expected `:`", c)
+            v, pi = self.value(c + 1)
+            if key not in entries:            # a key written twice keeps its first value and place
+                entries[key] = v
+            k = self.ws(pi)
+            if k >= self.n:
+                self.err("unterminated map", k)
+            if self.s[k] == "}":
+                return _json_case(self.I, "DMap", [DictV(entries)]), k + 1
+            if self.s[k] != ",":
+                self.err("expected `,` or `}`", k)
+            j = k + 1
+
+    def hex4(self, i):
+        if i + 3 >= self.n:
+            return -1
+        v = 0
+        for d in self.s[i:i + 4]:
+            x = "0123456789abcdef".find(d.lower())
+            if x < 0:
+                return -1
+            v = v * 16 + x
+        return v
+
+    def string(self, i):
+        s, n = self.s, self.n
+        acc = []
+        k = i
+        while True:
+            if k >= n:
+                self.err("unterminated string", i)
+            c = s[k]
+            if c == '"':
+                return "".join(acc), k + 1
+            if c != "\\":
+                acc.append(c)
+                k += 1
+                continue
+            if k + 1 >= n:
+                self.err("unterminated string", i)
+            e = s[k + 1]
+            if e == "u":
+                h = self.hex4(k + 2)
+                if h < 0:
+                    self.err("bad \\u escape", k + 1)
+                if 55296 <= h <= 56319 and k + 7 < n and s[k + 6] == "\\" and s[k + 7] == "u" \
+                        and 56320 <= self.hex4(k + 8) <= 57343:
+                    lo = self.hex4(k + 8)
+                    acc.append(chr(65536 + (h - 55296) * 1024 + (lo - 56320)))
+                    k += 12
+                elif 55296 <= h <= 57343:
+                    acc.append("\ufffd")            # a lone surrogate is U+FFFD
+                    k += 6
+                else:
+                    acc.append(chr(h))
+                    k += 6
+                continue
+            acc.append(_JSON_ESC.get(e, e))
+            k += 2
+
+    def number(self, i):
+        s, n = self.s, self.n
+        j = i
+        while j < n and s[j] in _JSON_NUM:
+            j += 1
+        text = s[i:j]
+        if not _JSON_NUMBER.fullmatch(text):           # the JSON grammar: no `+`, no leading zero, no bare `.`
+            self.err("bad number", i)
+        if "." in text or "e" in text or "E" in text:
+            return _json_case(self.I, "DFloat", [float(text)]), j
+        return _json_case(self.I, "DInt", [int(text)]), j
+
+
+@bi("_json_parse")
+def b_json_parse(I, a, kw, ta):
+    """`json.parse`: the whole text is one value, followed by nothing but white space."""
+    p = _JsonParser(I, a[0])
+    try:
+        v, k = p.value(0)
+        k = p.ws(k)
+        if k < p.n:
+            p.err("extra text after the value", k)
+        return Ok(v)
+    except _JsonErr as e:
+        return Err(make_error(1, str(e)))
+
+
+@bi("_json_map")
+def b_json_map(I, a, kw, ta):
+    """The `Dict` of a list of `json.Entry`: a key written twice keeps its first value and place."""
+    d = {}
+    for e in a[0].items:
+        if e.vals[0] not in d:
+            d[e.vals[0]] = e.vals[1]
+    return DictV(d)

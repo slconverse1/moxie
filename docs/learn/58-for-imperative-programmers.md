@@ -3,9 +3,9 @@ layout: default
 learn: true
 title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
-# 89. Moxie for imperative programmers
+# 90. Moxie for imperative programmers
 
-In the Spec: [Memory model: S-space, T-space, resets, and the heap](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
+In the Spec: [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
 
 If you come from C, Java, Python, or JavaScript, most habits carry over, and a few need a new spelling. This lesson is a translation table with a working example for each habit.
@@ -217,4 +217,4 @@ error: undefined name `null`
 
 ---
 
-[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)
+[← The interpreter for prototyping](95-the-interpreter-for-prototyping.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)

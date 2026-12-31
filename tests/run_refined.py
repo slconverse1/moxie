@@ -11,6 +11,8 @@ CASES = [
  ("a binding inside an if branch is checked too", 'type Pos = Int where self > 0\nfn g(n Int) Int\n  if n > 5 then\n    x Pos = n - 10\n    x\n  else\n    0\n', BAD, "`x > 0`"),
  ("a value entering a refined alias, proved by if", 'type Pos = Int where self > 0\nfn f(n Int) Int\n  if n > 0 then\n    x Pos = n\n    x * 2\n  else\n    0\nprintln(f(5))\n', OK, "10"),
  ("a constant entering a refined alias", 'type Pos = Int where self > 0\ny Pos = 5\nprintln(y)\n', OK, "5"),
+ ("a list literal with an element that can never satisfy the alias", 'type Pos = Int where self > 0\nfn g(xs List[Pos]) Int\n  len(xs)\nprintln(g(List(1, -2)))\n', BAD, "element 2 (-2) can never satisfy"),
+ ("a list literal whose elements all satisfy the alias runs", 'type Pos = Int where self > 0\nfn g(xs List[Pos]) Int\n  len(xs)\nprintln(g(List(1, 2)))\n', OK, "2"),
  ("a constant that can never satisfy the alias", 'type Pos = Int where self > 0\nz Pos = 0\n', BAD, "can never satisfy it"),
  ("an unproved value entering a refined alias", 'type Pos = Int where self > 0\nfn g(n Int) Int\n  x Pos = n\n  x\n', BAD, "can't prove `x > 0`"),
  ("a refined result is checked on the way out", 'type Pos = Int where self > 0\nfn g(n Int) Pos\n  n\nprintln(g(5))\nprintln(g(0))\n', RUN, "postcondition failed in g: result > 0"),

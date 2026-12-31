@@ -81,7 +81,8 @@ println(half(0))
 ("a precondition that holds is fine, and a variable argument is checked when it runs", '''
 fn half(n Int where n > 0) Int
   n / 2
-x = 0
+xs = List(1, 2)
+x = len(xs) - 2
 println(half(8))
 println(half(x))
 ''', ["4"], 1),

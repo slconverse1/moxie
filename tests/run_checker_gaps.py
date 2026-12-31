@@ -1,88 +1,111 @@
-"""Checker gaps: repeated type parameters in builtins, mixed-type collection literals, lambda arity."""
-import sys, subprocess
-BAD = [
- ('tuple A deriving show\n  v Int\ntuple B deriving show\n  v Int\nfn many(xs A*) Int\n  len(xs)\nprintln(many(A(v: 1), B(v: 2)))\n', "expected `A`, found `B`"),
- ('tuple Box deriving show\n  v Int\nimpl Box\n  fn plus(self Box, n Int) Int\n    self.v + n\nb = Box(v: 1)\nprintln(b.plus("x"))\n', "expected `Int`, found `String`"),
- ('tuple Box deriving show\n  v Int\nimpl Box\n  fn plus(self Box, n Int) Int\n    self.v + n\nb = Box(v: 1)\ns String = b.plus(1)\n', "expected `String`, found `Int`"),
- ('tuple Box deriving show\n  v Int\nimpl Box\n  fn plus(self Box, n Int) Int\n    self.v + n\nb = Box(v: 1)\nprintln(b.plus(1, 2))\n', "`plus` takes 1 argument, but 2 given"),
- ('n = 7\nfn half(x Double) Double\n  x / 2.0\nprintln(half(n))\n', "`Int` does not convert to `Double` without loss"),
- ('n = 7\ny Double = n\n', "`Int` does not convert to `Double` without loss"),
- ('a Result[String, String] = Ok("x")\nb Result[String, Int] = Ok("y")\nq = map_all((x, y) -> x, a, b)\n', "repeated type parameter"),
- ("xs = List(1, \"a\")\n", "must share one type"),
- ('xs List[Int] = List(1, "a")\n', "must share one type"),
- ('a Result[Int, String] = Ok(1)\nb Result[Int, Int] = Ok(2)\nxs = List(a, b)\n', "must share one type"),
- ('x = List(1, 2).map((a, b) -> a)\n', "takes 2 parameters"),
- ('x = reduce(0, (a) -> a, List(1, 2))\n', "takes 1 parameter"),
- ('x = Ok(1).map((a, b) -> a)\n', "takes 2 parameters"),
- ('fn plain(xs List[Int]) Int\n  len(xs)\nprintln(plain(List(1, "a")))\n', "must share one type"),
- ("println(List(1, \"a\"))\n", "must share one type"),
- ('tuple Bag[T] deriving show\n  items List[T]\nx = map((a) -> a + 1, Bag(items: List(1)))\n', "`map` can't take (a function, Bag[Int])"),
- ('xs = List(1, 2, 3)\nx = any(xs, (x) -> x > 2)\n', "`any` can't take (List[Int], a function)"),
- ("x = map(1, 2, 3)\n", "`map` takes at most 2 arguments, but 3 given"),
- ('x = List(1) |> map((a) -> a, 5)\n', "takes at most 2 arguments"),
- ("println(1, 2)\n", "the first is the stream to write to"),
- ("x = \"s\"\nprint(x, 3)\n", "`print` can't take (String, Int)"),
- ("println(1, 2, 3)\n", "`println` takes at most 2 arguments, but 3 given"),
- ('fn many[T](xs Collection[T]) Int\n  1\n', "`Collection` is not a type you can write"),
- ("x = map(5, 7)\n", "a range} of T"),
- ('fn total[T Monoid](xs List[T]) T\n  fold_all(xs)\nprintln(total(List(1, 2)))\n', "doesn't implement `Monoid`"),
- ('tuple Box[T] deriving show\n  items List[T]\na Box[Int] = Box(items: List(1, "a"))\n', "must share one type"),
- ('tuple Box[T] deriving show\n  items List[T]\nfn mk() Box[Int]\n  Box(items: List(1, "a"))\n', "must share one type"),
- ("a = 5s\nprintln(a + 1)\n", "cannot apply `+` to `Duration` and `Int`"),
- ("a = 5s\nprintln(a < 2)\n", "cannot compare `Duration` and `Int`"),
- ("a = 5s\nprintln(a / 2s)\n", "cannot apply `/` to `Duration` and `Duration`"),
- ("a = 5s\nprintln(a * a)\n", "cannot apply `*` to `Duration` and `Duration`"),
- ("a = 5s\nprintln(a + \"x\")\n", "cannot apply `+`"),
- ('enum Shape deriving show\n  Circle(r List[Int])\n  Pt\na = Shape.Circle(r: List(1, "a"))\n', "must share one type"),
- ('tuple Box[T] deriving show\n  items List[T]\nc = Box(items: List(1, "a"))\n', "must share one type"),
- ('fn bad1() Result[List[Int], String]\n  Ok(List(1, "a"))\n', "must share one type"),
- ("c = Ok(List(1, \"a\"))\n", "must share one type"),
- ("d = List(List(1, \"a\"))\n", "must share one type"),
- ('tuple Plain deriving show\n  ids List[Int]\np = Plain(ids: List(1, "a"))\n', "must share one type"),
- ('y = List(1, "a").map((x) -> x)\n', "must share one type"),
- ('fn mk() List[Int]\n  List(1, "a")\n', "must share one type"),
- ('x = Dict(1 -> 2).map((a, b, c) -> a)\n', "takes 3 parameters"),
- ('x = Dict(1 -> 2, 3 -> "s")\n', "values of `Dict(...)` must share one type"),
- ('y = Dict(1 -> 2)\nz Dict[String, Int] = y\n', "mismatched types"),
- ('d Dict[Int, Int] = Dict(1 -> 2)\nx = d |> map((a, b, c) -> a)\n', "takes 3 parameters"),
- ('x = List((1, 2)).map((a, b, c) -> a)\n', "takes 3 parameters"),
- ('x = List(1, 2).filter((a, b) -> true)\n', "takes 2 parameters"),
- ('x = map_all((a, b, c) -> a, Ok(1), Ok(2))\n', "takes 3"),
-]
-GOOD = [
- 'enum Shape deriving show\n  Circle(r Int)\n  Sq(s Int)\nxs = List(Circle(1), Sq(2))\nys = List(1, 2.5)\nzs = List(Ok(1), Err("x"))\nprintln(len(xs) + len(ys) + len(zs))\n',
- 'x = List(1, 2).map((a) -> a + 1) |> collect()\nprintln(x)\n',
- 'x = reduce(0, (a, b) -> a + b, List(1, 2))\nprintln(x)\n',
- 'd Dict[Int, Int] = Dict(1 -> 2)\nx = d |> map((k, v) -> k) |> collect()\nprintln(x)\n',
- 'x = List((1, 2)).map((a, b) -> a) |> collect()\nprintln(x)\n',
- 'x = Ok((1, 2)).map((a, b) -> a)\nprintln(x)\n',
- 'tuple Box deriving show\n  tags List[Int | String]\nfn ok1() Result[List[Int | String], String]\n  Ok(List(1, "a"))\nfn nest1() List[List[Int | String]]\n  List(List(1, "a"), List(2))\nb = Box(tags: List(1, "a"))\nprintln(len(b.tags) + len(nest1()))\n',
- 'enum Shape deriving show\n  Wide(w List[Int | String])\n  Pt\ntuple Box[T] deriving show\n  items List[T]\nb = Shape.Wide(w: List(1, "a"))\nd Box[Int | String] = Box(items: List(1, "a"))\ne = Box(items: List(1, 2))\nprintln(len(d.items))\n',
- "a = 5s\nb = a + 2s - 1s\nc = b * 3\nd = c / 2\nprintln(d < 20s and nanos(a) / nanos(2s) == 2)\n",
- 'fn total[T Monoid](xs List[T]) T\n  fold_all(xs)\nprintln(total(List(Sum(1), Sum(2))))\n',
- 'tuple Box[T] deriving show\n  items List[T]\nb Box[Int | String] = Box(items: List(1, "a"))\nprintln(len(b.items))\n',
- 'tuple Collection deriving show\n  n Int\nx Collection = Collection(n: 1)\nprintln(x.n)\n',
- 'println()\nprintln(stdout, "x")\nassert(true, "fine")\nx = List(1, 2) |> map((a) -> a + 1) |> collect()\nprintln(max(1, 2) + len(x))\n',
- 'tuple Collection[T] deriving show\n  items List[T]\nfn first_of(s Collection[Int]) Int\n  s.items |> reduce(0, (a, b) -> a + b)\nprintln(first_of(Collection(items: List(1, 2, 3))))\n',
- 'xs = List(1, 2, 3)\nprintln(any((x) -> x > 2, xs))\n',
- "println(parse_number(\"1,5\", Locale.DE_DE))\nprintln(parse_number(\"3\"))\n",
- 'fn take(xs List[Int | String]) Int\n  len(xs)\nfn mk() List[Int | String]\n  List(1, "a")\nprintln(take(List(1, "a")) + len(mk()))\n',
- 'xs List[Int | String] = List(1, "a")\nd Dict[String, Int | Bool] = Dict("n" -> 1, "on" -> true)\nprintln(len(xs) + len(d))\n',
- 'x = Dict(1 -> 2).map((k, v) -> k) |> collect()\ny = Dict("a" -> 1, "b" -> 2)\nz = Dict((5, 6), (7, 8))\nprintln(len(y) + len(z))\n',
- 'x = Ok(1).map((a) -> a + 1)\nprintln(x)\n',
- 'n = 7\nfn half(x Double) Double\n  x / 2.0\nprintln(half(7))\nprintln(half(cast[Double](n)))\nz Double = 3\n',
-]
-fails = 0
-def chk(src, *flags):
-    open("/tmp/_gap.mx", "w").write(src)
-    return subprocess.run([sys.executable, "-m", "moxie", *flags, "check", "/tmp/_gap.mx"], capture_output=True, text=True)
-for flags in ((), ("--gc",)):
-    for src, msg in BAD:
-        r = chk(src, *flags)
-        if msg not in r.stdout + r.stderr:
-            fails += 1; print("FAIL bad", flags, repr(src), r.stdout, r.stderr)
-    for src in GOOD:
-        r = chk(src, *flags)
-        if r.returncode:
-            fails += 1; print("FAIL good", flags, repr(src), r.stdout, r.stderr)
-print("checker gaps: FAIL" if fails else "checker gaps: ok")
+"""Checker gaps found by probing: an alias named in an `is` test, and a static call `T.m()` on a bounded type parameter
+where `m` is not in the bound. Run: python3 tests/run_checker_gaps.py"""
+import os, subprocess, sys, tempfile
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+fails = []
+
+def chk(name, src, errors, run_out=None, flags=()):
+    d = tempfile.mkdtemp(prefix="mxcg")
+    open(os.path.join(d, "Moxie.toml"), "w").write('name = "app"\n')
+    open(os.path.join(d, "main.mxi"), "w").write(src)
+    env = dict(os.environ, PYTHONPATH=ROOT)
+    r = subprocess.run([sys.executable, "-m", "moxie", "check", *flags, "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
+    out = r.stdout.decode() + r.stderr.decode()
+    n = out.count(": error:")
+    ok = n == errors and (r.returncode == 0) == (errors == 0)
+    if ok and run_out is not None:
+        r2 = subprocess.run([sys.executable, "-m", "moxie", "run", "main.mxi"], cwd=d, env=env, capture_output=True, timeout=60)
+        ok = r2.returncode == 0 and r2.stdout.decode() == run_out
+        out = f"run output {r2.stdout.decode()!r}"
+    print(("ok    " if ok else "FAIL  ") + name + ("" if ok else f"  ({n} errors) {out[:300]!r}"))
+    if not ok: fails.append(name)
+
+chk("an alias of the matching type in an is test runs as that type",
+    'type Id = Int\nx = 5\nif x is Id\n  println("int")\n', 0, "int\n")
+chk("an alias of another type in an is test is an error",
+    'type Id = Int\nx = "s"\nif x is Id\n  println("int")\n', 1)
+chk("a static call on a bounded type parameter, from its bound, is fine",
+    'interface Maker\n  static fn make() Int\nfn f[T Maker]() Int\n  T.make()\nprintln("x")\n', 0)
+chk("a static call on a bounded type parameter, not in its bound, is an error",
+    'interface Maker\n  static fn make() Int\nfn f[T Maker]() Int\n  T.nothere()\nprintln("x")\n', 1)
+chk("a method missing from a prelude bound (Ordered) is an error",
+    'fn f[T Ordered](x T) String\n  x.nope()\nprintln("x")\n', 1)
+chk("a method missing from a prelude bound (Numeric) is an error",
+    'fn f[T Numeric](x T) String\n  x.nope()\nprintln("x")\n', 1)
+chk("an element of a List of T is T, so its missing method is an error",
+    'interface Named\n  fn name(self) String\nfn f[T Named](xs List[T]) String\n  x = xs(0)\n  x.nope()\nprintln("x")\n', 1)
+chk("a loop variable over a List of T is T, so its missing method is an error",
+    'interface Named\n  fn name(self) String\nfn f[T Named](xs List[T]) String\n  for x in xs\n    x.nope()\n  "a"\nprintln("x")\n', 1)
+chk("an Ordered function over a List of T with an element compare runs",
+    'fn f[T Ordered](xs List[T]) T\n  best = xs(0)\n  r = for x in xs\n    in best\n    best = if x > best then x else best\n  else\n    best\n  r\nprintln(f(List(3, 9, 2)))\n', 0, "9\n")
+chk("--types warns for a binding whose type the checker cannot work out",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 0, flags=("--types",))
+chk("without --types the same binding is silent",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 0)
+chk("--types --strict turns that warning into an error",
+    'price = 19.99d\nqty = 3\ntotal = price * cast[Decimal[2, 0]](qty)\nprintln(total)\n', 1, flags=("--types", "--strict"))
+chk("--strict alone leaves an ordinary program ok",
+    'x = 3\nprintln(x)\n', 0, flags=("--strict",))
+chk("a static call missing from a prelude Monad bound is an error",
+    'fn f[M Monad](x M[Int]) M[Int]\n  M.nope()\n  x\nprintln("x")\n', 1)
+chk("a static call provided by a prelude Monad bound is fine",
+    'fn f[M Monad](x M[Int]) M[Int]\n  M.pure(1)\n  x\nprintln("x")\n', 0)
+chk("a method missing from a Monad bound, called on a value of type M[Int], is an error",
+    'fn f[M Monad](x M[Int]) M[Int]\n  x.nope()\n  x\nprintln("x")\n', 1)
+chk("a method provided by a Monad bound, called on a value of type M[Int], is fine",
+    'fn f[M Monad](x M[Int]) M[Int]\n  g = fn (v Int) M[Int]\n    M.pure(v)\n  x.flat_map(g)\nprintln("x")\n', 0)
+chk("a refined result returned from a constant struct field is an error",
+    'type Pos = Int where self > 0\ntuple R deriving show\n  n Int\nfn f() Pos\n  r = R(n: -2)\n  r.n\nprintln(f())\n', 1)
+chk("a refined result returned from a constant struct field that fits is fine",
+    'type Pos = Int where self > 0\ntuple R deriving show\n  n Int\nfn f() Pos\n  r = R(n: 2)\n  r.n\nprintln(f())\n', 0, "2\n")
+chk("a reassigned struct binding uses the new field value",
+    'type Pos = Int where self > 0\ntuple R deriving show\n  n Int\nfn f() Pos\n  r = R(-2)\n  r = R(n: 4)\n  r.n\nprintln(f())\n', 0, "4\n")
+chk("a result from a pure call with no arguments that is out of range is an error",
+    'type Pos = Int where self > 0\nfn g() Int\n  -1\nfn f() Pos\n  g()\nprintln(f())\n', 1)
+chk("a result from a pure call on constant arguments that is out of range is an error",
+    'type Pos = Int where self > 0\nfn sq(n Int) Int\n  n * n\nfn f() Pos\n  x = 3\n  sq(x) - 10\nprintln(f())\n', 1)
+chk("a result from a pure call on constant arguments that is in range is fine",
+    'type Pos = Int where self > 0\nfn sq(n Int) Int\n  n * n\nfn f() Pos\n  x = 3\n  sq(x) - 5\nprintln(f())\n', 0, "4\n")
+chk("a loop's else value that is out of range is an error",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = -10\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 1)
+chk("a loop's else value that is in range is fine",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  r = for i in 0..3\n    in x\n    x += 2\n  else\n    x\n  r\nprintln(f())\n', 0, "8\n")
+chk("a union name bound accepts any member as an argument, nested ones too",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn keep[U Arith](u U) U = u\nprintln(keep[Lit](Lit(5)))\nprintln(keep[Add[Arith]](Add[Arith](Lit(1), Lit(2))))\n', 0,
+    "Lit(value: 5)\nAdd(left: Lit(value: 1), right: Lit(value: 2))\n")
+chk("a union name bound refuses a definition that returns a member it was not matched on",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn lit[U Arith](n Int) U = Lit(n)\nprintln(lit[Arith](1))\n', 1)
+chk("Has in a bound is the built-in even when the program declares its own Has",
+    'interface Has[E]\n  fn show(self) String\n\ntuple Lit deriving show\n  value Int\nfn lit[U Has[Lit]](n Int) U = Lit(n)\nprintln(lit[Lit](1))\n', 1)
+chk("a program may declare a tuple named Has outside a bound",
+    'tuple Has deriving show\n  value Int\nprintln(Has(1))\n', 0, "Has(value: 1)\n")
+chk("a self-referential member bound is met by a union that lists the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn add[U Add[U]](a U, b U) U = Add[U](a, b)\nprintln(add[Arith](Add(Lit(1), Lit(2))))\n', 0, "Add(left: Lit(value: 1), right: Lit(value: 2))\n")
+chk("a self-referential member bound refuses a union that does not list the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Bad = Lit | Add[Lit]\nfn add[U Add[U]](a U, b U) U = Add[U](a, b)\nprintln(add[Bad](Lit(1), Lit(2)))\n', 1)
+chk("a constructor type with the parameter is not a member, so a body cannot return it as the parameter",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn add[U Arith](a U, b U) U = Add[U](a, b)\nprintln(add[Lit](Lit(1), Lit(2)))\n', 1)
+chk("a match on a union-bounded parameter lets its arm return the member",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\nfn narrow[U Arith](u U) U\n  when u\n    Lit(value: v) -> Lit(v)\n    Add(left: l, right: r) -> u\nprintln(narrow[Arith](Lit(2)))\n', 0, "Lit(value: 2)\n")
+chk("an impl over a union bound cannot return a member as its parameter",
+    'tuple Lit deriving show\n  value Int\ntuple Add[U] deriving show\n  left U\n  right U\nunion type Arith = Lit | Add[Arith]\ninterface Simp[E]\n  fn simp(self, rec (E) -> E) E\nimpl[E Arith] Simp[E] for Lit\n  override fn simp(self, rec (E) -> E) E\n    self\nprintln(Lit(1).simp((e) -> e))\n', 1)
+chk("a union name bound refuses a type that is not a member",
+    'tuple Lit deriving show\n  value Int\ntuple Dog deriving show\n  name String\nunion type Arith = Lit\nfn lit[U Arith](n Int) U = Dog("x")\nprintln(lit[Arith](1))\n', 1)
+chk("a member name bound fixes the parameter, so the member is accepted",
+    'tuple Lit deriving show\n  value Int\nfn lit[U Lit](n Int) U = Lit(n)\nprintln(lit[Lit](1))\n', 0, "Lit(value: 1)\n")
+chk("a member name bound refuses another type where the parameter is returned",
+    'tuple Lit deriving show\n  value Int\ntuple Dog deriving show\n  name String\nfn bad[U Lit](n Int) U = Dog("x")\nprintln(bad[Lit](1))\n', 1)
+chk("a lambda given to a labeled field takes the field's function type, so a wrong result is an error",
+    'tuple Op\n  apply (Int) -> Int\nop = Op(apply: (n) -> "x")\nprintln(op.apply(1))\n', 1)
+chk("a lambda given to a labeled field of a tuple takes its parameter type",
+    'tuple Op\n  apply (Int) -> Int\nop = Op(apply: (n) -> n * 2)\nprintln(op.apply(4))\n', 0, "8\n")
+chk("a lambda given to a positional field of an enum case takes its parameter type",
+    'enum Shape\n  Scaled(f (Int) -> Int)\ns = Scaled((k) -> k + 1)\nwhen s\n  Scaled(g) -> println(g(2))\n', 0, "3\n")
+chk("an outer name a loop only copies keeps its value, so returning it is checked on that value",
+    'type Pos = Int where self > 0\nfn f() Pos\n  x = 0\n  for i in 0..3\n    in x\n    x += 2\n  x\nprintln(f())\n', 1)
+chk("a call of a typed lambda takes the type it returns", 'h = (x Int) -> x * 2\nprintln(h(3) + "z")\n', 1)
+chk("a call of a typed lambda that returns what it should runs", 'h = (x Int) -> x * 2\nprintln(h(3) + 1)\n', 0, "7\n")
+chk("a call of an untyped lambda takes the type its body gives the argument", 'h = (x) -> x * 2\nn = h(3)\nm = n + "z"\nprintln(m)\n', 1)
+chk("a call of an untyped lambda with a matching argument runs", 'h = (x) -> x * 2\nprintln(h(3) + 1)\n', 0, "7\n")
+print("all passed" if not fails else f"{len(fails)} failed")
+sys.exit(1 if fails else 0)

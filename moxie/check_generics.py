@@ -9,7 +9,9 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_base import is_choice_state
 from .check_base import (
+    BUILTIN_COLLECTIONS,
     INTS,
     VALUE_IFACES,
     _tn,
@@ -72,7 +74,7 @@ class GenericsMixin:
                             if lack is not None:
                                 self.err(n.line, f"`{lack.split('[')[0]}`, a member of the union `{t[1]}`, doesn't implement `{iface}`, which `{fd.name}` requires of `{tp.name}`")
                                 continue
-                            tyname = t if isinstance(t, str) else (t[1] if isinstance(t[1], str) else tshow(t))
+                            tyname = t if isinstance(t, str) else (t[1] if len(t) > 1 and isinstance(t[1], str) else tshow(t))
                             note = ""
                             sd = self.shape_decl(iface)
                             if sd is not None and tyname not in self.tuples and tyname not in self.enums:
@@ -157,6 +159,7 @@ class GenericsMixin:
     def unknown_type_name(self, nm):
         """A type name nothing declares: not a type of this program, a built-in, a type parameter in scope, or a name from a package."""
         if nm in self.SCALAR_TYPES or nm in INTS or nm in self.BUILTIN_GENERICS or nm in self.tuples or nm in self.enums \
+                or nm in getattr(self, "protocol_decls", {}) \
                 or nm in self.aliases or nm in self.iface_decls or nm in self.ifaces or nm in self.fn_tparams or nm in self.tp_decl \
                 or nm in self.pv or nm in self.handle_types.values() or nm in self.handle_types or nm in self.prelude or nm in self.globals \
                 or nm in self.unit_dims:
@@ -268,6 +271,10 @@ class GenericsMixin:
         walk(t)
         return out
 
+    def need_hash_collection(self, head, line, what):
+        """A collection has no hash, so it can't be a Dict key or a Set element (spec: keys are numbers, strings, and types that derive hash)."""
+        self.err(line, f"a `{head}` is used as {what}, but a {head} has no hash: a key is a number, a `String`, or a type that derives `hash`")
+
     def need_hash(self, name, line, what):
         al = self.aliases.get(name)
         if al is not None and getattr(al, "kind", None) == "union" and al.type.__class__ is TUnion:
@@ -307,9 +314,45 @@ class GenericsMixin:
                 self.err(n.line, f"`{f.name}` on `{t[1]}` needs `{need[1]}`: write `deriving {need[1]}` on its declaration (or an `impl {need[0]}`)")
                 return
 
+    def check_role_type(self, t, line):
+        """`session.Role[P, R]`: P is a protocol of the program and R one of its roles."""
+        args = t.groups[0] if t.groups else []
+        if len(args) != 3 or any(a.__class__ is not TName or a.groups for a in args[:2]):
+            self.err(line, "`session.Role` takes a protocol, a role and the steps left: `session.Role[Pay, Buyer, session.End]`")
+            return
+        pname, rname = ".".join(args[0].path), args[1].path[-1]
+        self.check_type_arity(args[2], line, 1)
+        pd = getattr(self, "protocol_decls", {}).get(pname)
+        if pd is None:
+            self.err(line, f"`{pname}` is not a protocol of this program, so it has no roles")
+        elif rname not in pd.roles:
+            self.err(line, f"`{rname}` is not a role of `{pname}`: its roles are {', '.join(pd.roles)}")
+
     def check_type_arity(self, t, line, depth=0):
         """A declared generic type is written with as many type arguments as it has parameters: `Pair[Int]` for a two-parameter `Pair` is an error."""
         if t is None or depth > 8:
+            return
+        if t.__class__ is TName and len(t.path) == 2 and t.path[1] == "Role" and t.path[0] in getattr(self, "sess_alias", ()):
+            self.check_role_type(t, line)             # `session.Role[Pay, Buyer]`: a protocol and one of its roles
+            return
+        if is_choice_state(self, t):
+            args = t.groups[0] if t.groups else []         # `Decide[K, l1, S1, ...]`, `Offer[C, K, l1, S1, ...]`: a choice's name and its branches
+            lead = 1 if t.path[1] == "Decide" else 2
+            if len(args) < lead + 2 or (len(args) - lead) % 2 or any(a.__class__ is not TName for a in args[:lead]):
+                self.err(line, f"`session.{t.path[1]}` takes {'a choice name' if lead == 1 else 'the chooser, a choice name'} and then a label and steps for each branch")
+                return
+            for k in range(lead + 1, len(args), 2):
+                self.check_type_arity(args[k], line, depth + 1)
+            return
+        if t.__class__ is TName and len(t.path) == 2 and t.path[1] in ("SendTo", "RecvFrom") and t.path[0] in getattr(self, "sess_alias", ()):
+            args = t.groups[0] if t.groups else []         # `session.SendTo[Seller, Int, S]`: a role of some protocol, a type, the steps left
+            if len(args) != 3 or args[0].__class__ is not TName or args[0].groups or len(args[0].path) != 1:
+                self.err(line, f"`session.{t.path[1]}` takes a role, a type and the steps left: `session.{t.path[1]}[Seller, Int, session.End]`")
+                return
+            if args[0].path[0] not in getattr(self, "protocol_role_names", ()):
+                self.err(line, f"`{args[0].path[0]}` is not a role of any protocol of this program")
+            self.check_type_arity(args[1], line, depth + 1)
+            self.check_type_arity(args[2], line, depth + 1)
             return
         c = t.__class__
         if c is TStatic:
@@ -351,6 +394,8 @@ class GenericsMixin:
                 self.err(line, f"`any {' + '.join(self.any_names(k))}` is used as {'a Dict key' if t.path == ['Dict'] else 'a Set element'}, so the interface must embed `Hashable`")
             if k.__class__ is TName and len(k.path) == 1 and (k.path[0] in self.tuples or k.path[0] in self.enums) and not k.groups:
                 self.need_hash(k.path[0], line, "a Dict key" if t.path == ["Dict"] else "a Set element")
+            if k.__class__ is TName and len(k.path) == 1 and k.path[0] in BUILTIN_COLLECTIONS and k.path[0] not in self.tuples and k.path[0] not in self.enums:
+                self.need_hash_collection(k.path[0], line, "a Dict key" if t.path == ["Dict"] else "a Set element")
         if t.path == ["Collection"] and "Collection" not in self.tuples and "Collection" not in self.enums and "Collection" not in self.aliases \
                 and "Collection" not in self.iface_decls:
             self.err(line, "`Collection` is not a type you can write: name the collection (`List[T]`, `Array[T]`, `Set[T]`, `Stream[T]`)")
@@ -360,6 +405,9 @@ class GenericsMixin:
             if self.unknown_type_name(nm):
                 self.err(line, f"unknown type `{nm}`")
                 return
+        if len(t.path) == 2 and not t.groups and not self.sig_mode and self.unknown_qualified(t):
+            self.err(line, f"unknown type `{'.'.join(t.path)}`")
+            return
         if len(t.path) == 1 and t.path[0] in self.BUILTIN_GENERICS and t.path[0] != "Collection" and t.groups and t.groups[0] \
                 and not any(t.path[0] in d for d in (self.tuples, self.enums, self.aliases, self.iface_decls)):
             want, got = self.BUILTIN_GENERICS[t.path[0]], len(t.groups[0])
@@ -434,6 +482,51 @@ class GenericsMixin:
             return bound[r.name]
         return self.structured_call(fd, n, args, ats, dict(bound))
 
+    def runtime_bound_calls(self):
+        """The names of the enclosing function bound once to a call of a function of the program that the compiler does not
+        fold (an impure call, or one it cannot run at compile time): their values are known only when the program runs."""
+        fn = getattr(self, "cur_fn", None)
+        nodes = [fn.params, fn.body] if fn is not None else getattr(self, "prog_stmts", [])
+        counts, simple = self.write_counts(nodes)
+        consts = self.local_consts()
+        out = {}
+        for nm, val in simple:
+            if counts.get(nm, 0) == 1 and nm not in consts and val.__class__ is Call and val.fn.__class__ is Name and val.fn.name in self.fns:
+                out[nm] = val
+        return out
+
+    def refuse_runtime_sizes(self, fd, params, args, line):
+        """A size parameter of a generic function needs a size the compiler knows, as in `size_of[N](a Array[Int][N])`. An
+        argument whose array size is a local name bound to a call the compiler cannot run is refused, and the message names
+        that call. Variadic parameters are not checked: their size is the number of arguments."""
+        tps = {tp.name for tp in fd.tparams or []}
+        sc = getattr(self, "cur_sc", None)
+        if not tps or sc is None:
+            return
+        rt = None
+        for p, a in zip(params, args):
+            e = getattr(a, "expr", None)
+            if p.type is None or e.__class__ is not Name or p.variadic:
+                continue
+            pg = p.type.groups if p.type.__class__ is TName and isinstance(p.type.groups, list) and len(p.type.groups) >= 2 else None
+            if not pg or not any(getattr(x, "expr", None).__class__ is Name and x.expr.name in tps or x.__class__ is TName and x.path and x.path[0] in tps
+                                 for x in pg[1] if isinstance(pg[1], list)):
+                continue                               # the parameter's size is not a size parameter of this function
+            v = sc.find(e.name)
+            vn = self.var_node.get(v) if v is not None else None
+            if vn.__class__ is not TName or not isinstance(vn.groups, list) or len(vn.groups) < 2 or not isinstance(vn.groups[1], list):
+                continue
+            if rt is None:
+                rt = self.runtime_bound_calls()
+            for x in vn.groups[1]:
+                nm = x.expr.name if getattr(x, "expr", None).__class__ is Name else (x.path[0] if x.__class__ is TName and len(x.path) == 1 else None)
+                if nm in rt:
+                    call = rt[nm].fn.name
+                    self.err(line, f"`{fd.name}` needs a size it can know when the program is compiled, but the size of `{e.name}` comes from `{nm}`, "
+                                   f"which is bound to the call `{call}(...)`: the compiler cannot run that call, so give `{nm}` a value it can work out "
+                                   f"(a literal, or a pure function of the program)")
+                    return
+
     def structured_call(self, fd, n, args, ats, seed=None):
         """Unify parameter types that mention a type parameter inside an application (`List[T]`, `Box[T]`, `(T) -> U`) with the
         arguments; report a clash, and give the return type with the parameters filled in."""
@@ -494,6 +587,7 @@ class GenericsMixin:
             if not tys.compatible(tys.subst(pt, binds), t) and not (tys.params_in(pt) - set(binds)):
                 self.err(n.line, f"mismatched types: expected `{tshow(tys.subst(pt, binds))}`, found `{tshow(t)}`")
                 return None
+        self.refuse_runtime_sizes(fd, params, args, n.line)
         for tp in fd.tparams or []:                 # `where N > 0` on a size parameter whose size this call fixes
             sz = binds.get("#" + tp.name)
             if tp.where is not None and not sz.__class__ is int:

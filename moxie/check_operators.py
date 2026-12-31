@@ -18,6 +18,25 @@ from .check_base import (
 )
 
 
+def _builtin_iface_members(name):
+    """The member names of a built-in interface (`Ordered`, `Numeric`, ...), read from the source the checker compiles them from;
+    None for a name that is not built in."""
+    from .check import Checker as _C
+    src = getattr(_C, "BUILTIN_IFACE_SRC", "")
+    cur, out = None, {}
+    for line in src.split("\n"):
+        m = re.match(r"interface (\w+)", line)
+        if m:
+            cur = m.group(1)
+            out[cur] = set()
+            continue
+        m = re.match(r"\s+(?:static )?fn (\S+?)[\(\[]", line)
+        if m and cur is not None:
+            out[cur].add(m.group(1))
+    got = out.get(name)
+    return None if got is None else set(got)
+
+
 class OperatorsMixin:
 
     def duration_op(self, n, a, b, dur):
@@ -104,7 +123,7 @@ class OperatorsMixin:
             self.err(n.line, "`?` cannot be used in an inline fiber (`go fn`): it has no return type to carry the error; handle it with `when`, or write a `fiber fn` that returns a `Result`")
             return
         if self.in_daemon and self.fn_ret is None:
-            self.err(n.line, "`?` cannot be used in a `daemon:` body: handle the error with `when`, so a failure is a decision and not a silent exit")
+            self.err(n.line, "`?` cannot be used in a `daemon` body: handle the error with `when`, so a failure is a decision and not a silent exit")
             return
         fr = self.base(self.fn_ret) if self.fn_ret is not None else None
         if is_opt(t):                                               # `o?` gives the value, or returns `None` from the function
@@ -157,7 +176,7 @@ class OperatorsMixin:
         seen = set() if seen is None else seen
         d = self.iface_decls.get(name)
         if d is None:
-            return None
+            return _builtin_iface_members(name)
         if name in seen:
             return set()
         seen.add(name)
@@ -257,9 +276,13 @@ class OperatorsMixin:
 
     def check_tparam_member(self, n, t):
         """`x.m` where x has the type parameter `T`: m must come from T's bounds, or be a function that takes x (`x.m()` is `m(x)`)."""
-        tp = self.tp_decl.get(t[1])
-        if tp is None or tp.where or n.name in self.fns or n.name in self.prelude or n.name in self.globals \
-                or n.name in self.consumes or n.name in self.load_sigs():
+        self.check_tparam_name(n.line, t[1], n.name)
+
+    def check_tparam_name(self, line, tname, mname):
+        """`T.m` or `x.m` (x of type `T`): `m` must come from the bounds of the type parameter `T`."""
+        tp = self.tp_decl.get(tname)
+        if tp is None or tp.where or mname in self.fns or mname in self.prelude or mname in self.globals \
+                or mname in self.consumes or mname in self.load_sigs():
             return
         names = [_tn(b) for b in tp.bounds or []]
         allowed = set()
@@ -268,9 +291,9 @@ class OperatorsMixin:
             if m is None:
                 return
             allowed |= m
-        if n.name in allowed:
+        if mname in allowed:
             return
         if not names:
-            self.err(n.line, f"`{t[1]}` has no bound, so `{n.name}` is not available on it: add a bound that provides `{n.name}`")
+            self.err(line, f"`{tname}` has no bound, so `{mname}` is not available on it: add a bound that provides `{mname}`")
         else:
-            self.err(n.line, f"`{n.name}` is not provided by the bound{'s' if len(names) > 1 else ''} of `{t[1]}` ({', '.join(names)})")
+            self.err(line, f"`{mname}` is not provided by the bound{'s' if len(names) > 1 else ''} of `{tname}` ({', '.join(names)})")

@@ -59,7 +59,7 @@ A pool costs a fixed amount for its kind plus the size of what it holds (a chann
 
 A budget needs every fiber function to have a limit, since a count that is unknown can't be checked, and it needs both `memory` and `stack`. Sizes are `"64KiB"` (1024-based), `"64KB"` (1000-based), or a plain number of bytes.
 
-A fiber's `memory` is two stacks in one: `strings` for the text it builds as it runs and `temps` for the lists and copies its pipelines make. Give them separately, `strings = "24KiB"` and `temps = "40KiB"`, when you know the split, or write `memory` alone, or `memory` with one of the two and the other is the rest. A fiber that fills one of them aborts even if the other has room. The budget adds the two, and its message shows both.
+A fiber's `memory` is two stacks in one: `strings` for the text it builds as it runs and `temps` for the lists and copies its pipelines make. Give them separately, `strings = "24KiB"` and `temps = "40KiB"`, when you know the split, or write `memory` alone, or `memory` with one of the two and the other is the rest. A fiber that fills one of them aborts even if the other has room. The budget adds the two, and its message shows both. A daemon empties both at the end of each cycle, which is the reset that [the daemon section of lesson 23]({{L:select-timers-cancel}}) explains.
 
 Mistakes: keeping an old header after changing the program (it is refused as stale), and setting a budget while a fiber function has no `fiber[n]`.
 @end

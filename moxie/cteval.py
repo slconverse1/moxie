@@ -21,6 +21,7 @@ class CtEval:
         self.ok = None                 # None: not set up yet; False: cannot be used
         self.pure = set()
         self.cache = {}
+        self.bad_names = set()      # functions whose bodies have a checker error: not evaluated
         self.errors = []               # (line, message)
         self.warnings = []             # a call that always gives an Err
         self.left = 0
@@ -104,7 +105,7 @@ class CtEval:
         return key if self.can_call(key) else None
 
     def can_call(self, name):
-        return self.setup() and name in self.pure
+        return self.setup() and name in self.pure and name not in self.bad_names
 
     def call(self, name, args, line=0):
         """The value of `name(*args)`, or None when it cannot be evaluated here (an abort or the step limit is recorded as an error)."""
@@ -138,6 +139,9 @@ class CtEval:
                 msg = "x: " + str(e.msg)
             if "'using' value in scope" in msg:
                 return None          # the `using` values of the call's scope are not known here; the call runs at run time instead
+            from .check_base import CT_CTX
+            if not CT_CTX[0]:
+                return None          # outside a constant context an abort is not a compile error: the call runs at run time
             if msg:
                 msg = msg.split(":", 1)[1].strip() if ":" in msg else msg
                 self.errors.append((line, f"evaluating `{name}({', '.join(map(_show, args))})` at compile time aborts: {msg}"))

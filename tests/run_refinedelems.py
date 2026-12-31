@@ -5,8 +5,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POS = 'type Pos = Int where self > 0\n'
 CASES = [
  ('a parameter of refined elements accepts good ones', POS + 'fn total(xs List[Pos][3]) Int\n  reduce(0, (a, b) -> a + b, xs)\nprintln(total(List(1, 2, 3)))\n', 0, '6'),
- ('a parameter of refined elements aborts on a bad one', POS + 'fn total(xs List[Pos][3]) Int\n  reduce(0, (a, b) -> a + b, xs)\nprintln(total(List(1, 0, 3)))\n', 1, 'precondition failed in total'),
- ('a binding checks every element', POS + 'ys List[Pos][2] = List(3, -4)\nprintln(len(ys))\n', 1, '`ys` must satisfy'),
+ ('a parameter of refined elements aborts on a bad one', POS + 'fn total(xs List[Pos][3]) Int\n  reduce(0, (a, b) -> a + b, xs)\nzero = 0\nprintln(total(List(1, zero, 3)))\n', 1, 'precondition failed in total'),
+ ('a binding checks every element', POS + 'ys List[Pos][2] = List(3, -4)\nprintln(len(ys))\n', 2, 'can never satisfy it'),
  ('a binding of good elements is fine', POS + 'ys List[Pos][2] = List(3, 4)\nprintln(len(ys))\n', 0, '2'),
  ('a field checks every element at construction', POS + 'tuple Bag deriving show\n  items List[Pos][2]\nb = Bag(items: List(1, 0))\nprintln(len(b.items))\n', 1, 'invariant of Bag failed'),
  ('a field of good elements is fine', POS + 'tuple Bag deriving show\n  items List[Pos][2]\nb = Bag(items: List(1, 2))\nprintln(len(b.items))\n', 0, '2'),

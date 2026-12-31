@@ -10,6 +10,11 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    BUILTIN_COLLECTIONS,
+    PRELUDE_VALUE_NAMES,
+    PRELUDE_VALUE_IMPLS,
+    HEAD_IFACE_RULES,
+    head_iface_rule,
     BUILTIN_IMPLS,
     DERIV_IFACE,
     INTS,
@@ -147,11 +152,12 @@ class MethodsMixin:
         if nm in self.fns or nm in self.prelude or nm in self.globals or nm in self.consumes or nm in self.load_sigs() or nm in self.pkg_calls \
                 or sc.find(nm) is not None or any(k[1] == nm and not self.scalar_only_method(k[0], t) for k in self.methods):
             return
-        if any(getattr(x, "name", None) == nm and not (t.__class__ is str and t in self.SCAL and self.implements(t, iname) is False)
-               for iname, d in self.iface_decls.items() for x in d.members or []):
-            return
-        if any(getattr(f, "name", None) == nm for td in self.tuples.values() for f in td.fields or []):
-            return
+        def may_implement(iname):
+            if t.__class__ is tuple and len(t) >= 2 and t[0] == "app" and t[1] in BUILTIN_COLLECTIONS and iname in self.iface_decls:
+                return iname in self.impls.get(t[1], ())          # a program's own interface: only its own impl supplies it
+            return self.implements(t, iname) is not False
+        if any(getattr(x, "name", None) == nm and may_implement(iname) for iname, d in self.iface_decls.items() for x in d.members or []):
+            return                                           # an interface that the receiver may implement supplies the method
         if nm in self.prelude_method_names():
             return                                           # `ap`, `pure`, ... declared in the prelude's own source
         self.err(n.line, f"no method or function `{nm}` for a `{t[1] if t.__class__ is tuple and len(t) > 2 and not t[2] else tshow(t)}`")
@@ -198,6 +204,8 @@ class MethodsMixin:
         members = [m.strip() for m in t[1].split(" | ")]
         have = [self.union_member_has(m, fn.name) for m in members]
         if not any(h is True for h in have):
+            if all(h is False for h in have):          # no member has the method: it fails for every value of the union
+                self.err(n.line, f"`{fn.obj.name}` is a `{' | '.join(x.split('[')[0] for x in members)}`, and none of them has a method `{fn.name}`")
             return
         for m, h in zip(members, have):
             if h is False:
@@ -232,6 +240,11 @@ class MethodsMixin:
         """True, False, or None when the checker cannot tell."""
         if ty.__class__ is tuple and ty[0] == "unionv":
             return False if self.union_lacking(ty, iface) is not None else None       # a union implements it when every member does
+        if ty.__class__ is tuple and ty == ("secret",):
+            ty = "Secret"                         # the checker's form of `Secret[T]`
+        if ty.__class__ is tuple and len(ty) in (2, 3) and ty[0] in ("named", "app") and ty[1] in PRELUDE_VALUE_NAMES \
+                and self.tuples.get(ty[1]) is None and self.enums.get(ty[1]) is None:
+            ty = ty[1]                            # a prelude value type written by name, or applied (`Atom[Int]`): its string
         if iface in PRELUDE_CTOR_IFACES and iface not in self.ifaces and ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" \
                 and (self.tuples.get(ty[1]) is not None or self.enums.get(ty[1]) is not None):
             return False                          # a whole type such as `Box[Int]` is not a constructor: `M Monad` wants `F[_] Monad`
@@ -240,6 +253,12 @@ class MethodsMixin:
             if self.tuples.get(name) is not None or self.enums.get(name) is not None:     # a type of the program: `impl Monad[Box]` or an embedding says it
                 held = self.impls.get(name, ())
                 return any(iface in self.embedded_by(i) or iface in PRELUDE_CTOR_IMPLIES.get(i, ()) or i == iface for i in held)
+        if ty.__class__ is tuple and len(ty) == 3 and ty[0] == "app" and ty[1] in HEAD_IFACE_RULES and head_iface_rule(ty[1], iface):
+            rule = head_iface_rule(ty[1], iface)
+            if rule == "no":
+                return iface in self.impls.get(ty[1], ())         # only the program's own impl gives it
+            got = [self.implements(a, iface) for a in ty[2] or ()]   # "elements": each element type written holds it too
+            return False if False in got else (None if None in got else True)
         if iface not in VALUE_IFACES and iface not in self.ifaces:
             return None
         if ty.__class__ is tuple and len(ty) == 2 and ty[0] == "named":
@@ -257,6 +276,12 @@ class MethodsMixin:
             return False if iface in self.ifaces else None
         if self.shape_decl(iface) is not None and not (ty.__class__ is tuple and ty[0] == "named" and (self.tuples.get(ty[1]) or self.enums.get(ty[1]))):
             return self.builtin_shape_match(ty, iface)     # a built-in type satisfies a shape only by its built-in interfaces (decision 3)
+        if isinstance(ty, str) and ty in PRELUDE_VALUE_NAMES and iface in VALUE_IFACES:
+            if iface in self.impls.get(ty, ()):
+                return True
+            if ty in PRELUDE_VALUE_IMPLS:
+                return iface in PRELUDE_VALUE_IMPLS[ty]      # the interfaces the table lists for this value type
+            return None
         if isinstance(ty, str) and ty in SCALAR_NAMES:
             if iface in self.impls.get(ty, ()):
                 return True

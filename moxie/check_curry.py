@@ -228,7 +228,7 @@ class CurryMixin:
                 return None, None
             return self.qty_type("Float", tuple((nm, e // 2) for nm, e in dims)), None
         if name == "pow":
-            k = self.const_int(args[1]) if len(args) > 1 else None
+            k = self.int_literal(args[1]) if len(args) > 1 else None      # a written whole number: a variable holding 2 is not a constant here
             if k is None or ts[1] != "Int" and not (ts[1].__class__ is tuple and ts[1][0] == "bounded"):
                 self.err(n.line, f"the exponent of `pow` on `{tshow(q)}` must be a constant whole number (`pow(x, 2)`), so the unit of the result is known")
                 return None, None

@@ -91,7 +91,7 @@ type_args : type_arg { ',' type_arg } ;
 type_arg : type | '_' | STR | INT [ ( '..' | '..<' ) INT ] | unitexpr | '1' '/' unitexpr | '(' unitexpr ')' '^' INT ;
 
 # ---------------------------------------------------------------- declarations
-decl : { 'prints' | 'parks' | 'impure' | 'unsafe' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
+decl : { 'prints' | 'parks' | 'impure' | 'unsafe' | 'dynamic' | 'export' | 'internal' | 'static' | 'fiber' [ '[' INT ']' ] | 'inline' | 'tailrec' | 'forward' | 'pure' | 'pattern' | 'opaque' | 'union' } ( fndecl | tupledecl | enumdecl | ifacedecl | impldecl | aliasdecl | protodecl ) | fwdtype | [ 'export' ] unitdecl | foreigndecl | importdecl | usingdecl | testdecl ;
 fwdtype : 'forward' ( 'tuple' | 'enum' ) ident [ tparams ] NL ;
 fndecl : [ label ] 'fn' fname [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] [ '(' ident { ',' ident } ')' ] [ 'if' expr ] ( '=' expr NL | '=' expr_b | fnbody | NL ) ;
 hk : '_' [ '[' '_' { ',' '_' } ']' ] ;
@@ -109,6 +109,8 @@ field : ident type [ 'where' expr ] [ '=' expr ] [ 'delegate' 'as' type ] [ 'by'
 enumdecl : 'enum' ident [ tparams ] [ '(' params ')' ] [ derivs ] NL INDENT { case { ',' case } [ ',' ] NL } DEDENT ;
 case : ident [ '[' tparam { ',' tparam } ']' ] [ '(' [ case_item { ',' case_item } ] ')' ] [ '(' [ case_item { ',' case_item } ] ')' ] [ type ] ;
 case_item : [ ident ':' ] ( param ) ;
+protodecl : 'protocol' ident '(' ident { ',' ident } ')' NL INDENT { protostep } DEDENT ;
+protostep : ident '->' ident ':' type NL | ident 'decides' NL INDENT { ident NL INDENT { protostep } DEDENT } DEDENT ;
 ifacedecl : 'interface' ident [ tparams ] NL INDENT { member { ',' member } [ ',' ] NL [ INDENT { accessor | stmt } DEDENT ] | type { ',' type } NL } DEDENT ;
 member : fnsig | 'type' ident | field | 'property' ident type | { 'static' | 'dynamic' } fnsig ;
 fnsig : 'fn' [ '(' [ 'ref' ] ident ')' ] [ fname ] [ tparams ] [ '(' [ params ] ')' ] [ type [ 'where' expr ] ] ;

@@ -9,6 +9,8 @@ from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_base import is_choice_state, PRELUDE_VALUE_NAMES
+from .check_base import const_in_ctx
 from .check_base import (
     CT,
     TF_TAIL_FUEL,
@@ -134,8 +136,12 @@ class TypesMixin:
             v = self.const_int(e.e)
             return -v if v is not None else None
         if c is Call:
-            v = const_eval(e, {})
+            v = const_in_ctx(e, {})
             return v if isinstance(v, int) and not isinstance(v, bool) else None
+        if c is Field and e.obj.__class__ is Name:
+            v = getattr(self, "_csc", None)
+            v = v.find(e.obj.name) if v is not None else None
+            return v.cfields.get(e.name) if v is not None and v.cfields else None
         if c is Binary and e.op in ("+", "-", "*"):
             a, b = self.const_int(e.l), self.const_int(e.r)
             if a is None or b is None:
@@ -164,6 +170,23 @@ class TypesMixin:
             return self.dual_ty(r[2][0])               # `session.Peer[Client]` is the type of the other end of `Client`
         return r
 
+    def unknown_qualified(self, t, keep=None):
+        """True when the qualified name `t` (`pkg.T`, `Names.Item`) names no package, type, interface, alias or type parameter."""
+        base = t.path[0]
+        if (keep and base in keep) or base in self.fn_tparams or base in self.pv or base in self.any_params:
+            return False
+        if base in self.tuples or base in self.enums or base in self.aliases:
+            return False
+        dn = ".".join(t.path)
+        if dn in self.pkg_types or dn in self.aliases or dn in self.iface_decls or dn in self.tuples or dn in self.enums:
+            return False                                      # a package's own type, interface, alias or enum or tuple
+        known = {n.split(".")[0] for n in set(self.pkg_types) | set(self.iface_decls) | set(self.pkg_calls)
+                 | set(self.tuples) | set(self.enums) | set(self.aliases) if "." in n}
+        from .stdpkg import find_std
+        if find_std([base]) is not None:
+            return False                                      # a package that ships with Moxie: its types load when it is used
+        return base not in known
+
     def fn_param_ty(self, t, depth, keep):
         """A parameter of a written function type: an `any I` parameter is the checker's `any` type, so an argument of a concrete
         type that implements I fits it, and a function that takes only a concrete type does not fit it."""
@@ -185,6 +208,13 @@ class TypesMixin:
             return None
         if c is TResolved:                                 # a type the checker has already worked out (a specialised pack function)
             return t.ty
+        if c is TName and is_choice_state(self, t):
+            # a choice's state takes any number of branches, so it is not a declared tuple: its arguments are converted one by one
+            return ("app", "session." + t.path[1], tuple(self.ty_of_type(a, depth + 1, keep, False) for a in t.groups[0]))
+        if c is TName and not t.groups and (".".join(t.path) in getattr(self, "protocol_decls", {})
+                                            or len(t.path) == 1 and (t.path[0] in getattr(self, "protocol_role_names", ())
+                                                                     or t.path[0] in getattr(self, "protocol_label_names", ()))):
+            return ("named", ".".join(t.path))             # a protocol (`Pay`, or `shop.Pay` from an import), or one of its roles, as a type argument of `session.Role`
         if c is TStatic:
             return self.ty_of_type(t.inner, depth + 1, keep, top)
         if c is TExpr:
@@ -220,7 +250,10 @@ class TypesMixin:
         if c is TName and len(t.path) == 2 and ".".join(t.path) in self.pkg_types:
             return self.ty_of_type(TName([".".join(t.path)], t.groups, line=getattr(t, "line", 0)), depth, keep, top)
         if c is TName and len(t.path) == 2 and not t.groups:
-            return self.assoc_type(t.path[0], t.path[1], keep)
+            r = self.assoc_type(t.path[0], t.path[1], keep)
+            if r is None and self.unknown_qualified(t, keep):
+                self.err(getattr(t, "line", 0) or self.cur_line, f"unknown type `{'.'.join(t.path)}`")
+            return r
         if c is TName and len(t.path) == 2 and not t.groups:
             dn = ".".join(t.path)                        # `pkg.Meters`: an opaque type another package exports keeps its name
             al = self.aliases.get(dn)
@@ -238,7 +271,10 @@ class TypesMixin:
             g0 = t.groups[0] if isinstance(t.groups[0], list) else [t.groups[0]]
             return ("appv", n, tuple(self.ty_of_type(x, depth + 1, keep, False) for x in g0))
         if n in self.fn_tparams:
-            return None if t.groups else ("rigid", n)
+            if not t.groups:
+                return ("rigid", n)
+            g0 = t.groups[0] if isinstance(t.groups[0], list) else [t.groups[0]]
+            return ("appv", n, tuple(self.ty_of_type(x, depth + 1, keep, False) for x in g0))
         if n == "Collection" and not self.sig_mode and n not in self.tuples and n not in self.enums and n not in self.aliases \
                 and n not in self.iface_decls:
             return None                                 # written in a program it is already an error, so leave it unknown
@@ -268,6 +304,9 @@ class TypesMixin:
         if n in self.RES_NAMED and not t.groups and n not in self.tuples \
                 and n not in self.enums and n not in self.aliases:
             return ("named", n)
+        if n in PRELUDE_VALUE_NAMES and n != "Secret" and not t.groups and n not in self.tuples \
+                and n not in self.enums and n not in self.aliases:
+            return ("named", n)                   # a prelude value type: its interfaces are in PRELUDE_VALUE_IMPLS
         if n == "Secret" and n not in self.tuples and n not in self.enums and n not in self.aliases:
             return ("secret",)
         if n in self.aliases:
@@ -1126,13 +1165,47 @@ class TypesMixin:
                     return True
         return False
 
+    @staticmethod
+    def ty_head(t):
+        """The name a type is written with (`Lit`, `Add` for `Add[Arith]`), or None."""
+        if t.__class__ is str:
+            return t
+        if t.__class__ is tuple and len(t) >= 2 and t[0] in ("named", "app") and isinstance(t[1], str):
+            return t[1].rsplit(".", 1)[-1]
+        return None
+
+    def union_bounded(self, name):
+        """True when the type parameter `name` is bounded by a union name (`U Arith`)."""
+        tp = self.tp_decl.get(name)
+        return any(_tn(b) in self.aliases and self.aliases[_tn(b)].kind == "union" for b in (getattr(tp, "bounds", None) or []))
+
+    def name_bound(self, name, act):
+        """True when the type parameter `name` is bounded by a name (spec: name bounds): a union name `U Arith` accepts any member of
+        that union, a member name `U Lit` or `U Add[Arith]` accepts exactly that type."""
+        tp = self.tp_decl.get(name)
+        if tp is None or act is None:
+            return False
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is None or n == "Has":
+                continue
+            if n in self.aliases and self.aliases[n].kind == "union":
+                # a member is a `U` only where a `when` on a `U` value has shown that the member is one of `U`'s
+                # members (the arm's narrowing): a body cannot build a member and return it as `U`
+                head = self.ty_head(act)
+                if head is not None and (name, head) in getattr(self, "u_facts", []) and any(self.ty_head(m) == head for m in self.union_member_types(n)):
+                    return True
+            elif (n in self.tuples or n in self.enums) and self.ty_of_type(b) == act:
+                return True
+        return False
+
     def compat(self, exp, act, const, line, what="value"):
         """Report a mismatch between an expected and an actual type."""
         if getattr(self, "tp_eq", None):
             exp, act = self.apply_eq(exp), self.apply_eq(act)
         if exp is None or act is None or (exp == act and not tys.dl_refused(exp, act)):
             return
-        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and self.has_bound(exp[1], act):
+        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and (self.has_bound(exp[1], act) or self.name_bound(exp[1], act)):
             return                      # `U Has[Lit]`: a `Lit` is a `U`, since every language holding `U` holds `Lit`
         if exp.__class__ is tuple and exp[0] == "bounded":
             if act == "Int" or (act.__class__ is tuple and act[0] == "bounded"):
@@ -1185,6 +1258,11 @@ class TypesMixin:
                 and not self.has_unsettled(act):
             self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`: a `{exp[1]}` is whatever type the caller passes, "
                            f"so a new tuple is not one (build it from the argument: `u.update ...` or `(...u, field: v)`)")
+            return
+        if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and act.__class__ is tuple and act[0] in ("app", "named") \
+                and (act[1] in self.tuples or act[1] in self.enums) and self.union_bounded(exp[1]):
+            self.err(line, f"mismatched types: expected `{tshow(exp)}`, found `{tshow(act)}`: `{exp[1]}` ranges over the members of its union, "
+                           f"and `{tshow(act)}` is not one of them (write the member as it is listed, or bound `{exp[1]}` with `Has[{tshow(act)}]`)")
             return
         if exp.__class__ is tuple and len(exp) == 2 and exp[0] == "rigid" and act.__class__ is tuple and act[0] in ("app", "named") \
                 and (act[1] in self.tuples or act[1] in self.enums) and any(_tn(b) == "Has" for b in getattr(self.tp_decl.get(exp[1]), "bounds", None) or []):

@@ -11,6 +11,7 @@ from . import rxtype, units
 from .calops import CAL_OPS
 from .refinecheck import RefineMixin
 from .check_base import (
+    _tn,
     Diag,
     INTS,
     NOANY,
@@ -254,6 +255,21 @@ class FactsMixin:
         finally:
             self.narrow_paths = saved
 
+    def impl_union_bounded(self):
+        """True when every type parameter of the impl being checked is bounded by a union (`impl[E Arith]`): then `self` has the
+        impl's target type, and returning a member of the union as `E` is checked."""
+        tps = getattr(self, "impl_tp_decl", {}) or {}
+        return bool(tps) and all(self.union_bound_name(k) is not None for k in tps)
+
+    def union_bound_name(self, name):
+        """The union a type parameter is bounded by (`U Arith`), or None."""
+        tp = self.tp_decl.get(name)
+        for b in (tp.bounds or []) if tp is not None else []:
+            n = _tn(b)
+            if n is not None and n in self.aliases and self.aliases[n].kind == "union":
+                return n
+        return None
+
     def narrowed_type(self, v, p):
         """The type a variable `v` has inside a branch taken by the pattern `p`: for a union, the member the pattern names; for an
         `any I`, the concrete type it names.  None when there is nothing to narrow."""
@@ -270,6 +286,10 @@ class FactsMixin:
             return None
         nm = p.path[0]
         members = self.union_vars.get(v)
+        if members is None and v.ty.__class__ is tuple and len(v.ty) == 2 and v.ty[0] == "rigid":
+            bn = self.union_bound_name(v.ty[1])          # `u U` with `U Arith`: the members of Arith are what the match can name
+            if bn is not None:
+                members = {self.ty_head(m) for m in self.union_member_types(bn)}
         if members is not None and nm in members:
             return self.ty_of_type(TName([nm], []))
         at = self.any_vars.get(v)
@@ -389,14 +409,29 @@ class FactsMixin:
         st = self.quiet(cond.e, sc)[0]
         return self.gadt_facts(cond.pat, st)
 
+    def check_is_arity(self, p):
+        """The field count of every case pattern inside an `is` pattern (the `when` arms get this from check_pat_names)."""
+        c = p.__class__
+        if c is PCon:
+            self.check_pat_arity(p)
+            for _, q in p.args or []:
+                self.check_is_arity(q)
+        elif c is PTuple:
+            for _, q in p.items or []:
+                self.check_is_arity(q)
+        elif c is PAs:
+            self.check_is_arity(p.pat)
+
     def e_IsOp(self, n, sc):
         et = self.ev(n.e, sc)[0]
         self.check_pat_fit(n.pat, et, n.line)
+        self.check_is_arity(n.pat)
         self.check_constant_is(n, sc)
         nt = self.narrowed_type(sc.find(n.e.name), n.pat) if n.e.__class__ is Name else None
-        for nm in self.pat_names(n.pat):
-            sc.vars[nm] = Var(nt if (nt is not None and n.pat.__class__ is PAs and n.pat.name == nm) else None, False, self.loop_depth)
-        self.bind_payloads(n.pat, self.decl_node(n.e, sc), sc)
+        if not getattr(self, "hide_is", False):          # under `or` or `not` the names are not bound
+            for nm in self.pat_names(n.pat):
+                sc.vars[nm] = Var(nt if (nt is not None and n.pat.__class__ is PAs and n.pat.name == nm) else None, False, self.loop_depth)
+            self.bind_payloads(n.pat, self.decl_node(n.e, sc), sc)
         return "Bool", None
 
 

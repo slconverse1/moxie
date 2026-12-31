@@ -137,3 +137,102 @@ def slot_bytes(kind, call, decls):
                 return base + lit, None
         return None, f"write the type of the {kind}, as in {kind}[Int]" + ("(0)" if kind == "Atom" else "()")
     return base, None
+
+
+REF = 2 * WORD          # a String, a collection or a type with no fixed layout takes a 16-byte reference in a frame slot
+
+
+def frame_bytes(params, decls):
+    """Bytes of the parameter slots of one call frame: each parameter's layout, or REF when its type has no fixed size."""
+    total = 0
+    for p in params or []:
+        r = layout(p.type, decls) if getattr(p, "type", None) is not None else None
+        total += r[0] if r is not None else REF
+    return total
+
+
+def ty_size(t, inttype, decls, depth=0):
+    """(size, align) of a local whose checker type is `t` (check_base), or None when it has no fixed size here. `inttype` is the
+    written integer type of an annotated binding (`Int8`), which takes precedence."""
+    if depth > 20:
+        return None
+    if inttype and inttype in SCALARS:
+        s = SCALARS[inttype]
+        return s, max(s, 1)
+    if t is None:
+        return None
+    if t.__class__ is str:
+        s = SCALARS.get(t)
+        return None if s is None else (s, max(s, 1))
+    if t.__class__ is not tuple or not t:
+        return None
+    tag = t[0]
+    if tag == "bounded":
+        return WORD, WORD                    # an integer range, taken as the default Int width
+    if tag == "named" and len(t) == 2:
+        return layout(TName([t[1]], []), decls, depth + 1)
+    if tag == "tup" and len(t) >= 2:
+        sizes = [ty_size(i, None, decls, depth + 1) for i in t[1]]
+        if any(s is None for s in sizes):
+            return None
+        return _fields_sized(sizes)
+    return None
+
+
+def _fields_sized(sizes):
+    """A tuple of fields with the given (size, align) pairs, in order, with alignment padding (as `_fields`)."""
+    off, al = 0, 1
+    for s, a in sizes:
+        off = _round(off, a) + s
+        al = max(al, a)
+    return _round(off, al), al
+
+
+def mentions_type(t, name, depth=0):
+    """True when the written type `t` refers to the declared type `name` anywhere in it (a recursive enum's own case payload)."""
+    if t is None or depth > 20:
+        return False
+    if t.__class__ is TName:
+        if len(t.path) == 1 and t.path[0] == name:
+            return True
+        return any(mentions_type(a, name, depth + 1) for g in t.groups for a in g if a.__class__ is TName or a.__class__ is TTuple)
+    if t.__class__ is TTuple:
+        return any(mentions_type(ft, name, depth + 1) for _, ft in t.items)
+    return False
+
+
+def local_bytes(t, inttype, decls):
+    """Bytes of one local in a frame: its layout, or REF when the checker does not know a fixed size for it."""
+    r = ty_size(t, inttype, decls)
+    return r[0] if r is not None else REF
+
+
+def locals_bytes(entries, decls, depth=0):
+    """Bytes of the locals of a frame. `entries` are (arm path, checker type, written int type): the locals outside every
+    `when` arm and `if` branch add up, and at each such construct only one arm runs, so it takes the largest arm (arms share slots)."""
+    total = 0
+    groups = {}
+    for path, t, inttype in entries:
+        if len(path) == depth:
+            total += local_bytes(t, inttype, decls)
+        else:
+            g, a = path[depth]
+            groups.setdefault(g, {}).setdefault(a, []).append((path, t, inttype))
+    for arms in groups.values():
+        total += max(locals_bytes(es, decls, depth + 1) for es in arms.values())
+    return total
+
+
+def frame_total(node, decls):
+    """Bytes of a function's whole frame: its parameter slots, its locals (LOCAL_TYS, set by the checker) and its result
+    (Spec section 3; `frame_bytes` for the parameters)."""
+    total = frame_bytes(getattr(node, "params", None), decls)
+    from .check_base import LOCAL_TYS
+    total += locals_bytes(LOCAL_TYS.get(id(node), (None, []))[1], decls)
+    ret = getattr(node, "ret", None)
+    if ret is not None:
+        r = layout(ret, decls)
+        total += r[0] if r is not None else REF
+    else:
+        total += REF
+    return total

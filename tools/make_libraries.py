@@ -119,6 +119,35 @@ def entries(path):
     return " ".join(module_doc), items
 
 
+# Built into the runtime, so they have no declaration in the package's source to take a `///` comment from. Each entry is
+# (name, signature, doc lines), and an optional fourth item gives the anchor when the name is also another function's.
+EXTRA = {
+    "session": [
+        ("connect3", "fn connect3[P]() (Role[P, R1, S1], Role[P, R2, S2], Role[P, R3, S3])", [
+            "Makes a three-party conversation for the protocol `P`: one `Role` for each role of the protocol, in the header's order. "
+            "Each role holds its wire to each other role: `a` to the first other role in the header, `b` to the second.",
+        ]),
+        ("send_to", "fn send_to[Peer](r Role[P, R, SendTo[Peer, T, S]], x T) Result[Role[P, R, S], Error]", [
+            "The role's next step: it sends `x` to the role `Peer`, and gets back the role with its steps left. The next step must be this one.",
+        ]),
+        ("recv_from", "fn recv_from[Peer](r Role[P, R, RecvFrom[Peer, T, S]]) Result[(T, Role[P, R, S]), Error]", [
+            "The role's next step: it receives a value from the role `Peer`, and gets back the value with the role's steps left.",
+        ]),
+        ("finish_role", "fn finish_role(r Role[P, R, End]) Unit", [
+            "Closes a role once none of its steps are left. A role that still has steps to take is an error.",
+        ]),
+        ("decide", "fn decide[label](r Role[P, R, Decide[K, label, S, ...]]) Result[Role[P, R, S], Error]", [
+            "The chooser of a choice makes it: it sends the label to each other role, and gets back its role with the steps of that branch left. "
+            "The label must be a branch of the choice.",
+        ]),
+        ("offer", "fn offer[Chooser](r Role[P, R, Offer[Chooser, K, label, S, ...]]) Result[Enum, Error]", [
+            "A role that is not the chooser reads the chooser's label. It gets back a value of the choice's enum, with one case per label, "
+            "and each case holds the role with that branch's steps left. A `when` on it must cover every label.",
+        ], "offer-role"),
+    ],
+}
+
+
 def page(slug, title, src, lesson, note):
     module_doc, items = entries(os.path.join(STD, src))
     head = [
@@ -145,9 +174,11 @@ def page(slug, title, src, lesson, note):
     if module_doc:
         head += [f"<p>{html.escape(module_doc)}</p>", ""]
     body = []
-    for name, sig, doc in items:
+    for it in items + EXTRA.get(slug, []):
+        name, sig, doc = it[:3]
+        anchor = it[3] if len(it) > 3 else name
         d = render_doc(doc) if doc else "<p><em>No description yet.</em></p>"
-        body.append(f"<h3 id=\"{name}\"><code>{html.escape(name)}</code></h3>\n<pre><code>{html.escape(sig)}</code></pre>\n{d}\n")
+        body.append(f"<h3 id=\"{anchor}\"><code>{html.escape(name)}</code></h3>\n<pre><code>{html.escape(sig)}</code></pre>\n{d}\n")
     if not items:
         body.append("<p><em>No exported declarations.</em></p>")
     return "\n".join(head + ["<div class=\"lib\">", *body, "</div>", ""])

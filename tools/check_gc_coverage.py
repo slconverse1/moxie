@@ -2,8 +2,8 @@
 """Check that GC-specific claims in docs/spec.md have a GC-on (or GC-off) note.
 
 The spec is written for the dialect with no garbage collector. Sentences that
-describe memory behaviour that only holds without a collector (pools, S-space,
-T-space, fixed capacity, and similar) must say so, or have a matching
+describe memory behaviour that only holds without a collector (pools, strings stack,
+temps stack, fixed capacity, and similar) must say so, or have a matching
 "If GC is on" sentence in the same bullet.
 
 The check works bullet by bullet (a line starting with "- " or "  - ", plus its
@@ -31,12 +31,12 @@ SPEC = Path(__file__).resolve().parent.parent / "docs" / "spec.md"
 # in the GC dialect). A bullet containing one of these needs GC wording.
 GC_TERMS = [
     r"\bpools?\b", r"\bpool (tally|header|report)\b",
-    r"\bS-space\b", r"\bT-space\b", r"\bmemory spaces\b",
+    r"\bstrings stack\b", r"\btemps stack\b", r"\bmemory spaces\b",
     r"\bfixed[- ]capacity\b", r"\bfixed[- ]size\b",
     r"\bheap\b", r"\bfiber stacks?\b", r"\bstack size\b",
     r"\bcollector\b", r"\bgarbage\b", r"\breference-counted\b",
     r"\bsize class(es)?\b", r"\bmemory budget\b", r"\bbudget\b",
-    r"\bin[- ]place update", r"\bT-space reset\b", r"\bresets? (rewinds|releases)\b",
+    r"\bin[- ]place update", r"\btemps stack reset\b", r"\bresets? (rewinds|releases)\b",
     r"\bshares? (its |most of its )?structure\b", r"\bpreallocat",
 ]
 GC_TERM_RE = re.compile("|".join(GC_TERMS))

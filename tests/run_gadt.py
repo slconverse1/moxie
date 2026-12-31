@@ -93,7 +93,7 @@ for name, src, rc_want, word in CASES:
     for gc in (False, True):
         with tempfile.NamedTemporaryFile("w", suffix=".mxi", delete=False) as f:
             f.write(src)
-        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["check" if rc_want == 2 else "run", f.name]
+        cmd = [sys.executable, "-m", "moxie"] + (["--gc"] if gc else []) + ["check" if rc_want == 2 or "println" not in src else "run", f.name]
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
         os.unlink(f.name)
         o = r.stdout + r.stderr

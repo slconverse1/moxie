@@ -10,7 +10,11 @@ from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import (
+    CT,
+    LOCAL_TYS,
+    LOCAL_VARS,
     SESS,
+    _endpoint_state,
     Sc,
     Var,
     _tn,
@@ -22,7 +26,35 @@ from .check_base import (
 
 class FnsMixin:
 
+    def check_contract_conditions(self, n, inner):
+        """Each `requires` and `ensures` of a function is checked in its scope, as a Bool: its names must be in scope (`result` is the
+        result in an `ensures`), and a condition the checker can type must be `Bool`."""
+        if not n.contracts:
+            return
+        sc = Sc(inner)
+        if n.ret is not None:
+            sc.vars["result"] = Var(self.fn_ret, False, 0)
+        for kw, expr, ln, text in n.contracts:
+            if kw not in ("requires", "ensures"):
+                continue
+            ct = self.t(expr, sc)
+            if ct is not None and ct != "Bool":
+                self.err(ln, f"a condition must be `Bool`, found `{tshow(ct)}`: `{text}`")
+
     def e_FnDecl(self, n, sc):
+        before = len(self.diags)
+        LOCAL_VARS.append({})
+        try:
+            r = self.e_FnDecl_body(n, sc)
+        finally:
+            found = LOCAL_VARS.pop()
+        # the locals of the body, each once, with the types the checker worked out for them: the interpreter sizes the frame from these (Spec section 3)
+        LOCAL_TYS[id(n)] = (n, [(key[2], v.ty, v.inttype) for key, v in found.items()])
+        if len(self.diags) > before and CT[0] is not None:
+            CT[0].bad_names.add(n.name)     # a function whose body has an error is not run by the compiler (no cascade of run-time aborts)
+        return r
+
+    def e_FnDecl_body(self, n, sc):
         later, self._later = self._later, False         # a later clause of a function takes the first clause's return type
         if n.body is None and "forward" in (n.flags or ()) and self.fns.get(n.name) and self.fns[n.name][0] is n:
             self.err(n.line, f"`forward fn {shown_signature(n)}` is never defined: write the function with its body later in the file")
@@ -54,6 +86,7 @@ class FnsMixin:
         impl_tps = getattr(self, "impl_tps", ())
         self.fn_tparams = tuple(t.name for t in (n.tparams or [])) + tuple(x for x in impl_tps if x not in {t.name for t in (n.tparams or [])})
         self.loop_depth, self.exit_ctx, self.moved = 0, False, {}
+        self.check_has_bounds(n.tparams or [], n.line)
         for tp in n.tparams or []:
             inner.vars[tp.name] = Var(None, False, 0)
         for nm in impl_tps:                       # an impl's type parameters are in scope in its members, as the function's are
@@ -65,6 +98,8 @@ class FnsMixin:
                 pty = self.ty_of_type(p.type)
                 if p.name == "self" and p.type is None and getattr(self, "impl_gadt", None) is not None:
                     pty = self.ty_of_type(self.impl_gadt)          # `self` of a method in `impl[T] Value[T]`: a `Value[T]` that `when self` can refine
+                elif p.name == "self" and p.type is None and getattr(self, "impl_target", None) is not None and (not impl_tps or self.impl_union_bounded()):
+                    pty = self.ty_of_type(self.impl_target)        # `self` of any other method: the type the `impl` is for
                 if p.type.__class__ is TAny and self.any_names(p.type) and not p.variadic:
                     self.any_params[p.name] = ("any", self.any_names(p.type), f"{p.name}@{n.line}", self.any_keys(p.type))
                 elif pty.__class__ is tuple and pty[0] in ("named", "app"):
@@ -95,15 +130,26 @@ class FnsMixin:
                     self.tp_vars[inner.vars[p.name]] = tp
             if p.pat is not None:
                 self.bind_pat(p.pat, inner)
-            self.ev(p.default, inner)
+            if p.default is not None:
+                dt, dc = self.ev(p.default, inner)
+                pt = self.ty_of_type(p.type) if p.type is not None else None
+                if pt is not None and dt is not None and not self.has_unsettled(pt):
+                    self.compat(pt, dt, dc, n.line)      # a default must be a value of the parameter's type
             self.check_type_arity(p.type, n.line)
+        if LOCAL_VARS:
+            LOCAL_VARS[-1].clear()          # the parameters are counted by their own slots, not as locals
+        before = set(LOCAL_VARS[-1]) if LOCAL_VARS else set()
         for nm in n.locals or []:
             inner.vars[nm] = Var(None, False, 0)
+        if LOCAL_VARS:
+            for key in set(LOCAL_VARS[-1]) - before:
+                del LOCAL_VARS[-1][key]      # these placeholders are replaced by the assignments that bind the names: not locals of their own
         saved_ifacts, self.ifacts = self.ifacts, []
         self.rf_enter_fn(n, inner)
         saved_rf = self.rf_begin_fn(n)
         self.fn_ret = self.ty_of_type(n.ret) if n.ret is not None else None
         self.in_fiber = False
+        self.check_contract_conditions(n, inner)
         self.check_type_arity(n.ret, n.line)
         if n.ret is None and not later and n.body is not None and n.alias is None and id(n) not in self.foreign_ids:
             self.err(n.line, f"function '{n.name}' has no return type: write it after the parameters, and write Unit if it returns nothing")
@@ -133,10 +179,11 @@ class FnsMixin:
             self.check_tail(n.body, inner)
             tail = n.body.stmts[-1] if n.body.__class__ is Block and n.body.stmts else n.body
             tail = tail.e if tail.__class__ in (ExprStmt, Return) else tail
-            if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary):
+            if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary, Field):
                 self.width_assign(tail, inner, n.ret, n.line)      # the value a function returns narrows only by a `cast`, as elsewhere
             self.tag_tails(n)
-            self.check_tailrec(n, "tailrec" in (n.flags or ()))        # any function: a self-call in tail position runs as a loop
+            for call in self.check_tailrec(n, "tailrec" in (n.flags or ())) or []:        # any function: a self-call in tail position runs as a loop
+                self.check_tail_args(call)
         if SESS["on"]:
             self.check_endpoints_finished(n, sess_start)
         self.fn_ret, self.fn_tparams, self.loop_depth, self.exit_ctx, self.moved, self.tp_vars = saved
@@ -161,10 +208,11 @@ class FnsMixin:
                 continue
             seen.add(v)
             nm, line = SESS["names"].get(v, (None, fline))
-            s = v.ty[2][0] if v.ty[2] else None
+            s = _endpoint_state(v.ty) if v.ty[2] else None
             who = f"`{nm}`" if nm else "a session endpoint"
             if s.__class__ is tuple and len(s) > 1 and (s[1] == "End" or str(s[1]).endswith(".End")):
-                self.err(line, f"{who} reached the end of its protocol but is never finished: call `finish({nm or '...'})`")
+                fin = "session.finish_role" if v.ty[1] in ("Role", "session.Role") or str(v.ty[1]).endswith(".Role") else "finish"
+                self.err(line, f"{who} reached the end of its protocol but is never finished: call `{fin}({nm or '...'})`")
             else:
                 self.err(line, f"{who} is dropped before its protocol is finished: it still has {tshow(s)} to go (every step must be taken, or the endpoint handed on)")
 
@@ -176,6 +224,41 @@ class FnsMixin:
                 if _tn(b) == "Has" and b.groups and b.groups[0]:
                     out.setdefault(tp.name, []).extend(self.type_node_text(x) for x in b.groups[0])
         return out
+
+    def member_bound_text(self, tp):
+        """The written type a type parameter is fixed to by a member name bound (`U Lit`, `U Add[Arith]`), or None."""
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is not None and n != "Has" and (n in self.tuples or n in self.enums) and not self.bound_mentions(b, tp.name):
+                return self.type_node_text(b)
+        return None
+
+    def bound_mentions(self, b, name):
+        """True when the written bound `b` uses the type parameter `name` itself (`Add[U]` in `U Add[U]`)."""
+        return re.search(r"\b" + re.escape(name) + r"\b", self.type_node_text(b)) is not None
+
+    def self_member_bound(self, tp):
+        """The bound of `tp` that names a member of its own union, `Add[U]` in `U Add[U]`: the written type, or None."""
+        for b in tp.bounds or []:
+            n = _tn(b)
+            if n is not None and n != "Has" and (n in self.tuples or n in self.enums) and self.bound_mentions(b, tp.name):
+                return b
+        return None
+
+    def check_self_member_bound(self, fd, tp, ta, line):
+        """`fn add[U Add[U]]` called as `add[Arith]`: `Arith` must list `Add[Arith]` as a member, since `U` ranges over its members."""
+        b = self.self_member_bound(tp)
+        if b is None:
+            return
+        arg = _tn(ta)
+        if arg is None or arg not in self.aliases or self.aliases[arg].kind != "union":
+            self.err(line, f"`{fd.name}` bounds `{tp.name}` to `{self.type_node_text(b)}`: write a union name here, which lists that member (`{self.type_node_text(ta)}` is not a union)")
+            return
+        arg_t = self.ty_of_type(ta)
+        want = tys.subst(self.ty_of_type(b, 0, {tp.name}), {tp.name: arg_t})
+        if want is not None and want not in self.union_member_types(arg):
+            need = re.sub(r"\b" + re.escape(tp.name) + r"\b", self.type_node_text(ta), self.type_node_text(b))
+            self.err(line, f"`{self.type_node_text(ta)}` has no `{need}`, which `{fd.name}` needs of `{tp.name}` (`{tp.name} {self.type_node_text(b)}`): add it to the union")
 
     def union_name_of(self, ty):
         if ty.__class__ is TName and len(ty.path) == 1 and not ty.groups and self.union_members(ty) is not None:
@@ -324,11 +407,22 @@ class FnsMixin:
                 self.when_tails(a.body, out)
         return out
 
+    def check_tail_args(self, call):
+        """With GC off, a self tail call resets the strings and temps stacks (Spec section 3), so an argument built at run time
+        (a string, or a temporary collection) would be reclaimed by the call that receives it: the checker refuses that.
+        The classes were read where the call was checked (e_Call), when the names it uses were in scope."""
+        rec = self.self_call_spaces.get(id(call))
+        for k in (rec[1] if rec is not None else []):
+            if k in ("S", "T"):
+                what = "a string built at run time (`$`, `+`, or a value that holds one)" if k == "S" else "a temporary collection (`collect()`, a comprehension, or `set`)"
+                self.err(call.line, f"this tail call passes {what}: the call resets the strings and temps stacks, which reclaim it; pass a fixed-size value, or build the value in the call")
+                return
+
     def check_tailrec(self, n, strict=True):
         """`tailrec fn`: every call to the function itself must be in tail position.  Any other function gets the same loop for the
         self-calls that are in tail position (the language runs a tail call in constant stack), and no error for the rest."""
         if not strict and ("fiber" in (n.flags or ()) or getattr(n, "name", None) is None):
-            return
+            return []
         ok = set()
 
         def mark(e):
@@ -379,11 +473,12 @@ class FnsMixin:
         if strict:
             for b in bad:
                 self.err(b.line or n.line, f"`{n.name}` is marked `tailrec`, but this recursive call is not in tail position")
+        tails = [call for call in selfcalls if id(call) in ok]
         if (not bad or not strict) and not getattr(n, "contracts", None):
             from .values import TAILSELF
-            for call in selfcalls:
-                if id(call) in ok:
-                    TAILSELF[id(call)] = n   # the interpreter turns these calls into a loop
+            for call in tails:
+                TAILSELF[id(call)] = n   # the interpreter turns these calls into a loop
+        return tails
 
     def loop_yields(self, loop):
         """True when `break(value)` appears in the loop's body (any depth, so a nested loop's break counts too: the answer errs toward not reporting)."""
@@ -419,9 +514,14 @@ class FnsMixin:
             self.err(getattr(last.e, "line", 0) or last.line, f"this `if` has no `else`, so the function can reach its end without a value of type `{tshow(self.fn_ret)}`: "
                                                                "add an `else`, or end the function with the value")
         self.check_extend_tail(body, sc)
-        for e in self.tails(body):
+        # a body that leaves early (`return`, `break`, `continue` on a line before its last) never reaches its last line: that line
+        # is not a result (it is reported as dead code, and the early exit is checked where it is written)
+        dead_tail = body.__class__ is Block and any(self.exits_here(x) for x in (body.stmts or [])[:-1])
+        for e in ([] if dead_tail else self.tails(body)):
             esc, epaths = self.tail_ctx.get(id(e), (sc, {}))
             t, c = self.eval_with_paths(epaths, lambda: self.quiet(e, esc))
+            if t is None and e.__class__ is Call and e.fn.__class__ is GenApp and self.ctor_callee(e.fn) and e.fn.base.__class__ is Name:
+                t = self.ty_of_type(TName(path=[e.fn.base.name], groups=e.fn.groups))     # `Add[U](a, b)`: the type it is written with
             self.settle_mixed(e, self.fn_ret)
             old_eq = getattr(self, "tp_eq", {})
             if id(e) in self.tail_eq:
@@ -494,9 +594,26 @@ class FnsMixin:
             return [e]
         if self.plain_tuple(e):
             return [e]                       # a new tuple where a type parameter is the result
+        if c is Call and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "rigid" and self.ctor_callee(e.fn):
+            return [e]                       # `Add[U](a, b)` returned as `U`: checked against the union bound, so it is refused unless a member
         if c is Lambda and self.fn_ret.__class__ is tuple and self.fn_ret[0] == "fn" and len(self.fn_ret) > 3:
             return [e]                       # a closure returned where the result type is written with a capture layout
         return []
+
+    def check_has_bounds(self, tparams, line):
+        """In a bound, `Has` is always the built-in union bound (`U Has[X]`). A program that declares its own `Has` cannot use it there."""
+        own = "Has" in self.iface_decls or "Has" in self.tuples or "Has" in self.enums or "Has" in self.aliases
+        for tp in tparams:
+            for b in tp.bounds or []:
+                if own and _tn(b) == "Has":
+                    self.err(line, f"`{tp.name} Has[...]` is the built-in union bound, but this program declares its own `Has`: rename that declaration, since `Has` in a bound is always the built-in")
+                    return
+
+    def ctor_callee(self, f):
+        """True when `f` names a tuple or enum constructor, with or without type arguments (`Add`, `Add[U]`)."""
+        if f.__class__ is GenApp:
+            f = f.base
+        return f.__class__ is Name and f.name not in (None,) and (f.name in self.tuples or f.name in self.enums)
 
     def simple_tail(self, e):
         """A name, or a call whose arguments are literals and names: checked again for the function's result type without side effects."""

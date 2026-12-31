@@ -3302,13 +3302,13 @@ daemon
     counter + 1
 ```
 
-Output, about a second later: `got: hello from a fiber`. The string `text` is built in S-space, and the daemon frees it at the end of each cycle, so the loop runs forever in constant memory. It's a body-local name, so nothing carries it over. A runtime string can't be an entry name:
+Output, about a second later: `got: hello from a fiber`. The string `text` is built on the strings stack, and the daemon frees it at the end of each cycle, so the loop runs forever in constant memory. It's a body-local name, so nothing carries it over. A runtime string can't be an entry name:
 
 ```
 last = "none"
 
 daemon
-  last = "got: $msg"    // ERROR: an S-space string can't be an entry name
+  last = "got: $msg"    // ERROR: a string built at run time can't be an entry name
 ```
 
 A short fiber can be written inline. The short form gives only the arguments, and the body uses those names:

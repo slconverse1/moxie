@@ -19,6 +19,8 @@ The interpreter needs Python 3.11 or later (tested on 3.11, 3.12, and 3.13) and 
 
 ## Changes
 
+**2026-12-28 (Checker and SQL):** `moxie check --types` warns for a binding whose type the checker cannot work out (opt-in), and `--strict` turns every warning into an error. Static checks now reach further: methods on `Monad`, `Functor` and `Applicative` bounds, and on values of an applied type parameter such as `M[Int]`; refined results from pure calls on constant arguments, constant bindings and loop results. SQL inside an imported package is checked against the `[database]` schema and reads typed rows, as the entry file does. A `pattern fn` used in a `when` arm is accepted again. Internal names `S-space` and `T-space` are now `strings stack` and `temps stack` in the docs. The guide's contracts lesson now passes its value through a parameter so it still aborts at run time.
+
 **2026-12-12 (One guide, two modes):** The Mixer’s Guide is now one set of pages in `docs/learn/`, built from `lessons/` by `tools/make_learn.py`. GC-on and GC-off text sits in the same lesson, marked with `@gc` and `@nogc` and labelled "With GC on." / "With GC off." on the page. The separate `docs/gc/learn/` copy, and the GC-only `docs/gc/index.md` and `docs/gc/spec.md`, were removed; the single intro and spec replace them. `tests/run_learn.py` checks all 1243 examples in both modes.
 
 **2026-12-05 (Our debts):** the "Our debts" list in both intros (`docs/index.md` and `docs/gc/index.md`) now names F# type providers, which moxie's `sql` blocks come close to with column types read from the schema file at compile time, and GoogleSQL pipe syntax, which moxie implements for the operators its SQL lesson lists. `docs/`.

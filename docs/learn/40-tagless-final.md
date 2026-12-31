@@ -270,7 +270,7 @@ println(interpret[Eval](t).value)
 **Output:**
 
 ```
-Tree.Add(Tree.Lit(8), Tree.Neg(Tree.Add(Tree.Lit(1), Tree.Lit(2))))
+Add(a: Lit(n: 8), b: Neg(a: Add(a: Lit(n: 1), b: Lit(n: 2))))
 5
 ```
 

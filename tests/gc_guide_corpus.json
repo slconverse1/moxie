@@ -211,8 +211,8 @@
   378,
   "forward enum Tree\ntuple Node deriving show\n  kids List[Tree]\nenum Tree deriving show\n  Leaf\n  Branch(n Node)\nprintln(Node(kids: List(Leaf)))\nprintln(Branch(Node(kids: List(Leaf, Leaf))))\n",
   [
-   "Node(kids: List(Tree.Leaf))",
-   "Tree.Branch(Node(kids: List(Tree.Leaf, Tree.Leaf)))"
+   "Node(kids: List(Leaf))",
+   "Branch(n: Node(kids: List(Leaf, Leaf)))"
   ]
  ],
  [
@@ -430,9 +430,9 @@
   771,
   "enum Light\n  Red\n  Green\nenum Signal\n  Red\n  Stop\ndo with Light\n  println(Red)\ndo with Signal\n  println(Red)\n  println(Stop)\n",
   [
-   "Light.Red",
-   "Signal.Red",
-   "Signal.Stop"
+   "Red",
+   "Red",
+   "Stop"
   ]
  ],
  [
@@ -584,7 +584,7 @@
   1020,
   "enum Color deriving eq, hash, show\n  Red\n  Green\n  Blue\nhours Dict[Color, Int] = Dict(Red -> 3, Green -> 5)\nwho = Color.Blue\nmore Dict[Color, Int] = Dict(hours*, $who -> 8)\nprintln(more)\nsizes = Dict(abs(-2) -> \"two\", len(\"abc\") -> \"three\", (1 + 1 + 1 + 1) -> \"four\")\nprintln(sizes)\nunion type Id = Int | String\nseen Dict[Id, Bool] = Dict(7 -> true, \"x\" -> false)\nprintln(seen.get(\"x\"))\n",
   [
-   "Dict(Color.Red -> 3, Color.Green -> 5, Color.Blue -> 8)",
+   "Dict(Red -> 3, Green -> 5, Blue -> 8)",
    "Dict(2 -> \"two\", 3 -> \"three\", 4 -> \"four\")",
    "Ok(false)"
   ]
@@ -965,14 +965,14 @@
   1838,
   "fn double_in[F[_] Monad](m F[Int]) F[Int]\n  m.flat_map((x) -> F.pure(x * 2))\nr Result[Int, Error] = Ok(21)\nprintln(\"${double_in(Box.Full(21))} ${double_in(r)}\")\n",
   [
-   "Box.Full(42) Ok(42)"
+   "Full(value: 42) Ok(42)"
   ]
  ],
  [
   1847,
   "fn lift2[F[_] Applicative, A, B, C](f (A, B) -> C, a F[A], b F[B]) F[C]\n  a.map(curry(f)).ap(b)\nnone Box[Int] = Box.Empty\nprint(\"${lift2(add, Box.Full(2), Box.Full(3))} \")\nprintln(\"${lift2(add, none, Box.Full(3))}\")\n",
   [
-   "Box.Full(5) Box.Empty"
+   "Full(value: 5) Empty"
   ]
  ],
  [
@@ -1144,7 +1144,7 @@
   2298,
   "enum Box[A] deriving show\n  Full(value A),\n  Empty\nimpl[A] Box[A]\n  fn |>>[B] (self, f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nfn half(n Int) Box[Int]\n  if n % 2 == 0 then Box.Full(n / 2) else Box.Empty\nx = Box.Full(20) |>> half |>> half\ny = Box.Full(10) |>> half |>> half\nprintln(\"$x $y\")\n",
   [
-   "Box.Full(5) Box.Empty"
+   "Full(value: 5) Empty"
   ]
  ],
  [
@@ -1273,7 +1273,7 @@
   2531,
   "fn times_ten(r Reading) Reading\n  Value(n) = r else Reading.Missing\n  Reading.Value(n * 10)\nprint(\"${times_ten(Reading.Value(7))} \")\nprintln(\"${times_ten(Reading.Missing)}\")\n",
   [
-   "Reading.Value(70) Reading.Missing"
+   "Value(n: 70) Missing"
   ]
  ],
  [
@@ -1694,8 +1694,8 @@
   "enum ParseError deriving show\n  Empty,\n  BadDigit(ch Char)\nenum AppError deriving show\n  Parse(why ParseError),\n  TooOld(limit Int)\nimpl From[ParseError] for AppError\n  override static fn from(e ParseError) AppError\n    Parse(why: e)\nfn parse_age(text String) Result[Int, ParseError]\n  if text == \"\" then Err(Empty) elif text == \"ancient\" then Ok(150) else Ok(30)\nfn check_age(text String) Result[Int, AppError]\n  age = parse_age(text)?\n  if age > 99 then Err(TooOld(limit: 99)) else Ok(age)\nfor t in List(\"30\", \"\", \"ancient\")\n  when check_age(t)\n    Ok(a) -> println(\"age $a\")\n    Err(e) -> println(\"$e\")\n",
   [
    "age 30",
-   "AppError.Parse(ParseError.Empty)",
-   "AppError.TooOld(99)"
+   "Parse(why: Empty)",
+   "TooOld(limit: 99)"
   ]
  ],
  [
@@ -2141,7 +2141,7 @@
   4431,
   "impl Monad[Box]\n  fn fmap[A, B](self Box[A], f (A) -> B) Box[B]\n    when self\n      Full(v) -> Box.Full(f(v))\n      Empty -> Box.Empty\n  static fn pure[A](a A) Box[A]\n    Box.Full(a)\n  fn ap[A, B](self Box[(A) -> B], x Box[A]) Box[B]\n    when self\n      Full(g) -> x.fmap(g)\n      Empty -> Box.Empty\n  fn flat_map[A, B](self Box[A], f (A) -> Box[B]) Box[B]\n    when self\n      Full(v) -> f(v)\n      Empty -> Box.Empty\nprint(\"${Box.Full(3).map((x) -> x + 1)} \")\nprintln(\"${Box.pure(20).flat_map(half).flat_map(half)}\")\n",
   [
-   "Box.Full(4) Box.Full(5)"
+   "Full(value: 4) Full(value: 5)"
   ]
  ],
  [
@@ -2153,7 +2153,7 @@
   4482,
   "good = for\n  a in Box.Full(20)\n  b in half(a)\n  c in half(b)\n  yield a + c\nbad = for\n  a in Box.Full(10)\n  b in half(a)\n  c in half(b)\n  yield a + c\nprintln(\"$good $bad\")\n",
   [
-   "Box.Full(25) Box.Empty"
+   "Full(value: 25) Empty"
   ]
  ],
  [
@@ -2162,7 +2162,7 @@
   [
    "Ok(550000) Ok(550000)",
    "550000 330000",
-   "PayError.NotFound(9)"
+   "NotFound(id: 9)"
   ]
  ],
  [
@@ -2313,7 +2313,7 @@
   4963,
   "interface Expr\n  static fn lit(n Int) Self,\n  static fn add(a Self, b Self) Self,\n  static fn neg(a Self) Self\n\nenum Tree deriving show\n  Lit(n Int)\n  Add(a Tree, b Tree)\n  Neg(a Tree)\n\nimpl Expr for Tree\n  override static fn lit(n Int) Tree\n    Tree.Lit(n)\n  override static fn add(a Tree, b Tree) Tree\n    Tree.Add(a, b)\n  override static fn neg(a Tree) Tree\n    Tree.Neg(a)\n\nfn interpret[R Expr](t Tree) R\n  when t\n    Lit(n) -> R.lit(n)\n    Add(a, b) -> R.add(interpret[R](a), interpret[R](b))\n    Neg(a) -> R.neg(interpret[R](a))\n\nfn example[R Expr]() R\n  R.add(R.lit(8), R.neg(R.add(R.lit(1), R.lit(2))))\n\ntuple Eval\n  value Int\nimpl Expr for Eval\n  override static fn lit(n Int) Eval\n    Eval(value: n)\n  override static fn add(a Eval, b Eval) Eval\n    Eval(value: a.value + b.value)\n  override static fn neg(a Eval) Eval\n    Eval(value: 0 - a.value)\n\nt = example[Tree]()\nprintln(t)\nprintln(interpret[Eval](t).value)\n",
   [
-   "Tree.Add(Tree.Lit(8), Tree.Neg(Tree.Add(Tree.Lit(1), Tree.Lit(2))))",
+   "Add(a: Lit(n: 8), b: Neg(a: Add(a: Lit(n: 1), b: Lit(n: 2))))",
    "5"
   ]
  ],
@@ -2490,7 +2490,7 @@
   "import json\n\nenum Shape deriving dyn, show\n  Circle(r Float)\n  Rect(w Float, h Float)\n  Empty\n\ndynamic fn parse_shape(text String) Result[Shape, Error]\n  Shape.from_dyn(json.parse(text)?)\n\ns = Shape.Rect(w: 2.0, h: 3.0)\nprintln(s.to_dyn().to_json())\nprintln(parse_shape(s.to_dyn().to_json()))\nprintln(parse_shape(\"{\\\"case\\\": \\\"Blob\\\"}\"))\n",
   [
    "{\"case\":\"Rect\",\"w\":2.0,\"h\":3.0}",
-   "Ok(Shape.Rect(2.0, 3.0))",
+   "Ok(Rect(w: 2.0, h: 3.0))",
    "Err(Error(code: 1, message: \"unknown case \\\"Blob\\\" for Shape\"))"
   ]
  ],
@@ -2500,7 +2500,7 @@
   [
    "{\"first\":1,\"second\":\"a\"}",
    "Ok(Pair(first: 1, second: \"a\"))",
-   "Ok(Tree.Node(Tree.Leaf(1), Tree.Leaf(2)))"
+   "Ok(Node(l: Leaf(v: 1), r: Leaf(v: 2)))"
   ]
  ],
  [

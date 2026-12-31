@@ -35,6 +35,8 @@
 24-atoms-and-futures: s18
 52-session-types: s18a
 25-testing: s24, s10c
+95-the-interpreter-for-prototyping: s24, s4
+94-practical-functional: s25
 57-formatting-and-checking: s24
 26-errors-in-larger-programs: s16
 53-limits-pools-memory: s4, s21

@@ -67,6 +67,8 @@ SOFT = [
  ("delegate", "After a field's type, `delegate as D` names a field delegate: a tuple that runs its getter and setter on each read and write of that field.", "s7"),
  ("memo", "Before `type` on a type function, caches its results at compile time, as in `memo type Length[T] = when T ...`.", "s15"),
  ("decorate", "On the line above a `fn`, names the decorator functions that wrap it, as in `decorate log_calls`.", "s12"),
+ ("protocol", "At the start of a top-level line, declares a three-party conversation with its roles and steps, as in `protocol Pay(Buyer, Seller, Bank)`.", "s18b"),
+ ("decides", "After a role in a protocol, introduces the branches that role chooses from, as in `Bank decides`.", "s18b"),
  ("by", "After a field's type, names a storage delegate that decides where the field's value is kept, as in `level Double by Percent`.", "s7"),
  ("proxy", "After the target of an `impl ... for`, forwards the impl to a field: `proxy(field)`.", "s13"),
  ("closed", "A `select` arm that runs when a channel has been closed.", "s18"),
@@ -74,7 +76,6 @@ SOFT = [
  ("wait", "At the start of a statement, waits for the fibers started below it, or for a cancel token.", "s19"),
  ("as", "Renames a name in an import.", "s5"),
  ("type", "Declares a type alias, an opaque type or a union: `type Id = Int`.", "s7"),
- ("alias", "Follows `type` to make a second name for a type.", "s7"),
  ("opaque", "Follows `type` to make a type whose inside is hidden from other packages.", "s7"),
  ("union", "Follows `type` to declare a type that is any one of several types.", "s7"),
  ("step", "After a range, gives the stride: `0..10 step 5`.", "s6"),
@@ -621,7 +622,7 @@ def prelude_env_names():
     """Every name the prelude environment binds that the Mixer can use: not the interpreter's __ names, nor bin_build."""
     from moxie import interp
     internal = {"bin_build"}   # the target of the Bin(...) form: the parser writes the call, the Mixer never does
-    return {n for n in interp.Interp().prelude.vars if not n.startswith("__") and n not in internal}
+    return {n for n in interp.Interp().prelude.vars if not n.startswith("_") and n not in internal}   # `_` names are internal
 
 def spec_sections(path):
     """name -> the id of the first spec section whose text names it in backticks."""

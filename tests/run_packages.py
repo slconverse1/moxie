@@ -96,7 +96,7 @@ O = make({
     "twice.mxi": HEAD + IMPL + IMPL,
     "mid.mxi": HEAD + 'export fn mk() shapes.Square\n  shapes.Square(side: 2)\n' + IMPL + 'export fn inside() String\n  mk().say()\n',
     "mid2.mxi": HEAD + 'export fn inside2() String\n  shapes.Square(side: 3).say()\n' + IMPL.replace('"side ${self.side}"', '"other ${self.side}"'),
-    "viaimport.mxi": 'import mid\nprintln(mid.mk().say())\n',
+    "viaimport.mxi": 'import shapes\nimport mid\nx shapes.Square = mid.mk()\nprintln(x.say())\n',
     "inside.mxi": 'import mid\nprintln(mid.inside())\n',
     "both.mxi": 'import mid\nimport mid2\nprintln(mid.inside())\nprintln(mid2.inside2())\n',
     "owned.mxi": 'import talk\ntuple Sq deriving show\n  side Int\nimpl talk.Speaker for Sq\n  fn say(self) String\n    "mine"\nprintln(Sq(side: 1).say())\n',

@@ -121,9 +121,9 @@ println(Box.pure(20).flat_map(half).flat_map(half))
 println(Box.pure(6).flat_map(half).flat_map(half))
 ```
 ```output
-Box.Full(4)
-Box.Full(5)
-Box.Empty
+Full(v: 4)
+Full(v: 5)
+Empty
 ```
 
 With the impl in scope, the operators work on `Box` too:
@@ -164,11 +164,11 @@ println(hs{lifted <*> Box.Full(5)})
 println(hs{lifted <*> Box.Empty})
 ```
 ```output
-Box.Full(1)
-Box.Empty
-Box.Full(49)
-Box.Full(9)
-Box.Empty
+Full(v: 1)
+Empty
+Full(v: 49)
+Full(v: 9)
+Empty
 ```
 
 The compiler doesn't check the monad laws, evaluation is eager, and there is no return-type dispatch: write `Box.pure(42)`, never a bare `pure(42)`. A type that accumulates several errors should implement `Applicative` only, because a monad stops at the first.

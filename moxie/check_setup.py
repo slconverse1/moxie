@@ -4,11 +4,13 @@ import itertools
 import os
 import re
 from .ast import *
+from .protocol import views as protocol_views, problems as protocol_problems
 from .pexpr import MUT_RE
 from .values import UTAGS
 from . import tys
 from . import rxtype, units
 from .refinecheck import RefineMixin
+from .check_base import const_in_ctx
 from .check_base import (
     CT,
     Diag,
@@ -158,6 +160,7 @@ class SetupMixin:
         self.recs = {}                   # `pattern fn` name -> its FnDecl
         self.unit_scale = {}             # unit name -> its factor to the base unit (`km` is 1000 `m`)
         self.unit_dims = {}              # unit name -> its dimension (a sorted tuple of (base unit, exponent))
+        self.call_ret_at = {}            # id(Call) -> the type its untyped lambda's body gives those arguments
         self.lam_node = {}               # Var -> the Lambda written in its binding, for the call-site recheck of unannotated parameters
         self.lam_ret = {}                # Var -> the written type of what a lambda bound to it returns
         self.var_node = {}               # Var -> the written type of a parameter, annotated local or loop variable over one
@@ -166,6 +169,7 @@ class SetupMixin:
         self.narrow_paths = {}           # (id of a Var, field names) -> the narrowed type inside an `if p.f is T` branch
         self.union_paths = {}            # id of a `p.f` node whose field has a union type -> its members
         self.union_vars = {}             # Var of a parameter typed with a union type -> the names of its members
+        self.self_call_spaces = {}       # id(call) -> (call, memory classes of its arguments), for calls of the function being checked
         self.assoc = {}                  # (type name, member) -> the written type of an associated type
         self.consts = {}                 # top-level constant bindings the compiler could evaluate
         self.tf_fuel = TF_FUEL
@@ -256,6 +260,26 @@ class SetupMixin:
                     for m in x.members or []:
                         if getattr(m, "name", None) in ("<", "=="):
                             self.add_impl(mp[x.target.path[-1]], "Ordered" if m.name == "<" else "Equatable", "inherent")
+        names_map = {import_pair(nm)[0]: import_pair(nm)[1] for nm in st.names} if st.names else None
+        from .protocol import choice_keys
+        for x in stmts:                                          # an exported protocol: its roles, labels and steps are known here
+            if x.__class__ is not ProtocolDecl or x.vis != "export":
+                continue
+            if names_map is None:
+                bind = f"{alias}.{x.name}"
+            elif x.name in names_map:
+                bind = names_map[x.name]
+            else:
+                continue
+            d = self.renamed(x, mp)
+            d.name = bind
+            if not hasattr(self, "protocol_decls"):
+                self.protocol_decls, self.protocol_role_names, self.protocol_label_names = {}, set(), set()
+            self.protocol_decls[bind] = d
+            self.protocol_role_names.update(d.roles)
+            for key, labels in choice_keys(d.steps).items():
+                self.protocol_label_names.add("k" + "_".join(str(i) for i in key))
+                self.protocol_label_names.update(labels)
         if st.names is not None:
             mp = {}
         wanted = None
@@ -341,7 +365,79 @@ class SetupMixin:
         self.diags.append(Diag(line, msg))
 
     # ------------------------------------------------------------ entry
+    def check_protocol(self, pd):
+        """A three-party protocol: exactly three distinct roles; every step names roles from the header, with sender and
+        receiver different; a choice is made by a header role and has distinct labels, each branch with at least one step;
+        message types are known and are not endpoints."""
+        before = len(self.diags)
+        if len(pd.roles) != 3:
+            self.err(pd.line, f"a protocol has exactly three roles, and `{pd.name}` has {len(pd.roles)}: write `protocol {pd.name}(A, B, C)`")
+        seen = set()
+        for r in pd.roles:
+            if r in seen:
+                self.err(pd.line, f"the role `{r}` is named twice in `{pd.name}`")
+            seen.add(r)
+        if not pd.steps:
+            self.err(pd.line, f"the protocol `{pd.name}` has no steps")
+        self.check_protocol_steps(pd, pd.steps, set(pd.roles))
+        if len(self.diags) == before:
+            self.protocol_views = getattr(self, "protocol_views", {})
+            self.protocol_views[pd.name] = protocol_views(pd)
+            for msg in protocol_problems(self.protocol_views[pd.name], pd.roles):
+                self.err(pd.line, f"`{pd.name}` can get stuck or lose a message: {msg}")
+
+    def local_steps_type(self, pd, role, line):
+        """The steps `role` has in protocol `pd`, as a written type: `SendTo[R, T, S]`, `RecvFrom[R, T, S]`, `Decide[K, l1, S1, ...]`
+        (the chooser of a choice), `Offer[C, K, l1, S1, ...]` (the others, with the chooser `C`) and `End`. `K` names the choice
+        and each `l` is a label; each `S` is the steps that follow the label, including the steps after the choice."""
+        view = protocol_views(pd)[role]
+        return self.view_state_type(pd, view, line)
+
+    def view_state_type(self, pd, acts, line):
+        if not acts:
+            return TName(["session", "End"], [], line=line)
+        a, tail = acts[0], acts[1:]
+        if a[0] == "send":
+            return TName(["session", "SendTo"], [[TName([a[1]], [], line=line), a[2], self.view_state_type(pd, tail, line)]], line=line)
+        if a[0] == "recv":
+            return TName(["session", "RecvFrom"], [[TName([a[1]], [], line=line), a[2], self.view_state_type(pd, tail, line)]], line=line)
+        key = "k" + "_".join(str(i) for i in a[3])
+        self.protocol_label_names.add(key)
+        args = [] if a[0] == "select" else [TName([a[1]], [], line=line)]
+        args.append(TName([key], [], line=line))
+        for label, body in a[2]:
+            self.protocol_label_names.add(label)
+            args.append(TName([label], [], line=line))
+            args.append(self.view_state_type(pd, body + tail, line))
+        return TName(["session", "Decide" if a[0] == "select" else "Offer"], [args], line=line)
+
+    def check_protocol_steps(self, pd, steps, roles):
+        for st in steps:
+            if st.__class__ is ProtoMsg:
+                for r in (st.sender, st.receiver):
+                    if r not in roles:
+                        self.err(st.line, f"`{r}` is not a role of `{pd.name}`: its roles are {', '.join(pd.roles)}")
+                if st.sender == st.receiver:
+                    self.err(st.line, f"`{st.sender}` sends to itself: a message goes from one role to another")
+                self.check_type_arity(st.type, st.line)
+                if self.is_endpoint_tname(st.type):
+                    self.err(st.line, "a session endpoint can't be sent in a protocol: pass endpoints between two-party sessions only")
+            elif st.__class__ is ProtoChoice:
+                if st.chooser not in roles:
+                    self.err(st.line, f"`{st.chooser}` is not a role of `{pd.name}`, so it can't decide")
+                labels = set()
+                for label, branch, bline in st.branches:
+                    if label in labels:
+                        self.err(bline, f"the branch `{label}` is written twice under `{st.chooser} decides`")
+                    labels.add(label)
+                    if not branch:
+                        self.err(bline, f"the branch `{label}` has no steps")
+                    self.check_protocol_steps(pd, branch, roles)
+                if not st.branches:
+                    self.err(st.line, f"`{st.chooser} decides` needs at least one branch")
+
     def check(self, prog):
+        tys.HOLE_FIRST.clear()          # the constructors whose `impl` writes the hole first, for this program (see tys.HOLE_FIRST)
         self.top_prog = prog
         self.ifacts = []
         FORGET[0] = self.rf_forget
@@ -390,8 +486,10 @@ class SetupMixin:
             self.ev(st, top)
         if CT[0] is not None:
             seen = {(d.line, d.msg) for d in self.diags}
+            failed = {d.line for d in self.diags if d.kind == "error"}
             for line, msg in CT[0].errors:
-                if (line, msg) not in seen:
+                # an evaluation that aborts on a line where a checker error already stands is a consequence of that error: not reported again
+                if (line, msg) not in seen and line not in failed:
                     self.diags.append(Diag(line, msg))
             for line, msg in CT[0].warnings:
                 if (line, msg) not in seen:
@@ -439,7 +537,7 @@ class SetupMixin:
             return
         if getattr(self, "top_writes", {}).get(name, 1) > 1:
             return
-        v = const_eval(st.value, self.consts)
+        v = const_in_ctx(st.value, self.consts)
         if v is not NOCONST:
             self.consts[name] = v
 
@@ -503,7 +601,7 @@ class SetupMixin:
         env, out = dict(self.consts), {}
         for nm, val in simple:
             if counts.get(nm, 0) == 1:          # a local bound once is the constant, even when a top-level name has the same spelling
-                v = const_eval(val, env)
+                v = const_in_ctx(val, env)          # a constant binding: a constant context (spec, Compile-time evaluation)
                 if v is not NOCONST:
                     env[nm] = v
                     out[nm] = v
@@ -533,6 +631,18 @@ class SetupMixin:
                     self.sess_names |= {import_pair(x)[1] for x in st.names}
                 else:
                     self.sess_alias.add(st.alias or "session")
+        self.protocol_decls = {**getattr(self, "protocol_decls", {}), **{st.name: st for st in prog.stmts if st.__class__ is ProtocolDecl}}   # an import may have come first
+        self.protocol_role_names = getattr(self, "protocol_role_names", set()) | {r for st in prog.stmts if st.__class__ is ProtocolDecl for r in st.roles}
+        self.protocol_label_names = getattr(self, "protocol_label_names", set())        # the labels and choice names of the protocols: type names in `Decide` and `Offer`
+        from .protocol import choice_keys
+        for st in prog.stmts:
+            if st.__class__ is ProtocolDecl:
+                for key, labels in choice_keys(st.steps).items():
+                    self.protocol_label_names.add("k" + "_".join(str(i) for i in key))
+                    self.protocol_label_names.update(labels)
+        for st in prog.stmts:
+            if st.__class__ is ProtocolDecl:
+                self.check_protocol(st)
         SESS["on"] = bool(self.sess_alias or self.sess_names)
         changed = True
         while changed:
@@ -596,6 +706,10 @@ class SetupMixin:
         for st in prog.stmts:
             if st.__class__ is ImplDecl and st.target.__class__ is TName and st.target.path:
                 tn = st.target.path[-1]
+                inner = st.target.groups[0][0] if st.iface is None and st.target.groups and st.target.groups[0] else None
+                if inner.__class__ is TName and inner.groups and inner.groups[0] and len(inner.groups[0]) >= 2 \
+                        and inner.groups[0][0].__class__ is THole:
+                    tys.HOLE_FIRST.add(inner.path[-1])              # `impl Monad[Pair[_, String]]`: the hole is the first argument
                 if st.iface is None and tn not in self.tuples and tn not in self.enums and st.target.groups and st.target.groups[0] \
                         and st.target.groups[0][0].__class__ is TName and st.target.groups[0][0].path \
                         and (st.target.groups[0][0].path[-1] in self.tuples or st.target.groups[0][0].path[-1] in self.enums):
@@ -821,14 +935,15 @@ class SetupMixin:
 
 
     def is_endpoint_tname(self, t):
-        """A written type `session.Endpoint[...]` (or `Endpoint[...]` after `import session(Endpoint)`)."""
-        if t.__class__ is not TName or not t.path or t.path[-1] != "Endpoint":
+        """A written type `session.Endpoint[...]` or `session.Role[...]` (or the bare name after `import session(Endpoint)`)."""
+        if t.__class__ is not TName or not t.path or t.path[-1] not in ("Endpoint", "Role"):
             return False
         return (len(t.path) == 2 and t.path[0] in getattr(self, "sess_alias", ())) or (len(t.path) == 1 and "Endpoint" in getattr(self, "sess_names", ()))
 
     def is_session_call(self, n, sc):
-        """A call of one of the `session` package's operations (`session.send(c, 1)`, or `send(c, 1)` after `import session(send)`)."""
-        f = n.fn
+        """A call of one of the `session` package's operations (`session.send(c, 1)`, or `send(c, 1)` after `import session(send)`).
+        A role step with its peer, `session.send_to[Peer](r, x)`, is a call of the operation `send_to`."""
+        f = n.fn.base if n.fn.__class__ is GenApp else n.fn
         if f.__class__ is Field and f.obj.__class__ is Name and f.obj.name in getattr(self, "sess_alias", ()) and f.name in self.SESSION_OPS:
             return sc is None or sc.find(f.obj.name) is None
         if f.__class__ is Name and f.name in getattr(self, "sess_names", ()) and f.name in self.SESSION_OPS:
@@ -1285,6 +1400,30 @@ class SetupMixin:
                 self.err(st.line, refusal(st.pkg))
             for nm in st.names or []:
                 self.globals.add(import_pair(nm)[1])
+            if st.pkg != ["session"] and self.package_program(st.pkg) is None:
+                # the package is missing (reported at the import line): its names are unknown, not "used before defined"
+                self.missing_import_names = getattr(self, "missing_import_names", set()) | {import_pair(nm)[1] for nm in st.names or []}
+            if st.names is None and st.pkg != ["session"]:
+                pkg_stmts = self.package_program(st.pkg)
+                if pkg_stmts is not None:
+                    decl = set()
+
+                    def bound(pat):                       # the names a pattern binds: `a`, `(a, b)`
+                        if pat is None:
+                            return
+                        if pat.__class__ is PBind:
+                            decl.add(pat.name)
+                        for item in getattr(pat, "items", None) or []:
+                            bound(item[1] if isinstance(item, tuple) and len(item) == 3 else item)
+                    for x in pkg_stmts:
+                        if getattr(x, "name", None):
+                            decl.add(x.name)
+                        for c in getattr(x, "cases", None) or []:
+                            decl.add(c.name)              # an enum's cases are names the package exports too
+                        if x.__class__ is Assign:         # `export greeting = "hi"`, `export times2 = util.twice`
+                            for t in (x.targets if isinstance(x.targets, list) else [x.targets]):
+                                bound(t)
+                    self.__dict__.setdefault("pkg_decl_names", {})[st.alias or st.pkg[-1]] = decl
             self.import_signatures(st)
         elif c is UsingDecl:
             if st.name:

@@ -34,9 +34,10 @@ ok: 2
 fn pos(n Int where n > 0) Int = n
 println(pos(2))
 ### refinement not provable from an unknown argument is a run-time check
-ok: checked when the program runs
+ok: can't prove
 fn pos(n Int where n > 0) Int = n
 fn g(m Int) Int = pos(m)
+println(g(1))
 ### refinement proven by a guard
 ok
 fn pos(n Int where n > 0) Int = n

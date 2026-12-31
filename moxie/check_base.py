@@ -28,6 +28,21 @@ INT_NAMES = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt", "UInt8", "UInt16"
 FLOAT_NAMES = {"Float", "Double", "LongDouble"}
 NUM_NAMES = INT_NAMES | FLOAT_NAMES | {"Decimal"}
 SCALAR_NAMES = NUM_NAMES | {"String", "Char", "Bool"}
+# prelude value types that are not scalars: a union member of one of these is known to the checker
+PRELUDE_VALUE_NAMES = {"Unit", "Keyword", "Duration", "Secret", "Error", "Atom", "Range", "Timer", "Cancel"}
+# The value interfaces these types hold, as the spec and the run time show them. A value interface not listed is refused (the spec
+# gives numbers and String only for Numeric, Addable and Read).
+PRELUDE_VALUE_IMPLS = {
+    "Duration": {"Show", "Equatable", "Ordered", "Hashable"},
+    "Keyword": {"Show", "Equatable", "Ordered", "Hashable"},
+    "Error": {"Show", "Equatable", "Ordered", "Hashable"},
+    "Unit": {"Show", "Equatable", "Hashable"},
+    "Atom": {"Show", "Equatable", "Hashable"},
+    "Range": {"Show", "Equatable", "Hashable"},
+    "Secret": {"Show"},
+    "Timer": {"Show", "Equatable"},                             # a resource: not a Dict key
+    "Cancel": {"Show", "Equatable", "Hashable"},
+}
 VALUE_IFACES = {"Equatable", "Ordered", "Hashable", "Show", "Read", "Addable", "Numeric"}
 PRELUDE_CTOR_IFACES = {"Functor", "Applicative", "Monad"}     # prelude interfaces over a type constructor: a type of the program has one by `impl Monad[Box]`
 PRELUDE_CTOR_IMPLIES = {"Monad": {"Applicative", "Functor"}, "Applicative": {"Functor"}}     # an impl of the one implies the others it embeds
@@ -40,6 +55,33 @@ BUILTIN_IMPLS = {
     "Addable": NUM_NAMES | {"String"},
     "Numeric": NUM_NAMES,
 }
+# How each built-in head meets the prelude's value interfaces (spec: a collection has no order and no hash; Option and Result take
+# their elements' interfaces; a Stream has none of them). "elements": the interface holds when every element type written holds it;
+# "no": only the program's own impl gives it.
+_COLL = ({"Show", "Equatable"}, {"Ordered", "Numeric", "Hashable"})
+HEAD_IFACE_RULES = {
+    "List": _COLL, "Array": _COLL, "Dict": _COLL, "Set": _COLL, "Ring": _COLL,
+    "Option": ({"Show", "Equatable", "Hashable"}, {"Ordered", "Numeric"}),
+    "Result": ({"Show", "Equatable", "Hashable"}, {"Ordered", "Numeric"}),
+    "Stream": (set(), {"Show", "Equatable", "Ordered", "Numeric", "Hashable"}),
+}
+
+
+def head_iface_rule(head, iface):
+    """"elements", "no", or None (the checker does not know) for a built-in head and a prelude value interface."""
+    rule = HEAD_IFACE_RULES.get(head)
+    if rule is None:
+        return None
+    if iface in rule[0]:
+        return "elements"
+    if iface in rule[1]:
+        return "no"
+    return None
+
+
+COLLECTION_NO_BUILTIN = {"Ordered", "Numeric", "Hashable"}      # prelude value interfaces no built-in collection has (spec: numbers, Char, String, and the scalar keys)
+BUILTIN_HEADS = ("List", "Array", "Dict", "Set", "Ring", "Option", "Result", "Stream")      # built-in heads whose methods are the prelude's and the program's own
+BUILTIN_COLLECTIONS = ("List", "Array", "Dict", "Set")      # built-in types whose methods are the prelude's and the program's own
 DERIV_IFACE = {"eq": "Equatable", "ord": "Ordered", "show": "Show", "read": "Read", "hash": "Hashable"}
 
 
@@ -54,6 +96,17 @@ NOCONST = object()
 NOANY = object()
 ELEM_INT = set()         # ids of the `Array(...)` calls whose elements the checker found to be Int (the formatter drops a written `[Int]` there)
 CT = [None]            # the compile-time evaluator of the program being checked (cteval.CtEval)
+CT_CTX = [False]       # True only in a constant context (a size, a type-level number, a top-level constant binding): spec, Compile-time evaluation
+
+
+def const_in_ctx(e, env):
+    """const_eval for a constant context: a user function may run at compile time here, and only here."""
+    old = CT_CTX[0]
+    CT_CTX[0] = True
+    try:
+        return const_eval(e, env)
+    finally:
+        CT_CTX[0] = old
 
 
 def names_of(e):
@@ -169,7 +222,7 @@ def const_eval(e, env):
             return NOCONST
         vals = [const_eval(a.expr, env) for a in e.args or []]
         return NOCONST if any(v is NOCONST for v in vals) else fold_builtin(e.fn.name, vals)
-    if c is Call and CT[0] is not None and CT[0].key_of(e.fn) is not None:
+    if c is Call and CT[0] is not None and CT_CTX[0] and CT[0].key_of(e.fn) is not None:
         args = [a.expr for a in e.args or []]
         if e.trailing is not None or any(a is None or getattr(a, "label", None) or getattr(a, "mod", None) for a in e.args or []):
             return NOCONST                              # a trailing lambda is an argument the fold can't evaluate
@@ -243,16 +296,33 @@ class Diag:
 SCALARS_FOR_PAT = INTS | {"String", "Bool", "Char", "Float", "Double", "Decimal", "Byte"}
 
 
+LOCAL_TYS = {}      # id(FnDecl) -> (FnDecl, [(checker type, written int type)] of its locals), read by the interpreter for frame sizes
+ARM_PATH = []        # the `when` arms and `if` branches being checked, outermost first: (id(node), index) per level
+
+def arm_iter(group, iterable):
+    """Iterate the arms (or branches) of `group`, with each one on ARM_PATH while its body is checked (for frame sizes)."""
+    for i, item in enumerate(iterable):
+        ARM_PATH.append((id(group), i))
+        try:
+            yield item
+        finally:
+            ARM_PATH.pop()
+
+LOCAL_VARS = []      # one registry per function whose body is being checked: its locals, keyed by (name, line) (the parameters are cleared out)
+
+
 class Var:
-    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "elwt", "caps")
+    __slots__ = ("ty", "resource", "depth", "size", "kind", "fnstore", "inttype", "cv", "cfields", "elwt", "caps", "space")
 
     def __init__(self, ty=None, resource=False, depth=0):
         self.ty, self.resource, self.depth = ty, resource, depth
         if SESS["on"] and _is_endpoint(ty):
             SESS["vars"].append(self)
         self.size = None                 # the element count of a fixed-size Array known from the text
+        self.space = None                # the memory class of the value (S, T, readonly, scalar), set when it is bound inside a loop; None when unknown
         self.inttype = None              # the written integer type (`UInt8`) of an annotated binding or parameter: its width for shift checks
         self.elwt = None                 # the written sized-integer element type of a List/Array/Ring (`List[Int8]`)
+        self.cfields = None              # field name -> constant int, for a binding to a tuple constructor with constant int fields (outside any loop)
         self.cv = None                   # the constant value of an annotated sized-integer binding written as a constant (`a Int8 = 100`), outside any loop
         self.fnstore = False             # a List, Array, or Dict whose elements are written functions (`Dict[String, (Int) -> Int][4]()`)
         self.kind = None                 # "Set" or "Dict" for a variable bound to an empty `Set()` or `Dict()` (its element type is still open)
@@ -262,8 +332,30 @@ class Var:
 SESS = {"vars": [], "names": {}, "on": False, "line": 0, "escaped": set()}      # session endpoints seen while checking one function (the `session` package)
 
 
+def is_choice_state(chk, t):
+    """True for the three-party forms `Decide[k1, l1, S1, ...]` and `Offer[Chooser, k1, l1, S1, ...]`.
+    The two-party `session.Offer[S1, S2]` (a list of states) is not one, and keeps its old shape."""
+    if t.__class__ is not TName or len(t.path) != 2 or t.path[0] not in getattr(chk, "sess_alias", ()) or not t.groups:
+        return False
+    args = t.groups[0]
+    if not args or args[0].__class__ is not TName or args[0].groups or len(args[0].path) != 1:
+        return False
+    labels = getattr(chk, "protocol_label_names", ())
+    if t.path[1] == "Decide":
+        return args[0].path[0] in labels
+    if t.path[1] == "Offer":
+        return args[0].path[0] in getattr(chk, "protocol_role_names", ()) and len(args) > 1 and args[1].__class__ is TName and args[1].path[0] in labels
+    return False
+
+
 def _is_endpoint(ty):
-    return ty.__class__ is tuple and len(ty) > 2 and ty[0] == "app" and (ty[1] == "Endpoint" or ty[1].endswith(".Endpoint"))
+    """A session endpoint, or a role of a three-party conversation: both are used up by each step (see `_endpoint_state`)."""
+    return ty.__class__ is tuple and len(ty) > 2 and ty[0] == "app" and (ty[1] in ("Endpoint", "Role") or ty[1].endswith((".Endpoint", ".Role")))
+
+
+def _endpoint_state(ty):
+    """The protocol steps an endpoint or role still has: an endpoint's state is its first type argument, a role's its third."""
+    return ty[2][2] if ty[1] in ("Role", "session.Role") or ty[1].endswith(".Role") else ty[2][0]
 
 
 FORGET = [None]        # called with a name when a scope binds it again (a rebinding or a shadow): facts about the old one are stale
@@ -279,6 +371,13 @@ class VarDict(dict):
     def __setitem__(self, k, v):
         if SESS["on"] and v.__class__ is Var and _is_endpoint(v.ty):
             SESS["names"][v] = (k, SESS["line"])
+        if LOCAL_VARS and v.__class__ is Var:
+            # one local per name per source line: a body checked twice, or a placeholder replaced by its assignment, is one local
+            reg = LOCAL_VARS[-1]
+            key = (k, SESS["line"], tuple(ARM_PATH))
+            old = reg.get(key)
+            if old is None or (old.ty is None and v.ty is not None):
+                reg[key] = v
         f = FORGET[0]
         if f is not None and (k in self or (self.owner.parent is not None and self.owner.parent.find(k) is not None)):
             f(k)
@@ -367,6 +466,8 @@ def package_visibility(search_dir, parts):
             if c is EnumDecl:                      # a case is imported with its enum's visibility
                 for cs in st.cases or []:
                     vis.setdefault(cs.name, vis[st.name])
+        elif c is ProtocolDecl and st.vis == "export":       # only an exported protocol is a name of the package
+            vis[st.name] = "export"
         elif c is Assign:
             for t in st.targets if isinstance(st.targets, (list, tuple)) else [st.targets]:
                 if t.__class__ in (Name, PBind):
@@ -882,6 +983,13 @@ def import_bound(st):
 
 def check_import_use(prog):
     """Every import must be used (Spec section 4): each name it binds must appear somewhere else in the file."""
+    return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
+            for st in unused_imports(prog) for b in import_bound(st)]
+
+
+def unused_imports(prog):
+    """The import statements none of whose names is used (or whose package exports a unit the file uses). The compiler does
+    not check or load the package of such an import: the import is an error, and its package is not compiled."""
     from .effects import _children
     used = set()
     origins = getattr(prog, "unit_origin", {})
@@ -900,9 +1008,8 @@ def check_import_use(prog):
                 used.add(v[0])
         stack.extend(_children(n))
     # a units-only use: `2.5 km` counts as a use of the package that exports km
-    return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
-            for st in prog.stmts if st.__class__ is ImportDecl for b in import_bound(st)
-            if b not in used and not (not st.names and tuple(st.pkg) in used_pkgs)]
+    return [st for st in prog.stmts if st.__class__ is ImportDecl
+            if any(b not in used for b in import_bound(st)) and not (not st.names and tuple(st.pkg) in used_pkgs)]
 
 
 def check_package_access_diags(prog, search_dir):
@@ -978,3 +1085,8 @@ def type_key(t):
     if c is TAny:
         return "any " + " + ".join(type_key(x) for x in [t.iface] + list(t.also or []))
     return repr(t)
+
+# `moxie check --types`: a warning for each binding whose type the checker cannot work out
+WARN_UNKNOWN_TYPES = [False]
+
+STRICT = [False]                # `--strict` on the command line: every warning is an error

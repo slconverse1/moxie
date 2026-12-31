@@ -193,9 +193,60 @@ println(r)
 
 The client opens a second, private conversation, hands one end of it to the worker through the first, and then talks to the worker on it.
 
+## Three parties
+
+A conversation with three parties is written once, as a `protocol` with one role per party, and checked as a whole. The protocol says who sends what to whom, and who decides which branch is taken: here `Bank` decides, and the other two follow.
+
+```moxie
+import session
+protocol Pay(Buyer, Seller, Bank)
+  Buyer -> Seller: Int
+  Bank decides
+    ok
+      Bank -> Seller: Int
+    no
+      Bank -> Buyer: Int
+
+fn buyer(b session.Role[Pay, Buyer, session.SendTo[Seller, Int, session.Offer[Bank, k1, ok, session.End, no, session.RecvFrom[Bank, Int, session.End]]]]) Result[Int, Error]
+  b2 = session.send_to[Seller](b, 7)?
+  when session.offer[Bank](b2)?
+    ok(r3) ->
+      session.finish_role(r3)
+      Ok(0)
+    no(r3) ->
+      (v, r4) = session.recv_from[Bank](r3)?
+      session.finish_role(r4)
+      Ok(v)
+
+fiber fn seller(s session.Role[Pay, Seller, session.RecvFrom[Buyer, Int, session.Offer[Bank, k1, ok, session.RecvFrom[Bank, Int, session.End], no, session.End]]]) Result[Unit, Error]
+  (v, s2) = session.recv_from[Buyer](s)?
+  when session.offer[Bank](s2)?
+    ok(s3) ->
+      (w, s4) = session.recv_from[Bank](s3)?
+      Ok(session.finish_role(s4))
+    no(s3) -> Ok(session.finish_role(s3))
+
+fiber fn bank(k session.Role[Pay, Bank, session.Decide[k1, ok, session.SendTo[Seller, Int, session.End], no, session.SendTo[Buyer, Int, session.End]]]) Result[Unit, Error]
+  k2 = session.decide[ok](k)?
+  k3 = session.send_to[Seller](k2, 9)?
+  Ok(session.finish_role(k3))
+
+b, s, k = session.connect3[Pay]()
+\go seller(move s)
+\go bank(move k)
+println(buyer(move b))
+```
+**Output:**
+
+```
+Ok(0)
+```
+
+Each role has its own type, `session.Role[Pay, Buyer, ...]`, with the steps it has left. The compiler knows which step comes next for each role, so the program can't send to the wrong party or skip a step. The chooser calls `session.decide[ok]`, and the others read the choice with `session.offer[Bank]`, which gives a value they match on with `when`. A `when` on that value has to cover every label.
+
 ## Limits
 
-- A session has exactly two ends; there are no three-party conversations.
+- A session has exactly two ends. For three parties, use a `protocol`, as in the section above.
 - The type says what is sent and received, not what the values mean or how long a step may take.
 - Message types are checked where the compiler can see the endpoint's type, which is wherever the type is written (a parameter, a binding from `connect`).
 - A function that takes an endpoint and hands it on uses it up, so the caller needs no `move`, and `session.Left(e)` works as a pattern as well as `session.Branch.Left(e)`.
