@@ -9,6 +9,7 @@ CASES = [
 ("undefined name", 'println(nope)\n', "undefined name `nope`"),
 ("undefined fn", 'println(nope(1))\n', "undefined function `nope`"),
 ("ref missing", 'fn inc(ref n Int) Unit\n  n = n + 1\nn = 1\ninc(n)\n', "parameter `n` is `ref`; write `ref n`"),
+("move parameter needs move", 'fn add(move d List[Int]) Int\n  len(d)\nx = List(1)\nadd(x)\n', "takes ownership; write `move x`"),
 ("move of a call", 'fn make() List[Int]\n  List(1, 2)\nx = move make()\nprintln(x)\n', "`move` on a call does nothing"),
 ("when enum", 'enum Shape deriving show\n  Circle(r Double),\n  Square(s Double),\n  Dot\nfn f(s Shape) Int\n  when s\n    Circle(r) -> 1\n    Square(s) -> 2\n', "does not cover `Dot`"),
 ("when result", 'r Result[Int, Error] = Ok(1)\nwhen r\n  Ok(v) -> println(v)\n', "does not cover `Err`"),

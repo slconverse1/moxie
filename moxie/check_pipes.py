@@ -105,6 +105,8 @@ class PipesMixin:
                 self.err(n.line, f"parameter `{p.name}` is `ref`; write `ref {self.arg_name(a)}`")
             elif a.mod == "ref" and p.mod != "ref":
                 self.err(n.line, f"parameter `{p.name}` is not `ref`; drop the `ref`")
+            if p.mod == "move" and a.mod != "move" and a.expr.__class__ is not Move and a.expr.__class__ is Name:
+                self.err(n.line, f"parameter `{p.name}` takes ownership; write `move {self.arg_name(a)}`")
             if id(fd) in self.foreign_ids and p.type.__class__ is TName and p.type.path[-1] == "Events" \
                     and a.expr.__class__ is not Move and a.mod != "move":
                 self.err(n.line, f"parameter `{p.name}` is kept by the library; write `move {self.arg_name(a)}`")
