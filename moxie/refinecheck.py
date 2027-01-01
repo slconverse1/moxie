@@ -372,7 +372,31 @@ class RefineMixin:
             key = ("skolem", self.rf_skolem_count)
             self.rf_skolems = {**getattr(self, "rf_skolems", {}), t.name: key}
             parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(key)))
+            parts.extend(self.rf_result_where_facts(n.value, t.name, sc))
         return R.conj(*parts) if parts else None
+
+    def rf_result_where_facts(self, call, name, sc):
+        """The `ensures` of the callee, with its parameters and `result` read at this call: `k <= n` from `where k <= n` gives `small`'s length."""
+        fd = self.fns.get(call.fn.name)[0]
+        subst = {("len", "result"): R.atom(("len", name))}
+        for p, a in zip([p for p in fd.params or [] if p.name], call.args or []):
+            if getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None or a.expr is None:
+                return []
+            lin = self.rf_lin(a.expr, sc)
+            subst[("v", p.name)] = lin if lin is not None else self.rf_fresh()
+            path = self.rf_path(a.expr, sc, None)
+            subst[("len", p.name)] = R.atom(("len", path)) if path is not None else self.rf_fresh()
+            size = self.one_dim_size_name(p)
+            if size is not None and ("len", p.name) in subst:
+                subst[("v", size)] = subst[("len", p.name)]
+        out = []
+        for kw, cond, _ln, _text in fd.contracts or []:
+            if kw != "ensures":
+                continue
+            f = self.rf_formula(cond, None, subst, False)
+            if f is not None:
+                out.append(f)
+        return out
 
     def rf_existential_call(self, e):
         """A call of a function whose result has an existential size, `Array[Int][?k]`."""

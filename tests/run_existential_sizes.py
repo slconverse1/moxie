@@ -29,6 +29,10 @@ CASES = [
   "fn evens[n](xs Array[Int][n]) Array[Int][?k] where k <= 1\n  filter(is_even, xs).collect()\n\n"
   "fn main() Unit\n  nums = Array[Int][6](1, 2, 3, 4, 5, 6)\n  println(evens(nums))\n\nmain()\n",
   1, "postcondition failed in evens", None),
+ ("the caller learns the result's where: a smaller size is proved, not checked at run time",
+  HEAD + "fn short(xs Array[Int] where len(xs) <= 4) Int\n  len(xs)\n\n"
+  "fn main() Unit\n  nums = Array[Int][4](1, 2, 3, 4)\n  small = evens(nums)\n  println(short(small))\n\nmain()\n",
+  0, "2", "can't prove"),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",
