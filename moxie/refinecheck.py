@@ -49,6 +49,8 @@ class RefineMixin:
                 k = self.consts.get(e.name)
                 return R.const(k) if isinstance(k, int) and not isinstance(k, bool) else None
             v = sc.find(e.name)
+            if e.name in getattr(self, "rf_size_names", ()) and (v is None or v.ty is None):
+                return R.atom(e.name)                      # a declared size is an Int in the body (its type parameter has no type)
             if v is None:
                 k = self.consts.get(e.name)
                 return R.const(k) if isinstance(k, int) and not isinstance(k, bool) else None
@@ -186,6 +188,7 @@ class RefineMixin:
     def rf_enter_fn(self, fd, sc):
         """The facts a function body starts with: its parameters' `where` clauses and the ranges of bounded integers."""
         self.ifacts = []
+        self.rf_size_names = {t.name for t in fd.tparams or []}      # the declared sizes: Int values in the body and in its facts
         for p in fd.params or []:
             if p.name and p.type is not None:
                 t = self.ty_of_type(p.type)
@@ -364,6 +367,63 @@ class RefineMixin:
         if size is not None:
             parts.append(R.compare("==", R.atom(("len", t.name)), R.const(size)))   # `nums = Array[Int][5](...)`: len(nums) is 5
         return R.conj(*parts) if parts else None
+
+    def rf_declared_size(self, ret):
+        """The size expression of a one-dimensional `Array[T][size]` result type, or None."""
+        if ret.__class__ is not TName or ret.path != ["Array"] or not ret.groups or len(ret.groups) != 2:
+            return None
+        sizes = ret.groups[1] if isinstance(ret.groups[1], list) else [ret.groups[1]]
+        if len(sizes) != 1:
+            return None
+        x = sizes[0]
+        if x.__class__ is TName and len(x.path) == 1 and not x.groups:
+            return Name(x.path[0], line=ret.line)
+        if x.__class__ is TExpr:
+            return x.expr
+        return None
+
+    def rf_size_of(self, e, sizes):
+        """How many elements an array expression has, as a linear form, or None when it is not known. `sizes` maps each
+        array parameter's name to its size's name: a parameter's elements are its declared size."""
+        c = e.__class__
+        if c is Name:
+            s = sizes.get(e.name)
+            return R.atom(s) if s is not None and self.rf_stable(e.name) else None
+        if c is Binary and e.op == "+":
+            a, b = self.rf_size_of(e.l, sizes), self.rf_size_of(e.r, sizes)
+            return R.add(a, b) if a is not None and b is not None else None
+        if c is Call:
+            k = self.rf_literal_len(e)
+            return R.const(k) if k is not None else None
+        return None
+
+    def rf_check_result_size(self, fd, tail, sc):
+        """The value a function returns has the size its result type declares, when the solver can tell."""
+        decl = self.rf_declared_size(fd.ret) if fd.ret is not None else None
+        if decl is None or tail is None:
+            return
+        sizes = {}
+        for p in fd.params or []:
+            sz = self.one_dim_size_name(p) if p.name and p.mod != "ref" else None
+            if sz is not None:
+                sizes[p.name] = sz
+        have = self.rf_size_of(tail, sizes)
+        if have is None:
+            return
+
+        class SizeNames(dict):
+            def get(self, key, default=None):
+                return R.atom(key[1]) if key[0] == "v" else default
+
+        want = self.rf_lin(decl, sc, SizeNames())
+        if want is None:
+            return
+        r = R.proves(list(self.ifacts), R.compare("==", have, want))
+        line = fd.line or self.cur_line
+        if r == "no":
+            self.err(line, f"`{fd.name}` returns an Array whose size can never be the size its result type declares")
+        elif r == "unknown":
+            self.rf_unknown(line, f"can't prove that `{fd.name}` returns the size its result type declares", "make the sizes match in the body, or give the function the facts it needs")
 
     def rf_literal_len(self, e):
         """The length of an array literal written with its size, `Array[Int][5](...)`, or without one, `Array(...)`; else None."""

@@ -181,6 +181,7 @@ class FnsMixin:
             tail = tail.e if tail.__class__ in (ExprStmt, Return) else tail
             if n.ret is not None and tail.__class__ in (Name, Call, Binary, Unary, Field):
                 self.width_assign(tail, inner, n.ret, n.line)      # the value a function returns narrows only by a `cast`, as elsewhere
+            self.rf_check_result_size(n, tail, inner)              # a result's declared size, checked against the body's value where the solver can tell
             self.tag_tails(n)
             for call in self.check_tailrec(n, "tailrec" in (n.flags or ())) or []:        # any function: a self-call in tail position runs as a loop
                 self.check_tail_args(call)

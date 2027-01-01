@@ -14,6 +14,13 @@ CASES = [
  ("a result of size n + m",
   CONCAT + "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](3, 4, 5)\n  println(concat2(a, b))\n\nmain()\n",
   0, "Array(1, 2, 3, 4, 5)", None),
+ ("a result size the facts rule out is refused",
+  "fn bad[T, n, m](xs Array[T][n], ys Array[T][m] where m > 0) Array[T][n]\n  xs + ys\n\n"
+  "fn main() Unit\n  println(1)\n\nmain()\n",
+  1, "can never be the size its result type declares", None),
+ ("a correct result size is not warned about",
+  CONCAT + "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](3, 4, 5)\n  println(concat2(a, b))\n\nmain()\n",
+  0, "Array(1, 2, 3, 4, 5)", "can't prove that"),
  ("a result that does not fit its declared size aborts",
   "fn concat2[T, n, m](xs Array[T][n], ys Array[T][m]) Array[T][n]\n  xs + ys\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](3, 4, 5)\n  println(concat2(a, b))\n\nmain()\n",
