@@ -41,6 +41,9 @@ CASES = [
   HEAD + "fn small_only[m where m <= 3](xs Array[Int][m]) Int\n  m\n\n"
   "fn main() Unit\n  nums = Array[Int][4](1, 2, 3, 4)\n  println(small_only(nums))\n\nmain()\n",
   1, "can never satisfy", None),
+ ("a top-level binding's length is a fact for the calls after it",
+  "nums = Array[Int][4](1, 2, 3, 4)\nfn show[n](xs Array[Int][n] where n <= 3) Int\n  n\n\nprintln(show(nums))\n",
+  1, "can never be true", None),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",

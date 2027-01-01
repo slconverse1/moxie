@@ -478,12 +478,17 @@ class SetupMixin:
         self.pack_specs, self.pack_counts = {}, {}           # specialised copies of pack functions, and how many each has
         self.top_scope = top
         self.top_writes = self.write_counts(prog.stmts)[0]    # a top-level name bound more than once is not a constant
+        top_facts = []
         for st in list(prog.stmts):                         # a copy made for a pack call is inserted, and checked when it is made
             if st.__class__ is FnDecl and self.pack_index(st) is not None:
                 self.check_pack_decl(st)                    # its body is checked through each copy made for a call
                 continue
             self.fold_binding(st)
+            self.ifacts = list(top_facts)               # each function body resets the facts, so the top level's own are put back
             self.ev(st, top)
+            if st.__class__ is Assign:
+                self.rf_push(self.rf_bind_fact(st, top))     # `nums = Array[Int][4](...)` at top level: its length is a fact for what follows
+            top_facts = list(self.ifacts) if st.__class__ is not FnDecl else top_facts
         if CT[0] is not None:
             seen = {(d.line, d.msg) for d in self.diags}
             failed = {d.line for d in self.diags if d.kind == "error"}
