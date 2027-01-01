@@ -1284,6 +1284,9 @@ class CallsMixin:
                                 f"`fn f[T I](a T, b T)` or a `when` on the concrete types")
                 # no_convert: the value already has the declared type, so the type check and the coerce call are skipped
                 plain = v.__class__ is not LazyV and self.no_convert(v, p.type)
+                if not plain and p.mod == "move" and v.__class__ in (ListV, ArrayV, DictV, SetV) and v.pv is None \
+                        and self.type_matches(v, p.type, c.env, self.tparam_names(node)):
+                    plain = True     # a moved collection that already has its declared type is passed as it is, not rebuilt
                 if not strict and v.__class__ is not LazyV and p.mod != "lazy" and not plain:
                     if not self.type_matches(v, p.type, c.env, self.tparam_names(node)):
                         return None

@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Unit parameters · Moxie Mixer’s Guide"
 ---
-# 96. Unit parameters
+# 97. Unit parameters
 
 In the Spec: [Scalars, numbers, text, ranges, and units of measure](../spec.html#s6)
 {: .specref}

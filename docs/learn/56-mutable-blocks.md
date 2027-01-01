@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "In-place algorithms: `mutable` blocks · Moxie Mixer’s Guide"
 ---
-# 26. In-place algorithms: `mutable` blocks
+# 27. In-place algorithms: `mutable` blocks
 
 In the Spec: [Collections](../spec.html#s8)
 {: .specref}
@@ -178,4 +178,4 @@ The call must say `ref`, and `ref` on a method that does not take `ref self` is 
 
 ---
 
-[← Sizes in types](16a-sizes-in-types.html) · [Contents](./) · [Dicts and sets →](17-dicts-and-sets.html)
+[← Moving collections](16b-moving-collections.html) · [Contents](./) · [Dicts and sets →](17-dicts-and-sets.html)

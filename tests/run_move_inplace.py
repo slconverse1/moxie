@@ -84,6 +84,33 @@ PROGRAMS = [
 
         main()
         '''), "Set(3)\nSet(3)", 0),
+    ("move list parameter updates in place", textwrap.dedent('''\
+        fn set_two(move l List[Int]) List[Int]
+          l(0) = 7
+          l(1) = 8
+          l
+
+        fn main() Unit
+          xs = List[Int][8]() + 1 + 2 + 3
+          ys = set_two(move xs)
+          println(ys)
+
+        main()
+        '''), "List(7, 8, 3)", 2),
+    ("move list that shares its buffer is copied", textwrap.dedent('''\
+        fn set_first(move l List[Int]) List[Int]
+          l(0) = 7
+          l
+
+        fn main() Unit
+          base = List[Int][8]() + 1 + 2 + 3
+          more = base + 4
+          changed = set_first(move more)
+          println(base)
+          println(changed)
+
+        main()
+        '''), "List(1, 2, 3)\nList(7, 2, 3, 4)", 0),
 ]
 
 COUNTER = textwrap.dedent('''\
@@ -94,7 +121,7 @@ COUNTER = textwrap.dedent('''\
     orig = P.PlacesMixin._update_in_place
     def wrapped(self, arr, kind, vals):
         r = orig(self, arr, kind, vals)
-        if r and arr.__class__.__name__ in ("DictV", "ArrayV", "SetV"):
+        if r and arr.__class__.__name__ in ("DictV", "ArrayV", "SetV", "ListV"):
             n["in"] += 1
         return r
     P.PlacesMixin._update_in_place = wrapped

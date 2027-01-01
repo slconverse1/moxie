@@ -287,7 +287,7 @@ class PlacesMixin:
         if c is Call:
             coll = yield from self.ev(expr.fn, env)
             keys = yield from self.index_keys(coll, expr, env)
-            if not GC[0] and expr.fn.__class__ is Name and coll.__class__ in (DictV, ArrayV) and coll.pv is None and len(keys) == 1:
+            if not GC[0] and expr.fn.__class__ is Name and coll.__class__ in (DictV, ArrayV, ListV) and coll.pv is None and len(keys) == 1:
                 scope = env.find_scope(expr.fn.name)
                 if scope is not None and scope.owned and expr.fn.name in scope.owned and scope.vars.get(expr.fn.name) is coll:
                     # a move parameter the body only writes (owned.py): no other holder exists, so the write is in place

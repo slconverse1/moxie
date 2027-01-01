@@ -114,4 +114,4 @@ The compiler proves a size relation when the facts in scope settle it. When they
 
 ---
 
-[← Arrays and grids](16-arrays.html) · [Contents](./) · [In-place algorithms: `mutable` blocks →](56-mutable-blocks.html)
+[← Arrays and grids](16-arrays.html) · [Contents](./) · [Moving collections →](16b-moving-collections.html)

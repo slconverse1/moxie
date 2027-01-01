@@ -1,6 +1,6 @@
 # Moving collections with GC off
 
-Status: design only. Nothing here is implemented, and the examples are proposals.
+Status: stages 1 to 3 are implemented on `dev`. The examples were run. See the stages at the end.
 
 ## The problem
 
@@ -53,6 +53,6 @@ counts = add_all(move counts, batch)   // writes in place; counts is rebound to 
 
 ## Stages
 
-1. Implement the `move` parameter modifier and the call-site rule, then the in-place update, for `Dict` and `Set` under GC off, with tests that check the copy count.
-2. Extend to `Array`, then `List`.
-3. Update the spec, and add lessons once the behaviour is settled.
+1. Done. The `move` parameter modifier and the call-site rule, then the in-place update, for `Dict` and `Set` under GC off (`tests/run_move_inplace.py`). The update is in place only when the body writes the parameter by index or adds to it and returns it (`moxie/owned.py`).
+2. Done. `Array` was covered by the same rule. `List` writes in place when its buffer is not shared with another version of the list. A moved collection that already has its declared type is no longer rebuilt at the call, so the buffer the callee writes is the caller's.
+3. Done. The spec's ownership and in-place text is updated (`docs/spec.md`, "By ownership" and "In-place updates"). Lesson 16b, "Moving collections", covers the rules with examples that were run with GC on and off.

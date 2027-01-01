@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Algebraic data types · Moxie Mixer’s Guide"
 ---
-# 94. Algebraic data types
+# 95. Algebraic data types
 
 In the Spec: [Tuples, enums, aliases, unions](../spec.html#s7)
 {: .specref}

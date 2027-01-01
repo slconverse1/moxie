@@ -26,6 +26,7 @@
 15-lists
 16-arrays
 16a-sizes-in-types
+16b-moving-collections
 56-mutable-blocks
 17-dicts-and-sets
 18-types-of-types

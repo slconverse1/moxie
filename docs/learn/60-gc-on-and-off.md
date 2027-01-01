@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Moxie with GC on and off, side by side · Moxie Mixer’s Guide"
 ---
-# 81. Moxie with GC on and off, side by side
+# 82. Moxie with GC on and off, side by side
 
 In the Spec: [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3), [Departures from compile-time type safety](../spec.html#s28)
 {: .specref}
