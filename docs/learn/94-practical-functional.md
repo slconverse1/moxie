@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Why moxie is a practical functional language · Moxie Mixer’s Guide"
 ---
-# 96. Why moxie is a practical functional language
+# 97. Why moxie is a practical functional language
 
 In the Spec: [Functional programming support](../spec.html#s25)
 {: .specref}

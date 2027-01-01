@@ -30,9 +30,9 @@ The spec says bounds that depend on other values, such as `Int[0..<n]`, are not 
 ## Example
 
 ```moxie
-fn safe_zip[T, U](xs Array[T][n], ys Array[U][m]) Option[Array[(T, U)][n]]
+fn safe_zip[T, U, n, m](xs Array[T][n], ys Array[U][m]) Option[List[(T, U)]]
   if n == m
-    Some(zip(xs, ys))
+    Some(zip(xs, ys).collect())
   else
     None
 ```

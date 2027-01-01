@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Variance · Moxie Mixer’s Guide"
 ---
-# 59. Variance
+# 60. Variance
 
 In the Spec: [Generics](../spec.html#s10a), [Interfaces and `impl` blocks](../spec.html#s13)
 {: .specref}

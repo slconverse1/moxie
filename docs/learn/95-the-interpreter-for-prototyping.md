@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "The interpreter for prototyping · Moxie Mixer’s Guide"
 ---
-# 89. The interpreter for prototyping
+# 90. The interpreter for prototyping
 
 In the Spec: [Tooling, tests, and checks](../spec.html#s24), [The Moxie Runtime](../spec.html#s4)
 {: .specref}
