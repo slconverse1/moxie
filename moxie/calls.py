@@ -1454,10 +1454,10 @@ class CallsMixin:
                 fib.stack -= fs
         if node.__class__ is FnDecl and node.ret is not None:
             if not self.no_convert(v, node.ret):      # the result already has the declared type: no coerce call
-                v = self.coerce(v, node.ret, c.env)
+                v = self.coerce(v, node.ret, env)     # the call's scope: a size in the result type (`Array[T][n + m]`) is bound there
         elif node.__class__ is Lambda and node.ret is not None:
             if not self.no_convert(v, node.ret):
-                v = self.coerce(v, node.ret, c.env)
+                v = self.coerce(v, node.ret, env)
         if contracts:
             cenv2 = cenv0.child()
             cenv2.vars["result"] = v
