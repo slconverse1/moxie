@@ -381,24 +381,35 @@ class RefineMixin:
         return R.conj(*parts) if parts else None
 
     def rf_bound_result_facts(self, call, name, sc):
-        """`b = f(a)` where f returns `Array[T][n]` and `n` is the size of a parameter: len(b) is the length of that argument."""
+        """`b = f(a, c)` where f returns `Array[T][n + m]` and n, m are the sizes of parameters: len(b) is the sum of their arguments' lengths."""
         if call.fn.__class__ is not Name or call.fn.name not in self.fns:
             return []
         fd = self.fns[call.fn.name][0]
         decl = self.rf_declared_size(fd.ret) if fd.ret is not None else None
         if decl is None:
             return []
-        if decl.__class__ is IntLit:
-            return [R.compare("==", R.atom(("len", name)), R.const(decl.v))]
-        if decl.__class__ is not Name:
-            return []
+        args = []
         for p, a in zip([p for p in fd.params or [] if p.name], call.args or []):
             if getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None or a.expr is None:
                 return []
-            if self.one_dim_size_name(p) == decl.name:
-                path = self.rf_path(a.expr, sc, None)
-                return [R.compare("==", R.atom(("len", name)), R.atom(("len", path)))] if path is not None else []
-        return []
+            args.append((p, a))
+        lin = self.rf_size_form(decl, args, sc)
+        return [R.compare("==", R.atom(("len", name)), lin)] if lin is not None else []
+
+    def rf_size_form(self, e, args, sc):
+        """A declared size as a linear form over the arguments' lengths: a literal, a size parameter, or a sum of them."""
+        if e.__class__ is IntLit and not e.suffix:
+            return R.const(e.v)
+        if e.__class__ is Name:
+            for p, a in args:
+                if self.one_dim_size_name(p) == e.name:
+                    path = self.rf_path(a.expr, sc, None)
+                    return R.atom(("len", path)) if path is not None else None
+            return None
+        if e.__class__ is Binary and e.op == "+":
+            l, r = self.rf_size_form(e.l, args, sc), self.rf_size_form(e.r, args, sc)
+            return R.add(l, r) if l is not None and r is not None else None
+        return None
 
     def rf_result_where_facts(self, call, name, sc):
         """The `ensures` of the callee, with its parameters and `result` read at this call: `k <= n` from `where k <= n` gives `small`'s length."""
