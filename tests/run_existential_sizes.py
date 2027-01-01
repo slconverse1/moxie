@@ -62,6 +62,12 @@ CASES = [
  ("a sum size keeps the sum of its arguments' sizes, proved when it holds",
   "fn concat2[n, m](xs Array[Int][n], ys Array[Int][m]) Array[Int][n + m]\n  xs + ys\n\nfn show[n](xs Array[Int][n] where n <= 5) Int\n  n\n\nfn main() Unit\n  a = Array[Int][2](1, 2)\n  c = Array[Int][3](3, 4, 5)\n  b = concat2(a, c)\n  println(show(b))\n\nmain()\n",
   0, "5", None),
+ ("an if whose branches have one size keeps it, refused when it can never hold",
+  "fn show[n](xs Array[Int][n] where n <= 3) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = if true\n    a\n  else\n    a\n  println(show(b))\n\nmain()\n",
+  1, "can never be true", None),
+ ("an if whose branches have one size keeps it, proved when it holds",
+  "fn show[n](xs Array[Int][n] where n <= 4) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = if true\n    a\n  else\n    a\n  println(show(b))\n\nmain()\n",
+  0, "4", None),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",

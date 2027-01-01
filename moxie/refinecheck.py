@@ -370,7 +370,9 @@ class RefineMixin:
         if src.__class__ is Name and src.name != t.name and self.rf_stable(src.name):
             parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(("len", src.name))))   # `b = a` (or `b = move a`): the same value, so the same length
         if src.__class__ is Call:
-            parts.extend(self.rf_bound_result_facts(src, t.name, sc))      # `b = same(a)` with `-> Array[T][n]`: b has the length of the argument for n
+            parts.extend(self.rf_bound_result_facts(src, t.name, sc))
+        if src.__class__ is IfE and src.else_ is not None:
+            parts.extend(self.rf_if_len_facts(src, t.name, sc))      # `b = same(a)` with `-> Array[T][n]`: b has the length of the argument for n
         if self.rf_existential_call(n.value):
             # an existential size is new at each call: a size nobody else has, equal only to itself (Spec: existential sizes)
             self.rf_skolem_count = getattr(self, "rf_skolem_count", 0) + 1
@@ -382,19 +384,54 @@ class RefineMixin:
 
     def rf_bound_result_facts(self, call, name, sc):
         """`b = f(a, c)` where f returns `Array[T][n + m]` and n, m are the sizes of parameters: len(b) is the sum of their arguments' lengths."""
+        lin = self.rf_call_len_form(call, sc)
+        return [R.compare("==", R.atom(("len", name)), lin)] if lin is not None else []
+
+    def rf_call_len_form(self, call, sc):
+        """The length of `f(a, c)` as a linear form, when f's declared result size is a literal or a sum of its parameters' sizes."""
         if call.fn.__class__ is not Name or call.fn.name not in self.fns:
-            return []
+            return None
         fd = self.fns[call.fn.name][0]
         decl = self.rf_declared_size(fd.ret) if fd.ret is not None else None
         if decl is None:
-            return []
+            return None
         args = []
         for p, a in zip([p for p in fd.params or [] if p.name], call.args or []):
             if getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None or a.expr is None:
-                return []
+                return None
             args.append((p, a))
-        lin = self.rf_size_form(decl, args, sc)
-        return [R.compare("==", R.atom(("len", name)), lin)] if lin is not None else []
+        return self.rf_size_form(decl, args, sc)
+
+    def rf_value_len_form(self, e, sc):
+        """The length of a value as a linear form: a stable name's length, or a call's declared size; None if unknown."""
+        if e.__class__ is Move:
+            e = e.e
+        if e.__class__ is Name:
+            return R.atom(("len", e.name)) if self.rf_stable(e.name) else None
+        if e.__class__ is Call:
+            return self.rf_call_len_form(e, sc)
+        return None
+
+    def rf_if_len_facts(self, e, name, sc):
+        """`b = if c then x else y` where every branch has the same length (proved): len(b) is that length."""
+        tails = []
+        for _cond, body in e.branches or []:
+            tails.append(body)
+        if e.else_ is not None:
+            tails.append(e.else_)
+        exprs = []
+        for body in tails:
+            t = body.stmts[-1] if body.__class__ is Block and body.stmts else body
+            if t.__class__ is ExprStmt:
+                t = t.e
+            exprs.append(t)
+        forms = [self.rf_value_len_form(x, sc) for x in exprs]
+        if not forms or any(f is None for f in forms):
+            return []
+        for f in forms[1:]:
+            if R.proves(list(self.ifacts), R.compare("==", forms[0], f)) != "yes":
+                return []
+        return [R.compare("==", R.atom(("len", name)), forms[0])]
 
     def rf_size_form(self, e, args, sc):
         """A declared size as a linear form over the arguments' lengths: a literal, a size parameter, or a sum of them."""
