@@ -33,6 +33,30 @@ PROGRAMS = [
 
         main()
         '''), "Dict()\nDict(\"a\" -> 1)", None),
+    ("move array parameter updates in place", textwrap.dedent('''\
+        fn bump(move a Array[Int][3]) Array[Int][3]
+          a(0) = 9
+          a
+
+        fn main() Unit
+          xs = Array[Int][3](1, 2, 3)
+          ys = bump(move xs)
+          println(ys)
+
+        main()
+        '''), "Array(9, 2, 3)", 1),
+    ("move array parameter read in the body is copied", textwrap.dedent('''\
+        fn bump(move a Array[Int][3]) Array[Int][3]
+          a(0) = a(1)
+          a
+
+        fn main() Unit
+          xs = Array[Int][3](1, 2, 3)
+          ys = bump(move xs)
+          println(ys)
+
+        main()
+        '''), "Array(2, 2, 3)", 0),
 ]
 
 COUNTER = textwrap.dedent('''\
@@ -43,7 +67,7 @@ COUNTER = textwrap.dedent('''\
     orig = P.PlacesMixin._update_in_place
     def wrapped(self, arr, kind, vals):
         r = orig(self, arr, kind, vals)
-        if r and arr.__class__.__name__ == "DictV":
+        if r and arr.__class__.__name__ in ("DictV", "ArrayV"):
             n["in"] += 1
         return r
     P.PlacesMixin._update_in_place = wrapped

@@ -1178,6 +1178,9 @@ class CallsMixin:
             base = recvenv
         env = Env(base)
         env.labels = getattr(node, "label", None)          # `t: fn`: the scope that `name@t` looks into
+        if node.__class__ is FnDecl:
+            from .owned import owned_move_params
+            env.owned = owned_move_params(node) or None   # move parameters this body may update in place
         if pos and params and params[0].name == "self" and c.impl is not None and pos[0].__class__ is TupleV \
                 and pos[0].targs is not None and c.bound is None:
             self.bind_receiver_targs(c, env, pos[0])

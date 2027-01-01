@@ -7,7 +7,7 @@ from .values import *   # noqa
 
 # ---------------------------------------------------------------- environments
 class Env:
-    __slots__ = ("vars", "parent", "hidden", "recv", "usings", "func", "labels", "mod")
+    __slots__ = ("vars", "parent", "hidden", "recv", "usings", "func", "labels", "mod", "owned")
 
     def __init__(self, parent=None, hidden=False):
         self.vars = {}
@@ -18,6 +18,7 @@ class Env:
         self.func = parent.func if parent is not None else None   # FnCtx
         self.labels = None
         self.mod = parent.mod if parent is not None else None
+        self.owned = None      # a function's scope: the names of its move parameters it may update in place (owned.py)
 
     def lookup(self, name, interp=None):
         e = self
