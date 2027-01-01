@@ -366,7 +366,38 @@ class RefineMixin:
         size = self.rf_literal_len(n.value)
         if size is not None:
             parts.append(R.compare("==", R.atom(("len", t.name)), R.const(size)))   # `nums = Array[Int][5](...)`: len(nums) is 5
+        if self.rf_existential_call(n.value):
+            # an existential size is new at each call: a size nobody else has, equal only to itself (Spec: existential sizes)
+            self.rf_skolem_count = getattr(self, "rf_skolem_count", 0) + 1
+            key = ("skolem", self.rf_skolem_count)
+            self.rf_skolems = {**getattr(self, "rf_skolems", {}), t.name: key}
+            parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(key)))
         return R.conj(*parts) if parts else None
+
+    def rf_existential_call(self, e):
+        """A call of a function whose result has an existential size, `Array[Int][?k]`."""
+        if e.__class__ is not Call or e.fn.__class__ is not Name:
+            return False
+        cl = self.fns.get(e.fn.name) or []
+        if len(cl) != 1 or cl[0].ret is None:
+            return False
+        return any((getattr(x, "path", None) or [""])[0].startswith("?") for g in (getattr(cl[0].ret, "groups", None) or []) for x in (g if isinstance(g, list) else [g]))
+
+    def rf_skolem_of(self, lin):
+        """The existential size a length stands for, when the length is a bound name's or a fresh size itself."""
+        if lin is None:
+            return None
+        terms, k = lin
+        if k != 0 or len(terms) != 1:
+            return None
+        (key, c), = terms.items()
+        if c != 1 or not isinstance(key, tuple):
+            return None
+        if key[0] == "skolem":
+            return key
+        if key[0] == "len" and key[1] in getattr(self, "rf_skolems", {}):
+            return self.rf_skolems[key[1]]
+        return None
 
     def rf_declared_size(self, ret):
         """The size expression of a one-dimensional `Array[T][size]` result type, or None."""
@@ -611,6 +642,14 @@ class RefineMixin:
             self.err(line, f"{what}: {ways}")
 
     # ------------------------------------------------------------ calls
+    def rf_has_checks(self, fd):
+        """A function whose calls are checked: a parameter with a `where`, or two parameters that share a size name."""
+        if any(getattr(p, "where", None) is not None for p in fd.params or []):
+            return True
+        names = [self.one_dim_size_name(p) for p in fd.params or []]
+        names = [x for x in names if x is not None]
+        return len(names) != len(set(names))
+
     def rf_callee(self, n, sc, extra):
         """(FnDecl, receiver expression or None, has a receiver) for a call whose callee declares refinements."""
         f = n.fn
@@ -618,7 +657,7 @@ class RefineMixin:
             if sc.find(f.name) is not None:
                 return None
             cl = self.fns.get(f.name) or []
-            if len(cl) == 1 and any(getattr(p, "where", None) is not None for p in cl[0].params or []):
+            if len(cl) == 1 and self.rf_has_checks(cl[0]):
                 return cl[0], None, bool(extra)
             return None
         if f.__class__ is Field:
@@ -629,7 +668,7 @@ class RefineMixin:
             if m is None:
                 cl = self.fns.get(f.name) or []
                 m = cl[0] if len(cl) == 1 else None
-            if m is not None and any(getattr(p, "where", None) is not None for p in m.params or []):
+            if m is not None and self.rf_has_checks(m):
                 return m, f.obj, True
         return None
 
@@ -668,6 +707,7 @@ class RefineMixin:
                 supplied[params[k].name] = ("arg", a.expr)
                 k += 1
         subst = {}
+        sized_forms = {}                                   # a size name -> [(parameter, its length)] for every parameter that has it
         for p in params:
             if not p.name:
                 continue
@@ -696,7 +736,23 @@ class RefineMixin:
                     subst[("v", size)] = R.const(st[3])     # the argument's type says its size
                 elif ln is not None:
                     subst[("v", size)] = ln                # `n` in `Array[T][n]` is the length of the argument
+                if ("v", size) in subst:
+                    sized_forms.setdefault(size, []).append((p.name, subst[("v", size)]))
         facts = list(self.ifacts) + self.rf_call_result_facts([a.expr for a in args], sc)
+        for size, forms in sized_forms.items():
+            # parameters that share a size name must have arguments of that size: `pair(a, b)` with `Array[T][n]` twice
+            for pname, form in forms[1:]:
+                line = getattr(n, "line", 0) or self.cur_line
+                sa, sb = self.rf_skolem_of(forms[0][1]), self.rf_skolem_of(form)
+                if sa is not None and sb is not None and sa != sb:
+                    self.err(line, f"`{fd.name}` needs `{forms[0][0]}` and `{pname}` to have the same size `{size}`, but they are sizes from two different calls, and each call gives a size of its own")
+                    continue
+                r = R.proves(facts, R.compare("==", forms[0][1], form))
+                if r == "no":
+                    self.err(line, f"`{fd.name}` needs `{forms[0][0]}` and `{pname}` to have the same size `{size}`, but here they can never be the same size")
+                elif r == "unknown":
+                    self.rf_unknown(line, f"can't prove that `{forms[0][0]}` and `{pname}` have the same size `{size}` for the call to `{fd.name}`",
+                                    f"check the sizes first, or give this function the same `where`")
         for p in params:
             w = getattr(p, "where", None)
             if w is None:

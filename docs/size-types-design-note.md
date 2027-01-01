@@ -55,6 +55,6 @@ The guide uses two terms and keeps them separate: **size-dependent types** for t
 
 1. Symbolic `Int[0..<n]` parameters, reusing `refine.py`. Done (`bd74758b`). The body's check on `xs(i)` is not dropped yet: the interpreter always checks.
 2. Size arithmetic in `Array` types. Done for run time: `Array[T][n + m]` works, and a result of the wrong size aborts. Done for compile time where the solver can tell: a result whose size the facts contradict is refused, and one it can't decide gets a warning and a run-time check. Not done: the checker does not track sizes through bindings, so a size that only a binding carries is unknown.
-3. Existential result sizes `?k`, with result `where` clauses as the facts. Not started.
+3. Existential result sizes `?k`. Done in part: `Array[Int][?k]` parses, a result's `where` may name `k` (the result's length), the run-time check runs, and each call's existential size is a fresh size that equals only itself. Two different calls' sizes passed for one size parameter are refused at compile time. Known sizes that differ for one size parameter are refused at compile time and aborted at run time. Not done: a size fact from the result's `where` is not yet given to the caller as a fact (`k <= n` for `small`).
 
 Each stage gets tests in `tests/` and examples checked by `moxie fmt --check`.

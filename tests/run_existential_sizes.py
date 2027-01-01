@@ -1,0 +1,50 @@
+"""Existential result sizes (`Array[Int][?k]`): a result's `where` may name its size `k` (the length of the result), the
+caller's value is a size of its own, and two values from different calls are different sizes, so a function that needs
+one size for two arguments refuses them. Two arguments of different known sizes are refused the same way, and at run
+time a function value that is called with different sizes aborts.
+Run: python3 tests/run_existential_sizes.py"""
+import os, subprocess, sys
+from modeproj import make, drop
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HEAD = ("fn is_even(x Int) Bool\n  x % 2 == 0\n\n"
+        "fn is_odd(x Int) Bool\n  x % 2 == 1\n\n"
+        "fn evens[n](xs Array[Int][n]) Array[Int][?k] where k <= n\n  filter(is_even, xs).collect()\n\n"
+        "fn odds[n](xs Array[Int][n]) Array[Int][?k] where k <= n\n  filter(is_odd, xs).collect()\n\n"
+        "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n")
+CASES = [
+ ("a result is the size its condition allows",
+  HEAD + "fn main() Unit\n  nums = Array[Int][6](1, 2, 3, 4, 5, 6)\n  println(evens(nums))\n\nmain()\n",
+  0, "Array(2, 4, 6)", None),
+ ("the same existential value may be passed twice",
+  HEAD + "fn main() Unit\n  nums = Array[Int][6](1, 2, 3, 4, 5, 6)\n  e = evens(nums)\n  println(pair(e, e))\n\nmain()\n",
+  0, "3", None),
+ ("two values from different calls are refused for one size",
+  HEAD + "fn main() Unit\n  nums = Array[Int][5](1, 2, 3, 4, 5)\n  e = evens(nums)\n  o = odds(nums)\n  println(pair(e, o))\n\nmain()\n",
+  1, "two different calls", None),
+ ("arguments of known, different sizes are refused for one size",
+  HEAD + "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  println(pair(a, b))\n\nmain()\n",
+  1, "can never be the same size", None),
+ ("a result that breaks its own condition aborts",
+  "fn is_even(x Int) Bool\n  x % 2 == 0\n\n"
+  "fn evens[n](xs Array[Int][n]) Array[Int][?k] where k <= 1\n  filter(is_even, xs).collect()\n\n"
+  "fn main() Unit\n  nums = Array[Int][6](1, 2, 3, 4, 5, 6)\n  println(evens(nums))\n\nmain()\n",
+  1, "postcondition failed in evens", None),
+ ("a function value given different sizes aborts at run time",
+  "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
+  "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",
+  1, "the arguments have different sizes for `n`", None),
+]
+fails = []
+for name, src, rc_want, word, absent in CASES:
+    for gc in (True, False):
+        f = make(src, gc)
+        r = subprocess.run([sys.executable, "-m", "moxie", "run", f], cwd=ROOT, capture_output=True, text=True, timeout=90)
+        drop(f)
+        o = r.stdout + r.stderr
+        bad_absent = absent is not None and absent in o
+        ok = (r.returncode == rc_want or (rc_want == 1 and r.returncode != 0)) and word in o and not bad_absent
+        label = name + (" (gc)" if gc else "")
+        print(("ok    " if ok else "FAIL  ") + label + ("" if ok else f" -> rc={r.returncode} {o.strip()[:300]}"))
+        if not ok: fails.append(label)
+print("FAILED" if fails else "all passed")
+sys.exit(1 if fails else 0)

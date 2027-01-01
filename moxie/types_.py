@@ -510,6 +510,13 @@ class TypesMixin:
                 self.match_tparam(p.type, a, names, out)
         return out
 
+    def bind_size(self, out, name, ln):
+        """A size parameter takes the length of the first argument it meets; a later argument of another length is an error."""
+        have = out.get(name)
+        if isinstance(have, int) and have != ln:
+            raise Abort(f"the arguments have different sizes for `{name}`: {have} and {ln}")
+        out.setdefault(name, ln)
+
     def match_tparam(self, t, v, names, out):
         c = t.__class__
         if c is TName:
@@ -530,14 +537,14 @@ class TypesMixin:
                     for g in t.groups[1:]:
                         for x in g:
                             if isinstance(x, TName) and x.path[-1] in names and len(x.path) == 1:
-                                out.setdefault(x.path[-1], ln)
+                                self.bind_size(out, x.path[-1], ln)
                             elif isinstance(x, TExpr) and isinstance(x.expr, Name) and x.expr.name in names:
-                                out.setdefault(x.expr.name, ln)
+                                self.bind_size(out, x.expr.name, ln)
                 if isinstance(v, ArrayV) and v.shape is not None and len(t.groups) >= 2:
                     for g_i, x in enumerate(t.groups[1]):
                         nm = x.path[-1] if isinstance(x, TName) else (x.expr.name if isinstance(x, TExpr) and isinstance(x.expr, Name) else None)
                         if nm in names and g_i < len(v.shape):
-                            out.setdefault(nm, v.shape[g_i])
+                            self.bind_size(out, nm, v.shape[g_i])
                 elem = t.groups[0][0] if t.groups[0] else None
                 if elem is not None and isinstance(v, Collection) and v.items:
                     self.match_tparam(elem, v.items[0], names, out)

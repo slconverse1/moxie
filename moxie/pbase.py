@@ -394,6 +394,10 @@ class PBase:
         u = self.unit_power_group()
         if u is not None:
             return u
+        if self.at_op("?") and self.peek(1).kind == "NAME" and not self.peek(1).sp:
+            self.next()                                     # `?k`: a size the callee decides at run time (an existential size)
+            name = self.next().val
+            return TName(["?" + name], [], line=self.peek().line)
         save = self.p
         try:
             t = self.parse_type()

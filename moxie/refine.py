@@ -176,7 +176,7 @@ def unsat(clause, atoms_nonneg=()):
                         d[x] = d.get(x, 0) + c * a
                 d = {x: c for x, c in d.items() if c != 0}
                 row = _tighten((d, lk * b + hk * a))
-                key = (tuple(sorted(row[0].items())), row[1])
+                key = (tuple(sorted(row[0].items(), key=lambda kv: repr(kv[0]))), row[1])
                 if key in seen:
                     continue
                 seen.add(key)

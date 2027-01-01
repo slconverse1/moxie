@@ -1085,12 +1085,21 @@ class Parser(ExprParser):
                 wt = self.peek(1)
                 if wt.kind == "NAME" and wt.val in tpn and self.peek(2).kind == "NAME":
                     self.err(f"a bound goes in the brackets, not after the result type: write `[{wt.val} {self.peek(2).val}]` on the name, as in `fn f[{wt.val} {self.peek(2).val}](...)`")
+                # a result with an existential size (`Array[Int][?k]`) may name the declared sizes in its condition: `where k <= n`
+                existential = any((getattr(x, "path", None) or [""])[0].startswith("?") for g in (getattr(ret, "groups", None) or []) for x in (g if isinstance(g, list) else [g]))
                 for tk in self.toks[self.p + 1:]:
                     if tk.kind in ("NL", "INDENT", "DEDENT", "EOF") or (tk.kind == "OP" and tk.val == "="):
                         break
-                    if tk.kind == "NAME" and tk.val in tpn:
+                    if tk.kind == "NAME" and tk.val in tpn and not existential:
                         self.err(f"`{tk.val}` is a type parameter, so a condition on it goes in the brackets, as in `fn f[T, {tk.val} where {tk.val} > 0](...)`, not after the result type")
                 wcond, wtext = self.parse_where_clause()
+                if existential:
+                    # `?k` names the size of the result: in the condition, `k` is `len(result)`
+                    ks = {x.path[0][1:] for g in (getattr(ret, "groups", None) or []) for x in (g if isinstance(g, list) else [g])
+                          if (getattr(x, "path", None) or [""])[0].startswith("?")}
+                    size_of_result = {k2: Call(Name("len", line=wline), [Arg(None, Name("result", line=wline), None, line=wline)],
+                                               None, None, None, line=wline) for k2 in ks}
+                    wcond = rename_names(wcond, size_of_result)
                 rwhere = ("ensures", wcond, wline, wtext)          # `Int where result >= 0` is an `ensures`
         locals_ = None
         if self.at_op("("):
