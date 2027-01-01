@@ -57,6 +57,33 @@ PROGRAMS = [
 
         main()
         '''), "Array(2, 2, 3)", 0),
+    ("move set parameter adds in place", textwrap.dedent('''\
+        fn add_item(move s Set[Int][8], x Int) Set[Int][8]
+          s = s + x
+          s
+
+        fn main() Unit
+          s = Set[Int][8]()
+          s = add_item(move s, 3)
+          s = add_item(move s, 5)
+          s = add_item(move s, 3)
+          println(s)
+
+        main()
+        '''), "Set(3, 5)", 3),
+    ("move set parameter read in the body is copied", textwrap.dedent('''\
+        fn add_item(move s Set[Int][8], x Int) Set[Int][8]
+          s = s + x
+          println(s)
+          s
+
+        fn main() Unit
+          s = Set[Int][8]()
+          s = add_item(move s, 3)
+          println(s)
+
+        main()
+        '''), "Set(3)\nSet(3)", 0),
 ]
 
 COUNTER = textwrap.dedent('''\
@@ -67,7 +94,7 @@ COUNTER = textwrap.dedent('''\
     orig = P.PlacesMixin._update_in_place
     def wrapped(self, arr, kind, vals):
         r = orig(self, arr, kind, vals)
-        if r and arr.__class__.__name__ in ("DictV", "ArrayV"):
+        if r and arr.__class__.__name__ in ("DictV", "ArrayV", "SetV"):
             n["in"] += 1
         return r
     P.PlacesMixin._update_in_place = wrapped

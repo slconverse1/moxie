@@ -35,7 +35,7 @@ class PlacesMixin:
             rhs = yield from self.ev(n.value, env)
             value = yield from self.binop(op[:-1], cur, rhs, n.line)
         else:
-            if n.ann is None and not n.vis and (yield from self._inplace_set(pat, n, env)):
+            if n.ann is None and not n.vis and ((yield from self._inplace_set(pat, n, env)) or (yield from self._inplace_set_add(pat, n, env))):
                 return UNIT
             if n.ann is not None:
                 value = yield from self.evh(n.value, env, n.ann)
@@ -81,6 +81,7 @@ class PlacesMixin:
         arr = e.vars[name]
         if arr.__class__ not in (ArrayV, DictV, SetV, ListV) or arr.pv is not None:
             return False
+        owned = (not GC[0]) and e.owned is not None and name in e.owned          # a move parameter the body only writes (owned.py)
         if arr.__class__ is ListV and kind != "set":
             return False
         if arr.__class__ is ArrayV and (kind != "set" or arr.shape is not None):
@@ -95,11 +96,35 @@ class PlacesMixin:
             vals.append((yield from self.ev(a.expr, env)))
         if e.vars.get(name) is not arr:
             new = yield from self._update_copy(arr, kind, fv, vals, n)
-        elif sys.getrefcount(arr) == INPLACE_BASE and self._update_in_place(arr, kind, vals):
+        elif (owned or sys.getrefcount(arr) == INPLACE_BASE) and self._update_in_place(arr, kind, vals):
             return True
         else:
             new = yield from self._update_copy(arr, kind, fv, vals, n)
         yield from self.bind_pattern(pat, new, env, n)
+        return True
+
+    def _inplace_set_add(self, pat, n, env):
+        """`s = s + x` on a Set that the body owns (owned.py, GC off): the element is added in place when it fits. Only a name
+        or a literal is added, so a refusal leaves nothing evaluated twice that matters and the ordinary path runs."""
+        v = n.value
+        if pat.__class__ is not PBind or v.__class__ is not Binary or v.op != "+" or v.l.__class__ is not Name \
+                or v.l.name != pat.name:
+            return False
+        x = v.r
+        if x.__class__ is not Name and not x.__class__.__name__.endswith("Lit"):
+            return False
+        name = pat.name
+        e = env
+        while e is not None and name not in e.vars:
+            e = e.parent
+        if e is None or GC[0] or e.owned is None or name not in e.owned:
+            return False
+        arr = e.vars[name]
+        if arr.__class__ is not SetV or arr.pv is not None:
+            return False
+        k = yield from self.ev(x, env)
+        if k.__class__ is SetV or not self._update_in_place(arr, "add", [k]):
+            return False
         return True
 
     def _update_in_place(self, arr, kind, vals):

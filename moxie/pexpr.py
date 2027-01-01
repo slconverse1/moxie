@@ -1610,6 +1610,9 @@ class ExprParser(PBase):
                 and (self.at_op(",", 2) or self.at_op(")", 2) or self.at_op("=", 2) or self.at_op(":", 2) or self.type_follows(2)):
             mod = t.val
             self.next()
+            t2 = self.peek()
+            if t2.kind == "NAME" and t2.val in ("ref", "lazy", "using", "block", "move") and self.peek(1).kind == "NAME":
+                self.err(f"a parameter takes one modifier: write `{t2.val} {self.peek(1).val}`, not `{mod} {t2.val} {self.peek(1).val}`", t2)
             if mod == "block":            # `block items List[Li]`: the parameter an indented block of children fills
                 is_block, mod = True, None
             t = self.peek()
