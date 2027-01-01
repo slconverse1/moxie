@@ -50,6 +50,12 @@ CASES = [
  ("a moved name keeps its size",
   "fn show[n](xs Array[Int][n] where n <= 4) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = move a\n  println(show(b))\n\nmain()\n",
   0, "4", None),
+ ("a call whose result has its argument's size keeps that size",
+  "fn same[n](xs Array[Int][n]) Array[Int][n]\n  xs\n\nfn show[n](xs Array[Int][n] where n <= 3) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = same(a)\n  println(show(b))\n\nmain()\n",
+  1, "can never be true", None),
+ ("a call whose result has its argument's size is proved at a larger bound",
+  "fn same[n](xs Array[Int][n]) Array[Int][n]\n  xs\n\nfn show[n](xs Array[Int][n] where n <= 4) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = same(a)\n  println(show(b))\n\nmain()\n",
+  0, "4", None),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",

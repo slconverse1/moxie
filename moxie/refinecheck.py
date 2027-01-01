@@ -369,6 +369,8 @@ class RefineMixin:
         src = n.value.e if n.value.__class__ is Move else n.value
         if src.__class__ is Name and src.name != t.name and self.rf_stable(src.name):
             parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(("len", src.name))))   # `b = a` (or `b = move a`): the same value, so the same length
+        if src.__class__ is Call:
+            parts.extend(self.rf_bound_result_facts(src, t.name, sc))      # `b = same(a)` with `-> Array[T][n]`: b has the length of the argument for n
         if self.rf_existential_call(n.value):
             # an existential size is new at each call: a size nobody else has, equal only to itself (Spec: existential sizes)
             self.rf_skolem_count = getattr(self, "rf_skolem_count", 0) + 1
@@ -377,6 +379,26 @@ class RefineMixin:
             parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(key)))
             parts.extend(self.rf_result_where_facts(n.value, t.name, sc))
         return R.conj(*parts) if parts else None
+
+    def rf_bound_result_facts(self, call, name, sc):
+        """`b = f(a)` where f returns `Array[T][n]` and `n` is the size of a parameter: len(b) is the length of that argument."""
+        if call.fn.__class__ is not Name or call.fn.name not in self.fns:
+            return []
+        fd = self.fns[call.fn.name][0]
+        decl = self.rf_declared_size(fd.ret) if fd.ret is not None else None
+        if decl is None:
+            return []
+        if decl.__class__ is IntLit:
+            return [R.compare("==", R.atom(("len", name)), R.const(decl.v))]
+        if decl.__class__ is not Name:
+            return []
+        for p, a in zip([p for p in fd.params or [] if p.name], call.args or []):
+            if getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None or a.expr is None:
+                return []
+            if self.one_dim_size_name(p) == decl.name:
+                path = self.rf_path(a.expr, sc, None)
+                return [R.compare("==", R.atom(("len", name)), R.atom(("len", path)))] if path is not None else []
+        return []
 
     def rf_result_where_facts(self, call, name, sc):
         """The `ensures` of the callee, with its parameters and `result` read at this call: `k <= n` from `where k <= n` gives `small`'s length."""
