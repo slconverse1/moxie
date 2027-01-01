@@ -1838,6 +1838,14 @@ class Interp(TypesMixin, CallsMixin, DeclsMixin, PatternsMixin, PlacesMixin):
         return self.ev(n.e, env)
 
     def ev_Move(self, n, env):
+        if n.e.__class__ is Name and not n.e.dl:
+            scope = env.find_scope(n.e.name)
+            if scope is not None:
+                v = scope.vars.get(n.e.name)
+                if v.__class__ in (DictV, SetV, ArrayV, ListV):
+                    # the moved name is dead: drop its reference, so the receiver is the only holder and may update in place
+                    scope.vars[n.e.name] = MovedV(n.e.name)
+                    return Done(v)
         return self.ev(n.e, env)
 
     def ev_Deref(self, n, env):

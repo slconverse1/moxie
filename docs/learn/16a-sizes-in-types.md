@@ -5,6 +5,9 @@ title: "Sizes in types · Moxie Mixer’s Guide"
 ---
 # 25. Sizes in types
 
+In the Spec: [Collections](../spec.html#s8), [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3)
+{: .specref}
+
 An array's size is part of its type, so a function can say how the sizes of its inputs relate to the size of its result. The compiler checks those relations where it can, and the rest is checked when the program runs.
 
 This is called *size-dependent types*: a type holds an integer size, as `Array[T][n]` does. It is not the same idea as Scala's *path-dependent types*, where a type depends on the value it is reached through, as in `outer.Inner`. Moxie has only the first.

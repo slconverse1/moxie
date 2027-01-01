@@ -8,6 +8,7 @@ from .calls import LazyV, NeedV, RecvCell
 
 
 BUF_BASE = 2        # references to a List's buffer: the List's own attribute, getrefcount's argument
+DICT_INPLACE_BASE = 4     # GC off: the dict is held by its name, the update's locals and the getrefcount argument (measured)
 INPLACE_BASE = 3     # references to an array held by its variable: the scope's dict, a local of _inplace_set, getrefcount's argument
 
 
@@ -261,6 +262,11 @@ class PlacesMixin:
         if c is Call:
             coll = yield from self.ev(expr.fn, env)
             keys = yield from self.index_keys(coll, expr, env)
+            if (not GC[0] and expr.fn.__class__ is Name and coll.__class__ is DictV and coll.pv is None and len(keys) == 1
+                    and self._dict_unshared(expr.fn.name, env, coll)):
+                # `d(k) = v` with GC off: nothing else holds the dict, so the update writes into it (the count is checked as in _inplace_set)
+                if self._update_in_place(coll, "set", [keys[0], value]):
+                    return
             new = self.set_index(coll, keys, value)
             yield from self.assign_place_value(expr.fn, new, env)
             return
@@ -268,6 +274,11 @@ class PlacesMixin:
             yield from self.assign_place_value(expr.e, value, env)
             return
         raise Abort("cannot assign to this expression")
+
+    def _dict_unshared(self, name, env, coll):
+        """True when the only references to `coll` are the variable `name` and this update's locals (measured: 3 for an unshared dict)."""
+        scope = env.find_scope(name)
+        return scope is not None and scope.vars.get(name) is coll and sys.getrefcount(coll) == DICT_INPLACE_BASE
 
     def field_set(self, cur, name, value, raw=False):
         k = cur.__class__

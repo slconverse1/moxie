@@ -1088,3 +1088,11 @@ def dl_append(d, extra, cap):
         return dl_like(d, list(extra), 0 if extra else None, cap)
     right = _list_from(d.achain) + list(extra)
     return DLListV.build(d.bchain, d.nb, d.focus, True, _cells_from(right), len(right), cap, d.conf)
+
+
+class MovedV:
+    """The value a name holds after `move name`: the name is dead, so any use of it is a checker error."""
+    __slots__ = ("name",)
+
+    def __init__(self, name):
+        self.name = name
