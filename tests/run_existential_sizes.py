@@ -44,6 +44,12 @@ CASES = [
  ("a top-level binding's length is a fact for the calls after it",
   "nums = Array[Int][4](1, 2, 3, 4)\nfn show[n](xs Array[Int][n] where n <= 3) Int\n  n\n\nprintln(show(nums))\n",
   1, "can never be true", None),
+ ("a name bound to another keeps its size",
+  "fn show[n](xs Array[Int][n] where n <= 3) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = a\n  println(show(b))\n\nmain()\n",
+  1, "can never be true", None),
+ ("a moved name keeps its size",
+  "fn show[n](xs Array[Int][n] where n <= 4) Int\n  n\n\nfn main() Unit\n  a = Array[Int][4](1, 2, 3, 4)\n  b = move a\n  println(show(b))\n\nmain()\n",
+  0, "4", None),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",

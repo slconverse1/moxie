@@ -366,6 +366,9 @@ class RefineMixin:
         size = self.rf_literal_len(n.value)
         if size is not None:
             parts.append(R.compare("==", R.atom(("len", t.name)), R.const(size)))   # `nums = Array[Int][5](...)`: len(nums) is 5
+        src = n.value.e if n.value.__class__ is Move else n.value
+        if src.__class__ is Name and src.name != t.name and self.rf_stable(src.name):
+            parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(("len", src.name))))   # `b = a` (or `b = move a`): the same value, so the same length
         if self.rf_existential_call(n.value):
             # an existential size is new at each call: a size nobody else has, equal only to itself (Spec: existential sizes)
             self.rf_skolem_count = getattr(self, "rf_skolem_count", 0) + 1
