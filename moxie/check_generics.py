@@ -7,6 +7,7 @@ from .ast import *
 from .pexpr import MUT_RE
 from .values import UTAGS
 from . import tys
+from . import refine as R
 from . import rxtype, units
 from .refinecheck import RefineMixin
 from .check_base import is_choice_state
@@ -601,6 +602,15 @@ class GenericsMixin:
                     self.warn_unverified(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} comes from a size "
                                                  f"parameter of the enclosing function, so this is checked when the program runs.")
                     continue
+                if sized is not None:
+                    # the argument's length is a size the solver knows (a caller's facts, or a result's where): prove the condition there
+                    goal = self.rf_formula(tp.where, None, {("v", tp.name): R.atom(("len", sized.name))}, False)
+                    r = R.proves(list(self.ifacts), goal) if goal is not None else "unknown"
+                    if r == "yes":
+                        continue
+                    if r == "no":
+                        self.err(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} here can never satisfy it")
+                        continue
                 axes = 1
                 for p_, a_ in zip(params, args):
                     if sized is not None and a_.expr is sized and p_.type is not None and isinstance(getattr(p_.type, "groups", None), list) \

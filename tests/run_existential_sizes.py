@@ -33,6 +33,14 @@ CASES = [
   HEAD + "fn short(xs Array[Int] where len(xs) <= 4) Int\n  len(xs)\n\n"
   "fn main() Unit\n  nums = Array[Int][4](1, 2, 3, 4)\n  small = evens(nums)\n  println(short(small))\n\nmain()\n",
   0, "2", "can't prove"),
+ ("a size type parameter's where is proved from a caller's fact",
+  HEAD + "fn small_only[m where m <= 4](xs Array[Int][m]) Int\n  m\n\n"
+  "fn main() Unit\n  nums = Array[Int][4](1, 2, 3, 4)\n  small = evens(nums)\n  println(small_only(small))\n\nmain()\n",
+  0, "2", "can't prove"),
+ ("a size type parameter's where that can never hold is refused",
+  HEAD + "fn small_only[m where m <= 3](xs Array[Int][m]) Int\n  m\n\n"
+  "fn main() Unit\n  nums = Array[Int][4](1, 2, 3, 4)\n  println(small_only(nums))\n\nmain()\n",
+  1, "can never satisfy", None),
  ("a function value given different sizes aborts at run time",
   "fn pair[n](xs Array[Int][n], ys Array[Int][n]) Int\n  n\n\n"
   "fn main() Unit\n  a = Array[Int][2](1, 2)\n  b = Array[Int][3](1, 2, 3)\n  f = pair\n  println(f(a, b))\n\nmain()\n",
