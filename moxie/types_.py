@@ -302,6 +302,8 @@ class TypesMixin:
             return v
         if name == "Array" and isinstance(v, ArrayV) and isinstance(caps, int) and len(v) != caps:
             raise Abort(f"an Array of {len(v)} elements does not fit `{self.show_type(t)}`")     # a size is part of the type: checked where the value meets it
+        if name == "Array" and isinstance(v, ListV) and isinstance(caps, int) and len(v) != caps:
+            raise Abort(f"a collect() of {len(v)} elements does not fit `{self.show_type(t)}`: its size is not known until it runs")   # a List collected into a sized Array is checked here
         if name == "List" and isinstance(v, DLListV):
             # a DLList stays a DLList: the focus and both sides are kept, with each element coerced to the declared type
             if elem_t is None or isinstance(elem_t, THole):
