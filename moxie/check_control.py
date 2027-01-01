@@ -176,6 +176,9 @@ class ControlMixin:
                 self.err(n.line, f"`{n.value.name}` is a resource; write `move {n.value.name}` to move it")
         if n.value.__class__ is Move:
             res = True
+            inner = n.value.e.e if n.value.e.__class__ is Q else n.value.e
+            if inner.__class__ is Call:
+                self.err(n.line, "`move` on a call does nothing: the result is already owned by the name it is bound to; drop `move`")
         for tgt in (n.targets if isinstance(n.targets, list) else [n.targets]):
             if tgt.__class__ is PPlace:
                 self.warn_place_shadow(tgt, sc, n)
