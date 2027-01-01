@@ -45,7 +45,7 @@ counts = add_all(move counts, batch)   // writes in place; counts is rebound to 
 
 - A moved name is dead after the call. A later use is a compile error, as now.
 - A parameter marked `move` must be passed `move` on a name, or a fresh value.
-- A callee that takes a `move` parameter must return it or drop it. A dropped collection is freed at the drop point, as a resource is.
+- A callee that takes a `move` parameter must return it or drop it. A dropped collection is freed at the drop point, as a resource is. The checker already enforces this: the callee may return the parameter, pass it on with `move`, or let it go out of scope; passing it on without `move`, or using it after a move, is a compile error (`tests/run_move_rules.py`).
 
 ## Open questions
 
