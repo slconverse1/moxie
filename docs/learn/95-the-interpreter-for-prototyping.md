@@ -53,4 +53,4 @@ It is not yet fast. Speed is work still to do, and a program that needs to run q
 
 ---
 
-[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Moxie for imperative programmers →](58-for-imperative-programmers.html)
+[← Multiple dispatch](78-multiple-dispatch.html) · [Contents](./) · [Two-stage application development →](96-two-stage-development.html)

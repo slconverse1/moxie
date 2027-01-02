@@ -3,7 +3,7 @@ layout: default
 learn: true
 title: "Moxie for imperative programmers · Moxie Mixer’s Guide"
 ---
-# 92. Moxie for imperative programmers
+# 93. Moxie for imperative programmers
 
 In the Spec: [Memory model: the `strings` and `temps` stacks, resets, and the heap](../spec.html#s3), [Fibers, loops, streams](../spec.html#s19)
 {: .specref}
@@ -232,4 +232,4 @@ error: undefined name `null`
 
 ---
 
-[← The interpreter for prototyping](95-the-interpreter-for-prototyping.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)
+[← Two-stage application development](96-two-stage-development.html) · [Contents](./) · [Where to go next →](64-where-to-go-next.html)

@@ -114,6 +114,7 @@
 75-unifying-tuples-and-parameters
 78-multiple-dispatch
 95-the-interpreter-for-prototyping
+96-two-stage-development
 58-for-imperative-programmers
 64-where-to-go-next
 

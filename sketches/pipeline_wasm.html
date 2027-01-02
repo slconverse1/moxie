@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moxie pipelines as WebAssembly</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; color: #222; }
+  details { border: 1px solid #ccc; border-radius: 6px; margin: 1rem 0; padding: 0.5rem 1rem; }
+  summary { cursor: pointer; font-weight: 600; }
+  pre { background: #f6f6f6; padding: 0.75rem; overflow-x: auto; border-radius: 4px; }
+  .note { color: #555; font-size: 0.95rem; }
+</style>
+</head>
+<body>
+<h1>Moxie pipelines as WebAssembly</h1>
+
+<p>The Moxie source is:</p>
+<pre><code>tuple Coord
+  x Int
+  y Int
+
+for c in 0.. |&gt; map((i) -&gt; Coord(i, i * 2)) |&gt; take(5)
+  println(c.x)</code></pre>
+
+<p class="note">Status: a sketch of what a Moxie compiler could emit. No compiler exists yet, and the WAT below has not been assembled or run (no WAT assembler is installed here). It shows the shape of the code, not measured speed.</p>
+
+<details open>
+<summary>1. Fused loop: what the compiler can emit</summary>
+<p>Since <code>take(5)</code> comes before any filter, it fixes the loop count, and <code>map</code>'s body is inlined. There is no stream value and no call per element.</p>
+<pre><code>(module
+  (import "env" "print_i32" (func $print (param i32)))
+
+  ;; for c in 0.. |&gt; map(...) |&gt; take(5): println(c.x)
+  (func $pipeline_fused (export "pipeline_fused")
+    (local $i i32)
+    (loop $next
+      ;; c = Coord(i, i * 2); only c.x is read, so c.y is never computed
+      (call $print (local.get $i))
+      (local.set $i (i32.add (local.get $i) (i32.const 1)))
+      (br_if $next (i32.lt_u (local.get $i) (i32.const 5)))))
+)</code></pre>
+</details>
+
+<details>
+<summary>2. Naive pipeline: the overhead the compiler avoids</summary>
+<p>Each stage is a function called through a table, the source keeps its state in memory, and <code>take</code> counts in memory. A call and a memory round trip happen for every element.</p>
+<pre><code>(module
+  (import "env" "print_i32" (func $print (param i32)))
+  (type $stage (func (param i32) (result i32)))
+  (table 1 funcref)
+  (elem (i32.const 0) $map_body)
+  (memory 1)
+  ;; memory[0]: the source's next value; memory[4]: how many items take has passed
+
+  (func $source_next (result i32)
+    (local $n i32)
+    (local.set $n (i32.load (i32.const 0)))
+    (i32.store (i32.const 0) (i32.add (local.get $n) (i32.const 1)))
+    (local.get $n))
+
+  ;; the map stage, reached only through the table; returns c.x
+  (func $map_body (param $i i32) (result i32)
+    (local.get $i))
+
+  (func $pipeline_naive (export "pipeline_naive")
+    (local $v i32)
+    (loop $next
+      (if (i32.ge_u (i32.load (i32.const 4)) (i32.const 5))
+        (then (return)))
+      (local.set $v (call $source_next))
+      (local.set $v (call_indirect (type $stage) (local.get $v) (i32.const 0)))
+      (call $print (local.get $v))
+      (i32.store (i32.const 4) (i32.add (i32.load (i32.const 4)) (i32.const 1)))
+      (br $next)))
+)</code></pre>
+</details>
+
+<p class="note">Both modules print 0 through 4. The fused version is the target the compiler would aim for. Whether it can be reached for every pipeline is an open question, and the filter-before-take case needs a counter and an exit, as in the Moxie version.</p>
+</body>
+</html>

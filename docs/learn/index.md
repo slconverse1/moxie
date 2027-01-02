@@ -171,31 +171,32 @@ You don't need to know any functional programming. If you do, the lessons point 
 <li><a href="75-unifying-tuples-and-parameters.html">Unifying tuples and parameter lists</a></li>
 <li><a href="78-multiple-dispatch.html">Multiple dispatch</a></li>
 <li><a href="95-the-interpreter-for-prototyping.html">The interpreter for prototyping</a></li>
+<li><a href="96-two-stage-development.html">Two-stage application development</a></li>
 <li><a href="58-for-imperative-programmers.html">Moxie for imperative programmers</a></li>
 <li><a href="64-where-to-go-next.html">Where to go next</a></li>
 </ol>
 
 ## Reference
 
-<ol class="lessons" start="94">
+<ol class="lessons" start="95">
 <li><a href="77-converting-number-types.html">Converting between number types</a></li>
 <li><a href="79-algebraic-data-types.html">Algebraic data types</a></li>
 </ol>
 
 ## Combinatorics
 
-<ol class="lessons" start="96">
+<ol class="lessons" start="97">
 <li><a href="88-combinatorics-and-combinators.html">Combinators and combinatorics</a></li>
 </ol>
 
 ## Units
 
-<ol class="lessons" start="97">
+<ol class="lessons" start="98">
 <li><a href="91-unit-parameters.html">Unit parameters</a></li>
 </ol>
 
 ## Putting it together
 
-<ol class="lessons" start="98">
+<ol class="lessons" start="99">
 <li><a href="94-practical-functional.html">Why moxie is a practical functional language</a></li>
 </ol>

@@ -12,7 +12,7 @@ Allow us to introduce you to moxie.
 
 First of all, moxie is a language **design**, a complete specification with a working reference interpreter but no compiler yet. The interpreter is useful for rapid prototyping and development; the compiler, when available, for production code. Everything below describes the design.
 
-In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **fast compilation and fast execution (FCFX)**. Its context-free grammar keeps parsing simple, and with no macros and no bytecode step to slow a build, compiles stay fast, so the burdensome build times of other languages become somebody else's problem.
+In twenty-five words or less, moxie is a (mostly) compile-time type-safe, highly expressive, *practical* functional programming language designed for **two-stage application development**. You run it on the interpreter while you build, and compile it once when you ship. [How the two stages work](learn/96-two-stage-development.html) explains how.
 
 Moxie compiles straight to machine code, so there's no bytecode standing between you and the hardware. And because the moxie-to-hardware mapping is so tight, moxie runs impossibly fast. Best of all, you choose the memory model. With GC-off it's GC-off, and with GC-on you never have to give a thought about memory, because a collector built for short pauses handles it.
 
@@ -99,7 +99,7 @@ In the following, we show why moxie is a language FPers will love. After some in
 
 ## Caveat
 
-The interpreter runs moxie programs, including the examples in [the Mixer’s Guide](learn/), and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the memory model in either mode and the speed in FCFX, are still promises, not demonstrations.
+The interpreter runs moxie programs, including the examples in [the Mixer’s Guide](learn/), and it catches many mistakes before a program runs, such as mismatched types, non-exhaustive `when`s, and use-after-move. It's not the compiler, though. The things only a compiler can prove, like the memory model in either mode and the speed of compiled programs, are still promises, not demonstrations.
 
 ## Our debts
 
@@ -2120,7 +2120,7 @@ A few things are going on here:
 
   Output: `7 hi! yo!!`. Other languages handle this with a family of types or overloads (Scala's function types come as `Function1` through `Function22`, with a catch-all for longer lists, and Scala 3 dropped the old 22-argument limit), or with a feature like C++'s variadic templates. In moxie it falls out of tuple and parameter-list unification. The limit is that a wrapper can pass an argument list along but can't add or remove an argument, because moxie has no way to take a tuple type apart.
 - **Even type constructors can be parameters.** A parameter written `F[_]` stands for something like `Box` or `List`, so one function works for any of them without being written twice. These are what Haskell and Scala call [higher-kinded types](fp.html#higher-kinded-types); see the next section.
-- **No cost at run time.** The compiler builds one specialized copy of the function for each set of types it's actually used with. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table. The price is code size, and that's the trade moxie makes on purpose, in keeping with FCFX.
+- **No cost at run time.** The compiler builds one specialized copy of the function for each set of types it's actually used with. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table. The price is code size, and that's a trade moxie makes on purpose.
 
 **Higher-kinded types.** `List[Int]` is a type. `List` by itself is a *type constructor*: give it a type and it makes a type. Most languages let you write a function over any type. Moxie also lets you write one over any type constructor, by writing the constructor as a parameter, `F[_]`.
 
@@ -2996,33 +2996,11 @@ Output: `the number 42` then `the text hi`. `n@Int` binds the value itself, so `
 
 </details>
 
-## 30. FCFX
+## 30. Two-stage application development
 
-This is the superpower the whole language is built around.
+Moxie is built for two stages. In the first, you run your program on the interpreter, with no compile step, so each change is a run. In the second, you compile the finished program once, test the compiled program, and ship it. The interpreter is built. The compiler is not yet.
 
-<details markdown="1">
-<summary>Details</summary>
-
-**Fast compilation.** The grammar is context-free, so parsing is simple. The compiler then checks the program over several passes of its tree, and there are no macros to expand and no bytecode step. The whole program is linked statically from source.
-
-**Fast execution.** Take the humble `map`:
-
-```
-a = numbers |> map(_ * 2) |> take(3) |> sum()
-```
-
-In most languages, that line allocates iterators or intermediate collections and calls through function objects. In moxie, it should compile to roughly the loop you'd have written in assembly by hand. The reasons, at the highest level:
-
-- **Streams fuse.** A stream is a source plus an index range, with stages nested around it. The terminal (`sum` here) fuses the whole chain into one flat loop, and one element at a time travels through the entire pipeline with no buffer in between.
-- **Everything is specialized.** The compiler builds a copy of each generic function for each concrete use, with the lambda inlined. There's no boxing, no run-time type information on ordinary values (see [run-time metadata](#29-run-time-metadata-only-where-it-matters)), and no call through a table.
-- **If GC is off, nothing is allocated.** Values have fixed sizes, a lazy stream is a small fixed-size record in a stack frame, and strings and temporaries live on the S-space and T-space stacks.
-- **If GC is off, there is no garbage collection (GC).** That means no pauses, and none of the memory overhead of tracing.
-- **If GC is on, allocation is cheap and short-lived.** Scalars and small fixed-size values live in stack frames, and a lazy stream is a small record. What does go on the heap (strings, the contents of collections, closures) mostly dies young, which is what a generational collector is built for.
-- **If GC is on, the collector is built for short pauses.** It works in bounded slices at points where a fiber parks or allocates. Only one fiber runs at a time and values never change, so ordinary code needs no write barrier. The pauses are short, not zero, and a collector costs some memory overhead.
-
-The price is code size (each specialization is its own copy). If GC is off, there are also a few limits, which the next section lays out. If GC is on, the price is code size, the collector's overhead, and a few limits, which the next section lays out.
-
-</details>
+The lesson [Two-stage application development](learn/96-two-stage-development.html) covers the whole design: why the compiler targets WebAssembly, what that costs in run-time speed, how the language keeps builds fast, and which execution features carry over to the compiled program, such as fused pipelines and in-place updates. It also says what is built and what is planned.
 
 ## What moxie can't do, and why
 
