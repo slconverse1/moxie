@@ -16,7 +16,7 @@ CASES = [
 
         main()
         '''), "check", None, "needs `xs` to have 2 elements"),
-    ("literal argument of the wrong size aborts", textwrap.dedent('''\
+    ("literal argument of the wrong size is refused", textwrap.dedent('''\
         fn need2(xs Array[Int][2]) Int
           len(xs)
 
@@ -24,8 +24,8 @@ CASES = [
           println(need2(Array[Int][3](1, 2, 3)))
 
         main()
-        '''), "run", None, "an Array of 3 elements does not fit `Array[Int][2]`"),
-    ("generic result of the wrong size aborts", textwrap.dedent('''\
+        '''), "check", None, "needs `xs` to have 2 elements"),
+    ("generic result of the wrong size is refused", textwrap.dedent('''\
         fn pick[n](xs Array[Int][n]) Array[Int][n]
           xs
 
@@ -36,7 +36,58 @@ CASES = [
           println(need2(pick(Array[Int][3](1, 2, 3))))
 
         main()
+        '''), "check", None, "needs `xs` to have 2 elements"),
+    ("a size the compiler cannot see aborts at run time", textwrap.dedent('''\
+        fn mk(k Int) Array[Int]
+          Array[Int](1, 2, 3)
+
+        fn need2(xs Array[Int][2]) Int
+          len(xs)
+
+        fn main() Unit
+          println(need2(mk(1)))
+
+        main()
         '''), "run", None, "an Array of 3 elements does not fit `Array[Int][2]`"),
+    ("generic tuple result of the wrong size is refused", textwrap.dedent('''\
+        fn split[n](xs Array[Int][n]) (Array[Int][n], Int)
+          (xs, 1)
+
+        fn need2(xs Array[Int][2]) Int
+          len(xs)
+
+        fn main() Unit
+          p = split(Array[Int][3](1, 2, 3))
+          println(need2(p.0))
+
+        main()
+        '''), "check", None, "needs `xs` to have 2 elements"),
+    ("generic field of the wrong size is refused", textwrap.dedent('''\
+        tuple Box[n]
+          items Array[Int][n]
+
+        fn need2(xs Array[Int][2]) Int
+          len(xs)
+
+        fn main() Unit
+          b = Box(Array[Int][3](1, 2, 3))
+          println(need2(b.items))
+
+        main()
+        '''), "check", None, "needs `xs` to have 2 elements"),
+    ("generic tuple field of the right size runs", textwrap.dedent('''\
+        tuple Box[n]
+          items Array[Int][n]
+
+        fn need3(xs Array[Int][3]) Int
+          len(xs)
+
+        fn main() Unit
+          b = Box(Array[Int][3](1, 2, 3))
+          println(need3(b.items))
+
+        main()
+        '''), "run", "3", None),
     ("generic result of the right size runs", textwrap.dedent('''\
         fn pick[n](b Bool, xs Array[Int][n]) Array[Int][n]
           when b

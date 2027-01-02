@@ -12,6 +12,19 @@ from .tys import *   # noqa
 INTS = {"Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64"}
 
 
+class _NoScope:
+    """A scope with no names: a length read from a literal or a call's declared size, where a name would need a scope."""
+    def find(self, name):
+        return None
+
+
+class _FieldAsParam:
+    """A tuple field seen as a parameter, so a constructor argument maps to its size name the way a call's argument does."""
+    def __init__(self, name, type_):
+        self.name = name
+        self.type = type_
+
+
 class RefineMixin:
     # ------------------------------------------------------------ linear terms
     def rf_int_ty(self, t):
@@ -28,9 +41,9 @@ class RefineMixin:
                 return subst.get(("path", e.name))
             v = sc.find(e.name)
             return e.name if v is not None and self.rf_stable(e.name) else None
-        if e.__class__ is Field and isinstance(e.name, str):
+        if e.__class__ is Field and isinstance(e.name, (str, int)) and not isinstance(e.name, bool):
             b = self.rf_path(e.obj, sc, subst)
-            return None if b is None else b + "." + e.name
+            return None if b is None else b + "." + str(e.name)
         return None
 
     def rf_fresh(self):
@@ -189,6 +202,9 @@ class RefineMixin:
         """The facts a function body starts with: its parameters' `where` clauses and the ranges of bounded integers."""
         self.ifacts = []
         self.rf_size_names = {t.name for t in fd.tparams or []}      # the declared sizes: Int values in the body and in its facts
+        for t in fd.tparams or []:
+            if getattr(t, "where", None) is not None:
+                self.rf_push(self.rf_formula(t.where, sc, None, True))      # `fn f[n where n >= 2]`: true in the body
         for p in fd.params or []:
             if p.name and p.type is not None:
                 t = self.ty_of_type(p.type)
@@ -199,6 +215,9 @@ class RefineMixin:
                     self.rf_push(R.compare("<=", a, R.const(b[2])))
             if getattr(p, "where", None) is not None and p.mod != "ref":
                 self.rf_push(self.rf_formula(p.where, sc, None, True))
+            sz = self.one_dim_size_name(p)
+            if sz is not None and p.name and p.mod != "ref" and self.rf_stable(p.name):
+                self.rf_push(R.compare("==", R.atom(("len", p.name)), R.atom(sz)))      # `xs Array[Int][n]`: len(xs) is n
             if p.name and p.type is not None and p.mod != "ref":
                 for f in self.rf_tuple_facts(p.name, self.ty_of_type(p.type)):
                     self.rf_push(f)
@@ -371,6 +390,7 @@ class RefineMixin:
             parts.append(R.compare("==", R.atom(("len", t.name)), R.atom(("len", src.name))))   # `b = a` (or `b = move a`): the same value, so the same length
         if src.__class__ is Call:
             parts.extend(self.rf_bound_result_facts(src, t.name, sc))
+            parts.extend(self.rf_tuple_ctor_facts(src, t.name, sc))
         if src.__class__ is IfE and src.else_ is not None:
             parts.extend(self.rf_if_len_facts(src, t.name, sc))      # `b = same(a)` with `-> Array[T][n]`: b has the length of the argument for n
         if self.rf_existential_call(n.value):
@@ -383,9 +403,54 @@ class RefineMixin:
         return R.conj(*parts) if parts else None
 
     def rf_bound_result_facts(self, call, name, sc):
-        """`b = f(a, c)` where f returns `Array[T][n + m]` and n, m are the sizes of parameters: len(b) is the sum of their arguments' lengths."""
+        """`b = f(a, c)` where f returns `Array[T][n + m]` and n, m are the sizes of parameters: len(b) is the sum of their arguments' lengths.
+        A result that is a tuple with `Array` components gives each component's length the same way: `b.0` for the first."""
         lin = self.rf_call_len_form(call, sc)
-        return [R.compare("==", R.atom(("len", name)), lin)] if lin is not None else []
+        facts = [R.compare("==", R.atom(("len", name)), lin)] if lin is not None else []
+        if call.fn.__class__ is Name and call.fn.name in self.fns and len(self.fns[call.fn.name]) == 1:
+            fd = self.fns[call.fn.name][0]
+            ret = fd.ret
+            if ret.__class__ is TTuple:
+                args = self.rf_call_args(call, fd)
+                if args is not None:
+                    for i, (_label, ft) in enumerate(ret.items):
+                        decl = self.rf_declared_size(ft) if ft is not None else None
+                        form = self.rf_size_form(decl, args, sc) if decl is not None else None
+                        if form is not None:
+                            facts.append(R.compare("==", R.atom(("len", f"{name}.{i}")), form))
+        return facts
+
+    def rf_tuple_ctor_facts(self, call, name, sc):
+        """`b = Box(Array[Int][3](...))` for `tuple Box[n]` with a field `items Array[Int][n]`: len(b.items) is the size the constructor
+        argument gives n, as a call's arguments give a result's size."""
+        if call.fn.__class__ is not Name or call.fn.name not in self.tuples or call.fn.name in self.fns:
+            return []
+        d = self.tuples[call.fn.name]
+        fields = [f for f in (getattr(d, "fields", None) or []) if getattr(f, "name", None) and getattr(f, "type", None) is not None]
+        args = list(call.args or [])
+        if len(fields) != len(args) or any(getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None for a in args):
+            return []
+        facts = []
+        for f, a in zip(fields, args):
+            if f.type.__class__ is not TName or f.type.path != ["Array"]:
+                continue
+            decl = self.rf_declared_size(f.type)
+            if decl is None:
+                continue
+            pseudo = _FieldAsParam(f.name, f.type)
+            form = self.rf_size_form(decl, [(pseudo, a)], sc)
+            if form is not None:
+                facts.append(R.compare("==", R.atom(("len", f"{name}.{f.name}")), form))
+        return facts
+
+    def rf_call_args(self, call, fd):
+        """(parameter, argument) pairs of a call with plain positional arguments, or None."""
+        args = []
+        for p, a in zip([p for p in fd.params or [] if p.name], call.args or []):
+            if getattr(a, "label", None) is not None or getattr(a, "mod", None) is not None or a.expr is None:
+                return None
+            args.append((p, a))
+        return args
 
     def rf_call_len_form(self, call, sc):
         """The length of `f(a, c)` as a linear form, when f's declared result size is a literal or a sum of its parameters' sizes."""
@@ -441,7 +506,12 @@ class RefineMixin:
             for p, a in args:
                 if self.one_dim_size_name(p) == e.name:
                     path = self.rf_path(a.expr, sc, None)
-                    return R.atom(("len", path)) if path is not None else None
+                    if path is not None:
+                        return R.atom(("len", path))
+                    lit = self.rf_literal_len(a.expr)         # `pick(Array[Int][3](...))`: the literal's length
+                    if lit is not None:
+                        return R.const(lit)
+                    return self.rf_value_len_form(a.expr, sc)   # a nested call: its own declared size
             return None
         if e.__class__ is Binary and e.op == "+":
             l, r = self.rf_size_form(e.l, args, sc), self.rf_size_form(e.r, args, sc)
@@ -837,6 +907,9 @@ class RefineMixin:
                     ln = R.const(len(expr.args or []))
                 elif path is not None:
                     ln = R.atom(("len", path))
+                else:
+                    lit = self.rf_literal_len(expr)            # `f(Array[Int][3](...))`: the literal's length
+                    ln = R.const(lit) if lit is not None else self.rf_value_len_form(expr, sc)   # a nested call's declared size
             subst[("len", p.name)] = ln if ln is not None else self.rf_fresh()
             size = self.one_dim_size_name(p)
             if size is not None:
@@ -875,7 +948,11 @@ class RefineMixin:
                     self.err(line, f"`{fd.name}` needs `{p.name}` to be an Array of {k} elements, but this one has {st[3]}")
                 continue
             path = self.rf_path(src[1], sc, None)
-            if path is not None and R.proves(facts, R.compare("==", R.atom(("len", path)), R.const(k))) == "no":
+            lf = R.atom(("len", path)) if path is not None else self.rf_value_len_form(src[1], sc)
+            if lf is None:
+                lit = self.rf_literal_len(src[1])
+                lf = R.const(lit) if lit is not None else None
+            if lf is not None and R.proves(facts, R.compare("==", lf, R.const(k))) == "no":
                 self.err(line, f"`{fd.name}` needs `{p.name}` to have {k} elements, but here it can never have that many")
         for p in params:
             w = getattr(p, "where", None)

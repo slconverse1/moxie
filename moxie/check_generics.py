@@ -9,7 +9,7 @@ from .values import UTAGS
 from . import tys
 from . import refine as R
 from . import rxtype, units
-from .refinecheck import RefineMixin
+from .refinecheck import RefineMixin, _NoScope
 from .check_base import is_choice_state
 from .check_base import (
     BUILTIN_COLLECTIONS,
@@ -592,16 +592,39 @@ class GenericsMixin:
         for tp in fd.tparams or []:                 # `where N > 0` on a size parameter whose size this call fixes
             sz = binds.get("#" + tp.name)
             if tp.where is not None and not sz.__class__ is int:
+                def arg_len(e):
+                    lit_n = self.rf_literal_len(e)
+                    return R.const(lit_n) if lit_n is not None else self.rf_value_len_form(e, _NoScope())
                 sized_i = next((i for i, (p, a) in enumerate(zip(params, args)) if p.type is not None and self.mentions_type(p.type, {"Array"})
-                                and a.expr.__class__ is Name), None)
-                sized = args[sized_i].expr if sized_i is not None else None
-                who = f"the size of `{sized.name}`" if sized is not None else "the size"
+                                and (a.expr.__class__ is Name or arg_len(a.expr) is not None)), None)
+                sized = args[sized_i].expr if sized_i is not None and args[sized_i].expr.__class__ is Name else None
+                lit = arg_len(args[sized_i].expr) if sized_i is not None and sized is None else None
+                who = f"the size of `{sized.name}`" if sized is not None else ("the size of the argument" if lit is not None else "the size")
                 at_ = ats[sized_i][0] if sized_i is not None else None
+                lf0 = arg_len(args[sized_i].expr) if sized_i is not None else None
+                if lf0 is not None:
+                    # the length is known as a form over the enclosing function's sizes: its `where` and parameters may settle it
+                    g0 = self.rf_formula(tp.where, None, {("v", tp.name): lf0}, False)
+                    r0 = R.proves(list(self.ifacts), g0) if g0 is not None else "unknown"
+                    if r0 == "yes":
+                        continue
+                    if r0 == "no":
+                        self.err(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} here can never satisfy it")
+                        continue
                 if (at_.__class__ is tuple and at_[0] == "app" and len(at_) > 3 and open_size(at_[3])) or param_sized_by_tparams(getattr(self, "cur_fn", None), sized):
                     # the argument's size is a size parameter of the enclosing function, known only when the program runs
                     self.warn_unverified(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} comes from a size "
                                                  f"parameter of the enclosing function, so this is checked when the program runs.")
                     continue
+                if sized is None and lit is not None:
+                    # a literal argument of known length, `f(Array[Int][3](...))`: the solver proves the condition on that length
+                    goal = self.rf_formula(tp.where, None, {("v", tp.name): lit}, False)
+                    r = R.proves(list(self.ifacts), goal) if goal is not None else "unknown"
+                    if r == "yes":
+                        continue
+                    if r == "no":
+                        self.err(n.line, f"`{fd.name}` needs `{tp.name}` to satisfy its `where` constraint, but {who} here can never satisfy it")
+                        continue
                 if sized is not None:
                     # the argument's length is a size the solver knows (a caller's facts, or a result's where): prove the condition there
                     goal = self.rf_formula(tp.where, None, {("v", tp.name): R.atom(("len", sized.name))}, False)
