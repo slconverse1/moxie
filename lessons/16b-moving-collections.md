@@ -98,6 +98,43 @@ Array(1, 2, 3)
 Array(9, 2, 3)
 ```
 
+## What the function does with it
+
+A function that takes a `move` parameter has three ways to finish with it. It can return it, as `keep` does here:
+
+```moxie
+fn keep(move a Array[Int][3]) Array[Int][3]
+  a(0) = 1
+  a
+
+fn main() Unit
+  b = Array[Int][3](1, 2, 3)
+  println(keep(move b))
+
+main()
+```
+```output
+Array(1, 2, 3)
+```
+
+It can pass the value on with `move`. Or it can drop it: use the value, and let it go when the function ends. `drop_it` only reads the length:
+
+```moxie
+fn drop_it(move a Array[Int][3]) Unit
+  println(len(a))
+
+fn main() Unit
+  b = Array[Int][3](1, 2, 3)
+  drop_it(move b)
+
+main()
+```
+```output
+3
+```
+
+Two things are refused. Passing the parameter to another function without `move` is a compile error, and so is using it after it has been moved. The compiler says "parameter `a` takes ownership; write `move a`" and "use of moved value `a`".
+
 ## Which collections
 
 `Dict`, `Set`, `Array` and `List` all work this way. A `move` parameter updates in place when its body only writes it by index, or adds to it, and returns it. A body that reads the parameter elsewhere copies, and the outcome is the same. With GC on, collections share structure, so the choice makes no difference to the result.
