@@ -743,6 +743,8 @@ class RefineMixin:
         """A function whose calls are checked: a parameter with a `where`, or two parameters that share a size name."""
         if any(getattr(p, "where", None) is not None for p in fd.params or []):
             return True
+        if any(self.rf_fixed_param_size(p) is not None for p in fd.params or []):
+            return True
         names = [self.one_dim_size_name(p) for p in fd.params or []]
         names = [x for x in names if x is not None]
         return len(names) != len(set(names))
@@ -768,6 +770,16 @@ class RefineMixin:
             if m is not None and self.rf_has_checks(m):
                 return m, f.obj, True
         return None
+
+    def rf_fixed_param_size(self, p):
+        """The literal size k of a parameter declared `Array[T][k]`, or None."""
+        t = p.type
+        if t.__class__ is not TName or t.path != ["Array"] or not t.groups or len(t.groups) != 2:
+            return None
+        sizes = t.groups[1] if isinstance(t.groups[1], list) else [t.groups[1]]
+        if len(sizes) != 1 or sizes[0].__class__ is not TExpr or sizes[0].expr.__class__ is not IntLit:
+            return None
+        return sizes[0].expr.v
 
     def one_dim_size_name(self, p):
         """The size name `n` of a parameter declared `Array[T][n]`, or None."""
@@ -850,6 +862,21 @@ class RefineMixin:
                 elif r == "unknown":
                     self.rf_unknown(line, f"can't prove that `{forms[0][0]}` and `{pname}` have the same size `{size}` for the call to `{fd.name}`",
                                     f"check the sizes first, or give this function the same `where`")
+        for p in params:
+            # a parameter declared `Array[T][k]` with a literal k takes an argument of exactly k elements, when the argument's size is known
+            k = self.rf_fixed_param_size(p)
+            src = supplied.get(p.name)
+            if k is None or src is None or src[0] != "arg":
+                continue
+            line = getattr(n, "line", 0) or self.cur_line
+            st = self.quick_ty(src[1], sc)
+            if st.__class__ is tuple and st[0] == "app" and st[1] == "Array" and len(st) == 4 and isinstance(st[3], int):
+                if st[3] != k:
+                    self.err(line, f"`{fd.name}` needs `{p.name}` to be an Array of {k} elements, but this one has {st[3]}")
+                continue
+            path = self.rf_path(src[1], sc, None)
+            if path is not None and R.proves(facts, R.compare("==", R.atom(("len", path)), R.const(k))) == "no":
+                self.err(line, f"`{fd.name}` needs `{p.name}` to have {k} elements, but here it can never have that many")
         for p in params:
             w = getattr(p, "where", None)
             if w is None:

@@ -113,6 +113,11 @@ class TypesMixin:
             return self.coerce(v, t.inner, env)
         return v
 
+    def sized_show(self, t, caps):
+        """`Array[Int][2]` for a declared one-dimensional size: the size is written as its value, not as an expression."""
+        elem = self.show_type(t.groups[0][0]) if t.groups and t.groups[0] else "T"
+        return f"Array[{elem}][{caps}]" if isinstance(caps, int) else self.show_type(t)
+
     def no_convert(self, v, t):
         """True when `coerce(v, t)` is certain to return `v` unchanged, so binding can skip the call.
         Only the plain cases are recognised; anything else returns False and the full `coerce` runs.
@@ -298,12 +303,13 @@ class TypesMixin:
             if name in ("Array", "List") and isinstance(caps, int):
                 return (ArrayV if name == "Array" else ListV)([x] * caps, caps)
             raise Abort(f"fill(value) needs a size written on the declaration: `{name}[Int][5]`")
-        if name == "Array" and isinstance(v, ArrayV) and v.shape is not None:
-            return v
+        if name == "Array" and isinstance(v, ArrayV) and v.shape is not None \
+                and not (isinstance(caps, int) and len(v) != caps):
+            return v          # a shaped array is already the declared type; a one-dimensional size is still checked below
         if name == "Array" and isinstance(v, ArrayV) and isinstance(caps, int) and len(v) != caps:
-            raise Abort(f"an Array of {len(v)} elements does not fit `{self.show_type(t)}`")     # a size is part of the type: checked where the value meets it
+            raise Abort(f"an Array of {len(v)} elements does not fit `{self.sized_show(t, caps)}`")     # a size is part of the type: checked where the value meets it
         if name == "Array" and isinstance(v, ListV) and isinstance(caps, int) and len(v) != caps:
-            raise Abort(f"a collect() of {len(v)} elements does not fit `{self.show_type(t)}`: its size is not known until it runs")   # a List collected into a sized Array is checked here
+            raise Abort(f"a collect() of {len(v)} elements does not fit `{self.sized_show(t, caps)}`: its size is not known until it runs")   # a List collected into a sized Array is checked here
         if name == "List" and isinstance(v, DLListV):
             # a DLList stays a DLList: the focus and both sides are kept, with each element coerced to the declared type
             if elem_t is None or isinstance(elem_t, THole):
