@@ -93,3 +93,33 @@ The caller learns that fact from the `where`. So when the result is passed to a 
 ## What is checked when
 
 The compiler proves a size relation when the facts in scope settle it. When they don't, it warns, and the check moves to run time, where a wrong size stops the program with a message. A warning means the check is left to run time: a correct program still runs, and a wrong size stops it. A declared shape such as `small Array[Int][3] = ...` gives the compiler the size to check against.
+
+## A wrong size in a call
+
+A parameter declared `Array[Int][2]` takes an array of exactly two elements. When the compiler knows the length of the argument, a mismatch is an error before the program runs:
+
+```moxie
+fn need2(xs Array[Int][2]) Int
+  len(xs)
+
+xs = Array[Int][3](1, 2, 3)
+println(need2(xs))
+```
+```error
+error: `need2` needs `xs` to have 2 elements, but here it can never have that many
+```
+
+When the length is known only at run time, the compiler can't decide, so the check waits for the run. The program stops with a message when the array meets the declared size:
+
+```moxie
+fn mk(k Int) Array[Int]
+  Array[Int](1, 2, 3)
+
+fn need2(xs Array[Int][2]) Int
+  len(xs)
+
+println(need2(mk(1)))
+```
+```error
+abort in fiber main (line 2): an Array of 3 elements does not fit `Array[Int][2]`
+```
