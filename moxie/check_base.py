@@ -476,7 +476,7 @@ def package_visibility(search_dir, parts):
 
 
 def check_package_access(prog, search_dir):
-    """Using another package's `internal` or file-local name is a compile error (Spec section 4)."""
+    """Using another package's `internal` or file-local name is a compile error (Spec section 5)."""
     from .effects import _children
     diags, pkgs = [], {}
     for st in prog.stmts:
@@ -522,7 +522,7 @@ def hidden_msg(pkg, name, v):
 
 
 def check_package_structure(prog, search_dir):
-    """Import cycles, an import that clashes with a name in the file, and a module-level name bound twice in a library file (Spec section 4)."""
+    """Import cycles, an import that clashes with a name in the file, and a module-level name bound twice in a library file (Spec section 5)."""
     from .packages import package_files, parse_package
     diags = []
     def load(parts):
@@ -982,7 +982,7 @@ def import_bound(st):
 
 
 def check_import_use(prog):
-    """Every import must be used (Spec section 4): each name it binds must appear somewhere else in the file."""
+    """Every import must be used (Spec section 5): each name it binds must appear somewhere else in the file."""
     return [Diag(st.line, f"`{b}` is imported but never used: remove the import, or use `{b}`")
             for st in unused_imports(prog) for b in import_bound(st)]
 
